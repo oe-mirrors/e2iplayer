@@ -79,7 +79,7 @@ class E2iPlayerBufferingWidget(Screen):
     # matching ok.png/exit.png's own convention exactly) lives in
     # `icons/HD|FHD|WQHD/` alongside them - all 3 buttons load the same
     # way (Cover3 + LoadPixmap(iconBase + ...) in __init__ below).
-    def __prepareSkin(self):
+    def __prepareSkin(self, hasCover=False):
         scale = skinchrome.getScale()
         iconBase = skinchrome.getIconBase()
         sz_w = getDesktop(0).size().width()
@@ -121,6 +121,20 @@ class E2iPlayerBufferingWidget(Screen):
         v_w = v_h * 2 // 3
         v_x = max(10, i_x - skinchrome.scalePixels(40, scale) - v_w)
         v_y = headerH + (a_y - headerH - v_h) // 2
+        if hasCover:
+            # cover and a column with the animation and the text side by side, centred together: a long title
+            # wraps inside the column (up to 3 lines + size and speed) instead of running under the cover
+            gap = skinchrome.scalePixels(40, scale)
+            c_w = int(sz_w * 0.45)
+            c_h = int(fontSize * 1.35 * 5)
+            c_x = max(10, (sz_w - (v_w + gap + c_w)) // 2 + v_w + gap)
+            v_x = c_x - gap - v_w
+            start_y = headerH + (availableH - (i_h + c_h)) // 2
+            i_x = c_x + (c_w - i_w) // 2
+            i_y = start_y
+            p_x = c_x + (c_w - p_w) // 2
+            p_y = start_y + (i_h - p_h) // 2
+            c_y = i_y + i_h
 
         # footer - background band + shadow divider only, no left icons/
         # color keys of its own (OK/REC/EXIT stay separate, runtime-
@@ -161,7 +175,8 @@ class E2iPlayerBufferingWidget(Screen):
 
     def __init__(self, session, url, pathForBuffering, pathForDownloading, movieTitle, activMoviePlayer, requestedBuffSize, playerAdditionalParams={}, downloadManager=None, fileExtension=''):
         self.session = session
-        self.skin = self.__prepareSkin()
+        coverPath = playerAdditionalParams.get('cover_path', '') or ''
+        self.skin = self.__prepareSkin(bool(coverPath) and fileExists(coverPath))
         Screen.__init__(self, session)
         # explicit name so an external skin can target the buffering overlay
         self.skinName = skinchrome.forceInternalSkinName(["E2iPlayerBufferingWidget"])
