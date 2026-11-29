@@ -593,8 +593,8 @@ config.plugins.iptvplayer.extplayer_subtitle_box_height = ConfigInteger(240, (50
 config.plugins.iptvplayer.extplayer_infobanner_clockformat = ConfigSelection(default="", choices=[("", _("None")), ("24", _("24 hour format")), ("12", _("12 hour format"))])
 
 # "modern" is the standard player skin; the former standard skin keeps its folder "default" (other skins and the scaled
-# images fall back to it) and is called "classic"
-config.plugins.iptvplayer.extplayer_skin = ConfigSelection(default="modern", choices=[("modern", _("modern")), ("default", _("classic")), ("black", _("black")), ("red", _("red")), ("blue", _("blue")), ("green", _("green")), ("black-white", _("black&white")), ("cobalt", _("cobalt")), ("jersey", _("jersey")), ("navy", _("navy")), ("line", _("line"))])
+# images fall back to it) and is called "classic"; "modern_small" is its compact variant (a lower infobar)
+config.plugins.iptvplayer.extplayer_skin = ConfigSelection(default="modern", choices=[("modern", _("modern")), ("modern_small", _("modern small")), ("default", _("classic")), ("black", _("black")), ("red", _("red")), ("blue", _("blue")), ("green", _("green")), ("black-white", _("black&white")), ("cobalt", _("cobalt")), ("jersey", _("jersey")), ("navy", _("navy")), ("line", _("line"))])
 # backdrop (fanart) of a title behind the INFO page, the "Select link" list and the player's panels
 # (components/iptvbackdrop.py): the host's own picture, "online" also the one of the metadata services
 config.plugins.iptvplayer.backdrop = ConfigSelection(default="online", choices=[("off", _("Off")), ("host", _("Only from the host")), ("online", _("From the host, else online"))])

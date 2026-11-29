@@ -1082,9 +1082,10 @@ def _skinText(name):
 
 
 @needsPil
-def test_modern_skin_has_the_widgets_of_every_skin_and_its_own(panelModule):
+@pytest.mark.parametrize("skin", ["modern", "modern_small"])
+def test_modern_skin_has_the_widgets_of_every_skin_and_its_own(panelModule, skin):
     default = _skinText("default")
-    modern = _skinText("modern")
+    modern = _skinText(skin)
     names = set(re.findall(r'name="([^"]+)"', modern))
     assert set(re.findall(r'name="([^"]+)"', default)) <= names
     assert {'infoBarPoster'} | {'infoBarBadge%d' % idx for idx in range(1, 9)} <= names
@@ -1102,18 +1103,24 @@ def test_modern_skin_has_the_widgets_of_every_skin_and_its_own(panelModule):
         frame = re.search(r'name="infoBarBadge%dFrame"[^>]*?position="(\d+),(\d+)"[^>]*?size="(\d+),(\d+)"' % idx, modern).groups()
         assert int(badge[0]) - int(frame[0]) == 1 and int(frame[2]) == int(badge[2]) + 2, idx
         assert 'infoBarBadge%dSub' % idx in names
-    # the inner badge labels have the panel colour as background, or the frame would show through them
-    assert set(re.findall(r'name="infoBarBadge\d"[^>]*?backgroundColor="(#[0-9a-f]+)"', modern)) == {'#05111317'}
+    # the inner badge labels have the panel colour as background, or the frame would show through them - with the
+    # panel's alpha (Enigma2: 0x00 opaque), "modern small" is as translucent as the classic bar (forum 29.11.)
+    from PIL import Image as PilImage
+    with PilImage.open(os.path.join(ROOT, "playerskins", skin, "playback_banner.png")) as img:
+        r, g, b, a = img.convert('RGBA').getpixel((640, 60))
+    assert set(re.findall(r'name="infoBarBadge\d"[^>]*?backgroundColor="(#[0-9a-f]+)"', modern)) == {'#%02x%02x%02x%02x' % (255 - a, r, g, b)}
+    assert a == (250 if skin == "modern" else 210)
     # the bars have pictures as wide as the widgets (no pre-scaled copies for this skin)
     bar = re.search(r'name="progressBar"[^>]*?size="(\d+),(\d+)"', modern).groups()
     from PIL import Image
     for fileName in ("playback_progress.png", "playback_cbuff_progress.png", "playback_buff_progress.png"):
-        with Image.open(os.path.join(ROOT, "playerskins", "modern", fileName)) as img:
+        with Image.open(os.path.join(ROOT, "playerskins", skin, fileName)) as img:
             assert img.size == (int(bar[0]), int(bar[1])), fileName
-    for idx in range(1, 6):
+    # "modern small" has no info row
+    for idx in range(1, 6) if skin == "modern" else ():
         assert {'infoBarStrip%dKey' % idx, 'infoBarStrip%dValue' % idx} <= names
     for fileName in ("playerclock.xml", "settings.json", "playback_banner.png", "infobar_poster_mask.png", "playback_knob.png"):
-        assert os.path.isfile(os.path.join(ROOT, "playerskins", "modern", fileName)), fileName
+        assert os.path.isfile(os.path.join(ROOT, "playerskins", skin, fileName)), fileName
 
 
 @pytest.mark.parametrize("encode,expected", [
@@ -1135,11 +1142,12 @@ def test_gstplayer_tracks(panelModule):
 
 
 @needsPil
-def test_modern_skin_pictures_for_every_osd_resolution(panelModule):
+@pytest.mark.parametrize("skin", ["modern", "modern_small"])
+def test_modern_skin_pictures_for_every_osd_resolution(panelModule, skin):
     # name_1920.png / name_2560.png: drawn natively for FHD / WQHD, as big as Enigma2 makes the widget of the
     # resolution="1280,720" skin (the player takes them instead of a PIL copy of the 1280 picture)
     from PIL import Image
-    folder = os.path.join(ROOT, "playerskins", "modern")
+    folder = os.path.join(ROOT, "playerskins", skin)
     bases = [name for name in os.listdir(folder) if name.endswith('.png') and not re.search(r'_(1920|2560)\.png$', name) and name != 'sub_synchro.png']
     assert len(bases) >= 14
     for name in bases:
@@ -1202,12 +1210,17 @@ def test_article_rating_and_short_meta_line(panelModule):
     assert panelModule.shortMetaLine(custom) == panelModule.metaLine(custom)
 
 
-def test_modern_skin_rating_strip_icons_and_12h_clock(panelModule):
-    modern = _skinText("modern")
+@pytest.mark.parametrize("skin", ["modern", "modern_small"])
+def test_modern_skin_rating_strip_icons_and_12h_clock(panelModule, skin):
+    modern = _skinText(skin)
     names = set(re.findall(r'name="([^"]+)"', modern))
     assert 'infoBarRating' in names
-    folder = os.path.join(ROOT, "playerskins", "modern")
-    for idx in range(1, 6):
+    folder = os.path.join(ROOT, "playerskins", skin)
+    if skin == "modern_small":
+        # no info row (forum 29.11.: its values are in the badges and on "Playback info")
+        assert not [name for name in names if name.startswith('infoBarStrip')]
+        assert not [name for name in os.listdir(folder) if name.startswith('infobar_strip')]
+    for idx in range(1, 6) if skin == "modern" else ():
         assert 'infoBarStrip%dIcon' % idx in names
         assert os.path.isfile(os.path.join(folder, 'infobar_strip%d.png' % idx))
         # the symbol lies left of its label
