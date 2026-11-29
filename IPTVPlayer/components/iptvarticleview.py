@@ -63,20 +63,45 @@ class IPTVArticleView(Screen):
         # __prepareSkin() - this now matches that same, already-proven
         # pattern instead of being the one exception.
         iconBase = skinchrome.getIconBase()
+        if skinchrome.miniTvEnabled():
+            # MiniTV: the whole screen, the text on the left, the TV picture top right and the
+            # cover under it (no clock: the cover needs the room)
+            width, height, position = 1280, 720, "0,0"
+            frameW, frameH = skinchrome.miniTvSize(1.0, withClock=False)
+            frameX, frameY = width - frameW - 14, 70
+            coverY = frameY + frameH + 10
+            coverH = height - skinchrome.footer_height(1.0) - 10 - coverY
+            coverW = int(coverH * 296 / 470)
+            coverX = frameX + (frameW - coverW) // 2
+            textX, textY, textW, textH = 20, 80, frameX - 40, height - skinchrome.footer_height(1.0) - 10 - 80
+            spinnerX, spinnerY = coverX + (coverW - 64) // 2, coverY + (coverH - 16) // 2
+            miniTv = skinchrome.build_minitv(frameX, frameY, 1.0, iconBase, withClock=False)
+        else:
+            width, height, position = 1200, 620, "center,center"
+            coverX, coverY, coverW, coverH = 20, 80, 296, 470
+            textX, textY, textW, textH = 340, 80, 840, 470
+            spinnerX, spinnerY = 128, 64
+            miniTv = ""
         return """
-        <screen name="IPTVArticleView" position="center,center" size="1200,620" resolution="1280,720" title="Info..." backgroundColor="#34111112" flags="wfNoBorder">
+        <screen name="IPTVArticleView" position="%s" size="%d,%d" resolution="1280,720" title="Info..." backgroundColor="#34111112" flags="wfNoBorder">
             %s
-            <widget name="spinner" zPosition="2" position="128,64" size="16,16" transparent="1" alphatest="blend" />
-            <widget name="spinner_1" zPosition="1" position="128,64" size="16,16" transparent="1" alphatest="blend" />
-            <widget name="spinner_2" zPosition="1" position="144,64" size="16,16" transparent="1" alphatest="blend" />
-            <widget name="spinner_3" zPosition="1" position="160,64" size="16,16" transparent="1" alphatest="blend" />
-            <widget name="spinner_4" zPosition="1" position="176,64" size="16,16" transparent="1" alphatest="blend" />
-            <widget name="cover" position="20,80" size="296,470" zPosition="3" alphatest="blend" />
-            <widget name="text" position="340,80" size="840,470" font="Regular;20" splitPosition="330" transparent="1" backgroundColor="black" foregroundColor="white"/>
+            %s
+            <widget name="spinner" zPosition="2" position="%d,%d" size="16,16" transparent="1" alphatest="blend" />
+            <widget name="spinner_1" zPosition="1" position="%d,%d" size="16,16" transparent="1" alphatest="blend" />
+            <widget name="spinner_2" zPosition="1" position="%d,%d" size="16,16" transparent="1" alphatest="blend" />
+            <widget name="spinner_3" zPosition="1" position="%d,%d" size="16,16" transparent="1" alphatest="blend" />
+            <widget name="spinner_4" zPosition="1" position="%d,%d" size="16,16" transparent="1" alphatest="blend" />
+            <widget name="cover" position="%d,%d" size="%d,%d" zPosition="3" alphatest="blend" />
+            <widget name="text" position="%d,%d" size="%d,%d" font="Regular;20" splitPosition="330" transparent="1" backgroundColor="black" foregroundColor="white"/>
             %s
         </screen>
-        """ % (skinchrome.build_header_auto(iconBase=iconBase, logoWidgetName="playerlogo"),
-               skinchrome.build_footer_auto(620, iconBase=iconBase, keys=('blue',) if self.withTrailer else (), showOk=False))
+        """ % (position, width, height,
+               skinchrome.build_header_auto(iconBase=iconBase, logoWidgetName="playerlogo"),
+               miniTv,
+               spinnerX, spinnerY, spinnerX, spinnerY, spinnerX + 16, spinnerY, spinnerX + 32, spinnerY, spinnerX + 48, spinnerY,
+               coverX, coverY, coverW, coverH,
+               textX, textY, textW, textH,
+               skinchrome.build_footer_auto(height, iconBase=iconBase, keys=('blue',) if self.withTrailer else (), showOk=False))
 
     def __init__(self, session, artItem, addParams):
         self.session = session

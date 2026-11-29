@@ -197,6 +197,72 @@ def header_height(scale=1.0):
     return _s(60, scale)
 
 
+# MiniTV (config.plugins.iptvplayer.minitv_menus): the running TV picture in a TV frame
+# (icons/<tier>/minitv_frame.png, made from the MiniTV skins' tv_3.png). Per scale: frame size and
+# the picture inside it (x, y, w, h) = the dark opening of the frame picture up to its white edge
+# (measured per picture; the MiniTV skin's own 26,20 left a black strip at the top)
+_MINITV_FRAME = {
+    1.0: ((453, 268), (15, 10, 427, 247)),
+    1.5: ((679, 402), (22, 15, 641, 370)),
+    2.0: ((905, 536), (30, 21, 853, 492)),
+}
+
+
+def miniTvEnabled():
+    # off while "Disable live at plugin start" is on: no service runs then and the frame would
+    # only show black (the settings menu says so next to the option)
+    try:
+        from Components.config import config
+        return bool(config.plugins.iptvplayer.minitv_menus.value) and not config.plugins.iptvplayer.disable_live.value
+    except Exception:
+        return False
+
+
+def miniTvSize(scale=1.0, withClock=True):
+    # (width, height) build_minitv() takes, the clock and date under the frame included
+    (w, h), _pic = _MINITV_FRAME.get(scale, _MINITV_FRAME[1.0])
+    if withClock:
+        h += _s(76, scale)
+    return w, h
+
+
+def miniTvAutoLayout(iconBase=None, withClock=True):
+    # for a resolution="1280,720" screen with MiniTV on: the whole screen, the TV frame top right.
+    # None with MiniTV off. 'contentRight' = right edge (HD pixels) the screen's lists/texts keep to.
+    if not miniTvEnabled():
+        return None
+    frameW = miniTvSize(1.0, withClock)[0]
+    frameX = 1280 - frameW - 14
+    return {'position': '0,0', 'width': 1280, 'height': 720, 'contentRight': frameX - 20,
+            'xml': build_minitv(frameX, 70, 1.0, iconBase, withClock)}
+
+
+def build_minitv(x, y, scale=1.0, iconBase=None, withClock=True):
+    # x, y: top left corner of the frame in the screen's own pixels. scale 1.0 with the tier's
+    # iconBase also suits a resolution="1280,720" screen: the positions scale, the tier picture fits.
+    # session.VideoPicture/Pig shrinks the video into the frame while the screen is open (the rest
+    # of the video plane stays black) and Enigma2 gives the full picture back when it closes.
+    if iconBase is None:
+        iconBase = getIconBase()
+    (frameW, frameH), (picX, picY, picW, picH) = _MINITV_FRAME.get(scale, _MINITV_FRAME[1.0])
+    parts = ["""
+                <ePixmap pixmap="%s/minitv_frame.png" position="%d,%d" size="%d,%d" zPosition="1" alphatest="on" />
+                <widget source="session.VideoPicture" render="Pig" position="%d,%d" size="%d,%d" zPosition="3" backgroundColor="transparent" />""" % (
+        iconBase, x, y, frameW, frameH, x + picX, y + picY, picW, picH)]
+    if withClock:
+        clockY = y + frameH + _s(8, scale)
+        parts.append("""
+                <widget source="global.CurrentTime" render="Label" position="%d,%d" size="%d,%d" foregroundColor="white" backgroundColor="black" borderWidth="1" borderColor="black" transparent="1" zPosition="2" font="Regular;%d" valign="center" halign="center">
+                    <convert type="ClockToText">Format:%%H:%%M</convert>
+                </widget>
+                <widget source="global.CurrentTime" render="Label" position="%d,%d" size="%d,%d" foregroundColor="#b6b6b6" backgroundColor="black" borderWidth="1" borderColor="black" transparent="1" zPosition="2" font="Regular;%d" valign="center" halign="center">
+                    <convert type="ClockToText">Date</convert>
+                </widget>""" % (
+            x, clockY, frameW, _s(42, scale), _s(36, scale),
+            x, clockY + _s(42, scale), frameW, _s(26, scale), _s(20, scale)))
+    return "".join(parts)
+
+
 def footer_height(scale=1.0):
     # fits a 2-line wrapped color-key label - some translations, e.g.
     # French "Gestionnaire de Téléchargement", run to 30 characters and

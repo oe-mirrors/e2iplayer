@@ -630,17 +630,28 @@ class IPTVPlayerInfoView(_SystemInfo, Screen):
         # splitPosition is not scaled by the skin's resolution (openATV's ScrollLabel has no setSplitPosition
         # either, so _setSplit() cannot fix it later): the scaled width goes into the skin
         split = skinchrome.scalePixels(_SPLIT_POSITION, skinchrome.getScale())
+        # MiniTV: the whole screen, the TV picture with the clock top right, the texts narrower and taller
+        miniTv = skinchrome.miniTvAutoLayout(iconBase)
+        if miniTv:
+            position, width, height = miniTv['position'], miniTv['width'], miniTv['height']
+            textW, miniTvXML = miniTv['contentRight'] - 20, miniTv['xml']
+        else:
+            position, width, height, textW, miniTvXML = "center,center", 1200, 620, 1160, ""
         return """
-        <screen name="IPTVPlayerInfoView" position="center,center" size="1200,620" resolution="1280,720" title="E2iPlayer" backgroundColor="#34111112" flags="wfNoBorder">
+        <screen name="IPTVPlayerInfoView" position="%s" size="%d,%d" resolution="1280,720" title="E2iPlayer" backgroundColor="#34111112" flags="wfNoBorder">
             %s
-            <widget name="text" position="20,80" size="1160,468" font="Regular;20" splitPosition="%d" transparent="1" backgroundColor="black" foregroundColor="white" />
-            <widget name="about" position="20,80" size="1160,468" font="Regular;20" halign="center" transparent="1" backgroundColor="black" foregroundColor="white" />
+            %s
+            <widget name="text" position="20,80" size="%d,%d" font="Regular;20" splitPosition="%d" transparent="1" backgroundColor="black" foregroundColor="white" />
+            <widget name="about" position="20,80" size="%d,%d" font="Regular;20" halign="center" transparent="1" backgroundColor="black" foregroundColor="white" />
             %s
         </screen>
         """ % (
+            position, width, height,
             skinchrome.build_header_auto(iconBase=iconBase),
-            split,
-            skinchrome.build_footer_auto(620, iconBase=iconBase, keys=('green', 'yellow', 'blue')),
+            miniTvXML,
+            textW, height - 152, split,
+            textW, height - 152,
+            skinchrome.build_footer_auto(height, iconBase=iconBase, keys=('green', 'yellow', 'blue')),
         )
 
     def __init__(self, session, aboutText=""):
