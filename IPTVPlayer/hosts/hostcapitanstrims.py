@@ -1,8 +1,9 @@
 # -*- coding: utf-8 -*-
-LAST_MODIFIED = "16.11.2026"
+LAST_MODIFIED = "29.11.2026"
 # capitanstrims.st: live sport (Flashscore match list, channels per match). The player builds its HLS playlist
 #   from a WebSocket feed: a background client keeps writing it to a local m3u8 that hlsdl reads, with the
-#   segments decoded out of their PNG pixels (16.11.2026) into local .ts files.
+#   segments decoded out of their PNG pixels (16.11.2026) into local .ts files - or, with hlsdl 0.41+ (decodes
+#   them itself), the remote segments (29.11.2026).
 ###################################################
 # LOCAL import
 ###################################################
@@ -39,6 +40,16 @@ def GetConfigList():
 
 def gettytul():
     return "https://capitanstrims.st/"
+
+
+def _hlsdlDecodesPixelPng():
+    # hlsdl 0.41+ decodes the pixel PNG segments itself: the feed then lists the remote segments
+    try:
+        from Plugins.Extensions.IPTVPlayer.iptvdm.iptvdh import DMHelper
+        return DMHelper.hlsdlDecodesPixelPng()
+    except Exception:
+        printExc()
+        return False
 
 
 def pngPayload(data):
@@ -137,13 +148,15 @@ class CapitanPlaylistFeed(object):
     _lock = threading.Lock()
     _active = []
 
-    def __init__(self, token, path, userAgent):
+    def __init__(self, token, path, userAgent, remoteSegments=False):
         self.token = token
         self.path = path
         self.userAgent = userAgent
+        self.remoteSegments = remoteSegments  # hlsdl 0.41+ decodes the PNGs: list the remote segments as they are
         self.minSeq = None   # media sequence the local playlist starts at
         self.segFiles = {}   # media sequence -> decoded local .ts (or the remote url when it is no pixel PNG)
         self.segFails = {}   # media sequence -> failed downloads
+        self.prefetch = {}   # media sequence -> (thread, result box): the next segment loads while one is decoded
         self.sock = None
         self.buf = bytearray()
         self.fragments = bytearray()
@@ -319,10 +332,15 @@ class CapitanPlaylistFeed(object):
     def _fetchSegment(self, url, seq):
         # one segment: a pixel PNG is decoded into a local .ts (hlsdl reads paths without "://" from disk),
         # anything else stays remote (hlsdl cuts an image head in front of plain TS itself); None = failed, retry
+        if self.remoteSegments:
+            return url
         try:
-            ctx = ssl._create_unverified_context()  # NOSONAR - like pCommon on the box: receivers lack CA certificates
-            data = urlopen(Request(url, headers={"User-Agent": self.userAgent, "Accept": "*/*"}), timeout=self.SEG_TIMEOUT, context=ctx).read()
+            ahead = seq in self.prefetch
+            data, loadTime = self._takeDownload(url, seq)
+            t1 = time.time()
             payload = pngPayload(data)
+            # download/decode times tell a slow line from a slow box CPU (buffering reports)
+            printDBG("CapitanPlaylistFeed segment %d: %d bytes in %.1f s%s, decoded in %.1f s" % (seq, len(data), loadTime, " ahead" if ahead else "", time.time() - t1))
         except Exception as e:
             printDBG("CapitanPlaylistFeed segment %d failed [%s]" % (seq, e))
             return None
@@ -336,6 +354,40 @@ class CapitanPlaylistFeed(object):
             printExc()
             return url
         return path
+
+    def _download(self, url):
+        # (data, seconds); raises on failure
+        t0 = time.time()
+        ctx = ssl._create_unverified_context()  # NOSONAR - like pCommon on the box: receivers lack CA certificates
+        data = urlopen(Request(url, headers={"User-Agent": self.userAgent, "Accept": "*/*"}), timeout=self.SEG_TIMEOUT, context=ctx).read()
+        return data, time.time() - t0
+
+    def _prefetch(self, url, seq):
+        # load a segment in the background while the one before is decoded: a feed that fell behind (slow line and
+        # slow box CPU) then takes the longer of the two per segment, not their sum
+        if seq in self.prefetch:
+            return
+        box = {}
+
+        def load():
+            try:
+                box["result"] = self._download(url)
+            except Exception as e:
+                box["error"] = e
+        thread = threading.Thread(target=load, name="CapitanPlaylistFeedPrefetch")
+        thread.daemon = True
+        thread.start()
+        self.prefetch[seq] = (thread, box)
+
+    def _takeDownload(self, url, seq):
+        item = self.prefetch.pop(seq, None)
+        if item is None:
+            return self._download(url)
+        thread, box = item
+        thread.join(self.SEG_TIMEOUT + 5)
+        if "result" in box:
+            return box["result"]
+        raise box.get("error") or IOError("segment %d: the download ahead did not finish" % seq)
 
     def _localize(self, playlist):
         # the playlist with the decoded local segments, from minSeq on (no backlog fetched at the start)
@@ -370,8 +422,12 @@ class CapitanPlaylistFeed(object):
         segments = [s for s in segments if s[0] >= self.minSeq] or segments[-1:]
         out = head + ["#EXT-X-MEDIA-SEQUENCE:%d" % segments[0][0]]
         listed = 0
+        missing = [(num, url) for num, _segTags, url in segments if num not in self.segFiles]
         for num, segTags, url in segments:
             if num not in self.segFiles:
+                following = [item for item in missing if item[0] > num]
+                if following and not self.remoteSegments:
+                    self._prefetch(following[0][1], following[0][0])
                 local = self._fetchSegment(url, num)
                 if local is None:
                     # a failed download ends the local playlist (hlsdl must not get the undecoded PNG); the next
@@ -387,6 +443,8 @@ class CapitanPlaylistFeed(object):
         # decoded files the downloader has had its chance to read
         for num in [n for n in self.segFails if n < segments[0][0]]:
             del self.segFails[num]
+        for num in [n for n in self.prefetch if n < segments[0][0]]:
+            del self.prefetch[num]  # slid out of the playlist (daemon thread, its data is dropped)
         for num in [n for n in self.segFiles if n < segments[0][0] - self.SEG_KEEP]:
             path = self.segFiles.pop(num)
             try:
@@ -771,7 +829,7 @@ class CapitanStrims(CBaseHostClass):
         CapitanPlaylistFeed.stopAll()
         # a new file name per start: a stopped feed of the same token deletes its own file when its thread ends
         path = GetTmpDir("%s%s_%x.m3u8" % (CapitanPlaylistFeed.FILE_PREFIX, token, int(time.time() * 1000)))
-        feed = CapitanPlaylistFeed(token, path, self.USER_AGENT)
+        feed = CapitanPlaylistFeed(token, path, self.USER_AGENT, _hlsdlDecodesPixelPng())
         if not feed.start():
             if feed.failReason == "busy":
                 SetIPTVPlayerLastHostError("The stream server of the site is overloaded (refuses the connection) - please try again in a moment.")

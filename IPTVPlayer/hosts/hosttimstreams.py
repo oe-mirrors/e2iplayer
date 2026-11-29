@@ -9,7 +9,8 @@ LAST_MODIFIED = "29.11.2026"
 #   - grandemx.org players: the page evals an XOR-obfuscated script holding SIGNED_URL (HLS) or a
 #     .../p/<token> url that answers the XOR-ed HLS url (28.10.2026); shoewiki.click players: the token in
 #     <meta name="tk">, the ticket url fixed in the player bundle (28.11.2026) - all decoded here; segments
-#     that are real PNGs with the MPEG-TS in their pixels go through a local playlist of decoded .ts; other stream
+#     that are real PNGs with the MPEG-TS in their pixels go through a local playlist of decoded .ts (hlsdl 0.41+
+#     decodes them itself, the local playlist then lists the remote segments); other stream
 #     urls (voe.sx ... on replays) go through urlparser; VIP streams are marked
 #   - favourites re-open from the API (stored streams as fallback), INFO with the site's event info
 #   - removed: the unused AES-GCM SECRET_KEY / decrypt_url, the unused *.pages.dev worker url and the
@@ -202,11 +203,22 @@ def _ticketPlaylist(videoUrl, mainUrl, userAgent):
     return best or url
 
 
+def _hlsdlDecodesPixelPng():
+    # hlsdl 0.41+ decodes the pixel PNG segments itself: the feed then lists the remote segments
+    try:
+        from Plugins.Extensions.IPTVPlayer.iptvdm.iptvdh import DMHelper
+        return DMHelper.hlsdlDecodesPixelPng()
+    except Exception:
+        printExc()
+        return False
+
+
 class TimPixelFeed(object):
     # keeps a local copy of a live media playlist whose segments are pixel PNGs: polls the remote playlist, decodes
     # every new segment into a local .ts and lists those (hlsdl reads paths without "://" from disk). Ends on stop(),
     # when no process has the playlist open any more (/proc), or after MAX_LIFETIME. A playlist url that stops
-    # answering (it expires after a few hours) is fetched anew through refresh().
+    # answering (it expires after a few hours) is fetched anew through refresh(). remoteSegments (hlsdl 0.41+
+    # decodes the PNGs itself): the remote segment urls are listed, nothing is downloaded or decoded here.
     FILE_PREFIX = "timstreams_feed_"
     TIMEOUT = 20
     SEG_TIMEOUT = 10
@@ -224,14 +236,16 @@ class TimPixelFeed(object):
     _lock = threading.Lock()
     _active = []
 
-    def __init__(self, url, path, headers, refresh=None):
+    def __init__(self, url, path, headers, refresh=None, remoteSegments=False):
         self.url = url
         self.path = path
         self.headers = headers
         self.refresh = refresh
+        self.remoteSegments = remoteSegments
         self.minSeq = None   # media sequence the local playlist starts at
         self.segFiles = {}   # media sequence -> decoded local .ts
         self.segFails = {}   # media sequence -> failed downloads
+        self.prefetch = {}   # media sequence -> (thread, result box): the next segment loads while one is decoded
         self.pollEvery = 3.0
         self.stopEvent = threading.Event()
         self.worker = None
@@ -271,6 +285,13 @@ class TimPixelFeed(object):
         if "." in path and path.rsplit(".", 1)[-1].lower() in self.SEGMENT_EXTS:
             self.failReason = "plain"
             return False
+        if self.remoteSegments:
+            # hlsdl tells pixel PNGs, image heads and plain TS apart itself: only the playlist (ticket refresh) here
+            self._writePlaylist(playlist)
+            if not self.segFiles:
+                self.failReason = "playlist"
+                return False
+            return self._startWorker()
         # the newest segment tells whether these are pixel PNGs (and is the first one the local playlist lists)
         try:
             t0 = time.time()
@@ -296,6 +317,9 @@ class TimPixelFeed(object):
         if not self.segFiles:
             self.failReason = "segment"
             return False
+        return self._startWorker()
+
+    def _startWorker(self):
         with self._lock:
             self._active.append(self)
         # a daemon thread, not AsyncMethod: only urllib and files in it (no pCommon/pycurl), and a running feed
@@ -423,15 +447,18 @@ class TimPixelFeed(object):
     def _fetchSegment(self, url, seq):
         # one segment decoded into a local .ts; None = failed (download, or not a pixel PNG). The image CDN sometimes
         # stalls (hlsdl: "Timeout was reached"): a short timeout and one more try right away
+        if self.remoteSegments:
+            return url
         payload = None
         for attempt in range(2):
             try:
-                t0 = time.time()
-                data = _httpGet(url, self.headers, self.SEG_TIMEOUT)
+                ahead = not attempt and seq in self.prefetch
+                data, loadTime = self._takeDownload(url, seq) if not attempt else self._download(url)
                 t1 = time.time()
                 payload = pngPayload(data)
-                # download/decode times tell a slow line from a slow box CPU (buffering reports)
-                printDBG("TimPixelFeed segment %d: %d bytes in %.1f s, decoded in %.1f s" % (seq, len(data), t1 - t0, time.time() - t1))
+                # download/decode times tell a slow line from a slow box CPU (buffering reports); "ahead": loaded
+                # while the segment before was decoded
+                printDBG("TimPixelFeed segment %d: %d bytes in %.1f s%s, decoded in %.1f s" % (seq, len(data), loadTime, " ahead" if ahead else "", time.time() - t1))
                 break
             except Exception as e:
                 printDBG("TimPixelFeed segment %d try %d failed [%s]" % (seq, attempt + 1, e))
@@ -449,6 +476,39 @@ class TimPixelFeed(object):
             return None
         return path
 
+    def _download(self, url):
+        # (data, seconds); raises on failure
+        t0 = time.time()
+        data = _httpGet(url, self.headers, self.SEG_TIMEOUT)
+        return data, time.time() - t0
+
+    def _prefetch(self, url, seq):
+        # load a segment in the background while the one before is decoded: a feed that fell behind (slow line and
+        # slow box CPU, 1080p/4K) then takes the longer of the two per segment, not their sum (box log 29.11.)
+        if seq in self.prefetch:
+            return
+        box = {}
+
+        def load():
+            try:
+                box["result"] = self._download(url)
+            except Exception as e:
+                box["error"] = e
+        thread = threading.Thread(target=load, name="TimPixelFeedPrefetch")
+        thread.daemon = True
+        thread.start()
+        self.prefetch[seq] = (thread, box)
+
+    def _takeDownload(self, url, seq):
+        item = self.prefetch.pop(seq, None)
+        if item is None:
+            return self._download(url)
+        thread, box = item
+        thread.join(self.SEG_TIMEOUT + 5)
+        if "result" in box:
+            return box["result"]
+        raise box.get("error") or IOError("segment %d: the download ahead did not finish" % seq)
+
     def _localize(self, playlist):
         # the playlist with the decoded local segments, from minSeq on (no backlog fetched at the start)
         segments = self._segments(playlist)
@@ -459,10 +519,14 @@ class TimPixelFeed(object):
         segments = [s for s in segments if s[0] >= self.minSeq] or segments[-1:]
         out = self.head + ["#EXT-X-MEDIA-SEQUENCE:%d" % segments[0][0]]
         listed = 0
+        missing = [(num, url) for num, _segTags, url in segments if num not in self.segFiles]
         for num, segTags, url in segments:
             if num not in self.segFiles:
                 if self.stopEvent.is_set():
                     break
+                following = [item for item in missing if item[0] > num]
+                if following and not self.remoteSegments:
+                    self._prefetch(following[0][1], following[0][0])
                 local = self._fetchSegment(url, num)
                 if local is None:
                     # the local playlist ends at a failed segment (hlsdl must not get the PNG); the next playlists try it
@@ -480,6 +544,8 @@ class TimPixelFeed(object):
             listed += 1
         for num in [n for n in self.segFails if n < segments[0][0]]:
             del self.segFails[num]
+        for num in [n for n in self.prefetch if n < segments[0][0]]:
+            del self.prefetch[num]  # slid out of the playlist (daemon thread, its data is dropped)
         for num in [n for n in self.segFiles if n < segments[0][0] - self.SEG_KEEP]:
             path = self.segFiles.pop(num)
             try:
@@ -777,12 +843,15 @@ class TimStreams(GenericFolderWatchedScraperMixin, CBaseHostClass):
         # a new file name per start: a stopped feed deletes its own files when its thread ends
         path = GetTmpDir("%s%x.m3u8" % (TimPixelFeed.FILE_PREFIX, int(time.time() * 1000)))
         mainUrl, userAgent = self.MAIN_URL, meta["User-Agent"]
-        feed = TimPixelFeed(str(url), path, headers, lambda: _ticketPlaylist(str(videoUrl), mainUrl, userAgent))
+        remote = _hlsdlDecodesPixelPng()
+        feed = TimPixelFeed(str(url), path, headers, lambda: _ticketPlaylist(str(videoUrl), mainUrl, userAgent), remote)
         started = feed.start()
-        printDBG("TimStreams._pixelFeedLinks [%s] started[%s] reason[%s]" % (url, started, feed.failReason))
+        printDBG("TimStreams._pixelFeedLinks [%s] started[%s] reason[%s] hlsdl decodes[%s]" % (url, started, feed.failReason, remote))
         if started:
-            # hlsdl reads paths without "://" from disk: the local playlist and the decoded segments
-            localMeta = {"User-Agent": userAgent, "iptv_proto": "m3u8", "iptv_buffering": "required", "iptv_livestream": True}
+            # hlsdl reads paths without "://" from disk: the local playlist and the decoded segments (or the remote
+            # ones, fetched with the player's Referer / Origin)
+            localMeta = {"User-Agent": userAgent, "Referer": meta["Referer"], "Origin": meta["Origin"], "iptv_proto": "m3u8",
+                         "iptv_buffering": "required", "iptv_livestream": True}
             return [{"name": "TimStreams", "url": strwithmeta(path, localMeta)}]
         if feed.failReason == "plain":
             return None
