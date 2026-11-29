@@ -519,7 +519,8 @@ class IPTVExtMoviePlayer(Screen):
         self.skinWidgetNames = set(re.findall(r'<widget[^>]*?\sname="([^"]+)"', skin))
         # added here, not in the playerskin.xml files: every player skin gets the panel of the INFO key
         refScale = 1.0 if self.skinUsesRefCanvas else dw / float(self.REF_W)
-        skin = skin.replace('</screen>', PlayerInfoPanel.skinWidgets(refScale) + '</screen>')
+        # its place and width (and a compact "Playback info") from the skin's settings.json
+        skin = skin.replace('</screen>', PlayerInfoPanel.skinWidgets(refScale, getattr(self, 'skinSettings', None)) + '</screen>')
         # the title's poster in the middle while the stream opens (startCover), under the infobar and "Please wait";
         # the poster of audio playback (audioCover), placed by showAudioCover()
         skin = skin.replace('</screen>', '<widget name="startCover" position="%d,%d" size="%d,%d" zPosition="1" transparent="1" alphatest="blend" /></screen>'

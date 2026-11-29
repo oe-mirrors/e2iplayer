@@ -516,6 +516,35 @@ def test_skin_stays_above_every_infobar(panelModule):
             assert 720 - int(size.group(1)) >= bottom, skin
 
 
+def test_skin_settings_set_the_panels_place_and_a_compact_playback_info(panelModule):
+    # forum 29.11.: "modern small" has both INFO panels as wide as its infobar, "Playback info" compact
+    cls = panelModule.PlayerInfoPanel
+    assert cls.skinWidgets() == cls.skinWidgets(1.0, {}) == cls.skinWidgets(1.0, {'clockFormat_24H': '%H:%M'})
+    for bad in ({'infoPanel': {'x': 900, 'width': 1040}}, {'infoPanel': {'width': 'wide'}}, {'infoPanel': 'small'}):
+        assert cls.skinWidgets(1.0, bad) == cls.skinWidgets(), bad
+    with open(os.path.join(ROOT, "playerskins", "modern_small", "settings.json")) as f:
+        settings = json.load(f)
+    small = _skinText("modern_small")
+    bannerH = int(re.search(r'name="playbackInfoBaner"[^>]*?size="\d+,(\d+)"', small).group(1))
+    root = ET.fromstring('<screen>%s</screen>' % cls.skinWidgets(1.0, settings))
+    fonts = {}
+    for widget in root:
+        x, y = [int(v) for v in widget.get('position').split(',')]
+        w, h = [int(v) for v in widget.get('size').split(',')]
+        # inside the infobar's panel (x 120..1160 of playback_banner.png), above the bar
+        assert 120 <= x and x + w <= 1160, widget.get('name')
+        assert y + h <= 720 - bannerH, widget.get('name')
+        if widget.get('font'):
+            fonts[widget.get('name')] = int(widget.get('font').split(';')[1])
+    for name in ('infoPanelBg', 'techPanelBg'):
+        widget = root.find(".//widget[@name='%s']" % name)
+        assert widget.get('position').startswith('120,') and widget.get('size').startswith('1040,')
+    default = dict((w.get('name'), int(w.get('font').split(';')[1])) for w in ET.fromstring('<screen>%s</screen>' % cls.skinWidgets()) if w.get('font'))
+    assert fonts['techPanelVideoKeys'] < default['techPanelVideoKeys'] and fonts['techPanelTitle'] < default['techPanelTitle']
+    # page 1 keeps its fonts
+    assert fonts['infoPanelText'] == default['infoPanelText']
+
+
 def test_every_player_skin_can_take_the_panel(panelModule):
     # __prepareSkin puts the widgets in front of the end of the screen
     skins = os.path.join(ROOT, "playerskins")

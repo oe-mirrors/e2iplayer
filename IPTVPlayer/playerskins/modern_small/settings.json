@@ -4,5 +4,6 @@
 "clockFontSize_FHD" : 15,
 "clockFormat_24H" : "%H:%M",
 "clockFormat_12H" : "%I:%M %p",
-"posterMaskRadius" : 8
+"posterMaskRadius" : 8,
+"infoPanel" : {"x" : 120, "width" : 1040, "compact" : 1}
 }

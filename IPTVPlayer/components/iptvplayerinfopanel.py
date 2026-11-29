@@ -1041,41 +1041,82 @@ class PlayerInfoPanel(object):
     TECH_HEAD_Y, TECH_ROWS_Y = 76, 110
     TECH_KEY_W, TECH_VALUE_W = 175, 205
     TECH_FONT = 19
+    # page 2 title, headings: (y, height, font size)
+    TECH_TITLE = (30, 36, 28)
+    TECH_HEAD = (30, 22)
+    # the compact "Playback info" of a skin with "infoPanel": {"compact": 1} in its settings.json (forum 29.11.)
+    COMPACT_TECH = {'TECH_TITLE': (28, 32, 24), 'TECH_HEAD': (26, 20), 'TECH_HEAD_Y': 66, 'TECH_ROWS_Y': 96, 'TECH_FONT': 17}
 
     @classmethod
-    def skinWidgets(cls, scale=1.0):
-        # scale: 1 on a skin with resolution="1280,720" (Enigma2 scales it), else the real pixels of the "sd" skin
+    def layout(cls, settings=None):
+        # the geometry of both panels: the class values, a player skin can set the panels' place and width (as its
+        # infobar) and a compact page 2 in its settings.json: "infoPanel": {"x": 120, "width": 1040, "compact": 1}
+        geometry = dict((name, getattr(cls, name)) for name in ('PANEL_X', 'PANEL_Y', 'PANEL_W', 'PANEL_H', 'PADDING', 'COVER_W', 'COVER_H', 'ROWS',
+                                                                'TECH_COLUMN_X', 'TECH_HEAD_Y', 'TECH_ROWS_Y', 'TECH_KEY_W', 'TECH_VALUE_W', 'TECH_FONT',
+                                                                'TECH_TITLE', 'TECH_HEAD'))
+        own = (settings or {}).get('infoPanel') if isinstance(settings, dict) else None
+        if not isinstance(own, dict):
+            return geometry
+        try:
+            x = int(own.get('x', geometry['PANEL_X']))
+            width = int(own.get('width', geometry['PANEL_W']))
+            if x < 0 or width < 600 or x + width > 1280:
+                return geometry
+            geometry['PANEL_X'], geometry['PANEL_W'] = x, width
+            if own.get('compact'):
+                geometry.update(cls.COMPACT_TECH)
+            # three columns in the panel, a gap of 2x padding between them; the label takes 42% of a column
+            padding = geometry['PADDING']
+            column = (width - 2 * padding - 4 * padding) // 3
+            geometry['TECH_COLUMN_X'] = tuple(x + padding + idx * (column + 2 * padding) for idx in range(3))
+            geometry['TECH_KEY_W'] = column * 42 // 100
+            geometry['TECH_VALUE_W'] = column - geometry['TECH_KEY_W']
+        except Exception:
+            printExc()
+            return dict((name, getattr(cls, name)) for name in geometry)
+        return geometry
+
+    @classmethod
+    def skinWidgets(cls, scale=1.0, settings=None):
+        # scale: 1 on a skin with resolution="1280,720" (Enigma2 scales it), else the real pixels of the "sd" skin;
+        # settings: the player skin's settings.json (layout)
+        g = cls.layout(settings)
+
         def px(value):
             return int(value * scale)
 
         def label(name, x, y, w, h, font, colour, extra=''):
             return '<widget name="%s"%s position="%d,%d" size="%d,%d" zPosition="11" transparent="1" foregroundColor="%s" backgroundColor="%s" font="Regular;%d" halign="left" valign="top" />' % (name, extra, px(x), px(y), px(w), px(h), colour, cls.PANEL_COLOUR, max(px(font), 16))
 
-        textX = cls.PANEL_X + cls.COVER_W + 2 * cls.PADDING
-        textW = cls.PANEL_W - cls.COVER_W - 3 * cls.PADDING
+        panelX, panelY, panelW, panelH, padding = g['PANEL_X'], g['PANEL_Y'], g['PANEL_W'], g['PANEL_H'], g['PADDING']
+        textX = panelX + g['COVER_W'] + 2 * padding
+        textW = panelW - g['COVER_W'] - 3 * padding
 
         def frame(name):
-            return '<widget name="%sBg" position="%d,%d" size="%d,%d" zPosition="10" backgroundColor="%s" />' % (name, px(cls.PANEL_X), px(cls.PANEL_Y), px(cls.PANEL_W), px(cls.PANEL_H), cls.PANEL_COLOUR) + \
-                '<widget name="%sFrame" position="%d,%d" size="%d,%d" zPosition="10" transparent="1" alphatest="blend" />' % (name, px(cls.PANEL_X), px(cls.PANEL_Y), px(cls.PANEL_W), px(cls.PANEL_H))
+            return '<widget name="%sBg" position="%d,%d" size="%d,%d" zPosition="10" backgroundColor="%s" />' % (name, px(panelX), px(panelY), px(panelW), px(panelH), cls.PANEL_COLOUR) + \
+                '<widget name="%sFrame" position="%d,%d" size="%d,%d" zPosition="10" transparent="1" alphatest="blend" />' % (name, px(panelX), px(panelY), px(panelW), px(panelH))
 
         skin = frame('infoPanel')
-        skin += '<widget name="infoPanelCover" position="%d,%d" size="%d,%d" zPosition="11" transparent="1" alphatest="blend" />' % (px(cls.PANEL_X + cls.PADDING), px(cls.PANEL_Y + cls.PADDING), px(cls.COVER_W), px(cls.COVER_H))
-        for name, y, height, font, colour in cls.ROWS:
+        skin += '<widget name="infoPanelCover" position="%d,%d" size="%d,%d" zPosition="11" transparent="1" alphatest="blend" />' % (px(panelX + padding), px(panelY + padding), px(g['COVER_W']), px(g['COVER_H']))
+        for name, y, height, font, colour in g['ROWS']:
             skin += label(name, textX, y, textW, height, font, colour, ' noWrap="1"' if name in ('infoPanelTitle', 'infoPanelStream') else '')
 
         skin += frame('techPanel')
-        skin += label('techPanelTitle', cls.PANEL_X + cls.PADDING, 30, cls.PANEL_W - 2 * cls.PADDING, 36, 28, '#ffffff', ' noWrap="1"')
-        rowsH = cls.PANEL_Y + cls.PANEL_H - cls.PADDING - cls.TECH_ROWS_Y
-        for section, x in zip(cls.SECTIONS, cls.TECH_COLUMN_X):
+        titleY, titleH, titleFont = g['TECH_TITLE']
+        skin += label('techPanelTitle', panelX + padding, titleY, panelW - 2 * padding, titleH, titleFont, '#ffffff', ' noWrap="1"')
+        headH, headFont = g['TECH_HEAD']
+        keyW, valueW, rowsY, headY = g['TECH_KEY_W'], g['TECH_VALUE_W'], g['TECH_ROWS_Y'], g['TECH_HEAD_Y']
+        rowsH = panelY + panelH - padding - rowsY
+        for section, x in zip(cls.SECTIONS, g['TECH_COLUMN_X']):
             name = 'techPanel' + section.capitalize()
-            skin += label(name + 'Head', x, cls.TECH_HEAD_Y, cls.TECH_KEY_W + cls.TECH_VALUE_W, 30, 22, '#66ccff', ' noWrap="1"')
-            skin += label(name + 'Keys', x, cls.TECH_ROWS_Y, cls.TECH_KEY_W, rowsH, cls.TECH_FONT, '#999999', ' noWrap="1"')
-            skin += label(name + 'Values', x + cls.TECH_KEY_W, cls.TECH_ROWS_Y, cls.TECH_VALUE_W, rowsH, cls.TECH_FONT, '#ffffff', ' noWrap="1"')
+            skin += label(name + 'Head', x, headY, keyW + valueW, headH, headFont, '#66ccff', ' noWrap="1"')
+            skin += label(name + 'Keys', x, rowsY, keyW, rowsH, g['TECH_FONT'], '#999999', ' noWrap="1"')
+            skin += label(name + 'Values', x + keyW, rowsY, valueW, rowsH, g['TECH_FONT'], '#ffffff', ' noWrap="1"')
         # a line in the middle of the gap before the 2nd and 3rd column; _layoutTech() makes it as high as the rows
-        gap = cls.TECH_COLUMN_X[1] - cls.TECH_COLUMN_X[0] - cls.TECH_KEY_W - cls.TECH_VALUE_W
-        for name, x in zip(cls.TECH_SEPARATORS, cls.TECH_COLUMN_X[1:]):
+        gap = g['TECH_COLUMN_X'][1] - g['TECH_COLUMN_X'][0] - keyW - valueW
+        for name, x in zip(cls.TECH_SEPARATORS, g['TECH_COLUMN_X'][1:]):
             skin += '<widget name="%s" position="%d,%d" size="%d,%d" zPosition="11" backgroundColor="%s" />' % (
-                name, px(x - gap // 2), px(cls.TECH_HEAD_Y), max(1, px(1)), px(cls.PANEL_Y + cls.PANEL_H - cls.PADDING - cls.TECH_HEAD_Y), cls.SEPARATOR_COLOUR)
+                name, px(x - gap // 2), px(headY), max(1, px(1)), px(panelY + panelH - padding - headY), cls.SEPARATOR_COLOUR)
         return skin
 
     def __init__(self, owner, additionalParams):
@@ -1085,6 +1126,8 @@ class PlayerInfoPanel(object):
         self.coverPath = additionalParams.get('cover_path', '')
         self.provider = additionalParams.get('info_provider', None)
         self.text = plainText(additionalParams.get('info_description', ''))
+        # the panels' width on the 1280x720 canvas (the skin's settings.json may set it), for the frame's scale
+        self.panelW = self.layout(getattr(owner, 'skinSettings', None))['PANEL_W']
         # the description in pages of its row (textPages), the one shown; UP / DOWN turn them (scrollText)
         self.textPages = []
         self.textPage = 0
@@ -1204,7 +1247,7 @@ class PlayerInfoPanel(object):
         self.frameKeys[kind] = None
         target = PANEL_PICTURE % kind
         try:
-            if not makePanelPicture(target, width, height, width / float(self.PANEL_W), backdrop, (x, y), poster):
+            if not makePanelPicture(target, width, height, width / float(self.panelW), backdrop, (x, y), poster):
                 return False
             pixmap = LoadPixmap(target, cached=False)
             if pixmap is None:
