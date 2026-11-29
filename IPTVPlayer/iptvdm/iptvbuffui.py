@@ -16,6 +16,7 @@ from Plugins.Extensions.IPTVPlayer.components.iptvextmovieplayer import IPTVExtM
 from Plugins.Extensions.IPTVPlayer.components.iptvlcd import addLcdSources, colorSummaryIfWanted
 from Plugins.Extensions.IPTVPlayer.iptvdm.iptvdh import DMHelper
 from Plugins.Extensions.IPTVPlayer.iptvdm.iptvdownloadercreator import DownloaderCreator
+from Plugins.Extensions.IPTVPlayer.iptvdm.bufferstats import BufferStats
 from Plugins.Extensions.IPTVPlayer.components.iptvplayerinit import TranslateTXT as _
 from Plugins.Extensions.IPTVPlayer.components.cover import Cover, Cover3
 from Plugins.Extensions.IPTVPlayer.components import skinchrome
@@ -230,6 +231,10 @@ class E2iPlayerBufferingWidget(Screen):
         self.mainTimerEnabled = False
         self.mainTimer_conn = eConnectCallback(self.mainTimer.timeout, self.updateDisplay)
         self.mainTimerInterval = 1000  # by default 1s
+        # download rate / player starts / buffer runs in the log (BufferStats), also while the player is open
+        self.bufferStats = None
+        self.statsTimer = eTimer()
+        self.statsTimer_conn = eConnectCallback(self.statsTimer.timeout, self._statsTick)
 
         self.requestedBuffSize = requestedBuffSize
         self.playerAdditionalParams = playerAdditionalParams
@@ -286,6 +291,12 @@ class E2iPlayerBufferingWidget(Screen):
             if url.split('?', 1)[0].lower().endswith('.mp4'):
                 self.clouldBeMP4 = True
             self.downloader.start(url, self.filePath, downloaderParams)
+            if self.bufferStats is None:
+                try:
+                    self.bufferStats = BufferStats(self.filePath, self.downloader.getName(), self._isInLiveMode())
+                    self.statsTimer.start(60000)
+                except Exception:
+                    printExc()
             self.setMainTimerSts(True)
             self.canRunMoviePlayer = True
         else:
@@ -325,6 +336,7 @@ class E2iPlayerBufferingWidget(Screen):
         self.inMoviePlayer = False
 
         self.closeRequestedByUser = ret
+        self._stats('playerLeft', ret, DMHelper.STS.DOWNLOADING == self.downloader.getStatus() if self.downloader else False)
 
         if 'save_buffer' == ret:
             self.moveToDownloadManager()
@@ -389,6 +401,7 @@ class E2iPlayerBufferingWidget(Screen):
                 self.setMainTimerSts(True)
             else:
                 # for live streams we will remove old buffer and start downloader once again
+                self._stats('downloaderRestart')
                 self.lastSize = 0
                 self.onEnd()
                 self.onStart()
@@ -427,6 +440,7 @@ class E2iPlayerBufferingWidget(Screen):
             self.moveToDownloadManager(False)
 
     def iptvDoClose(self, *args, **kwargs):
+        self._stats('summary')  # before onEnd removes the buffer file
         self.onEnd()
         self.close(self.closeRequestedByUser, self.lastPosition, self.clipLength)
 
@@ -443,6 +457,7 @@ class E2iPlayerBufferingWidget(Screen):
         self.inMoviePlayer = True
         buffSize = self.downloader.getLocalFileSize() - self.lastSize
         printDBG("Run MoviePlayer with buffer size [%s]" % formatBytes(float(buffSize)))
+        self._stats('playerStart', buffSize)
         self.setMainTimerSts(False)
 
         player = self.activMoviePlayer
@@ -470,6 +485,17 @@ class E2iPlayerBufferingWidget(Screen):
         else:
             self.session.openWithCallback(self.leaveMoviePlayer, IPTVStandardMoviePlayer, self.filePath, self.movieTitle)
         playerAdditionalParams = None
+
+    def _stats(self, method, *args):
+        # the statistics must never get in the way of the playback
+        if self.bufferStats is not None:
+            try:
+                getattr(self.bufferStats, method)(*args)
+            except Exception:
+                printExc()
+
+    def _statsTick(self):
+        self._stats('tick')
 
     def setMainTimerSts(self, start):
         try:
@@ -757,6 +783,14 @@ class E2iPlayerBufferingWidget(Screen):
 
     def __onClose(self):
         printDBG('E2iPlayerBufferingWidget.__onClose ------------------------------------')
+        # before onEnd: it removes the buffer file the summary still measures
+        self._stats('summary')
+        try:
+            self.statsTimer.stop()
+            self.statsTimer_conn = None
+            self.statsTimer = None
+        except Exception:
+            printExc()
         self.onEnd()
         self.session.nav.playService(self.currentService)
         try:
