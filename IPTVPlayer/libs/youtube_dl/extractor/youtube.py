@@ -265,6 +265,12 @@ class YoutubeIE(object):
         "160",
         "298",
         "299",
+        # Dash audio, 5.1 (only offered for some videos)
+        "380",
+        "328",
+        "258",
+        "327",
+        "256",
         # Dash audio
         "172",
         "141",
@@ -315,6 +321,12 @@ class YoutubeIE(object):
         "139": "mp4a",
         "140": "mp4a",
         "141": "mp4a",
+        # Dash mp4 audio 5.1: HE-AAC, AAC-LC, AAC, E-AC-3, AC-3
+        "256": "mp4a",
+        "258": "mp4a",
+        "327": "mp4a",
+        "328": "mp4a",
+        "380": "mp4a",
         # Dash webm
         "171": "webm",
         "172": "webm",
@@ -379,6 +391,11 @@ class YoutubeIE(object):
         "246": "480p",
         "247": "720p",
         "248": "1080p",
+        "256": "192k 5.1",
+        "258": "384k 5.1",
+        "327": "256k 5.1",
+        "328": "384k 5.1",
+        "380": "384k 5.1",
         "298": "720p60",
         "299": "1080p60",
         "271": "1440p",
@@ -744,6 +761,7 @@ class YoutubeIE(object):
             results.append(
                 {
                     "id": video_id,
+                    "itag": format_param,
                     "url": video_real_url,
                     "uploader": "",
                     "title": "",

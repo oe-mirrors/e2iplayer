@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-# Last Modified: 19.11.2026 - Change: original video titles instead of YouTube's machine translation (RSS feed / own Data API key)
+# Last Modified: 29.11.2026 - Change: option for the 5.1 audio track (AC-3/E-AC-3/AAC) when the video has one
 # LOCAL import
 from Plugins.Extensions.IPTVPlayer.libs.youtube_dl.extractor.youtube import YoutubeIE, YT_TV_CLIENT_VERSION
 from Plugins.Extensions.IPTVPlayer.libs.youtube_oauth import YouTubeOAuth
@@ -27,6 +27,9 @@ from Components.config import config, ConfigSelection, ConfigYesNo
 config.plugins.iptvplayer.ytDefaultformat = ConfigSelection(default="720", choices=[("0", _("the worst")), ("144", "144p"), ("240", "240p"), ("360", "360p"), ("720", "720p"), ("1080", "1080p"), ("1440", "1440p"), ("2160", "2160p"), ("9999", _("the best"))])
 config.plugins.iptvplayer.ytUseDF = ConfigYesNo(default=True)
 config.plugins.iptvplayer.ytVP9 = ConfigYesNo(default=False)
+# 5.1 audio track (AC-3/E-AC-3/AAC) for the DASH merge when the video has one. Off by default: on Vu+ the
+# Dolby tracks hang in exteplayer3 after seek back + pause ("audio poll error"), stereo AAC does not.
+config.plugins.iptvplayer.ytAudio51 = ConfigYesNo(default=False)
 config.plugins.iptvplayer.ytShowDash = ConfigSelection(default="auto", choices=[("auto", _("Auto")), ("true", _("Yes")), ("false", _("No"))])
 config.plugins.iptvplayer.ytSortBy = ConfigSelection(default="A", choices=[("A", _("Relevance")), ("I", _("Upload date")), ("M", _("View count")), ("E", _("Rating"))])
 config.plugins.iptvplayer.youtube_search_region = ConfigSelection(default="auto", choices=[("auto", _("Automatic"))] + [(c, c) for c in ("US", "GB", "DE", "AT", "CH", "FR", "IT", "ES", "PL", "NL", "BE", "CZ", "RU", "UA", "TR", "GR", "SE", "PT", "BR", "MX", "IN", "JP", "KR", "CA", "AU")])
@@ -48,6 +51,9 @@ YT_ORIGINAL_TITLES_MAX = 5000  # cached original titles before the cache starts 
 # fallbacks for when that scrape fails.
 YT_INNERTUBE_API_KEY = "AIzaSyAO_FJ2SlqU8Q4STEHLGCilw_Y9_11qcW8"  # NOSONAR
 YT_CLIENT_VERSION_FALLBACK = "2.20260904.01.00"
+
+# 5.1 audio itags (only some videos have them), preferred first: AC-3, E-AC-3, AAC-LC 384k, AAC 256k, HE-AAC 192k
+AUDIO_51_ITAGS = ("380", "328", "258", "327", "256")
 
 # Fallback region (YouTube gl=) per selectable UI language - only the codes
 # where it isn't simply the language code upper-cased.
@@ -222,7 +228,18 @@ class YouTubeParser:
             else:
                 return int(ph.search(x["format"], reNum)[0])
 
-        dashAudioLists = sorted(dashAudioLists, key=_key, reverse=True)
+        # option on: 5.1 first (AC-3/E-AC-3 go to the hardware decoder / AVR as they are),
+        # then the stereo tracks by bitrate; option off: stereo only (as before)
+        if not config.plugins.iptvplayer.ytAudio51.value:
+            dashAudioLists = [x for x in dashAudioLists if x.get("itag", "") not in AUDIO_51_ITAGS]
+
+        def _audioKey(x):
+            itag = x.get("itag", "")
+            if itag in AUDIO_51_ITAGS:
+                return (1, -AUDIO_51_ITAGS.index(itag))
+            return (0, _key(x))
+
+        dashAudioLists = sorted(dashAudioLists, key=_audioKey, reverse=True)
         dashVideoLists = sorted(dashVideoLists, key=_key, reverse=True)
         return dashAudioLists, dashVideoLists, dashList
 

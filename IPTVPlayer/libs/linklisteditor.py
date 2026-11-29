@@ -67,17 +67,26 @@ class LinkListEditorScreen(Screen):
             <widget source="global.CurrentTime" render="Label" position="720,20" size="300,24" foregroundColor="white" backgroundColor="black" borderWidth="1" borderColor="black" transparent="1" zPosition="2" font="Regular;16" valign="center" halign="right">
                 <convert type="ClockToText">Date</convert>
             </widget>""" if config.plugins.iptvplayer.show_header_clock.value else ""
+        # MiniTV: the whole screen, the TV picture with the clock top right, the list narrower and taller;
+        # the status line (the reordering hint is long) in a smaller font
+        miniTv = skinchrome.miniTvAutoLayout(iconBase)
+        if miniTv:
+            position, width, HEIGHT = miniTv['position'], miniTv['width'], miniTv['height']
+            listW, clockPart, statusFont = miniTv['contentRight'] - 20, miniTv['xml'], 20
+        else:
+            position, width, listW, statusFont = "center,center", 1120, 1080, 24
         return """
-        <screen name="LinkListEditorScreen" position="center,center" size="1120,%d" resolution="1280,720" title="Edit User Links" backgroundColor="#34111112" flags="wfNoBorder">
+        <screen name="LinkListEditorScreen" position="%s" size="%d,%d" resolution="1280,720" title="Edit User Links" backgroundColor="#34111112" flags="wfNoBorder">
             %s
-            <widget name="status" position="20,68" size="1080,30" font="Regular;24" halign="left" valign="center" foregroundColor="white" backgroundColor="black" borderWidth="1" borderColor="black" zPosition="1" transparent="1" />
-            <widget name="list" position="20,120" size="1080,468" itemHeight="36" font="Regular;20" scrollbarMode="showOnDemand" scrollbarSliderBorderWidth="1" scrollbarForegroundColor="#1b5a91" scrollbarBorderColor="#00b6b6b6" enableWrapAround="1" foregroundColor="white" backgroundColor="black" foregroundColorSelected="white" backgroundColorSelected="#1b5a91" borderWidth="1" borderColor="black" transparent="1" />
+            <widget name="status" position="20,68" size="%d,30" font="Regular;%d" halign="left" valign="center" foregroundColor="white" backgroundColor="black" borderWidth="1" borderColor="black" zPosition="1" transparent="1" />
+            <widget name="list" position="20,120" size="%d,%d" itemHeight="36" font="Regular;20" scrollbarMode="showOnDemand" scrollbarSliderBorderWidth="1" scrollbarForegroundColor="#1b5a91" scrollbarBorderColor="#00b6b6b6" enableWrapAround="1" foregroundColor="white" backgroundColor="black" foregroundColorSelected="white" backgroundColorSelected="#1b5a91" borderWidth="1" borderColor="black" transparent="1" />
             %s
             %s
         </screen>
         """ % (
-            HEIGHT,
+            position, width, HEIGHT,
             skinchrome.build_header_auto(iconBase=iconBase, logoWidgetName="playerlogo"),
+            listW, statusFont, listW, HEIGHT - 198,
             clockPart,
             skinchrome.build_footer_auto(HEIGHT, iconBase=iconBase, keys=('red', 'green', 'yellow', 'blue'), showMenu=True),
         )
