@@ -39,6 +39,13 @@ SEARCH_SUFFIX = {
     'tr': 'fragman',
     'uk': 'трейлер українською',
 }
+# words of a YouTube title where the film's title ends ("<title> Trailer German Deutsch")
+TRAILER_WORDS = set(['trailer', 'teaser', 'official', 'offizieller', 'offizielle', 'offiziell', 'tráiler', 'bande',
+                     'fragman', 'zwiastun', 'előzetes', 'трейлер', 'german', 'deutsch', 'clip', 'featurette'])
+# small words that neither make a title fit nor unfit
+TITLE_STOPWORDS = set(['the', 'a', 'an', 'of', 'and', 'to', 'in', 'on', 'der', 'die', 'das', 'des', 'dem', 'den',
+                       'ein', 'eine', 'und', 'zu', 'zum', 'zur', 'bis', 'im', 'von', 'mit', 'le', 'la', 'les', 'de',
+                       'du', 'et', 'un', 'une', 'el', 'il', 'lo', 'los', 'di', 'staffel', 'season'])
 # keys of a host row that carry a trailer: a YouTube url or id, or a direct video url (MovieBox: trailer_url)
 HOST_TRAILER_KEYS = ('youtube_trailer', 'trailer_url', 'trailer')
 _YT_ID_RE = re.compile(r'(?:[?&]v=|youtu\.be/|/embed/|/shorts/)([A-Za-z0-9_-]{11})')
@@ -145,6 +152,34 @@ def tmdbTrailers(title, year, mediaType, lang):
     return []
 
 
+_SEPARATORS = ('|', '(', '[')
+
+
+def _words(text):
+    return re.findall(r'\w+|[|(\[]', text.lower(), re.U)
+
+
+def titleScore(title, hitTitle):
+    # how well the film's title fits the title part of a YouTube video ("<TITLE> Trailer German Deutsch (2026) ..." /
+    # "The 12 Dates of Christmas | Official Trailer | Hulu": the words before the first trailer word, "|", "(" or "["):
+    # every word of the film's title in it counts 1, every other word of it -0.5 - "12 Dates bis Weihnachten" fits
+    # "The 12 Dates of Christmas" (1.5) better than "Snoopy präsentiert: 12 Tage bis Weihnachten" (0.5). Small words
+    # ("the", "bis", "der", ...) count neither way.
+    wanted = set(w for w in _words(title) if w not in TITLE_STOPWORDS and w not in _SEPARATORS)
+    if not wanted:
+        return 0
+    part = []
+    for w in _words(hitTitle):
+        if w in _SEPARATORS or w in TRAILER_WORDS:
+            if part:
+                break
+            continue  # "Trailer: <title>": the words after it
+        if w not in TITLE_STOPWORDS:
+            part.append(w)
+    found = sum(1 for w in wanted if w in part)
+    return found - 0.5 * len([w for w in part if w not in wanted])
+
+
 def youtubeTrailers(title, year, lang):
     from Plugins.Extensions.IPTVPlayer.libs.youtubeparser import YouTubeParser
     query = ' '.join([p for p in (title, year, searchSuffix(lang)) if p])
@@ -162,13 +197,15 @@ def youtubeTrailers(title, year, lang):
             continue
         desc = re.sub(r'\s*(?:\[/br\]|\n)+\s*', ' | ', str(item.get('desc', '') or '')).strip(' |')
         hits.append(_hit(videoId, StripColorCodes(str(item.get('title', ''))), desc, 'youtube'))
-    # titles with more words of the search addition first ("bande annonce vf" for French: YouTube also answers with
-    # trailers in the language of the box's region), then the ones with "trailer"; YouTube's order within the groups
+    # the trailers of this film first (titleScore: YouTube also answers with trailers of other films that share the
+    # search addition), then the ones with more words of the search addition ("bande annonce vf" for French: YouTube
+    # also answers with trailers in the language of the box's region), then the ones with "trailer"; YouTube's order
+    # within the groups
     words = [w for w in searchSuffix(lang).lower().split() if len(w) > 2]
 
     def rank(hit):
-        title = hit['title'].lower()
-        return (-sum(1 for w in words if w in title), 0 if 'trailer' in title else 1)
+        hitTitle = hit['title'].lower()
+        return (-titleScore(title, hit['title']), -sum(1 for w in words if w in hitTitle), 0 if 'trailer' in hitTitle else 1)
     hits.sort(key=rank)
     printDBG('IPTVTrailer.youtubeTrailers query[%s] videos[%d] words%s' % (query, len(hits), words))
     return hits
@@ -219,9 +256,45 @@ def resolveTrailer(hit):
     return [link['url'] for link in links if link.get('url')]
 
 
+def downloadTrailerCover(hit):
+    # blocking (worker thread): the YouTube picture of the trailer as a local file for the player's cover, '' when
+    # there is none (a direct url of the host) or the download fails
+    url = hit.get('icon', '')
+    if not url:
+        return ''
+    import glob
+    import os
+    from Plugins.Extensions.IPTVPlayer.tools.iptvtools import GetTmpDir
+    # one file per video (a picture cached by its path in the player stays the right one), the older ones go
+    target = GetTmpDir('e2i_trailer_cover_%s.jpg' % re.sub(r'[^A-Za-z0-9_-]', '', hit.get('video_id', '')))
+    for old in glob.glob(GetTmpDir('e2i_trailer_cover_*.jpg')):
+        if old != target:
+            try:
+                os.remove(old)
+            except Exception:
+                pass
+    try:
+        from Plugins.Extensions.IPTVPlayer.libs.pCommon import common
+        cm = common()
+        params = {'header': {'User-Agent': cm.HOST, 'Accept': 'image/jpeg,image/*;q=0.8,*/*;q=0.5'}}
+        ret = cm.saveWebFile(target, url, addParams=params)
+        if ret.get('sts') and os.path.isfile(target) and os.path.getsize(target) > 0:
+            return target
+        printDBG('IPTVTrailer.downloadTrailerCover failed %s %s' % (url, ret.get('reason', '')))
+    except Exception:
+        printExc()
+    return ''
+
+
+def resolveTrailerWithCover(hit, withCover):
+    # the urls to play and, without a cover of the row (withCover), the trailer's YouTube picture: (urls, coverPath)
+    urls = resolveTrailer(hit)
+    return urls, (downloadTrailerCover(hit) if urls and withCover else '')
+
+
 class IPTVTrailer(object):
     # one search at a time for the list widget (owner): owner.setStatusTex(), owner.isInWorkThread(),
-    # owner._getMoviePlayerPickerHeight(), owner.playTrailer(urls, title, iconUrl)
+    # owner._getMoviePlayerPickerHeight(), owner.playTrailer(urls, title, coverPath)
 
     def __init__(self, owner):
         self.owner = owner
@@ -231,6 +304,7 @@ class IPTVTrailer(object):
         self.result = None
         self.title = ''
         self.hit = None
+        self.coverPath = ''  # the local cover of the row the search started from ('' = the trailer's picture)
         self.startList = None
         self.timer = eTimer()
         self.timer_conn = eConnectCallback(self.timer.timeout, self._poll)
@@ -252,13 +326,14 @@ class IPTVTrailer(object):
         self.timer_conn = None
         self.owner = None
 
-    def start(self, name, rawItem=None):
+    def start(self, name, rawItem=None, coverPath=''):
         if self.isBusy():
             return
         title, year, mediaType = rowQuery(name, rawItem)
         if not title:
             return
         self.title = title
+        self.coverPath = coverPath or ''
         printDBG('IPTVTrailer.start title[%s] year[%s] type[%s]' % (title, year, mediaType))
         self._run('search', findTrailers, title, year, mediaType, rawItem, bool(config.plugins.iptvplayer.trailer_autoplay.value),
                   status=_("Looking for trailers..."))
@@ -330,10 +405,11 @@ class IPTVTrailer(object):
 
     def _play(self, hit):
         self.hit = hit
-        self._run('resolve', resolveTrailer, hit, status=_("Loading..."))
+        self._run('resolve', resolveTrailerWithCover, hit, not self.coverPath, status=_("Loading..."))
 
-    def _resolveDone(self, urls):
+    def _resolveDone(self, result):
+        urls, coverPath = result if isinstance(result, tuple) else (result, '')
         if not urls:
             self.session.open(MessageBox, _("No valid links available."), type=MessageBox.TYPE_INFO, timeout=10)
             return
-        self.owner.playTrailer(urls, self.hit['title'], self.hit.get('icon', ''))
+        self.owner.playTrailer(urls, self.hit['title'], self.coverPath or coverPath)

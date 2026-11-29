@@ -516,6 +516,35 @@ def test_skin_stays_above_every_infobar(panelModule):
             assert 720 - int(size.group(1)) >= bottom, skin
 
 
+def test_skin_settings_set_the_panels_place_and_a_compact_playback_info(panelModule):
+    # forum 29.11.: "modern small" has both INFO panels as wide as its infobar, "Playback info" compact
+    cls = panelModule.PlayerInfoPanel
+    assert cls.skinWidgets() == cls.skinWidgets(1.0, {}) == cls.skinWidgets(1.0, {'clockFormat_24H': '%H:%M'})
+    for bad in ({'infoPanel': {'x': 900, 'width': 1040}}, {'infoPanel': {'width': 'wide'}}, {'infoPanel': 'small'}):
+        assert cls.skinWidgets(1.0, bad) == cls.skinWidgets(), bad
+    with open(os.path.join(ROOT, "playerskins", "modern_small", "settings.json")) as f:
+        settings = json.load(f)
+    small = _skinText("modern_small")
+    bannerH = int(re.search(r'name="playbackInfoBaner"[^>]*?size="\d+,(\d+)"', small).group(1))
+    root = ET.fromstring('<screen>%s</screen>' % cls.skinWidgets(1.0, settings))
+    fonts = {}
+    for widget in root:
+        x, y = [int(v) for v in widget.get('position').split(',')]
+        w, h = [int(v) for v in widget.get('size').split(',')]
+        # inside the infobar's panel (x 120..1160 of playback_banner.png), above the bar
+        assert 120 <= x and x + w <= 1160, widget.get('name')
+        assert y + h <= 720 - bannerH, widget.get('name')
+        if widget.get('font'):
+            fonts[widget.get('name')] = int(widget.get('font').split(';')[1])
+    for name in ('infoPanelBg', 'techPanelBg'):
+        widget = root.find(".//widget[@name='%s']" % name)
+        assert widget.get('position').startswith('120,') and widget.get('size').startswith('1040,')
+    default = dict((w.get('name'), int(w.get('font').split(';')[1])) for w in ET.fromstring('<screen>%s</screen>' % cls.skinWidgets()) if w.get('font'))
+    assert fonts['techPanelVideoKeys'] < default['techPanelVideoKeys'] and fonts['techPanelTitle'] < default['techPanelTitle']
+    # page 1 keeps its fonts
+    assert fonts['infoPanelText'] == default['infoPanelText']
+
+
 def test_every_player_skin_can_take_the_panel(panelModule):
     # __prepareSkin puts the widgets in front of the end of the screen
     skins = os.path.join(ROOT, "playerskins")
@@ -645,6 +674,43 @@ def test_layout_follows_the_content(panelModule, tmp_path):
     panel.text = longText
     panel._fill()
     assert _rect(owner, 'infoPanelText')[3] == h
+
+
+def test_long_description_turns_its_pages(panelModule):
+    # forum 29.11.: UP / DOWN turn the pages of a long description on page 1, the whole text without a gap
+    words = ['w%d' % idx for idx in range(600)]
+    owner, panel = _panel(panelModule, {'info_description': ' '.join(words)})
+    assert not panel.scrollText(1)  # closed: the keys keep their job
+    panel.show()
+    pages = list(panel.textPages)
+    assert len(pages) > 2
+    assert owner['infoPanelText'].text == pages[0] and pages[0].endswith('…')
+    assert all(page.startswith('… ') and page.endswith('…') for page in pages[1:-1])
+    assert pages[-1].startswith('… ') and not pages[-1].endswith('…')
+    shown = ' '.join(page.replace('…', ' ') for page in pages).split()
+    assert shown == words
+    height = _rect(owner, 'infoPanelText')[3]
+    assert panel.scrollText(-1)  # first page: handled, stays there
+    assert owner['infoPanelText'].text == pages[0]
+    for idx in range(1, len(pages) + 2):
+        assert panel.scrollText(1)
+        assert owner['infoPanelText'].text == pages[min(idx, len(pages) - 1)]
+    assert _rect(owner, 'infoPanelText')[3] == height
+    assert panel.scrollText(-1) and owner['infoPanelText'].text == pages[-2]
+    # a refresh keeps the page, INFO again starts at the first
+    panel._fill()
+    assert owner['infoPanelText'].text == pages[-2]
+    panel.hide()
+    assert not panel.scrollText(1)
+    panel.show()
+    assert owner['infoPanelText'].text == pages[0]
+    # "Playback info" and a short text: nothing to turn
+    panel.showTech()
+    assert not panel.scrollText(1)
+    panel.hide()
+    panel.text = 'Short'
+    panel.show()
+    assert panel.textPages == ['Short'] and not panel.scrollText(1)
 
 
 def test_update_stream_only_while_visible(panelModule):
@@ -1082,9 +1148,10 @@ def _skinText(name):
 
 
 @needsPil
-def test_modern_skin_has_the_widgets_of_every_skin_and_its_own(panelModule):
+@pytest.mark.parametrize("skin", ["modern", "modern_small"])
+def test_modern_skin_has_the_widgets_of_every_skin_and_its_own(panelModule, skin):
     default = _skinText("default")
-    modern = _skinText("modern")
+    modern = _skinText(skin)
     names = set(re.findall(r'name="([^"]+)"', modern))
     assert set(re.findall(r'name="([^"]+)"', default)) <= names
     assert {'infoBarPoster'} | {'infoBarBadge%d' % idx for idx in range(1, 9)} <= names
@@ -1102,18 +1169,24 @@ def test_modern_skin_has_the_widgets_of_every_skin_and_its_own(panelModule):
         frame = re.search(r'name="infoBarBadge%dFrame"[^>]*?position="(\d+),(\d+)"[^>]*?size="(\d+),(\d+)"' % idx, modern).groups()
         assert int(badge[0]) - int(frame[0]) == 1 and int(frame[2]) == int(badge[2]) + 2, idx
         assert 'infoBarBadge%dSub' % idx in names
-    # the inner badge labels have the panel colour as background, or the frame would show through them
-    assert set(re.findall(r'name="infoBarBadge\d"[^>]*?backgroundColor="(#[0-9a-f]+)"', modern)) == {'#05111317'}
+    # the inner badge labels have the panel colour as background, or the frame would show through them - with the
+    # panel's alpha (Enigma2: 0x00 opaque), "modern small" is as translucent as the classic bar (forum 29.11.)
+    from PIL import Image as PilImage
+    with PilImage.open(os.path.join(ROOT, "playerskins", skin, "playback_banner.png")) as img:
+        r, g, b, a = img.convert('RGBA').getpixel((640, 60))
+    assert set(re.findall(r'name="infoBarBadge\d"[^>]*?backgroundColor="(#[0-9a-f]+)"', modern)) == {'#%02x%02x%02x%02x' % (255 - a, r, g, b)}
+    assert a == (250 if skin == "modern" else 210)
     # the bars have pictures as wide as the widgets (no pre-scaled copies for this skin)
     bar = re.search(r'name="progressBar"[^>]*?size="(\d+),(\d+)"', modern).groups()
     from PIL import Image
     for fileName in ("playback_progress.png", "playback_cbuff_progress.png", "playback_buff_progress.png"):
-        with Image.open(os.path.join(ROOT, "playerskins", "modern", fileName)) as img:
+        with Image.open(os.path.join(ROOT, "playerskins", skin, fileName)) as img:
             assert img.size == (int(bar[0]), int(bar[1])), fileName
-    for idx in range(1, 6):
+    # "modern small" has no info row
+    for idx in range(1, 6) if skin == "modern" else ():
         assert {'infoBarStrip%dKey' % idx, 'infoBarStrip%dValue' % idx} <= names
     for fileName in ("playerclock.xml", "settings.json", "playback_banner.png", "infobar_poster_mask.png", "playback_knob.png"):
-        assert os.path.isfile(os.path.join(ROOT, "playerskins", "modern", fileName)), fileName
+        assert os.path.isfile(os.path.join(ROOT, "playerskins", skin, fileName)), fileName
 
 
 @pytest.mark.parametrize("encode,expected", [
@@ -1135,11 +1208,12 @@ def test_gstplayer_tracks(panelModule):
 
 
 @needsPil
-def test_modern_skin_pictures_for_every_osd_resolution(panelModule):
+@pytest.mark.parametrize("skin", ["modern", "modern_small"])
+def test_modern_skin_pictures_for_every_osd_resolution(panelModule, skin):
     # name_1920.png / name_2560.png: drawn natively for FHD / WQHD, as big as Enigma2 makes the widget of the
     # resolution="1280,720" skin (the player takes them instead of a PIL copy of the 1280 picture)
     from PIL import Image
-    folder = os.path.join(ROOT, "playerskins", "modern")
+    folder = os.path.join(ROOT, "playerskins", skin)
     bases = [name for name in os.listdir(folder) if name.endswith('.png') and not re.search(r'_(1920|2560)\.png$', name) and name != 'sub_synchro.png']
     assert len(bases) >= 14
     for name in bases:
@@ -1202,12 +1276,17 @@ def test_article_rating_and_short_meta_line(panelModule):
     assert panelModule.shortMetaLine(custom) == panelModule.metaLine(custom)
 
 
-def test_modern_skin_rating_strip_icons_and_12h_clock(panelModule):
-    modern = _skinText("modern")
+@pytest.mark.parametrize("skin", ["modern", "modern_small"])
+def test_modern_skin_rating_strip_icons_and_12h_clock(panelModule, skin):
+    modern = _skinText(skin)
     names = set(re.findall(r'name="([^"]+)"', modern))
     assert 'infoBarRating' in names
-    folder = os.path.join(ROOT, "playerskins", "modern")
-    for idx in range(1, 6):
+    folder = os.path.join(ROOT, "playerskins", skin)
+    if skin == "modern_small":
+        # no info row (forum 29.11.: its values are in the badges and on "Playback info")
+        assert not [name for name in names if name.startswith('infoBarStrip')]
+        assert not [name for name in os.listdir(folder) if name.startswith('infobar_strip')]
+    for idx in range(1, 6) if skin == "modern" else ():
         assert 'infoBarStrip%dIcon' % idx in names
         assert os.path.isfile(os.path.join(folder, 'infobar_strip%d.png' % idx))
         # the symbol lies left of its label

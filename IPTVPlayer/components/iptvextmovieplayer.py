@@ -25,6 +25,7 @@
 # LOCAL import
 ###################################################
 from Plugins.Extensions.IPTVPlayer.iptvdm.iptvdh import DMHelper
+from Plugins.Extensions.IPTVPlayer.iptvdm.batchdownload import cleanFileTitle
 from Plugins.Extensions.IPTVPlayer.iptvdm.downloaderhelpers import shellQuote, subtitleSidecarFiles
 from Plugins.Extensions.IPTVPlayer.tools.iptvtypes import strwithmeta
 from Plugins.Extensions.IPTVPlayer.components.cover import Cover, Cover3
@@ -518,7 +519,8 @@ class IPTVExtMoviePlayer(Screen):
         self.skinWidgetNames = set(re.findall(r'<widget[^>]*?\sname="([^"]+)"', skin))
         # added here, not in the playerskin.xml files: every player skin gets the panel of the INFO key
         refScale = 1.0 if self.skinUsesRefCanvas else dw / float(self.REF_W)
-        skin = skin.replace('</screen>', PlayerInfoPanel.skinWidgets(refScale) + '</screen>')
+        # its place and width (and a compact "Playback info") from the skin's settings.json
+        skin = skin.replace('</screen>', PlayerInfoPanel.skinWidgets(refScale, getattr(self, 'skinSettings', None)) + '</screen>')
         # the title's poster in the middle while the stream opens (startCover), under the infobar and "Please wait";
         # the poster of audio playback (audioCover), placed by showAudioCover()
         skin = skin.replace('</screen>', '<widget name="startCover" position="%d,%d" size="%d,%d" zPosition="1" transparent="1" alphatest="blend" /></screen>'
@@ -1043,7 +1045,10 @@ class IPTVExtMoviePlayer(Screen):
         self.defAudioOptions = {'ac3': None, 'aac': None}
 
         # meta data
-        self.metaHandler = IPTVMovieMetaDataHandler(self.hostName, self.title, self.fileSRC)
+        # the list's title: its meta file keeps the name of the file name's title (cleanFileTitle) it had before the
+        # player showed the title as it is
+        metaTitle = cleanFileTitle(self.title) if additionalParams.get('player_title') else self.title
+        self.metaHandler = IPTVMovieMetaDataHandler(self.hostName, metaTitle, self.fileSRC)
 
         # goto seek  timer
         self.playback['GoToSeekTimer'] = eTimer()
@@ -2884,6 +2889,9 @@ class IPTVExtMoviePlayer(Screen):
         return " | ".join(x for x in (self.playback.get('NowPlaying', ''), text, audio) if x)
 
     def goSubKey(self, direction, state='press'):
+        # an open INFO page with a long description: UP / DOWN turn its pages (forum 29.11.)
+        if self.infoPanel.scrollText(direction):
+            return
         if not self.subHandler['enabled'] or None is self.metaHandler.getSubtitleTrack():
             self.hideSubSynchroControl()
             return

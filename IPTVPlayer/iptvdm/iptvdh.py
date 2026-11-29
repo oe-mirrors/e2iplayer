@@ -167,6 +167,11 @@ class DMHelper:
         return DMHelper.hlsdlVersionInHelp(DMHelper.hlsdlHelpText()) >= (0, 34)
 
     @staticmethod
+    def hlsdlDecodesPixelPng():
+        # hlsdl 0.41+ decodes PNG segments with the MPEG-TS in their pixels ("KWP1" header / "kwLn" chunk) itself
+        return DMHelper.hlsdlVersionInHelp(DMHelper.hlsdlHelpText()) >= (0, 41)
+
+    @staticmethod
     def hlsdlMatchesAudioLang():
         # hlsdl 0.37+: -A matches the LANGUAGE of an audio rendition case-insensitively ("de" takes "de-DE")
         # and falls back to the DEFAULT one; older builds compared it exactly
