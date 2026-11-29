@@ -39,6 +39,13 @@ SEARCH_SUFFIX = {
     'tr': 'fragman',
     'uk': 'трейлер українською',
 }
+# words of a YouTube title where the film's title ends ("<title> Trailer German Deutsch")
+TRAILER_WORDS = set(['trailer', 'teaser', 'official', 'offizieller', 'offizielle', 'offiziell', 'tráiler', 'bande',
+                     'fragman', 'zwiastun', 'előzetes', 'трейлер', 'german', 'deutsch', 'clip', 'featurette'])
+# small words that neither make a title fit nor unfit
+TITLE_STOPWORDS = set(['the', 'a', 'an', 'of', 'and', 'to', 'in', 'on', 'der', 'die', 'das', 'des', 'dem', 'den',
+                       'ein', 'eine', 'und', 'zu', 'zum', 'zur', 'bis', 'im', 'von', 'mit', 'le', 'la', 'les', 'de',
+                       'du', 'et', 'un', 'une', 'el', 'il', 'lo', 'los', 'di', 'staffel', 'season'])
 # keys of a host row that carry a trailer: a YouTube url or id, or a direct video url (MovieBox: trailer_url)
 HOST_TRAILER_KEYS = ('youtube_trailer', 'trailer_url', 'trailer')
 _YT_ID_RE = re.compile(r'(?:[?&]v=|youtu\.be/|/embed/|/shorts/)([A-Za-z0-9_-]{11})')
@@ -145,6 +152,34 @@ def tmdbTrailers(title, year, mediaType, lang):
     return []
 
 
+_SEPARATORS = ('|', '(', '[')
+
+
+def _words(text):
+    return re.findall(r'\w+|[|(\[]', text.lower(), re.U)
+
+
+def titleScore(title, hitTitle):
+    # how well the film's title fits the title part of a YouTube video ("<TITLE> Trailer German Deutsch (2026) ..." /
+    # "The 12 Dates of Christmas | Official Trailer | Hulu": the words before the first trailer word, "|", "(" or "["):
+    # every word of the film's title in it counts 1, every other word of it -0.5 - "12 Dates bis Weihnachten" fits
+    # "The 12 Dates of Christmas" (1.5) better than "Snoopy präsentiert: 12 Tage bis Weihnachten" (0.5). Small words
+    # ("the", "bis", "der", ...) count neither way.
+    wanted = set(w for w in _words(title) if w not in TITLE_STOPWORDS and w not in _SEPARATORS)
+    if not wanted:
+        return 0
+    part = []
+    for w in _words(hitTitle):
+        if w in _SEPARATORS or w in TRAILER_WORDS:
+            if part:
+                break
+            continue  # "Trailer: <title>": the words after it
+        if w not in TITLE_STOPWORDS:
+            part.append(w)
+    found = sum(1 for w in wanted if w in part)
+    return found - 0.5 * len([w for w in part if w not in wanted])
+
+
 def youtubeTrailers(title, year, lang):
     from Plugins.Extensions.IPTVPlayer.libs.youtubeparser import YouTubeParser
     query = ' '.join([p for p in (title, year, searchSuffix(lang)) if p])
@@ -162,13 +197,15 @@ def youtubeTrailers(title, year, lang):
             continue
         desc = re.sub(r'\s*(?:\[/br\]|\n)+\s*', ' | ', str(item.get('desc', '') or '')).strip(' |')
         hits.append(_hit(videoId, StripColorCodes(str(item.get('title', ''))), desc, 'youtube'))
-    # titles with more words of the search addition first ("bande annonce vf" for French: YouTube also answers with
-    # trailers in the language of the box's region), then the ones with "trailer"; YouTube's order within the groups
+    # the trailers of this film first (titleScore: YouTube also answers with trailers of other films that share the
+    # search addition), then the ones with more words of the search addition ("bande annonce vf" for French: YouTube
+    # also answers with trailers in the language of the box's region), then the ones with "trailer"; YouTube's order
+    # within the groups
     words = [w for w in searchSuffix(lang).lower().split() if len(w) > 2]
 
     def rank(hit):
-        title = hit['title'].lower()
-        return (-sum(1 for w in words if w in title), 0 if 'trailer' in title else 1)
+        hitTitle = hit['title'].lower()
+        return (-titleScore(title, hit['title']), -sum(1 for w in words if w in hitTitle), 0 if 'trailer' in hitTitle else 1)
     hits.sort(key=rank)
     printDBG('IPTVTrailer.youtubeTrailers query[%s] videos[%d] words%s' % (query, len(hits), words))
     return hits

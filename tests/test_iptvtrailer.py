@@ -131,6 +131,56 @@ def test_find_trailers_dedup_and_first_only(trailer, monkeypatch):
     assert [h['video_id'] for h in hits] == ['aaaaaaaaaaa'] and calls == ['tmdb']
 
 
+def _youtube_order(trailer, monkeypatch, title, titles):
+    items = [{'type': 'video', 'video_id': '%011d' % i, 'title': t} for i, t in enumerate(titles)]
+
+    class _Parser(object):
+        def getSearchResult(self, *args):
+            return items
+
+    monkeypatch.setitem(sys.modules, 'Plugins.Extensions.IPTVPlayer.libs.youtubeparser', types.SimpleNamespace(YouTubeParser=_Parser))
+    return [h['title'] for h in trailer.youtubeTrailers(title, '', 'de')]
+
+
+def test_youtube_trailers_of_the_film_first(trailer, monkeypatch):
+    # box 29.11.: YouTube's answer to "12 Dates bis Weihnachten Trailer Deutsch" (first 11 rows, in its order)
+    titles = _youtube_order(trailer, monkeypatch, '12 Dates bis Weihnachten', [
+        'SNOOPY PRÄSENTIERT: 12 Tage bis Weihnachten Trailer German Deutsch (2026) Apple TV [4K]',
+        'VIOLENT NIGHT 2: Eine Tödliche Bescherung Trailer German Deutsch (2026) David Harbour [4K]',
+        '40 DATES AND 40 NIGHTS Trailer German Deutsch (2026) Exklusiv [4K]',
+        'WHICH BRINGS ME TO YOU Trailer German Deutsch (2024) Lucy Hale',
+        'MAY DECEMBER Trailer German Deutsch (2024)',
+        'EIN DATE ZU WEIHNACHTEN Trailer German Deutsch (2022) Exklusiv',
+        'GEKLAUTE WEIHNACHTEN Trailer German Deutsch (2026) Arnold Schwarzenegger, Alan Ritchson [4K]',
+        'The 12 Dates of Christmas | Official Trailer | Hulu',
+        'The 12 Dates Of Christmas | Official Trailer | Disney+ UK [UNTERTITEL]',
+        'THE 12 DATES OF CHRISTMAS Offizieller Trailer (2026) Lucy Hale',
+        'THE 12 DATES OF CHRISTMAS Trailer (2026) Lucy Hale [4K]',
+    ])
+    assert all(t.upper().startswith('THE 12 DATES OF CHRISTMAS') for t in titles[:4])
+    assert titles[4].startswith('SNOOPY') and titles[-1].startswith('VIOLENT NIGHT 2')
+    # "Dark Matter - Der Zeitenläufer": the series' trailers before the other films ("ETERNITY", "SACRIFICE")
+    titles = _youtube_order(trailer, monkeypatch, 'Dark Matter - Der Zeitenläufer', [
+        'Dark Matter - Trailer Deutsch - Syfy',
+        'DARK MATTER - DER ZEITENLÄUFER Trailer German Deutsch (2024) Apple TV+ / @FilmtoastDE [4K]',
+        'ETERNITY Trailer German Deutsch (2025) Elizabeth Olsen, Miles Teller [4K]',
+        'DARK MATTER - DER ZEITENLÄUFER Staffel 2 Trailer German Deutsch (2026) Apple TV',
+        'SACRIFICE Trailer German Deutsch (2026) Chris Evans, Anya Taylor-Joy [4K]',
+    ])
+    assert titles[:2] == ['DARK MATTER - DER ZEITENLÄUFER Trailer German Deutsch (2024) Apple TV+ / @FilmtoastDE [4K]',
+                          'DARK MATTER - DER ZEITENLÄUFER Staffel 2 Trailer German Deutsch (2026) Apple TV']
+    assert titles[2] == 'Dark Matter - Trailer Deutsch - Syfy' and titles[3:] == ['ETERNITY Trailer German Deutsch (2025) Elizabeth Olsen, Miles Teller [4K]',
+                                                                                'SACRIFICE Trailer German Deutsch (2026) Chris Evans, Anya Taylor-Joy [4K]']
+
+
+def test_title_score(trailer):
+    assert trailer.titleScore('12 Dates bis Weihnachten', 'The 12 Dates of Christmas | Official Trailer | Hulu') == 1.5
+    assert trailer.titleScore('12 Dates bis Weihnachten', 'SNOOPY PRÄSENTIERT: 12 Tage bis Weihnachten Trailer') == 0.5
+    # the title after a leading "Trailer:"
+    assert trailer.titleScore('Steps', 'Trailer: Steps (2026)') == 1
+    assert trailer.titleScore('', 'Anything') == 0
+
+
 def test_search_suffix(trailer):
     assert trailer.searchSuffix('de') == 'Trailer Deutsch'
     assert trailer.searchSuffix('xx') == 'Trailer'
