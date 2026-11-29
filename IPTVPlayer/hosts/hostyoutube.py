@@ -1,5 +1,6 @@
 # -*- coding: utf-8 -*-
-LAST_MODIFIED = "25.11.2026"
+LAST_MODIFIED = "29.11.2026"
+# 29.11.2026 - INFO: channel and date of the short info only once
 # 24.11.2026 - every video / Short row (channel tabs, playlists, search, signed-in feeds): the "Newest videos" short info
 # 23.11.2026 - Shorts in the signed-in feeds (My subscriptions ...): channel, date, length and views
 # 19.11.2026 - original video titles instead of YouTube's machine translation (RSS feed, all with an own Data API key)
@@ -1057,6 +1058,9 @@ class Youtube(CBaseHostClass):
 
             if not text or not absolutePublished:
                 return text
+            # the short info of the list row has the date already (with time and age): no second one
+            if any(line.strip().startswith(absolutePublished) for line in text.split("\n")):
+                return text
 
             releaseLine = _("Release") + ": " + absolutePublished
             out = self._replaceOrInsertReleaseLine(text.split("\n"), releaseLine)
@@ -1145,8 +1149,11 @@ class Youtube(CBaseHostClass):
 
             channelName = str(channelName or "")
             text = str(text or "")
-            if channelName:
-                text = (channelName if forSidecar else channelName.replace("|", "/")) + "\n" + text
+            channelLine = channelName if forSidecar else channelName.replace("|", "/")
+            # the short info of the list row starts with the channel already: not twice
+            firstLines = [line.strip() for line in text.split("\n")[:3]]
+            if channelName and channelLine.strip() not in firstLines and channelName.strip() not in firstLines:
+                text = channelLine + "\n" + text
 
             richDescParams = self._buildArticleRichDescParams(absolutePublished, cItem, videoId, channelName)
 
