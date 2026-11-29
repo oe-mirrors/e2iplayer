@@ -1811,6 +1811,27 @@ def GetHostInfo(hostName):
     info = _readHostPyc(getHostsPath('host%s.pyc' % hostName))
     return dict((k, info[k]) for k in ('modified', 'version') if k in info)
 
+
+def GetHostLoadInfo(hostName, module):
+    # one log line for a loaded host: its date (and hostxxx version), the file
+    # it came from and a short md5 of that file - a host copied from a forum
+    # test bundle or a mod package often has the same date as the feed one
+    import hashlib
+    info = GetHostInfo(hostName)
+    parts = ['modified[%s]' % info.get('modified', '?')]
+    if info.get('version'):
+        parts.append('version[%s]' % info['version'])
+    path = getattr(module, '__file__', '') or ''
+    try:
+        md5 = hashlib.md5()
+        with open(path, 'rb') as f:
+            for chunk in iter(lambda: f.read(65536), b''):
+                md5.update(chunk)
+        parts.append('file[%s] md5[%s]' % (os.path.basename(path), md5.hexdigest()[:8]))
+    except Exception:
+        parts.append('file[%s] md5[?]' % os.path.basename(path))
+    return ' '.join(parts)
+
 ##############################################################
 # check if we have enough free space
 # if required == None return free space instead of comparing
