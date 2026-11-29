@@ -91,6 +91,33 @@ def test_host_trailers_youtube_and_direct_url(trailer):
     assert trailer.resolveTrailer(hits[1]) == ['https://cdn.example/t.mp4']
 
 
+def test_trailer_cover_only_without_a_cover_of_the_row(trailer, monkeypatch, tmp_path):
+    saved = []
+
+    class _Common(object):
+        HOST = 'UA'
+
+        def saveWebFile(self, target, url, addParams={}):
+            saved.append(url)
+            with open(target, 'wb') as f:
+                f.write(b'\xff\xd8jpeg')
+            return {'sts': True}
+
+    monkeypatch.setitem(sys.modules, 'Plugins.Extensions.IPTVPlayer.libs.pCommon', types.SimpleNamespace(common=_Common))
+    sys.modules['Plugins.Extensions.IPTVPlayer.tools.iptvtools'].GetTmpDir = lambda name='': os.path.join(str(tmp_path), name)
+    monkeypatch.setattr(trailer, 'resolveTrailer', lambda hit: ['https://v.example/a.mp4'])
+    (tmp_path / 'e2i_trailer_cover_old0000000.jpg').write_bytes(b'x')
+    hit = trailer._hit('dQw4w9WgXcQ', 'A')
+    urls, cover = trailer.resolveTrailerWithCover(hit, True)
+    assert urls == ['https://v.example/a.mp4'] and saved == ['https://i.ytimg.com/vi/dQw4w9WgXcQ/hqdefault.jpg']
+    assert cover == os.path.join(str(tmp_path), 'e2i_trailer_cover_dQw4w9WgXcQ.jpg') and os.path.isfile(cover)
+    assert not (tmp_path / 'e2i_trailer_cover_old0000000.jpg').exists()
+    # the row has a cover of its own: no download
+    assert trailer.resolveTrailerWithCover(hit, False) == (['https://v.example/a.mp4'], '') and len(saved) == 1
+    # a direct url of the host has no picture
+    assert trailer.downloadTrailerCover({'icon': '', 'video_id': ''}) == ''
+
+
 def test_find_trailers_dedup_and_first_only(trailer, monkeypatch):
     calls = []
     monkeypatch.setattr(trailer, 'tmdbTrailers', lambda *a: calls.append('tmdb') or [trailer._hit('aaaaaaaaaaa', 'A')])

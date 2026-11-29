@@ -2775,9 +2775,22 @@ class E2iPlayerWidget(Screen):
             from Plugins.Extensions.IPTVPlayer.components.iptvtrailer import IPTVTrailer
             self.trailer = IPTVTrailer(self)
         self.stopAutoPlaySequencer()
-        self.trailer.start(item.name, self._getBatchRawRow(item))
+        # the film's own cover in the player (the host's default picture is no cover of the film: the trailer's
+        # picture then)
+        coverPath, isDefault = self._itemCoverPath(item)
+        self.trailer.start(item.name, self._getBatchRawRow(item), '' if isDefault else coverPath)
 
-    def playTrailer(self, urls, title, iconUrl=''):
+    def _itemCoverPath(self, item):
+        # (local file of the row's cover, is it the host's default picture): ('', False) when it is not loaded / failed
+        try:
+            iconUrl = item.iconimage
+            if iconUrl and self.iconMenager and not self.iconMenager.isIconFailed(iconUrl):  # no red X, the logo instead
+                return self.iconMenager.getIconPathFromAAueue(iconUrl), iconUrl == self._hostDefaultIcon()
+        except Exception:
+            printExc()
+        return '', False
+
+    def playTrailer(self, urls, title, coverPath=''):
         # like playVideo() without buffering, the watched / started marks, the playlist and CH+/CH- zapping.
         # urls: the links of the resolver, best first; only exteplayer3 plays YouTube's separate audio / video
         # (merge://) directly, the other players get the first link with both in one stream
@@ -2789,7 +2802,7 @@ class E2iPlayerWidget(Screen):
         self.prevVideoMode = GetE2VideoMode()
         params = {'defaul_videomode': self.prevVideoMode, 'host_name': self._getRowsHostName(), 'logo_path': self.hostLogoPath or '',
                   'external_sub_tracks': url.meta.get('external_sub_tracks', []), 'iptv_refresh_cmd': url.meta.get('iptv_refresh_cmd', ''),
-                  'link_name': _("Trailer")}
+                  'link_name': _("Trailer"), 'cover_path': coverPath or ''}
         self.session.nav.stopService()
         printDBG("E2iPlayerWidget.playTrailer player[%s] title[%s]" % (player.value, title))
         self._openMoviePlayerScreen(player.value, url, title, params, self.leaveTrailerPlayer)
@@ -3872,14 +3885,11 @@ class E2iPlayerWidget(Screen):
                 gstAdditionalParams['zap_enabled'] = True
                 gstAdditionalParams['audio_item'] = self.currItem.type == CDisplayListItem.TYPE_AUDIO
                 gstAdditionalParams['logo_path'] = self.hostLogoPath or ''
-                try:
-                    iconUrl = self.currItem.iconimage
-                    if iconUrl and self.iconMenager and not self.iconMenager.isIconFailed(iconUrl):  # no red X, the logo instead
-                        gstAdditionalParams['cover_path'] = self.iconMenager.getIconPathFromAAueue(iconUrl)
-                        # the host's picture for rows without one (local files): a cover in the file goes before it
-                        gstAdditionalParams['cover_is_default'] = iconUrl == self._hostDefaultIcon()
-                except Exception:
-                    printExc()
+                coverPath, isDefault = self._itemCoverPath(self.currItem)
+                if coverPath:
+                    gstAdditionalParams['cover_path'] = coverPath
+                    # the host's picture for rows without one (local files): a cover in the file goes before it
+                    gstAdditionalParams['cover_is_default'] = isDefault
                 if self.currItem.type == CDisplayListItem.TYPE_AUDIO:
                     gstAdditionalParams['show_iframe'] = config.plugins.iptvplayer.show_iframe.value
                     gstAdditionalParams['iframe_file_start'] = config.plugins.iptvplayer.iframe_file.value

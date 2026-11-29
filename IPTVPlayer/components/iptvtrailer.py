@@ -219,9 +219,45 @@ def resolveTrailer(hit):
     return [link['url'] for link in links if link.get('url')]
 
 
+def downloadTrailerCover(hit):
+    # blocking (worker thread): the YouTube picture of the trailer as a local file for the player's cover, '' when
+    # there is none (a direct url of the host) or the download fails
+    url = hit.get('icon', '')
+    if not url:
+        return ''
+    import glob
+    import os
+    from Plugins.Extensions.IPTVPlayer.tools.iptvtools import GetTmpDir
+    # one file per video (a picture cached by its path in the player stays the right one), the older ones go
+    target = GetTmpDir('e2i_trailer_cover_%s.jpg' % re.sub(r'[^A-Za-z0-9_-]', '', hit.get('video_id', '')))
+    for old in glob.glob(GetTmpDir('e2i_trailer_cover_*.jpg')):
+        if old != target:
+            try:
+                os.remove(old)
+            except Exception:
+                pass
+    try:
+        from Plugins.Extensions.IPTVPlayer.libs.pCommon import common
+        cm = common()
+        params = {'header': {'User-Agent': cm.HOST, 'Accept': 'image/jpeg,image/*;q=0.8,*/*;q=0.5'}}
+        ret = cm.saveWebFile(target, url, addParams=params)
+        if ret.get('sts') and os.path.isfile(target) and os.path.getsize(target) > 0:
+            return target
+        printDBG('IPTVTrailer.downloadTrailerCover failed %s %s' % (url, ret.get('reason', '')))
+    except Exception:
+        printExc()
+    return ''
+
+
+def resolveTrailerWithCover(hit, withCover):
+    # the urls to play and, without a cover of the row (withCover), the trailer's YouTube picture: (urls, coverPath)
+    urls = resolveTrailer(hit)
+    return urls, (downloadTrailerCover(hit) if urls and withCover else '')
+
+
 class IPTVTrailer(object):
     # one search at a time for the list widget (owner): owner.setStatusTex(), owner.isInWorkThread(),
-    # owner._getMoviePlayerPickerHeight(), owner.playTrailer(urls, title, iconUrl)
+    # owner._getMoviePlayerPickerHeight(), owner.playTrailer(urls, title, coverPath)
 
     def __init__(self, owner):
         self.owner = owner
@@ -231,6 +267,7 @@ class IPTVTrailer(object):
         self.result = None
         self.title = ''
         self.hit = None
+        self.coverPath = ''  # the local cover of the row the search started from ('' = the trailer's picture)
         self.startList = None
         self.timer = eTimer()
         self.timer_conn = eConnectCallback(self.timer.timeout, self._poll)
@@ -252,13 +289,14 @@ class IPTVTrailer(object):
         self.timer_conn = None
         self.owner = None
 
-    def start(self, name, rawItem=None):
+    def start(self, name, rawItem=None, coverPath=''):
         if self.isBusy():
             return
         title, year, mediaType = rowQuery(name, rawItem)
         if not title:
             return
         self.title = title
+        self.coverPath = coverPath or ''
         printDBG('IPTVTrailer.start title[%s] year[%s] type[%s]' % (title, year, mediaType))
         self._run('search', findTrailers, title, year, mediaType, rawItem, bool(config.plugins.iptvplayer.trailer_autoplay.value),
                   status=_("Looking for trailers..."))
@@ -330,10 +368,11 @@ class IPTVTrailer(object):
 
     def _play(self, hit):
         self.hit = hit
-        self._run('resolve', resolveTrailer, hit, status=_("Loading..."))
+        self._run('resolve', resolveTrailerWithCover, hit, not self.coverPath, status=_("Loading..."))
 
-    def _resolveDone(self, urls):
+    def _resolveDone(self, result):
+        urls, coverPath = result if isinstance(result, tuple) else (result, '')
         if not urls:
             self.session.open(MessageBox, _("No valid links available."), type=MessageBox.TYPE_INFO, timeout=10)
             return
-        self.owner.playTrailer(urls, self.hit['title'], self.hit.get('icon', ''))
+        self.owner.playTrailer(urls, self.hit['title'], self.coverPath or coverPath)
