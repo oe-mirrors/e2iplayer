@@ -2884,6 +2884,9 @@ class IPTVExtMoviePlayer(Screen):
         return " | ".join(x for x in (self.playback.get('NowPlaying', ''), text, audio) if x)
 
     def goSubKey(self, direction, state='press'):
+        # an open INFO page with a long description: UP / DOWN turn its pages (forum 29.11.)
+        if self.infoPanel.scrollText(direction):
+            return
         if not self.subHandler['enabled'] or None is self.metaHandler.getSubtitleTrack():
             self.hideSubSynchroControl()
             return

@@ -851,6 +851,28 @@ def fitLabelText(label, text, maxHeight):
         label.resize(size)
 
 
+def textPages(label, text, maxHeight, maxPages=100):
+    # a long text in pages of the label's height for UP / DOWN (forum 29.11.): every page but the last ends with "…",
+    # every page but the first starts with "… "
+    pages = []
+    rest = text
+    prefix = ''
+    while rest and len(pages) < maxPages:
+        shown = prefix + rest
+        page = fitLabelText(label, shown, maxHeight)
+        if page == shown:
+            pages.append(page)
+            break
+        taken = page[:-1].rstrip()[len(prefix):]
+        pages.append(page)
+        if not taken.strip():
+            # not even one word fits
+            break
+        rest = rest[len(taken):].lstrip()
+        prefix = '… '
+    return pages or [text]
+
+
 # the rounded panels (forum 27.11.): a picture in the panel's size made with PIL - its corners transparent, a thin
 # frame, inside the panel colour or the title's backdrop / poster blurred and darkened (Enigma2 can't round or blur
 # a widget itself). Opaque inside: a colour with alpha would show the video, not the picture behind the panel.
@@ -1063,6 +1085,10 @@ class PlayerInfoPanel(object):
         self.coverPath = additionalParams.get('cover_path', '')
         self.provider = additionalParams.get('info_provider', None)
         self.text = plainText(additionalParams.get('info_description', ''))
+        # the description in pages of its row (textPages), the one shown; UP / DOWN turn them (scrollText)
+        self.textPages = []
+        self.textPage = 0
+        self.textPagesKey = None
         self.meta = ''
         # for the infobar of a skin like "modern": year / genre / country, the rating beside the title
         self.shortMeta = ''
@@ -1110,6 +1136,7 @@ class PlayerInfoPanel(object):
 
     def show(self):
         self._setWidgetsVisible(False, self.TECH_WIDGETS)
+        self.textPage = 0
         self._requestArticle()
         self._startProbe()
         self._fill()
@@ -1137,6 +1164,17 @@ class PlayerInfoPanel(object):
         self._setWidgetsVisible(False)
         self._setWidgetsVisible(False, self.TECH_WIDGETS)
         self._updateBackdrop()
+
+    def scrollText(self, direction):
+        # UP (-1) / DOWN (1) on page 1 turn the pages of a long description. False when there is nothing to turn:
+        # the keys keep their job in the player then (subtitle position)
+        if not self.visible or self.page != 1 or len(self.textPages) < 2:
+            return False
+        page = max(0, min(len(self.textPages) - 1, self.textPage + direction))
+        if page != self.textPage:
+            self.textPage = page
+            self.owner['infoPanelText'].setText(self.textPages[page])
+        return True
 
     def backgroundChanged(self):
         # the backdrop came in: an open panel gets it under its texts
@@ -1506,11 +1544,24 @@ class PlayerInfoPanel(object):
             label = owner[name]
             if not text:
                 label.setText('')
+                if name == 'infoPanelText':
+                    self.textPages, self.textPagesKey = [], None
                 continue
             instance = label.instance
             maxHeight = self.geometry[name][3]
-            label.setText(fitLabelText(instance, text, maxHeight))
-            height = min(instance.calculateSize().height(), maxHeight)
+            if name == 'infoPanelText':
+                # the description: its pages, the row keeps its full height while there are more than one
+                key = (text, instance.size().width(), maxHeight)
+                if key != self.textPagesKey:
+                    self.textPagesKey = key
+                    self.textPages = textPages(instance, text, maxHeight)
+                    self.textPage = 0
+                self.textPage = min(self.textPage, len(self.textPages) - 1)
+                label.setText(self.textPages[self.textPage])
+                height = maxHeight if len(self.textPages) > 1 else min(instance.calculateSize().height(), maxHeight)
+            else:
+                label.setText(fitLabelText(instance, text, maxHeight))
+                height = min(instance.calculateSize().height(), maxHeight)
             instance.move(ePoint(instance.position().x(), bottom + gap))
             instance.resize(eSize(instance.size().width(), height))
             bottom += gap + height

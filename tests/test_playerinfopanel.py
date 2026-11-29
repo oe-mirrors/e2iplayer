@@ -647,6 +647,43 @@ def test_layout_follows_the_content(panelModule, tmp_path):
     assert _rect(owner, 'infoPanelText')[3] == h
 
 
+def test_long_description_turns_its_pages(panelModule):
+    # forum 29.11.: UP / DOWN turn the pages of a long description on page 1, the whole text without a gap
+    words = ['w%d' % idx for idx in range(600)]
+    owner, panel = _panel(panelModule, {'info_description': ' '.join(words)})
+    assert not panel.scrollText(1)  # closed: the keys keep their job
+    panel.show()
+    pages = list(panel.textPages)
+    assert len(pages) > 2
+    assert owner['infoPanelText'].text == pages[0] and pages[0].endswith('…')
+    assert all(page.startswith('… ') and page.endswith('…') for page in pages[1:-1])
+    assert pages[-1].startswith('… ') and not pages[-1].endswith('…')
+    shown = ' '.join(page.replace('…', ' ') for page in pages).split()
+    assert shown == words
+    height = _rect(owner, 'infoPanelText')[3]
+    assert panel.scrollText(-1)  # first page: handled, stays there
+    assert owner['infoPanelText'].text == pages[0]
+    for idx in range(1, len(pages) + 2):
+        assert panel.scrollText(1)
+        assert owner['infoPanelText'].text == pages[min(idx, len(pages) - 1)]
+    assert _rect(owner, 'infoPanelText')[3] == height
+    assert panel.scrollText(-1) and owner['infoPanelText'].text == pages[-2]
+    # a refresh keeps the page, INFO again starts at the first
+    panel._fill()
+    assert owner['infoPanelText'].text == pages[-2]
+    panel.hide()
+    assert not panel.scrollText(1)
+    panel.show()
+    assert owner['infoPanelText'].text == pages[0]
+    # "Playback info" and a short text: nothing to turn
+    panel.showTech()
+    assert not panel.scrollText(1)
+    panel.hide()
+    panel.text = 'Short'
+    panel.show()
+    assert panel.textPages == ['Short'] and not panel.scrollText(1)
+
+
 def test_update_stream_only_while_visible(panelModule):
     owner, panel = _panel(panelModule)
     owner['videoInfo'].setText('H265 3840x2160p')
