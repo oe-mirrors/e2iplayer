@@ -172,7 +172,9 @@ class E2iPlayerBufferingWidget(Screen):
         self.bufferingPath = pathForBuffering
         self.filePath = pathForBuffering + '/.iptv_buffering.flv'
         self.url = url
+        # movieTitle names the files, the screen and the player show the title as it is
         self.movieTitle = movieTitle
+        self.displayTitle = playerAdditionalParams.get('player_title', '') or movieTitle
         self.downloadManager = downloadManager
         self.fileExtension = fileExtension
 
@@ -196,7 +198,7 @@ class E2iPlayerBufferingWidget(Screen):
         self["percentage"] = Label()
         self["addinfo"] = Label()
         # the colour LCD, same screen as the player: buffered so far | percent | speed
-        addLcdSources(self, movieTitle, percent="0%", coverFile=playerAdditionalParams.get('cover_path'))
+        addLcdSources(self, self.displayTitle, percent="0%", coverFile=playerAdditionalParams.get('cover_path'))
         self['ok_button'] = Cover3()
         self['rec_button'] = Cover3()
         self['exit_button'] = Cover3()
@@ -477,13 +479,13 @@ class E2iPlayerBufferingWidget(Screen):
         playerAdditionalParams['file-download-live'] = self._isInLiveMode()
         playerAdditionalParams['download_manager_available'] = self.downloadManager is not None
         if "mini" == player:
-            self.session.openWithCallback(self.leaveMoviePlayer, IPTVMiniMoviePlayer, self.filePath, self.movieTitle, self.lastPosition, 4)
+            self.session.openWithCallback(self.leaveMoviePlayer, IPTVMiniMoviePlayer, self.filePath, self.displayTitle, self.lastPosition, 4)
         elif "exteplayer" == player:
-            self.session.openWithCallback(self.leaveMoviePlayer, IPTVExtMoviePlayer, self.filePath, self.movieTitle, self.lastPosition, 'eplayer', playerAdditionalParams)
+            self.session.openWithCallback(self.leaveMoviePlayer, IPTVExtMoviePlayer, self.filePath, self.displayTitle, self.lastPosition, 'eplayer', playerAdditionalParams)
         elif "extgstplayer" == player:
-            self.session.openWithCallback(self.leaveMoviePlayer, IPTVExtMoviePlayer, self.filePath, self.movieTitle, self.lastPosition, 'gstplayer', playerAdditionalParams)
+            self.session.openWithCallback(self.leaveMoviePlayer, IPTVExtMoviePlayer, self.filePath, self.displayTitle, self.lastPosition, 'gstplayer', playerAdditionalParams)
         else:
-            self.session.openWithCallback(self.leaveMoviePlayer, IPTVStandardMoviePlayer, self.filePath, self.movieTitle)
+            self.session.openWithCallback(self.leaveMoviePlayer, IPTVStandardMoviePlayer, self.filePath, self.displayTitle)
         playerAdditionalParams = None
 
     def _stats(self, method, *args):
@@ -633,7 +635,7 @@ class E2iPlayerBufferingWidget(Screen):
         else:
             tmpStr += '\n\n'
 
-        self["console"].setText(self.movieTitle + tmpStr)
+        self["console"].setText(self.displayTitle + tmpStr)
 
         handled = False
         percentage = 0

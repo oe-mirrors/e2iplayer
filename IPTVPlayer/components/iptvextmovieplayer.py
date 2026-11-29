@@ -25,6 +25,7 @@
 # LOCAL import
 ###################################################
 from Plugins.Extensions.IPTVPlayer.iptvdm.iptvdh import DMHelper
+from Plugins.Extensions.IPTVPlayer.iptvdm.batchdownload import cleanFileTitle
 from Plugins.Extensions.IPTVPlayer.iptvdm.downloaderhelpers import shellQuote, subtitleSidecarFiles
 from Plugins.Extensions.IPTVPlayer.tools.iptvtypes import strwithmeta
 from Plugins.Extensions.IPTVPlayer.components.cover import Cover, Cover3
@@ -1043,7 +1044,10 @@ class IPTVExtMoviePlayer(Screen):
         self.defAudioOptions = {'ac3': None, 'aac': None}
 
         # meta data
-        self.metaHandler = IPTVMovieMetaDataHandler(self.hostName, self.title, self.fileSRC)
+        # the list's title: its meta file keeps the name of the file name's title (cleanFileTitle) it had before the
+        # player showed the title as it is
+        metaTitle = cleanFileTitle(self.title) if additionalParams.get('player_title') else self.title
+        self.metaHandler = IPTVMovieMetaDataHandler(self.hostName, metaTitle, self.fileSRC)
 
         # goto seek  timer
         self.playback['GoToSeekTimer'] = eTimer()
