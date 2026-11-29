@@ -106,21 +106,33 @@ class IPTVDMWidget(Screen):
     def __prepareSkin(self):
         iconBase = skinchrome.getIconBase()
         genIconDir = GetIconDir()
+        # MiniTV: the whole screen, the TV picture with the clock top right, the list narrower and
+        # taller (its title/status columns follow the list width), the manager status stays top right
+        miniTv = skinchrome.miniTvAutoLayout(iconBase)
+        if miniTv:
+            position, width, height = miniTv['position'], miniTv['width'], miniTv['height']
+            listW, miniTvXML = miniTv['contentRight'] - 10, miniTv['xml']
+        else:
+            position, width, height, listW, miniTvXML = "center,center", 1180, 696, 1160, ""
+        dx = width - 1180
+        # whole rows only (itemHeight 56): 560 at the normal height, no half row at the bottom with MiniTV
+        listH = (height - 136) // 56 * 56
         return """
-        <screen name="IPTVDMWidget" position="center,center" title="%s" size="1180,696" resolution="1280,720" flags="wfNoBorder">
+        <screen name="IPTVDMWidget" position="%s" title="%s" size="%d,%d" resolution="1280,720" flags="wfNoBorder">
             %s
-            <ePixmap pixmap="%sDownloadManagerItem.png" position="817,17" size="26,26" scale="1" alphatest="blend" transparent="1" zPosition="3" />
-            <widget name="titel" position="851,10" size="175,40" foregroundColor="white" backgroundColor="black" borderWidth="1" borderColor="black" transparent="1" zPosition="2" font="Regular;20" halign="left" valign="center" />
-            <widget name="titelStateIcon" position="1036,17" size="26,26" scale="1" alphatest="blend" transparent="1" zPosition="3" />
-            <widget name="titelState" position="1070,10" size="90,40" foregroundColor="white" backgroundColor="black" borderWidth="1" borderColor="black" transparent="1" zPosition="2" font="Regular;20" halign="left" valign="center" />
-            <widget source="downloadlist" render="Listbox" position="10,66" zPosition="2" size="1160,560" scrollbarMode="showOnDemand" scrollbarSliderBorderWidth="1" scrollbarForegroundColor="#1b5a91" scrollbarBorderColor="#00b6b6b6" transparent="1" foregroundColor="white" backgroundColor="black" foregroundColorSelected="white" backgroundColorSelected="#1b5a91" enableWrapAround="1">
+            %s
+            <ePixmap pixmap="%sDownloadManagerItem.png" position="%d,17" size="26,26" scale="1" alphatest="blend" transparent="1" zPosition="3" />
+            <widget name="titel" position="%d,10" size="175,40" foregroundColor="white" backgroundColor="black" borderWidth="1" borderColor="black" transparent="1" zPosition="2" font="Regular;20" halign="left" valign="center" />
+            <widget name="titelStateIcon" position="%d,17" size="26,26" scale="1" alphatest="blend" transparent="1" zPosition="3" />
+            <widget name="titelState" position="%d,10" size="90,40" foregroundColor="white" backgroundColor="black" borderWidth="1" borderColor="black" transparent="1" zPosition="2" font="Regular;20" halign="left" valign="center" />
+            <widget source="downloadlist" render="Listbox" position="10,66" zPosition="2" size="%d,%d" scrollbarMode="showOnDemand" scrollbarSliderBorderWidth="1" scrollbarForegroundColor="#1b5a91" scrollbarBorderColor="#00b6b6b6" transparent="1" foregroundColor="white" backgroundColor="black" foregroundColorSelected="white" backgroundColorSelected="#1b5a91" enableWrapAround="1">
                 <convert type="TemplatedMultiContent">
                 {"template": [
                     MultiContentEntryPixmapAlphaBlend(pos = (10, 10), size = (42, 42), flags = BT_SCALE, png = 0),  # Flag.
                     MultiContentEntryPixmapAlphaBlend(pos = (10, 10), size = (42, 42), flags = BT_SCALE, png = 5),  # selection mark
-                    MultiContentEntryText(pos = (80, 0), size = (1140, 32), font = 0, flags = RT_HALIGN_LEFT | RT_VALIGN_CENTER, text = 1),  # title
+                    MultiContentEntryText(pos = (80, 0), size = (%d, 32), font = 0, flags = RT_HALIGN_LEFT | RT_VALIGN_CENTER, text = 1),  # title
                     MultiContentEntryText(pos = (80, 32), size = (500, 26), font = 1, color=0xa4c400,color_sel=0xffaf17, flags = RT_HALIGN_LEFT | RT_VALIGN_CENTER, text = 3),  # size
-                    MultiContentEntryText(pos = (820, 32), size = (300, 26), font = 1, color=0x7e93ae,color_sel=0x19f4eb, flags = RT_HALIGN_RIGHT | RT_VALIGN_CENTER, text = 4),  # status
+                    MultiContentEntryText(pos = (%d, 32), size = (300, 26), font = 1, color=0x7e93ae,color_sel=0x19f4eb, flags = RT_HALIGN_RIGHT | RT_VALIGN_CENTER, text = 4),  # status
                     ],
                     "fonts": [gFont("Regular",22), gFont("Regular",18)],
                     "itemHeight": 56
@@ -129,9 +141,12 @@ class IPTVDMWidget(Screen):
              </widget>
             %s
         </screen>""" % (
-            _("%s download manager") % "E2iPlayer",
+            position, _("%s download manager") % "E2iPlayer", width, height,
             skinchrome.build_header_auto(iconBase=iconBase),
-            genIconDir,
+            miniTvXML,
+            genIconDir, 817 + dx, 851 + dx, 1036 + dx, 1070 + dx,
+            listW, listH,
+            listW - 20, listW - 340,
             # GREEN (Stop/Start) and YELLOW (Archive/Downloads) are each
             # one alternating toggle - see green_pressed()/yellow_pressed()
             # below. RED toggles reordering mode for the waiting queue
@@ -140,7 +155,7 @@ class IPTVDMWidget(Screen):
             # blanked out via their own key_red/key_blue
             # ConditionalShowHide whenever they don't apply.
             # MENU: every action of the row and the selection functions (see menu_pressed())
-            skinchrome.build_footer_auto(696, iconBase=iconBase, keys=('red', 'green', 'yellow', 'blue'), showMenu=True, showNav=False),
+            skinchrome.build_footer_auto(height, iconBase=iconBase, keys=('red', 'green', 'yellow', 'blue'), showMenu=True, showNav=False),
         )
 
     def __init__(self, session, downloadmanager):

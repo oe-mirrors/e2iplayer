@@ -142,18 +142,46 @@ _PLAYER_SELECTOR_GRID_GEOM = {
 }
 
 
-def _gridModeWidget(tier):
+# MiniTV (skinchrome.miniTvEnabled()): the screen fills the display (width, height, scale, margin),
+# the grid and its text lines keep their place on the left, narrowed by the TV frame on the right
+_PLAYER_SELECTOR_MINITV = {
+    'HD': (1280, 720, 1.0, 20),
+    'FHD': (1920, 1080, 1.5, 30),
+    'WQHD': (2560, 1440, 2.0, 40),
+}
+
+
+def _miniTvGridWidth(tier):
+    # grid from margin (its left edge) to half a margin before the frame, the frame half a margin
+    # from the right edge: at HD with 135 icons that is 4 columns instead of 3
+    screenW, _screenH, scale, margin = _PLAYER_SELECTOR_MINITV[tier]
+    return screenW - skinchrome.miniTvSize(scale)[0] - 2 * margin
+
+
+def _miniTvFrameX(tier):
+    screenW, _screenH, scale, margin = _PLAYER_SELECTOR_MINITV[tier]
+    return screenW - skinchrome.miniTvSize(scale)[0] - margin // 2
+
+
+def _gridGeom(tier, miniTv):
+    position, size = _PLAYER_SELECTOR_GRID_GEOM[tier]
+    if miniTv:
+        size = "%d,%s" % (_miniTvGridWidth(tier), size.split(',')[1])
+    return position, size
+
+
+def _gridModeWidget(tier, miniTv=False):
     # native grid-capable Listbox (listOrientation="grid") + the shared
     # per-cell <templates> - needs GRIDSUPPORT's newer skin engine
     # support, which is exactly why the Legacy (non-GRIDSUPPORT) class
     # falls back to a hand-rolled per-cell Cover3 grid instead of this
-    position, size = _PLAYER_SELECTOR_GRID_GEOM[tier]
+    position, size = _gridGeom(tier, miniTv)
     return """<widget source="grid" render="Listbox" position="%s" size="%s" conditional="grid" listOrientation="grid" scrollbarMode="showOnDemand" scrollbarSliderBorderWidth="1" scrollbarForegroundColor="#1b5a91" scrollbarBorderColor="#00b6b6b6" itemSpacing="20,20" itemAlignment="center" backgroundColorSelected="#24111112" transparent="1">
                     %s
                 </widget>""" % (position, size, _GRID_TEMPLATES)
 
 
-def _listModeWidget(tier):
+def _listModeWidget(tier, miniTv=False):
     # plain single-column scrollable list - no GRIDSUPPORT/Listbox-grid
     # dependency at all, which is why "List view" mode looks identical
     # whether GRIDSUPPORT is true or false (see _buildListModeSkin()
@@ -163,11 +191,11 @@ def _listModeWidget(tier):
     # _getSearchResultItemHeight(screenwidth); setReorderingHighlight()'s
     # markerList56/64/90.png), so neither depends on this skin's own
     # declared numbers.
-    position, size = _PLAYER_SELECTOR_GRID_GEOM[tier]
+    position, size = _gridGeom(tier, miniTv)
     return """<widget name="grid" position="%s" size="%s" conditional="grid" scrollbarMode="showAlways" scrollbarSliderBorderWidth="1" scrollbarForegroundColor="#1b5a91" scrollbarBorderColor="#00b6b6b6" enableWrapAround="1" transparent="1" foregroundColor="white" backgroundColor="black" backgroundColorSelected="#1b5a91" foregroundColorSelected="white" />""" % (position, size)
 
 
-def _buildPlayerSelectorSkin(gridWidgetXML):
+def _buildPlayerSelectorSkin(gridWidgetXML, miniTv=False):
     # shared screen skeleton for PlayerSelectorWidget's two modes (icon
     # grid and "List view") - chrome (header/footer), screen size, and
     # statustext/categorytext position+size are identical between them
@@ -189,7 +217,8 @@ def _buildPlayerSelectorSkin(gridWidgetXML):
     # header's own Title label, zPosition="1") since Title's declared
     # box is much wider than its actual rendered "E2iPlayer <version>"
     # text and would otherwise paint over the clock.
-    if config.plugins.iptvplayer.show_header_clock.value:
+    # MiniTV shows the clock under the TV picture instead.
+    if config.plugins.iptvplayer.show_header_clock.value and not miniTv:
         clockHD = """<widget source="global.CurrentTime" render="Label" position="860,10" size="150,40" foregroundColor="white" backgroundColor="black" borderWidth="1" borderColor="black" transparent="1" zPosition="2" font="Regular;24" valign="center" halign="right">
                     <convert type="ClockToText">Format:%H:%M</convert>
                 </widget>
@@ -211,54 +240,74 @@ def _buildPlayerSelectorSkin(gridWidgetXML):
     else:
         clockHD = clockFHD = clockWQHD = ""
 
+    def screenGeom(tier, width, height, textWidth):
+        # (position, width, height, text/grid width, MiniTV XML) of the screen for this tier
+        if not miniTv:
+            return "center,center", width, height, textWidth, ""
+        screenW, screenH, scale, _margin = _PLAYER_SELECTOR_MINITV[tier]
+        miniTvXML = skinchrome.build_minitv(_miniTvFrameX(tier), skinchrome.scalePixels(70, scale), scale, skinchrome.ICON_ROOT + "/" + tier)
+        return "0,0", screenW, screenH, _miniTvGridWidth(tier), miniTvXML
+
+    posHD, widthHD, heightHD, textHD, miniTvHD = screenGeom('HD', 1020, 676, 980)
+    posFHD, widthFHD, heightFHD, textFHD, miniTvFHD = screenGeom('FHD', 1530, 1014, 1470)
+    posWQHD, widthWQHD, heightWQHD, textWQHD, miniTvWQHD = screenGeom('WQHD', 2040, 1352, 1960)
+
     skinHD = """
-            <screen name="PlayerSelectorWidget" position="center,center" size="1020,676" title="E2iPlayer" backgroundColor="#34111112" flags="wfNoBorder">
+            <screen name="PlayerSelectorWidget" position="%s" size="%d,%d" title="E2iPlayer" backgroundColor="#34111112" flags="wfNoBorder">
                 %s
                 %s
-                <widget name="hostinfo" position="20,537" size="980,30" font="Regular;17" valign="center" halign="center" backgroundColor="black" foregroundColor="#b6b6b6" noWrap="1" transparent="1" />
-                <widget name="statustext" position="20,570" size="980,30" font="Regular;20" valign="center" halign="center" backgroundColor="black" foregroundColor="white" transparent="1" />
-                <widget name="categorytext" position="20,70" size="980,30" font="Regular;20" valign="center" halign="center" backgroundColor="black" foregroundColor="white" transparent="1" />
+                %s
+                <widget name="hostinfo" position="20,537" size="%d,30" font="Regular;17" valign="center" halign="center" backgroundColor="black" foregroundColor="#b6b6b6" noWrap="1" transparent="1" />
+                <widget name="statustext" position="20,570" size="%d,30" font="Regular;20" valign="center" halign="center" backgroundColor="black" foregroundColor="white" transparent="1" />
+                <widget name="categorytext" position="20,70" size="%d,30" font="Regular;20" valign="center" halign="center" backgroundColor="black" foregroundColor="white" transparent="1" />
                 %s
                 %s
             </screen>
-            """ % (skinchrome.build_header(scale=1.0, iconBase=skinchrome.ICON_ROOT + "/HD"), clockHD, gridWidgetXML['HD'], skinchrome.build_footer(676, scale=1.0, iconBase=skinchrome.ICON_ROOT + "/HD", showInfo=True))
+            """ % (posHD, widthHD, heightHD, skinchrome.build_header(scale=1.0, iconBase=skinchrome.ICON_ROOT + "/HD"), clockHD, miniTvHD, textHD, textHD, textHD,
+                   gridWidgetXML['HD'], skinchrome.build_footer(heightHD, scale=1.0, iconBase=skinchrome.ICON_ROOT + "/HD", showInfo=True))
 
     skinFHD = """
-            <screen name="PlayerSelectorWidget" position="center,center" size="1530,1014" title="E2iPlayer" backgroundColor="#34111112" flags="wfNoBorder">
+            <screen name="PlayerSelectorWidget" position="%s" size="%d,%d" title="E2iPlayer" backgroundColor="#34111112" flags="wfNoBorder">
                 %s
                 %s
-                <widget name="hostinfo" position="30,813" size="1470,45" font="Regular;26" valign="center" halign="center" backgroundColor="black" foregroundColor="#b6b6b6" noWrap="1" transparent="1" />
-                <widget name="statustext" position="30,860" size="1470,45" font="Regular;30" valign="center" halign="center" backgroundColor="black" foregroundColor="white" transparent="1" />
-                <widget name="categorytext" position="30,100" size="1470,45" font="Regular;30" valign="center" halign="center" backgroundColor="black" foregroundColor="white" transparent="1" />
+                %s
+                <widget name="hostinfo" position="30,813" size="%d,45" font="Regular;26" valign="center" halign="center" backgroundColor="black" foregroundColor="#b6b6b6" noWrap="1" transparent="1" />
+                <widget name="statustext" position="30,860" size="%d,45" font="Regular;30" valign="center" halign="center" backgroundColor="black" foregroundColor="white" transparent="1" />
+                <widget name="categorytext" position="30,100" size="%d,45" font="Regular;30" valign="center" halign="center" backgroundColor="black" foregroundColor="white" transparent="1" />
                 %s
                 %s
             </screen>
-            """ % (skinchrome.build_header(scale=1.5, iconBase=skinchrome.ICON_ROOT + "/FHD"), clockFHD, gridWidgetXML['FHD'], skinchrome.build_footer(1014, scale=1.5, iconBase=skinchrome.ICON_ROOT + "/FHD", showInfo=True))
+            """ % (posFHD, widthFHD, heightFHD, skinchrome.build_header(scale=1.5, iconBase=skinchrome.ICON_ROOT + "/FHD"), clockFHD, miniTvFHD, textFHD, textFHD, textFHD,
+                   gridWidgetXML['FHD'], skinchrome.build_footer(heightFHD, scale=1.5, iconBase=skinchrome.ICON_ROOT + "/FHD", showInfo=True))
 
     skinWQHD = """
-            <screen name="PlayerSelectorWidget" position="center,center" size="2040,1352" title="E2iPlayer" backgroundColor="#34111112" flags="wfNoBorder">
+            <screen name="PlayerSelectorWidget" position="%s" size="%d,%d" title="E2iPlayer" backgroundColor="#34111112" flags="wfNoBorder">
                 %s
                 %s
-                <widget name="hostinfo" position="40,1107" size="1960,46" font="Regular;34" valign="center" halign="center" backgroundColor="black" foregroundColor="#b6b6b6" noWrap="1" transparent="1" />
-                <widget name="statustext" position="40,1155" size="1960,60" font="Regular;40" valign="center" halign="center" backgroundColor="black" foregroundColor="white" transparent="1" />
-                <widget name="categorytext" position="40,133" size="1960,60" font="Regular;40" valign="center" halign="center" backgroundColor="black" foregroundColor="white" transparent="1" />
+                %s
+                <widget name="hostinfo" position="40,1107" size="%d,46" font="Regular;34" valign="center" halign="center" backgroundColor="black" foregroundColor="#b6b6b6" noWrap="1" transparent="1" />
+                <widget name="statustext" position="40,1155" size="%d,60" font="Regular;40" valign="center" halign="center" backgroundColor="black" foregroundColor="white" transparent="1" />
+                <widget name="categorytext" position="40,133" size="%d,60" font="Regular;40" valign="center" halign="center" backgroundColor="black" foregroundColor="white" transparent="1" />
                 %s
                 %s
             </screen>
-            """ % (skinchrome.build_header(scale=2.0, iconBase=skinchrome.ICON_ROOT + "/WQHD"), clockWQHD, gridWidgetXML['WQHD'], skinchrome.build_footer(1352, scale=2.0, iconBase=skinchrome.ICON_ROOT + "/WQHD", showInfo=True))
+            """ % (posWQHD, widthWQHD, heightWQHD, skinchrome.build_header(scale=2.0, iconBase=skinchrome.ICON_ROOT + "/WQHD"), clockWQHD, miniTvWQHD, textWQHD, textWQHD, textWQHD,
+                   gridWidgetXML['WQHD'], skinchrome.build_footer(heightWQHD, scale=2.0, iconBase=skinchrome.ICON_ROOT + "/WQHD", showInfo=True))
 
     return skinHD, skinFHD, skinWQHD
 
 
 def _buildGridModeSkin():
-    return _buildPlayerSelectorSkin({tier: _gridModeWidget(tier) for tier in _PLAYER_SELECTOR_GRID_GEOM})
+    miniTv = skinchrome.miniTvEnabled()
+    return _buildPlayerSelectorSkin({tier: _gridModeWidget(tier, miniTv) for tier in _PLAYER_SELECTOR_GRID_GEOM}, miniTv)
 
 
 def _buildListModeSkin():
     # "List view" mode (hostsListType == "S") - shared by the GRIDSUPPORT
     # and Legacy variants of PlayerSelectorWidget below. Returns
     # (skinListHD, skinListFHD, skinListWQHD).
-    return _buildPlayerSelectorSkin({tier: _listModeWidget(tier) for tier in _PLAYER_SELECTOR_GRID_GEOM})
+    miniTv = skinchrome.miniTvEnabled()
+    return _buildPlayerSelectorSkin({tier: _listModeWidget(tier, miniTv) for tier in _PLAYER_SELECTOR_GRID_GEOM}, miniTv)
 
 
 def _getPlayerSelectorIcon(key, iconSize):
@@ -1856,8 +1905,13 @@ else:
             # ZeroDivisionError here and crash __init__ outright - skip
             # the clamp entirely in that already-broken case rather than
             # risk a fresh crash on top of it.
+            # MiniTV: the window fills the screen, the grid and its text lines use the area left
+            # of the TV frame
+            miniTv = skinchrome.miniTvEnabled()
+            miniTvMargin = skinchrome.scalePixels(20, scale)
+            gridAreaW = screenwidth - skinchrome.miniTvSize(scale)[0] - miniTvMargin if miniTv else screenwidth
             if tmpX > 0:
-                maxCols = int((screenwidth - offsetCoverX - offsetCoverX + disWidth) / tmpX)
+                maxCols = int((gridAreaW - offsetCoverX - offsetCoverX + disWidth) / tmpX)
                 if maxCols < 1:
                     maxCols = 1
                 if numOfCol > maxCols:
@@ -1873,7 +1927,8 @@ else:
             # against. Against build_header()'s titleX+titleRightMargin
             # sum (140), that's 420.
             naturalWidth = offsetCoverX + tmpX * numOfCol + offsetCoverX - disWidth
-            windowWidth = max(naturalWidth, int(round(420 * scale)))
+            windowWidth = screenwidth if miniTv else max(naturalWidth, int(round(420 * scale)))
+            areaW = max(gridAreaW, naturalWidth) if miniTv else windowWidth
             # when the minimum width above is the wider of the two, the
             # grid itself is narrower than the window - center it instead
             # of leaving it flush left with empty space on the right.
@@ -1881,7 +1936,7 @@ else:
             # rendered marker widget position) already picks this shift up
             # automatically, so only the skin-declared positions built
             # below need it.
-            gridOffsetX = offsetCoverX + (windowWidth - naturalWidth) // 2
+            gridOffsetX = offsetCoverX + (areaW - naturalWidth) // 2
 
             # position of first marker
             offsetMarkerX = int(gridOffsetX - (markerWidth - coverWidth) / 2)
@@ -1927,25 +1982,32 @@ else:
             # itself is (see gridOffsetX above); Y position stacked with
             # statustext above, see offsetCoverY derivation above
             self.pageItemSize = pageItemSize
-            self.pageItemStartX = (windowWidth - naturalWidth) // 2 + int((naturalWidth - self.numOfPages * self.pageItemSize) / 2)
+            self.pageItemStartX = (areaW - naturalWidth) // 2 + int((naturalWidth - self.numOfPages * self.pageItemSize) / 2)
             self.pageItemStartY = pageItemStartY
 
             windowHeight = offsetCoverY + tmpY * numOfRow + offsetCoverX - disHeight + footerHeight
+            if miniTv:
+                windowHeight = screenheight
+                miniTvXML = skinchrome.build_minitv(screenwidth - skinchrome.miniTvSize(scale)[0] - miniTvMargin // 2, headerHeight + miniTvMargin, scale, chromeIconBase)
+            else:
+                miniTvXML = ""
             statusFont = int(round(20 * scale))
             hostInfoFont = int(round(17 * scale))
 
             skin = """
-            <screen name="PlayerSelectorWidget" position="center,center" size="%d,%d" backgroundColor="#34111112" flags="wfNoBorder">
+            <screen name="PlayerSelectorWidget" position="%s" size="%d,%d" backgroundColor="#34111112" flags="wfNoBorder">
+                %s
                 %s
                 <widget name="hostinfo" position="10,%d" zPosition="1" size="%d,%d" font="Regular;%d" foregroundColor="#b6b6b6" halign="center" valign="center" noWrap="1" transparent="1" />
                 <widget name="statustext" position="10,%d" zPosition="1" size="%d,%d" font="Regular;%d" halign="center" valign="center" transparent="1"/>
                 <widget name="marker" zPosition="2" position="%d,%d" size="%d,%d" transparent="1" alphatest="blend" />
                 <widget name="page_marker" zPosition="3" position="%d,%d" size="%d,%d" transparent="1" alphatest="blend" />
                 """ % (
-            windowWidth, windowHeight,
+            "0,0" if miniTv else "center,center", windowWidth, windowHeight,
             skinchrome.build_header(scale=scale, iconBase=chromeIconBase),
-            hostInfoY, windowWidth - 20, hostInfoH, hostInfoFont,
-            statusTextY, windowWidth - 20, statusTextH, statusFont,
+            miniTvXML,
+            hostInfoY, areaW - 20, hostInfoH, hostInfoFont,
+            statusTextY, areaW - 20, statusTextH, statusFont,
             offsetMarkerX, offsetMarkerY,  # first marker position
             markerWidth, markerHeight,    # marker size
             self.pageItemStartX, self.pageItemStartY,  # pagination marker

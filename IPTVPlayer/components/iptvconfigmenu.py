@@ -321,6 +321,10 @@ class ConfigMenu(ConfigBaseWidget):
         if not config.plugins.iptvplayer.skinforceallinternal.value:
             list.append(getConfigListEntry(_("Force internal skin: main screen only"), config.plugins.iptvplayer.skinforceinternal))
         list.append(getConfigListEntry(_("Show clock in header"), config.plugins.iptvplayer.show_header_clock))
+        list.append(getConfigListEntry(_("TV picture in the menus (MiniTV)"), config.plugins.iptvplayer.minitv_menus))
+        if config.plugins.iptvplayer.disable_live.value:
+            # no service runs then, skinchrome.miniTvEnabled() keeps MiniTV off
+            list.append(getConfigListEntry("    " + _('No effect while "%s" is on') % _("Disable live at plugin start"),))
         list.append(getConfigListEntry(_("Video player OSD clock format"), config.plugins.iptvplayer.extplayer_infobanner_clockformat))
         list.append(getConfigListEntry(_("Player Skin"), config.plugins.iptvplayer.extplayer_skin))
         list.append(getConfigListEntry("    " + _("Background of the INFO panels"), config.plugins.iptvplayer.infopanel_background))

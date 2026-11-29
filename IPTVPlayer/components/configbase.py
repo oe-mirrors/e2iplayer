@@ -82,21 +82,31 @@ class ConfigBaseWidget(Screen, ConfigListScreen):
         # is ever shown, so this initial guess is corrected immediately
         # either way and never visibly wrong
         slots = self._footerSlots(False, False, self.HAS_INFO_KEY)
-        geomMenu = skinchrome.leftIconGeometry(660, 0, 1.0)
-        geomOk = skinchrome.leftIconGeometry(660, slots['ok'], 1.0)
-        geomPrevNext = skinchrome.leftIconGeometry(660, slots['prevNext'], 1.0)
-        geomExit = skinchrome.leftIconGeometry(660, slots['exit'], 1.0)
-        geomRed = skinchrome.colorKeyGeometry(660, slots['leftIconCount'], 0, 1.0)
-        geomGreen = skinchrome.colorKeyGeometry(660, slots['leftIconCount'], 1, 1.0)
-        geomYellow = skinchrome.colorKeyGeometry(660, slots['leftIconCount'], 2, 1.0)
+        # MiniTV: the whole screen, the list on the left, the TV picture top right
+        height = self._skinHeight
+        if self._miniTv:
+            width, position, listWidth = 1280, "0,0", 785
+            miniTvW = skinchrome.miniTvSize(1.0)[0]
+            miniTv = skinchrome.build_minitv(width - miniTvW - 14, 70, 1.0, iconBase)
+        else:
+            width, position, listWidth = 1020, "center,center", 1000
+            miniTv = ""
+        geomMenu = skinchrome.leftIconGeometry(height, 0, 1.0)
+        geomOk = skinchrome.leftIconGeometry(height, slots['ok'], 1.0)
+        geomPrevNext = skinchrome.leftIconGeometry(height, slots['prevNext'], 1.0)
+        geomExit = skinchrome.leftIconGeometry(height, slots['exit'], 1.0)
+        geomRed = skinchrome.colorKeyGeometry(height, slots['leftIconCount'], 0, 1.0)
+        geomGreen = skinchrome.colorKeyGeometry(height, slots['leftIconCount'], 1, 1.0)
+        geomYellow = skinchrome.colorKeyGeometry(height, slots['leftIconCount'], 2, 1.0)
         skin = ["""
-        <screen position="center,center" size="1020,660" resolution="1280,720" title="" backgroundColor="#34111112" flags="wfNoBorder">
+        <screen position="%s" size="%d,%d" resolution="1280,720" title="" backgroundColor="#34111112" flags="wfNoBorder">
             <widget source="Title" render="Label" position="240,10" size="780,40" foregroundColor="white" backgroundColor="black" borderWidth="1" borderColor="black" transparent="1" zPosition="1" font="Regular;24" valign="center" />
-            <widget name="config" position="10,64" size="1000,530" itemHeight="32" font="Regular;20" scrollbarMode="showOnDemand" scrollbarSliderBorderWidth="1" scrollbarForegroundColor="#1b5a91" scrollbarBorderColor="#00b6b6b6" enableWrapAround="1" transparent="1" foregroundColor="white" backgroundColor="black" foregroundColorSelected="white" backgroundColorSelected="#1b5a91" borderWidth="1" borderColor="black" />
+            <widget name="config" position="10,64" size="%d,%d" itemHeight="32" font="Regular;20" scrollbarMode="showOnDemand" scrollbarSliderBorderWidth="1" scrollbarForegroundColor="#1b5a91" scrollbarBorderColor="#00b6b6b6" enableWrapAround="1" transparent="1" foregroundColor="white" backgroundColor="black" foregroundColorSelected="white" backgroundColorSelected="#1b5a91" borderWidth="1" borderColor="black" />
             <widget name="footnote" position="150,12" size="100,30" foregroundColor="white" backgroundColor="black" borderWidth="1" borderColor="black" transparent="1" zPosition="1" font="Regular;24" valign="center" />
             <ePixmap pixmap="%s/iptvlogo.png" position="12,10" size="100,40" alphatest="blend" transparent="1" />
-            <eLabel name="BG_Title" position="0,0" size="1020,60" backgroundColor="#100d0f16" zPosition="-1" />
-            <ePixmap pixmap="%s/smallshadowline.png" position="0,60" size="1020,2" zPosition="2" />
+            <eLabel name="BG_Title" position="0,0" size="%d,60" backgroundColor="#100d0f16" zPosition="-1" />
+            <ePixmap pixmap="%s/smallshadowline.png" position="0,60" size="%d,2" zPosition="2" />
+            %s
             <widget name="key_menu_icon" position="%d,%d" size="%d,%d" zPosition="1" transparent="1" alphatest="blend" />
             <widget name="key_ok_icon" position="%d,%d" size="%d,%d" zPosition="1" transparent="1" alphatest="blend" />
             <widget name="key_prevnext_icon" position="%d,%d" size="%d,%d" zPosition="1" transparent="1" alphatest="blend" />
@@ -108,7 +118,10 @@ class ConfigBaseWidget(Screen, ConfigListScreen):
             <widget name="key_yellow_icon" position="%d,%d" size="%d,%d" zPosition="1" transparent="1" alphatest="blend" />
             <widget name="key_yellow" position="%d,%d" size="%d,%d" backgroundColor="#000000" font="Regular;%d" foregroundColor="#ffffff" zPosition="2" valign="center" halign="left" transparent="1" />
         """ % (
-            iconBase, iconBase,
+            position, width, height,
+            listWidth, height - 130,
+            iconBase, width, iconBase, width,
+            miniTv,
             geomMenu['x'], geomMenu['y'], geomMenu['w'], geomMenu['h'],
             geomOk['x'], geomOk['y'], geomOk['w'], geomOk['h'],
             geomPrevNext['x'], geomPrevNext['y'], geomPrevNext['w'], geomPrevNext['h'],
@@ -121,12 +134,12 @@ class ConfigBaseWidget(Screen, ConfigListScreen):
             geomYellow['labelX'], geomYellow['labelY'], geomYellow['labelW'], geomYellow['labelH'], geomYellow['font'],
         )]
         if self.HAS_INFO_KEY:
-            geomInfo = skinchrome.leftIconGeometry(660, slots['info'], 1.0)
+            geomInfo = skinchrome.leftIconGeometry(height, slots['info'], 1.0)
             skin.append("""
             <widget name="key_info_icon" position="%d,%d" size="%d,%d" zPosition="1" transparent="1" alphatest="blend" />
             """ % (geomInfo['x'], geomInfo['y'], geomInfo['w'], geomInfo['h']))
         if self.HAS_BLUE_KEY:
-            geomBlue = skinchrome.colorKeyGeometry(660, slots['leftIconCount'], 3, 1.0)
+            geomBlue = skinchrome.colorKeyGeometry(height, slots['leftIconCount'], 3, 1.0)
             skin.append("""
             <widget name="key_blue_icon" position="%d,%d" size="%d,%d" zPosition="1" transparent="1" alphatest="blend" />
             <widget name="key_blue" position="%d,%d" size="%d,%d" backgroundColor="#000000" font="Regular;%d" foregroundColor="#ffffff" zPosition="2" valign="center" halign="left" transparent="1" />
@@ -141,7 +154,7 @@ class ConfigBaseWidget(Screen, ConfigListScreen):
             # keys=(), showMenu/showOk/showExit=False - every icon/label
             # above is a plain repositionable widget instead now, this
             # only still provides the footer's background/divider
-            skinchrome.build_footer(660, scale=1.0, iconBase=iconBase, keys=(), showMenu=False, showNav=False, showOk=False, showExit=False),
+            skinchrome.build_footer(height, scale=1.0, iconBase=iconBase, keys=(), showMenu=False, showNav=False, showOk=False, showExit=False),
         ))
         return "".join(skin)
 
@@ -166,7 +179,7 @@ class ConfigBaseWidget(Screen, ConfigListScreen):
             # not laid out yet
             return
         scale = skinchrome.getScale()
-        height = skinchrome.scalePixels(660, scale)
+        height = skinchrome.scalePixels(self._skinHeight, scale)
         slots = self._footerSlots(hasMenu, hasPrevNext, self.HAS_INFO_KEY)
         if self.HAS_INFO_KEY:
             geomInfo = skinchrome.leftIconGeometry(height, slots['info'], scale)
@@ -205,6 +218,9 @@ class ConfigBaseWidget(Screen, ConfigListScreen):
     def __init__(self, session):
         printDBG("ConfigBaseWidget.__init__ -------------------------------")
 
+        # MiniTV: full screen height (the footer keys are placed for it, also in _repositionFooterKeys)
+        self._miniTv = skinchrome.miniTvEnabled()
+        self._skinHeight = 720 if self._miniTv else 660
         self.skin = self.__prepareSkin()
         Screen.__init__(self, session)
 
