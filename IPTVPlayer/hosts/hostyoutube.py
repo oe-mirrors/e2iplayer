@@ -1,5 +1,6 @@
 # -*- coding: utf-8 -*-
 LAST_MODIFIED = "29.11.2026"
+# 29.11.2026 - option "Audio 5.1 (AC-3 / E-AC-3)": the 5.1 track for DASH when the video has one (default off)
 # 29.11.2026 - INFO: channel and date of the short info only once
 # 24.11.2026 - every video / Short row (channel tabs, playlists, search, signed-in feeds): the "Newest videos" short info
 # 23.11.2026 - Shorts in the signed-in feeds (My subscriptions ...): channel, date, length and views
@@ -213,6 +214,7 @@ def GetConfigList():
         optionList.append(getConfigListEntry(_("Allow dash format:"), config.plugins.iptvplayer.ytShowDash))
     if config.plugins.iptvplayer.ytShowDash.value != "false":
         optionList.append(getConfigListEntry(_("Allow VP9 codec:"), config.plugins.iptvplayer.ytVP9))
+        optionList.append(getConfigListEntry(_("Audio") + " 5.1 (AC-3 / E-AC-3):", config.plugins.iptvplayer.ytAudio51))
     return optionList
 
 
