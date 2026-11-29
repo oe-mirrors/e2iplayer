@@ -2662,6 +2662,14 @@ def byteify(input, noneReplacement=None, baseTypesAsString=False):
 
 
 LASTExcMSG = ''
+# threads that work in the background (icon downloads): their exceptions go to the log only - as the "Last
+# Exception error" they turned up in the message of an unrelated host request running at the same time (29.11.:
+# an i.ibb.co logo's SSL error under "No valid links available")
+_BACKGROUND_EXC = threading.local()
+
+
+def SetBackgroundThreadExc(background=True):
+    _BACKGROUND_EXC.on = background
 
 
 def clearExcMSG():
@@ -2705,7 +2713,7 @@ def printExc(msg='', WarnOnly=False):
         retMSG = exc_formatted.splitlines()[-1]
     except Exception:
         retMSG = ''
-    if not isWarning:
+    if not isWarning and not getattr(_BACKGROUND_EXC, 'on', False):
         LASTExcMSG = retMSG
     return retMSG  # returns the error description to possibly use in main code. E.g. inform about failed login
 

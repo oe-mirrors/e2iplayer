@@ -12,7 +12,7 @@ from Plugins.Extensions.IPTVPlayer.tools.iptvtools import mkdirs, \
                       FreeSpace as iptvtools_FreeSpace, \
                       printDBG, printExc, RemoveOldDirsIcons, RemoveAllFilesIconsFromPath, \
                       RemoveAllDirsIconsFromPath, GetIconsFilesFromDir, GetNewIconsDirName, \
-                      GetIconsDirs, RemoveIconsDirByPath, MergeDicts, GetCookieDir
+                      GetIconsDirs, RemoveIconsDirByPath, MergeDicts, GetCookieDir, SetBackgroundThreadExc
 from Plugins.Extensions.IPTVPlayer.tools.iptvtypes import strwithmeta
 from Plugins.Extensions.IPTVPlayer.p2p3.manipulateStrings import ensure_binary
 
@@ -303,6 +303,8 @@ class IconMenager:
 
     def processDQ(self):
         printDBG("IconMenager.processDQ: Thread started")
+        # a failed icon is logged ("icon failed"), it must not become the "Last Exception error" of a host message
+        SetBackgroundThreadExc()
 
         while 1:
             die = 0
