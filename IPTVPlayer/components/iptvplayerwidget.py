@@ -73,7 +73,7 @@ from Plugins.Extensions.IPTVPlayer.tools.iptvtools import FreeSpace as iptvtools
                                                           GetE2VideoMode, SetE2VideoMode, TestTmpCookieDir, TestTmpJSCacheDir, \
                                                           ClearTmpCookieDir, ClearTmpJSCacheDir, SetTmpCookieDir, SetTmpJSCacheDir, \
                                                           GetEnabledHostsList, SaveHostsOrderList, formatBytes, getExcMSG, \
-                                                          findT9JumpIndex
+                                                          findT9JumpIndex, GetHostLoadInfo
 from Plugins.Extensions.IPTVPlayer.tools.iptvhostgroups import IPTVHostsGroups, IsFolderKey
 from Plugins.Extensions.IPTVPlayer.components.iptvhostpin import AskHostPin, ClearUnlockedHosts, HostNeedsPin, IsHostUnlocked
 from Plugins.Extensions.IPTVPlayer.iptvdm.iptvbuffui import E2iPlayerBufferingWidget
@@ -3403,6 +3403,11 @@ class E2iPlayerWidget(Screen):
         self._failedLinkUrls = set()
         try:
             _temp = __import__('Plugins.Extensions.IPTVPlayer.hosts.host' + self.hostName, globals(), locals(), ['IPTVHost'], 0)
+            try:
+                # which host file a log comes from (forum reports with single replaced hosts)
+                printDBG("loadHost [%s] %s" % (self.hostName, GetHostLoadInfo(self.hostName, _temp)))
+            except Exception:
+                printExc()
             self.host = _temp.IPTVHost()
             if not isinstance(self.host, IHost):
                 printDBG("Host [%r] does not inherit from IHost" % self.hostName)
