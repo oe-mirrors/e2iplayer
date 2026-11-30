@@ -8,7 +8,7 @@ msgstr ""
 "Project-Id-Version: \n"
 "Report-Msgid-Bugs-To: \n"
 "POT-Creation-Date: 2026-11-28 14:01+0000\n"
-"PO-Revision-Date: 2026-11-28 01:09+0200\n"
+"PO-Revision-Date: 2026-11-30 12:45+0200\n"
 "Last-Translator: Mohamed Elsafty [angel_heart150@yahoo.com]\n"
 "Language-Team: \n"
 "Language: ar\n"
@@ -379,7 +379,7 @@ msgid "5 seconds"
 msgstr "5 ثوانٍ"
 
 msgid "A GStreamer plugin for this format is missing."
-msgstr ""
+msgstr "إضافة GStreamer لهذا التنسيق مفقودة."
 
 #, python-format
 msgid "A folder \"%s\" exists already."
@@ -1333,11 +1333,11 @@ msgstr "متابعة التنزيل"
 
 #, python-format
 msgid "Convert %s to"
-msgstr ""
+msgstr "تحويل %s إلى"
 
 #, python-format
 msgid "Convert %s to %s"
-msgstr ""
+msgstr "تحويل %s إلى %s"
 
 msgid "Cooking"
 msgstr "الطبخ"
@@ -1912,7 +1912,7 @@ msgid "Dramas (Asian)"
 msgstr "دراما (آسيوية)"
 
 msgid "Dual mono"
-msgstr ""
+msgstr "ثنائي أحادي"
 
 msgid "Dubbed"
 msgstr "مدبلج"
@@ -2736,7 +2736,7 @@ msgid "HLS with subtitles"
 msgstr "HLS مع الترجمة"
 
 msgid "HLS/DASH quality chosen by the player"
-msgstr ""
+msgstr "جودة HLS/DASH المختارة بواسطة المشغّل"
 
 msgid "HLS/m3u8"
 msgstr "HLS/m3u8"
@@ -3520,7 +3520,7 @@ msgid "Low"
 msgstr "منخفض"
 
 msgid "Lowest"
-msgstr ""
+msgstr "الأدنى"
 
 msgid "MENU"
 msgstr "القائمة"
@@ -4152,7 +4152,7 @@ msgid "Only files in the downloads folder can be deleted."
 msgstr "يمكن حذف الملفات الموجودة في مجلد التنزيلات فقط."
 
 msgid "Only forced subtitles"
-msgstr ""
+msgstr "الترجمة الإجبارية فقط"
 
 msgid "Only from the host"
 msgstr "من المضيف فقط"
@@ -4169,7 +4169,7 @@ msgid "Only the %d oldest new commits are shown"
 msgstr "يتم عرض أقدم %d من الالتزامات البرمجية الجديدة فقط"
 
 msgid "Only the default audio of HLS streams"
-msgstr ""
+msgstr "الصوت الافتراضي لبث HLS فقط"
 
 msgid "Only the sites that failed in the last run, same checks."
 msgstr "المواقع التي فشلت في التشغيل الأخير فقط، مع إجراء نفس عمليات الفحص."
@@ -4961,7 +4961,7 @@ msgid "Resolution"
 msgstr "الدقة"
 
 msgid "Resolution limit for H.264"
-msgstr ""
+msgstr "حد الدقة لـ H.264"
 
 #, python-format
 msgid ""
@@ -5685,7 +5685,7 @@ msgid "Status: %s"
 msgstr "الحالة: %s"
 
 msgid "Stereo"
-msgstr ""
+msgstr "ستيريو"
 
 msgid "Stereo downmix mode for software decoder"
 msgstr "وضع خفض القنوات الصوتية إلى ستيريو لفك التشفير البرمجي"
@@ -6069,7 +6069,7 @@ msgid "The connection limit for your weeb.tv account has been reached."
 msgstr "تم الوصول إلى حد الاتصالات المسموح به لحسابك في weeb.tv."
 
 msgid "The connection to the server was interrupted."
-msgstr ""
+msgstr "تم مقاطعة الاتصال بالخادم."
 
 msgid "The daily download limit is reached."
 msgstr "تم بلوغ الحد اليومي للتنزيل."
@@ -6184,7 +6184,7 @@ msgstr ""
 "\"%s\""
 
 msgid "The player cannot play this format."
-msgstr ""
+msgstr "لا يمكن للمشغّل تشغيل هذا التنسيق."
 
 msgid "The portal denied access to this entry."
 msgstr "رفضت البوابة الوصول إلى هذا العنصر."
@@ -6226,7 +6226,7 @@ msgstr "العنصر نفسه موجود بالفعل في هذه المجموع
 
 #, python-format
 msgid "The server answers with an error (HTTP %s)."
-msgstr ""
+msgstr "أعاد الخادم خطأ (HTTP %s)."
 
 msgid "The server did not return a subtitle file (download limit reached?)."
 msgstr "لم يُرجع الخادم ملف ترجمة (هل تم الوصول إلى حد التنزيل؟)."
@@ -6269,7 +6269,7 @@ msgid "The site's web player key could not be read - please try again later."
 msgstr "تعذّر قراءة مفتاح مشغل الويب الخاص بالموقع - يُرجى المحاولة مرة أخرى لاحقًا."
 
 msgid "The stream data cannot be read."
-msgstr ""
+msgstr "تعذّر قراءة بيانات البث."
 
 msgid "The stream server does not answer at the moment. Try another link or later."
 msgstr "خادم البث لا يستجيب حاليًا. جرّب رابطًا آخر أو لاحقًا."
