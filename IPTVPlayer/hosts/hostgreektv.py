@@ -1,10 +1,11 @@
 # -*- coding: utf-8 -*-
-LAST_MODIFIED = "01.11.2026"
+LAST_MODIFIED = "30.11.2026"
 # 24.10.2026 - new host
-#   catch-up TV of three Greek channels: SKAI (skai.gr/tv), OPEN (tvopen.gr) and ALPHA (alphatv.gr);
+#   catch-up TV of Greek channels: SKAI (skai.gr/tv), OPEN (tvopen.gr), ALPHA (alphatv.gr) and ANT1 (antenna.gr);
 #   shows -> seasons -> episodes, newest first, direct HLS / MP4 of the channels' own CDNs (no hosters);
-#   search: the OPEN video search plus the show titles of SKAI and ALPHA
+#   search: the OPEN video search plus the show titles of SKAI, ALPHA and ANT1
 #   live channels: the public HLS streams of the national, Cypriot, regional, music and church stations
+# 30.11.2026 - added ANT1 catch-up TV (antenna.gr)
 import re
 import time
 
@@ -39,6 +40,7 @@ SKAI_CATS = (("seires", "Σειρές"), ("psuchagogia", "Ψυχαγωγία"), 
 OPEN = "https://www.tvopen.gr"
 ALPHA = "https://www.alphatv.gr"
 ALPHA_SECTIONS = (("/series/", "Σειρές"), ("/shows/", "Εκπομπές"))
+ANT1 = "https://www.antenna.gr"
 LOCAL_PAGE = 50
 CACHE_TTL = 600
 OPEN_CAT_PAGE = 8  # templates/data/videos: 8 videos a page
@@ -109,7 +111,7 @@ LIVE_CHANNELS = (
         ("4E", "http://eu2.tv4e.gr:1935/live/myStream.sdp/playlist.m3u8"),  # NOSONAR - the Wowza server has no https
         ("Open Ekklisia", "https://liveopen.siliconweb.com/openTvLive/openEcclessia/chunks.m3u8"))),
 )
-FOLDERS = ("skai_show", "skai_season", "open_show", "open_cat", "open_vids", "alpha_show", "alpha_season")
+FOLDERS = ("skai_show", "skai_season", "open_show", "open_cat", "open_vids", "alpha_show", "alpha_season", "ant1_show")
 
 
 class GreekTV(GenericFolderWatchedScraperMixin, CBaseHostClass):
@@ -594,7 +596,7 @@ class GreekTV(GenericFolderWatchedScraperMixin, CBaseHostClass):
 
     def _metaInfo(self, data):
         title = self.cleanHtmlStr(self.cm.ph.getSearchGroups(data, r'<meta property="og:title" content="([^"]*)"')[0])
-        title = re.sub(r"\s*\|\s*(?:OPEN TV|AlphaTV)$", "", title)
+        title = re.sub(r"\s*\|\s*(?:OPEN TV|AlphaTV|ANT1 TV)$", "", title)
         text = self.cleanHtmlStr(self.cm.ph.getSearchGroups(data, r'<meta property="og:description" content="([^"]*)"')[0])
         icon = self.cm.ph.getSearchGroups(data, r'<meta property="og:image" content="([^"]*)"')[0]
         return title, text, icon
@@ -785,6 +787,221 @@ class GreekTV(GenericFolderWatchedScraperMixin, CBaseHostClass):
         return title, text, icon, info
 
     ###################################################
+    # ANT1
+    ###################################################
+    def _ant1Shows(self):
+        sts, data = self._cached(ANT1 + "/shows")
+        if not sts or not data:
+            return [], []
+        block = self.cm.ph.getSearchGroups(data, r'(?s)<section[^>]+id="contentContainer"[^>]*>(.*?)</section>')[0] or data
+        shows = []
+        seen = set()
+        catNames = {}
+        for attrs, body in re.findall(r'(?s)<article\b([^>]*)>(.*?)</article>', block):
+            catId = self.cm.ph.getSearchGroups(attrs, r'data-category-id="(\d+)"')[0]
+            if not catId:
+                continue
+            href = self.cm.ph.getSearchGroups(body, r'<a\b[^>]*href="([^"]+)"')[0].strip()
+            if not href or href.startswith("#") or "/watch/" in href:
+                continue
+            if re.match(r"^https?://(?:www\.)?antenna\.gr/", href):
+                path = "/" + re.sub(r"^https?://(?:www\.)?antenna\.gr/", "", href).lstrip("/")
+            elif href.startswith("http://") or href.startswith("https://"):
+                continue
+            else:
+                path = "/" + href.lstrip("/")
+            path = path.split("?", 1)[0].split("#", 1)[0].rstrip("/") or "/"
+            if path in seen:
+                continue
+            title = self.cleanHtmlStr(self.cm.ph.getSearchGroups(body, r'(?s)<h2>(.*?)</h2>')[0])
+            if not title:
+                continue
+            icon = (self.cm.ph.getSearchGroups(body, r'data-src="([^"]+)"')[0]
+                    or self.cm.ph.getSearchGroups(body, r'alt-src="([^"]+)"')[0]
+                    or self.cm.ph.getSearchGroups(body, r'<img\b[^>]*\ssrc="([^"]+)"')[0])
+            descMatch = re.search(r'(?s)<p class="excerpt[^"]*"(?:\s*/>|>(.*?)</p>)', body)
+            desc = self.cleanHtmlStr(descMatch.group(1) if descMatch and descMatch.group(1) else "")
+            catLabel = self.cleanHtmlStr(self.cm.ph.getSearchGroups(attrs, r'cat="([^"]+)"')[0])
+            catLabel = re.sub(r"\s*TV Shows$", "", catLabel).strip()
+            if catLabel and catId not in catNames:
+                catNames[catId] = catLabel
+            seen.add(path)
+            shows.append({"path": path, "url": ANT1 + path, "title": title, "icon": self.getFullIconUrl(icon, ANT1 + "/") if icon else "",
+                          "desc": desc, "cat_id": catId, "cat_name": catNames.get(catId, catLabel)})
+        cats = []
+        seenCats = set()
+        for cid, cname in re.findall(r'(?s)<a\b[^>]*href="/shows/ALL/(\d+)/[^"]*"[^>]*>(.*?)</a>', data):
+            cname = self.cleanHtmlStr(cname)
+            if cid not in seenCats and cname and any(s["cat_id"] == cid for s in shows):
+                seenCats.add(cid)
+                cats.append((cid, cname))
+        for s in shows:
+            cid = s["cat_id"]
+            if cid not in seenCats:
+                seenCats.add(cid)
+                cats.append((cid, s["cat_name"] or cid))
+        return cats, shows
+
+    def _addAnt1Show(self, cItem, card):
+        self.addDir(self._child(cItem, {"category": "ant1_show", "title": card["title"], "url": card["url"], "path": card["path"],
+                                        "icon": card["icon"], "desc": card["desc"], "s_title": card["title"], "station": "ant1"}))
+
+    def listAnt1Main(self, cItem):
+        cats, shows = self._ant1Shows()
+        for cid, title in cats:
+            self.addDir(self._child(cItem, {"category": "ant1_cat", "title": title, "url": ANT1 + "/shows", "cat_id": cid}))
+        if shows:
+            self.addDir(self._child(cItem, {"category": "ant1_cat", "title": _("All"), "url": ANT1 + "/shows", "cat_id": "ALL"}))
+
+    def listAnt1Cat(self, cItem):
+        cid = cItem.get("cat_id", "")
+        _cats, shows = self._ant1Shows()
+        for show in shows:
+            if cid == "ALL" or show["cat_id"] == cid:
+                self._addAnt1Show(cItem, show)
+
+    def _ant1Videos(self, data):
+        ret = []
+        seen = set()
+        for path, cid, slug, rest in re.findall(r'(?s)<a\b[^>]*href="(?:https?://(?:www\.)?antenna\.gr)?(/watch/([A-Za-z0-9]+)/([^"]+))"[^>]*>(.*?)</a>', data):
+            if cid in seen:
+                continue
+            title = self.cleanHtmlStr(self.cm.ph.getSearchGroups(rest, r'(?s)<h2>(.*?)</h2>')[0]
+                                       or self.cm.ph.getSearchGroups(rest, r'(?s)<span class="title">(.*?)</span>')[0]
+                                       or self.cm.ph.getSearchGroups(rest, r'alt="([^"]+)"')[0])
+            if not title:
+                continue
+            icon = (self.cm.ph.getSearchGroups(rest, r'data-src="([^"]+)"')[0]
+                    or self.cm.ph.getSearchGroups(rest, r'alt-src="([^"]+)"')[0]
+                    or self.cm.ph.getSearchGroups(rest, r'<img\b[^>]*\ssrc="([^"]+)"')[0])
+            desc = self.cleanHtmlStr(self.cm.ph.getSearchGroups(rest, r'(?s)<p class="excerpt[^"]*">(.*?)</p>')[0])
+            seen.add(cid)
+            ret.append({"cid": cid, "url": ANT1 + path, "title": title, "icon": self.getFullIconUrl(icon, ANT1 + "/") if icon else "", "desc": desc})
+        return ret
+
+    def listAnt1Show(self, cItem):
+        base = self._base(cItem).rstrip("/")
+        sts, data = self._cached(base + "/videos")
+        videos = self._ant1Videos(data) if sts else []
+        seen = set(v["cid"] for v in videos)
+        showId = self.cm.ph.getSearchGroups(data, r"""currentShowId\s*=\s*['"]([^'"]+)['"]""")[0] if sts else ""
+        if showId:
+            stsMore, moreData = self._cached("%s/templates/data/morevideos.aspx?showid=%s" % (ANT1, urllib_quote(showId)))
+            if stsMore and moreData:
+                for row in self._ant1Videos(moreData):
+                    if row["cid"] not in seen:
+                        seen.add(row["cid"])
+                        videos.append(row)
+        stsMain, mainData = (False, "")
+        if not videos:
+            stsMain, mainData = self._cached(base)
+            if stsMain:
+                videos = self._ant1Videos(mainData)
+        if not videos:
+            if (sts and "watch.antennaplus.gr" in data) or (stsMain and "watch.antennaplus.gr" in mainData):
+                SetIPTVPlayerLastHostError(_("Only available in %s") % "ANT1+")
+            else:
+                SetIPTVPlayerLastHostError(_("No episodes available yet."))
+            return
+        sTitle = cItem.get("s_title") or cItem.get("title", "")
+
+        def addAnt1Video(row):
+            title = row["title"]
+            episode = self.cm.ph.getSearchGroups(title, r"(?i)(?:ΕΠΕΙΣΟΔΙΟ|Επ\.?)\s*(\d+)")[0]
+            season = self.cm.ph.getSearchGroups(title, r"(?i)\b(\d+)ος\s+κύκλος")[0]
+            if not season and episode:
+                season = self.cm.ph.getSearchGroups(row["icon"], r"_S0*(\d+)_E0*\d+")[0]
+            self._addVideo(cItem, {"title": self._episodeTitle(sTitle, title, season, episode), "url": row["url"], "cid": row["cid"],
+                                   "icon": row["icon"] or cItem.get("icon", ""), "desc": row["desc"], "season": season, "episode": episode,
+                                   "station": "ant1"})
+
+        self._localPaging(cItem, videos, addAnt1Video)
+
+    def _ant1Search(self, cItem, pattern):
+        _cats, shows = self._ant1Shows()
+        for show in shows:
+            if self._match(pattern, show["title"]):
+                show = dict(show)
+                show["desc"] = " | ".join([x for x in ("ANT1", show["cat_name"], show["desc"]) if x])
+                self._addAnt1Show(cItem, show)
+
+    def _ant1PlayerData(self, cid, referer):
+        params = dict(self.defaultParams)
+        params["header"] = dict(self.HEADER, Referer=referer, Accept="application/json, text/javascript, */*; q=0.01")
+        params["header"]["X-Requested-With"] = "XMLHttpRequest"
+        sts, data = self.getPage("%s/templates/data/PlayerDataGraphQL_v2?cid=%s" % (ANT1, urllib_quote(cid)), params)
+        if not sts:
+            return {}
+        try:
+            obj = ensure_str_deep(json_loads(data))
+            return obj if isinstance(obj, dict) else {}
+        except Exception:
+            printExc()
+            return {}
+
+    def _ant1Links(self, cItem):
+        cid = cItem.get("cid") or self.cm.ph.getSearchGroups(cItem.get("url", ""), r"/watch/([A-Za-z0-9]+)")[0]
+        if not cid:
+            return []
+        data = self._ant1PlayerData(cid, cItem["url"])
+        if not data:
+            return []
+        meta = {"User-Agent": self.HEADER["User-Agent"], "Referer": ANT1 + "/"}
+        urlTab = []
+        if data.get("should_redirect") and data.get("video_url"):
+            redir = str(data["video_url"]).strip()
+            if "antennaplus.gr" in redir:
+                SetIPTVPlayerLastHostError(_("Only available in %s") % "ANT1+")
+                return []
+            if "youtube.com/" in redir or "youtu.be/" in redir:
+                urlTab.append({"name": "YouTube", "url": redir, "need_resolve": 1})
+        streamUrl = str(data.get("url") or data.get("stream") or data.get("httpstream") or "").strip()
+        if self.cm.isValidUrl(streamUrl):
+            if ".m3u8" in streamUrl:
+                links = getDirectM3U8Playlist(strwithmeta(streamUrl, dict(meta, iptv_proto="m3u8")), checkExt=False, checkContent=True, sortWithMaxBitrate=999999999)
+                for link in links:
+                    link["need_resolve"] = 0
+                    urlTab.append(link)
+                if not links:
+                    urlTab.append({"name": "HLS", "url": strwithmeta(streamUrl, dict(meta, iptv_proto="m3u8")), "need_resolve": 0})
+            elif "youtube.com/" in streamUrl or "youtu.be/" in streamUrl:
+                urlTab.append({"name": "YouTube", "url": streamUrl, "need_resolve": 1})
+            else:
+                urlTab.append({"name": "MP4", "url": strwithmeta(streamUrl, meta), "need_resolve": 0})
+        if not urlTab:
+            SetIPTVPlayerLastHostError(_("No stream available"))
+        return urlTab
+
+    def _ant1Info(self, cItem):
+        url = self._base(cItem)
+        sts, data = self.getPage(url)
+        if not sts:
+            return None
+        title, text, icon = self._metaInfo(data)
+        info = {"station": "ANT1"}
+        if cItem.get("type") == "video":
+            cid = cItem.get("cid") or self.cm.ph.getSearchGroups(url, r"/watch/([A-Za-z0-9]+)")[0]
+            if cid:
+                pdata = self._ant1PlayerData(cid, url)
+                title = self.cleanHtmlStr(pdata.get("title") or "") or title
+                icon = pdata.get("thumb") or icon
+                if pdata.get("Show"):
+                    info["program"] = self.cleanHtmlStr(pdata["Show"])
+        else:
+            featured = self.cm.ph.getSearchGroups(data, r'(?s)<article class="featured">(.*?)</article>')[0]
+            if featured:
+                fTitle = self.cleanHtmlStr(self.cm.ph.getSearchGroups(featured, r'(?s)<h1[^>]*>(.*?)</h1>')[0])
+                fIcon = self.cm.ph.getSearchGroups(featured, r'<img\b[^>]*\ssrc="([^"]+)"')[0]
+                title = fTitle or title
+                icon = fIcon or icon
+            about = self.cm.ph.getSearchGroups(data, r'(?s)<div class="show-about[^"]*"[^>]*>(.*?)</div>')[0]
+            if about:
+                about = self.cleanHtmlStr(re.sub(r"(?is)<h1[^>]*>.*?</h1>", "", about))
+                if len(about) > len(text):
+                    text = about
+        return title, text, icon, info
+
+    ###################################################
     # search
     ###################################################
     @staticmethod
@@ -855,6 +1072,7 @@ class GreekTV(GenericFolderWatchedScraperMixin, CBaseHostClass):
                 if self._match(searchPattern, show["title"]):
                     self._addSkaiShow(cItem, show, " | ".join([x for x in ("SKAI", label, show["desc"]) if x]))
         self._alphaSearch(cItem, searchPattern)
+        self._ant1Search(cItem, searchPattern)
         self._openSearch(cItem, searchPattern)
 
     ###################################################
@@ -871,6 +1089,8 @@ class GreekTV(GenericFolderWatchedScraperMixin, CBaseHostClass):
             urlTab = self._openLinks(cItem)
         elif url.startswith(ALPHA):
             urlTab = self._alphaLinks(cItem)
+        elif url.startswith(ANT1):
+            urlTab = self._ant1Links(cItem)
         else:
             urlTab = []
         if not urlTab:
@@ -889,6 +1109,8 @@ class GreekTV(GenericFolderWatchedScraperMixin, CBaseHostClass):
                 ret = self._openInfo(cItem)
             elif station == "alpha":
                 ret = self._alphaInfo(cItem)
+            elif station == "ant1":
+                ret = self._ant1Info(cItem)
         except Exception:
             printExc()
         if not ret:
@@ -914,6 +1136,7 @@ class GreekTV(GenericFolderWatchedScraperMixin, CBaseHostClass):
             tab = [{"category": "skai_main", "title": "SKAI", "url": SKAI + "/tv/", "desc": "skai.gr/tv"},
                    {"category": "open_main", "title": "OPEN", "url": OPEN + "/shows", "desc": "tvopen.gr"},
                    {"category": "alpha_main", "title": "ALPHA", "url": ALPHA + "/", "desc": "alphatv.gr"},
+                   {"category": "ant1_main", "title": "ANT1", "url": ANT1 + "/shows", "desc": "antenna.gr"},
                    {"category": "live_groups", "title": _("Live channels"), "desc": "ERT, ANT1, ALPHA, OPEN, SKAI, STAR, MEGA, SIGMA ..."}] + self.searchItems()
             self.listsTab(tab, {"name": "category"})
         elif category == "skai_main":
@@ -948,6 +1171,12 @@ class GreekTV(GenericFolderWatchedScraperMixin, CBaseHostClass):
             self.listAlphaShow(self.currItem)
         elif category == "alpha_season":
             self.listAlphaSeason(self.currItem)
+        elif category == "ant1_main":
+            self.listAnt1Main(self.currItem)
+        elif category == "ant1_cat":
+            self.listAnt1Cat(self.currItem)
+        elif category == "ant1_show":
+            self.listAnt1Show(self.currItem)
         elif category == "live_groups":
             self.listLiveGroups(self.currItem)
         elif category == "live_group":
@@ -972,4 +1201,4 @@ class IPTVHost(GenericFolderWatchedHostMixin, CHostBase):
         self.watchedHelper = IPTVWatchedHelper("greektv")
 
     def withArticleContent(self, cItem):
-        return cItem.get("station", "") in ("skai", "open", "alpha") and cItem.get("category") in ("video", "skai_show", "skai_season", "open_show", "alpha_show", "alpha_season")
+        return cItem.get("station", "") in ("skai", "open", "alpha", "ant1") and cItem.get("category") in ("video", "skai_show", "skai_season", "open_show", "alpha_show", "alpha_season", "ant1_show")
