@@ -4335,16 +4335,31 @@ class pageParser(CaptchaHelper):
         sts, data = self.cm.getPage(baseUrl, {"header": HTTP_HEADER})
         if not sts:
             return []
-        # player config: window.__PCr = base64 JSON {"src": ".../index.m3u8", "typ": ..., "subs": [{src, srclang, label}]}
-        pcr = self.cm.ph.getSearchGroups(data, r"""__PCr\s*=\s*['"]([A-Za-z0-9+/=_-]+)['"]""")[0]
-        if not pcr:
-            return []
-        try:
-            playerConfig = json_loads(ensure_str(base64.b64decode(pcr + "=" * (-len(pcr) % 4))))
-        except Exception:
-            printExc()
-            return []
-        src = (playerConfig.get("src") or "") if isinstance(playerConfig, dict) else ""
+        src = ""
+        isM3u8 = False
+        playerConfig = {}
+        # current player: (function (o) {...})({"i": id, "u": ".../index.m3u8", "m": 0 = HLS / 1 = direct file, ...});
+        cfgJson = self.cm.ph.getSearchGroups(data, r"""\)\s*\(\s*(\{\s*"i"\s*:.*?\})\s*\)\s*;""")[0]
+        if cfgJson:
+            try:
+                cfg = json_loads(cfgJson)
+                if isinstance(cfg, dict):
+                    src = cfg.get("u") or ""
+                    isM3u8 = not cfg.get("m") or ".m3u8" in src
+            except Exception:
+                printExc()
+        if not src:
+            # older player: window.__PCr = base64 JSON {"src": ".../index.m3u8", "typ": ..., "subs": [{src, srclang, label}]}
+            pcr = self.cm.ph.getSearchGroups(data, r"""__PCr\s*=\s*['"]([A-Za-z0-9+/=_-]+)['"]""")[0]
+            if pcr:
+                try:
+                    cfg = json_loads(ensure_str(base64.b64decode(pcr + "=" * (-len(pcr) % 4))))
+                    if isinstance(cfg, dict):
+                        playerConfig = cfg
+                        src = cfg.get("src") or ""
+                        isM3u8 = "mpegurl" in (cfg.get("typ") or "").lower() or ".m3u8" in src
+                except Exception:
+                    printExc()
         if not src:
             return []
         src = urljoin(baseUrl, src)
@@ -4361,7 +4376,7 @@ class pageParser(CaptchaHelper):
                 subTracks.append({"title": sub.get("label") or lang, "url": subUrl, "lang": lang, "format": "srt" if subUrl.split("?", 1)[0].endswith(".srt") else "vtt"})
         if subTracks:
             meta["external_sub_tracks"] = subTracks
-        if "mpegurl" in (playerConfig.get("typ") or "").lower() or ".m3u8" in src:
+        if isM3u8:
             meta["iptv_proto"] = "m3u8"
             return getDirectM3U8Playlist(urlparser.decorateUrl(src, meta), checkExt=False, checkContent=True, sortWithMaxBitrate=99999999)
         return [{"name": "host44 mp4", "url": urlparser.decorateUrl(src, meta)}]
