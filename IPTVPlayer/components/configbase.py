@@ -91,6 +91,8 @@ class ConfigBaseWidget(Screen, ConfigListScreen):
         else:
             width, position, listWidth = 1020, "center,center", 1000
             miniTv = ""
+        # "List font size" also applies to the settings rows (internal skin only)
+        rowHeight, fontSize = skinchrome.configListRow(height - 130)
         geomMenu = skinchrome.leftIconGeometry(height, 0, 1.0)
         geomOk = skinchrome.leftIconGeometry(height, slots['ok'], 1.0)
         geomPrevNext = skinchrome.leftIconGeometry(height, slots['prevNext'], 1.0)
@@ -101,7 +103,7 @@ class ConfigBaseWidget(Screen, ConfigListScreen):
         skin = ["""
         <screen position="%s" size="%d,%d" resolution="1280,720" title="" backgroundColor="#34111112" flags="wfNoBorder">
             <widget source="Title" render="Label" position="240,10" size="780,40" foregroundColor="white" backgroundColor="black" borderWidth="1" borderColor="black" transparent="1" zPosition="1" font="Regular;24" valign="center" />
-            <widget name="config" position="10,64" size="%d,%d" itemHeight="32" font="Regular;20" scrollbarMode="showOnDemand" scrollbarSliderBorderWidth="1" scrollbarForegroundColor="#1b5a91" scrollbarBorderColor="#00b6b6b6" enableWrapAround="1" transparent="1" foregroundColor="white" backgroundColor="black" foregroundColorSelected="white" backgroundColorSelected="#1b5a91" borderWidth="1" borderColor="black" />
+            <widget name="config" position="10,64" size="%d,%d" itemHeight="%d" font="Regular;%d" scrollbarMode="showOnDemand" scrollbarSliderBorderWidth="1" scrollbarForegroundColor="#1b5a91" scrollbarBorderColor="#00b6b6b6" enableWrapAround="1" transparent="1" foregroundColor="white" backgroundColor="black" foregroundColorSelected="white" backgroundColorSelected="#1b5a91" borderWidth="1" borderColor="black" />
             <widget name="footnote" position="150,12" size="100,30" foregroundColor="white" backgroundColor="black" borderWidth="1" borderColor="black" transparent="1" zPosition="1" font="Regular;24" valign="center" />
             <ePixmap pixmap="%s/iptvlogo.png" position="12,10" size="100,40" alphatest="blend" transparent="1" />
             <eLabel name="BG_Title" position="0,0" size="%d,60" backgroundColor="#100d0f16" zPosition="-1" />
@@ -119,7 +121,7 @@ class ConfigBaseWidget(Screen, ConfigListScreen):
             <widget name="key_yellow" position="%d,%d" size="%d,%d" backgroundColor="#000000" font="Regular;%d" foregroundColor="#ffffff" zPosition="2" valign="center" halign="left" transparent="1" />
         """ % (
             position, width, height,
-            listWidth, height - 130,
+            listWidth, height - 130, rowHeight, fontSize,
             iconBase, width, iconBase, width,
             miniTv,
             geomMenu['x'], geomMenu['y'], geomMenu['w'], geomMenu['h'],

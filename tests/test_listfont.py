@@ -78,6 +78,18 @@ def test_scale_factor(chrome):
     assert chrome.listFontScale() == 1.0
 
 
+def test_settings_rows(chrome):
+    # ConfigBaseWidget: 32 px / font 20 unchanged at Normal, scaled rows fill the list height with whole rows
+    assert chrome.configListRow(530) == (32, 20)
+    chrome._option.list_font_size.value = 'large'
+    rowH, font = chrome.configListRow(530)
+    assert font == 24 and 530 % rowH < 530 // rowH and abs(rowH - 38) <= 2
+    chrome._option.list_font_size.value = 'xlarge'
+    rowH, font = chrome.configListRow(590)
+    assert font == 28 and abs(rowH - 45) <= 3
+    assert 590 - (590 // rowH) * rowH < 590 // (590 // rowH)
+
+
 def test_popup_rows_follow_the_option(chrome):
     assert chrome.listRowHeight(1920) == (40, 1.5)
     normal = chrome.choiceBoxHeight(5)

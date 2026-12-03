@@ -217,6 +217,18 @@ def listRowHeight(screenwidth=None):
     return listFont(screenwidth)[2], getScale(screenwidth)
 
 
+def configListRow(listHeight, rowHeight=32, fontSize=20):
+    # (rowHeight, fontSize) of a settings list (1280x720 skin units) with the "List font size" factor applied;
+    # a scaled row is evened out so the list height holds whole rows only (no half row cut off at the bottom)
+    factor = listFontScale()
+    if factor == 1.0:
+        return rowHeight, fontSize
+    rowH = int(round(rowHeight * factor))
+    if listHeight > rowH:
+        rowH = listHeight // max(1, int(round(listHeight / float(rowH))))
+    return rowH, int(round(fontSize * factor))
+
+
 def choiceBoxHeight(numItems):
     # height for a chrome IPTVChoiceBoxWidget picker (group / sort / file
     # selection): same formula as ConfigBaseWidget._getSelectionListHeight()
