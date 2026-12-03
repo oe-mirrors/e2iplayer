@@ -316,31 +316,37 @@ class ConfigMenu(ConfigBaseWidget):
 
     @staticmethod
     def _fillSkin(list):
+        # grouped below sub-headings (same "    ===== X =====" rows as the storage / download / captcha sections)
+        list.append(getConfigListEntry("    ===== " + _("General").upper() + " =====",))
         list.append(getConfigListEntry(_("Skin"), config.plugins.iptvplayer.skin))
         list.append(getConfigListEntry(_("Force internal skin: all E2iPlayer screens"), config.plugins.iptvplayer.skinforceallinternal))
         if not config.plugins.iptvplayer.skinforceallinternal.value:
             list.append(getConfigListEntry(_("Force internal skin: main screen only"), config.plugins.iptvplayer.skinforceinternal))
         list.append(getConfigListEntry(_("Show clock in header"), config.plugins.iptvplayer.show_header_clock))
-        list.append(getConfigListEntry(_("List font size"), config.plugins.iptvplayer.list_font_size))
         list.append(getConfigListEntry(_("TV picture in the menus (MiniTV)"), config.plugins.iptvplayer.minitv_menus))
         if config.plugins.iptvplayer.disable_live.value:
             # no service runs then, skinchrome.miniTvEnabled() keeps MiniTV off
             list.append(getConfigListEntry("    " + _('No effect while "%s" is on') % _("Disable live at plugin start"),))
-        list.append(getConfigListEntry(_("Video player OSD clock format"), config.plugins.iptvplayer.extplayer_infobanner_clockformat))
-        list.append(getConfigListEntry(_("Player Skin"), config.plugins.iptvplayer.extplayer_skin))
-        list.append(getConfigListEntry("    " + _("Background of the INFO panels"), config.plugins.iptvplayer.infopanel_background))
-        list.append(getConfigListEntry(_("Backdrop (fanart)"), config.plugins.iptvplayer.backdrop))
-        if config.plugins.iptvplayer.backdrop.value != "off":
-            list.append(getConfigListEntry("    " + _("Backdrop when the film is paused"), config.plugins.iptvplayer.backdrop_pause))
+        list.append(getConfigListEntry("    ===== " + _("Lists").upper() + " =====",))
+        list.append(getConfigListEntry(_("List font size"), config.plugins.iptvplayer.list_font_size))
         list.append(getConfigListEntry(_("Display thumbnails"), config.plugins.iptvplayer.showcover))
         if config.plugins.iptvplayer.showcover.value:
             list.append(getConfigListEntry("    " + _("Poster grid for lists with pictures"), config.plugins.iptvplayer.poster_grid))
             if config.plugins.iptvplayer.poster_grid.value:
                 list.append(getConfigListEntry("        " + _("Number of rows"), config.plugins.iptvplayer.poster_grid_rows))
         list.append(getConfigListEntry(_("Rows per page of long seasons and lists"), config.plugins.iptvplayer.local_page_size))
+        # the player's INFO pages and the INFO page of a list share the background / backdrop settings
+        list.append(getConfigListEntry("    ===== " + _("Player & INFO pages").upper() + " =====",))
+        list.append(getConfigListEntry(_("Player Skin"), config.plugins.iptvplayer.extplayer_skin))
+        list.append(getConfigListEntry("    " + _("Background of the INFO panels"), config.plugins.iptvplayer.infopanel_background))
+        list.append(getConfigListEntry(_("Video player OSD clock format"), config.plugins.iptvplayer.extplayer_infobanner_clockformat))
+        list.append(getConfigListEntry(_("Backdrop (fanart)"), config.plugins.iptvplayer.backdrop))
+        if config.plugins.iptvplayer.backdrop.value != "off":
+            list.append(getConfigListEntry("    " + _("Backdrop when the film is paused"), config.plugins.iptvplayer.backdrop_pause))
         # list.append(getConfigListEntry("Sort the lists?", config.plugins.iptvplayer.sortuj))
         # list.append(getConfigListEntry(_("Graphic services selector"), config.plugins.iptvplayer.ListaGraficzna))
         # if config.plugins.iptvplayer.ListaGraficzna.value is True:
+        list.append(getConfigListEntry("    ===== " + _("Hosts list").upper() + " =====",))
         list.append(getConfigListEntry(_("Hosts list type"), config.plugins.iptvplayer.hostsListType))
         list.append(getConfigListEntry("    " + _("Enable hosts groups"), config.plugins.iptvplayer.group_hosts))
         # also in the grid view: search results and "Select hosts for this folder..." are lists
