@@ -10,6 +10,7 @@
 ###################################################
 from Plugins.Extensions.IPTVPlayer.tools.iptvtools import printDBG, printExc, GetIconDir, eConnectCallback
 from Plugins.Extensions.IPTVPlayer.components.ihost import CDisplayListItem
+from Plugins.Extensions.IPTVPlayer.components import skinchrome
 from Plugins.Extensions.IPTVPlayer.tools.iptvdownloaded import STATE_ACTIVE, STATE_DONE
 from Plugins.Extensions.IPTVPlayer.tools.listselection import isMarked
 ###################################################
@@ -22,7 +23,6 @@ from Components.MultiContent import MultiContentEntryPixmapAlphaBlend
 from enigma import eListboxPythonMultiContent, eListbox, gFont, RT_HALIGN_LEFT, RT_VALIGN_CENTER, getDesktop, BT_SCALE
 from Tools.LoadPixmap import LoadPixmap
 from skin import parseColor
-import skin
 ###################################################
 
 
@@ -162,18 +162,6 @@ class IPTVMainNavigatorList(IPTVListComponentBase):
         IPTVListComponentBase.__init__(self)
 
         self.screenwidth = getDesktop(0).size().width()
-        try:
-            self.font = skin.fonts["iptvlistitem"]
-        except Exception:
-            if self.screenwidth and self.screenwidth >= 2560:
-                self.font = ("Regular", 45, 55, 0)
-            elif self.screenwidth and self.screenwidth == 1920:
-                self.font = ("Regular", 28, 40, 0)
-            else:
-                self.font = ("Regular", 18, 35, 0)
-        self.l.setFont(0, gFont("Regular", 40))
-        self.l.setFont(1, gFont(self.font[0], self.font[1]))
-        self.l.setItemHeight(self.font[2])
         self.dictPIX = {}
         self.watchedBadgePIX = None
         self.startedBadgePIX = None
@@ -181,6 +169,44 @@ class IPTVMainNavigatorList(IPTVListComponentBase):
         self.downloadedMarkerPIX = None
         self.downloadingMarkerPIX = None
         self.selectMarkerPIX = None
+        # the row height the screen's skin gives the list (itemHeight="..."), in real pixels: it wins over the one
+        # set here (the main screen's 32 at 1280x720 = 48 at FHD), so it is the base of "List font size" then
+        self.skinRowHeight = 0
+        self.applyListFont()
+
+    def applySkin(self, desktop, parent):
+        skinRow = any(attrib == 'itemHeight' for attrib, value in (self.skinAttributes or []))
+        ret = IPTVListComponentBase.applySkin(self, desktop, parent)
+        if skinRow:
+            try:
+                self.skinRowHeight = self.l.getItemSize().height()
+                if self.skinRowHeight > 0 and skinchrome.listFontScale() != 1.0:
+                    self.applyListFont()
+            except Exception:
+                printExc()
+        return ret
+
+    def applyListFont(self):
+        # font and row height (skinchrome.listFont: the skin's "iptvlistitem" alias or the tier default, times
+        # the "List font size" option) and everything sized from the row. Also called for a list that is
+        # already on screen when the settings were closed (E2iPlayerWidget.configCallback).
+        self.font = skinchrome.listFont(self.screenwidth)
+        if self.skinRowHeight > 0:
+            factor = skinchrome.listFontScale()
+            rowH = self.skinRowHeight
+            if factor != 1.0:
+                rowH = int(round(rowH * factor))
+                # whole rows only: the list's height divided evenly (no half row cut off at the bottom)
+                try:
+                    listH = self.instance.size().height() if self.instance is not None else 0
+                    if listH > rowH:
+                        rowH = listH // max(1, int(round(listH / float(rowH))))
+                except Exception:
+                    printExc()
+            self.font = self.font[:2] + (rowH,) + self.font[3:]
+        self.l.setFont(0, gFont("Regular", 40))
+        self.l.setFont(1, gFont(self.font[0], self.font[1]))
+        self.l.setItemHeight(self.font[2])
 
         # item icon box (imageType pixmap) and the watched/started overlay
         # drawn on top of it, sized to the row's own itemHeight instead of
@@ -188,13 +214,9 @@ class IPTVMainNavigatorList(IPTVListComponentBase):
         # the surrounding text/row at FHD/WQHD instead of staying the
         # same absolute size. Derived from self.font[2] (itemHeight)
         # rather than a screenwidth tier lookup so a custom
-        # skin.fonts["iptvlistitem"] override (see the try/except above)
-        # scales proportionally too, not just the three HD/FHD/WQHD
-        # fallback values. itemHeight itself is intentionally NOT part of
-        # this change - it's tuned for text and shared by every screen
-        # that uses this list (main navigator, sub-downloader, favourites,
-        # ...), so changing it would shift how many rows fit on screen
-        # everywhere, not just make room for a bigger icon.
+        # skin.fonts["iptvlistitem"] override and the "List font size"
+        # option scale proportionally too, not just the three HD/FHD/WQHD
+        # fallback values.
         itemHeight = self.font[2]
         self.ICON_X = 3
         self.ICON_W = self.ICON_H = max(itemHeight - 4, 16)

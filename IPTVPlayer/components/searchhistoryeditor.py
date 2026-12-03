@@ -654,7 +654,7 @@ class SearchHistoryEditor(Screen):
         # _getGroupPickerHeight()/configbase.py's _getSelectionListHeight()
         # use - this popup's item count is fixed (4 or 5, depending on
         # reorderOnReuse), but the per-tier row height still needs scaling
-        itemH, scale = skinchrome.tierRowHeight(35, 40, 55)
+        itemH, scale = skinchrome.listRowHeight()
         height = int(numItems * itemH / scale) + 176
         return min(height, 660)
 

@@ -182,6 +182,53 @@ def tierRowHeight(hd, fhd, wqhd, screenwidth=None):
     return hd, scale
 
 
+# "List font size" (config.plugins.iptvplayer.list_font_size): factor on font and row height of the lists
+LIST_FONT_SCALE = {'normal': 1.0, 'large': 1.2, 'xlarge': 1.4}
+LIST_FONT_SIZES = {35: 18, 40: 28, 55: 45}  # tier row height -> font size
+
+
+def listFontScale():
+    # the factor of the "List font size" option, 1.0 when it can't be read
+    try:
+        from Components.config import config
+        return LIST_FONT_SCALE.get(config.plugins.iptvplayer.list_font_size.value, 1.0)
+    except Exception:
+        return 1.0
+
+
+def listFont(screenwidth=None):
+    # (font name, size, row height, ...) of the rows of IPTVMainNavigatorList and of every list / choice box
+    # derived from it: the Enigma2 skin's "iptvlistitem" font alias, else the tier default, scaled by the
+    # "List font size" option. Real pixels, not HD-reference ones.
+    try:
+        import skin as _e2skin
+        font = tuple(_e2skin.fonts["iptvlistitem"])
+    except Exception:
+        rowH = tierRowHeight(35, 40, 55, screenwidth)[0]
+        font = ("Regular", LIST_FONT_SIZES[rowH], rowH, 0)
+    factor = listFontScale()
+    if factor != 1.0:
+        font = (font[0], int(round(font[1] * factor)), int(round(font[2] * factor))) + font[3:]
+    return font
+
+
+def listRowHeight(screenwidth=None):
+    # (itemH, scale) like tierRowHeight(), for popups sized to a number of listFont() rows
+    return listFont(screenwidth)[2], getScale(screenwidth)
+
+
+def configListRow(listHeight, rowHeight=32, fontSize=20):
+    # (rowHeight, fontSize) of a settings list (1280x720 skin units) with the "List font size" factor applied;
+    # a scaled row is evened out so the list height holds whole rows only (no half row cut off at the bottom)
+    factor = listFontScale()
+    if factor == 1.0:
+        return rowHeight, fontSize
+    rowH = int(round(rowHeight * factor))
+    if listHeight > rowH:
+        rowH = listHeight // max(1, int(round(listHeight / float(rowH))))
+    return rowH, int(round(fontSize * factor))
+
+
 def choiceBoxHeight(numItems):
     # height for a chrome IPTVChoiceBoxWidget picker (group / sort / file
     # selection): same formula as ConfigBaseWidget._getSelectionListHeight()
@@ -189,7 +236,7 @@ def choiceBoxHeight(numItems):
     # growing past the screen edge. Floored at 2 rows: with one row the list
     # area is smaller than a real row at FHD/WQHD and the row can't render.
     numItems = max(numItems, 2)
-    itemH, scale = tierRowHeight(35, 40, 55)
+    itemH, scale = listRowHeight()
     return min(int(numItems * itemH / scale) + 176, 660)
 
 

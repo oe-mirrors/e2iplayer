@@ -206,13 +206,28 @@ class IPTVPosterGridList(IPTVMainNavigatorList):
         self.redrawTimer = None
         self.redrawTimer_conn = None
         screenH = getDesktop(0).size().height()
-        self.gridFontSize = max(int(self.font[1] * 0.72), 12)
-        self.l.setFont(2, gFont(self.font[0], self.gridFontSize))
+        self._applyGridFont()
         self.pad = max(3, screenH // 240)
         self.gap = 2 * self.pad
         # row height to aim at: posters about two rows, landscape tiles about three
         self.rowHint = screenH * 0.27
         self.rowHintLandscape = screenH * 0.2
+
+    def _applyGridFont(self):
+        self.gridFontSize = max(int(self.font[1] * 0.72), 12)
+        self.l.setFont(2, gFont(self.font[0], self.gridFontSize))
+
+    def applyListFont(self):
+        # first called by the base class's __init__, before this class has set anything up
+        IPTVMainNavigatorList.applyListFont(self)
+        self._applyGridFont()
+        if getattr(self, 'gridMode', False):
+            # the base class just set the row height of the list mode: a grid on screen is laid out again
+            self.listItemHeight = self.font[2]
+            self.relayoutPending = True
+            self._scheduleRedraw()
+        else:
+            self.listItemHeight = None
 
     def setPosterSource(self, posterPath, posterFailed=None, errorPath=''):
         # without one (no thumbnails) every list stays a list

@@ -1161,7 +1161,7 @@ class IPTVExtMoviePlayer(Screen):
         # (IPTVMainNavigatorList's) real per-tier item heights (35/40/55),
         # +146 = the footerMargin passed below (136, list's fixed y=66 +
         # 64px footer bar + 10px breathing buffer)
-        itemH, scale = skinchrome.tierRowHeight(35, 40, 55)
+        itemH, scale = skinchrome.listRowHeight()
         return int(numItems * itemH / scale) + 146
 
     def showMenuOptions(self):
@@ -2742,11 +2742,9 @@ class IPTVExtMoviePlayer(Screen):
                 self.chapterLastIdx = idx
                 text = '%s  –  %s' % (chapterLabel(self.chapters[idx]), self.title)
                 self.infoBarTitleText = text
-                if self.INFOBAR_META in self.skinWidgetNames:
-                    # a skin like "modern": the title ends with "…" and leaves room for the rating behind it
-                    self.updateInfoBarTitle()
-                else:
-                    self['infoBarTitle'].setText(text)
+                self['infoBarTitle'].setText(text)
+                # too long for the line: ends with "…" (a skin like "modern" also leaves room for the rating)
+                self.updateInfoBarTitle()
         except Exception:
             printExc()
 
@@ -4249,7 +4247,12 @@ class IPTVExtMoviePlayer(Screen):
         # a skin with a meta line under the title has no room for a cut-off title: it ends with "…". The rating of the
         # host's page follows the title's text, the title leaves room for it.
         title = self['infoBarTitle']
-        if self.INFOBAR_META not in self.skinWidgetNames or self.infoBarTitleRect is None:
+        if self.infoBarTitleRect is None:
+            return
+        if self.INFOBAR_META not in self.skinWidgetNames:
+            # a centred title too long for its line (chapter in front of the title) was cut off at both ends:
+            # it starts with its first character and ends with "…"
+            self._ellipsizeLabel(title, self.infoBarTitleText)
             return
         rating = self.infoPanel.rating
         ratingRect = self.infoBarRatingRect

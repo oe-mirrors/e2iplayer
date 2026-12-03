@@ -259,6 +259,8 @@ config.plugins.iptvplayer.use_colors = ConfigYesNo(default=True)
 # with extplayer_infobanner_clockformat below, which is the clock inside
 # the video PLAYER's on-screen info banner during playback
 config.plugins.iptvplayer.show_header_clock = ConfigYesNo(default=True)
+# font and row height of the item lists and their choice boxes (skinchrome.listFont)
+config.plugins.iptvplayer.list_font_size = ConfigSelection(default="normal", choices=[('normal', _('Normal')), ('large', _('Large')), ('xlarge', _('Very large'))])
 # MiniTV: the settings, the host selection and the INFO screen fill the screen and show the
 # running TV picture in a TV frame (skinchrome.build_minitv), like the MiniTV skins' main list
 config.plugins.iptvplayer.minitv_menus = ConfigYesNo(default=False)

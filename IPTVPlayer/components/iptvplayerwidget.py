@@ -3606,7 +3606,7 @@ class E2iPlayerWidget(Screen):
         # buffer - not the keyboard's
         # own +176, which assumes the chrome default footerMargin (166)
         # instead of this screen's 136
-        itemH, scale = skinchrome.tierRowHeight(35, 40, 55)
+        itemH, scale = skinchrome.listRowHeight()
         return int(numItems * itemH / scale) + 146
 
     def _getOptionsPickerHeight(self, numItems):
@@ -3628,7 +3628,7 @@ class E2iPlayerWidget(Screen):
         # inherits IPTVMainNavigatorList's real per-tier item heights
         # (35/40/55), +146 = the footerMargin passed below (136) + a small
         # 10px breathing buffer
-        itemH, scale = skinchrome.tierRowHeight(35, 40, 55)
+        itemH, scale = skinchrome.listRowHeight()
         return int(numItems * itemH / scale) + 146
 
     def _linkMarkKeys(self, link):
@@ -4263,6 +4263,11 @@ class E2iPlayerWidget(Screen):
             self.requestListFromHost('ForSearch')
 
     def configCallback(self):
+        # "List font size" may have changed: this screen's list was built before the settings were opened
+        try:
+            self["list"].applyListFont()
+        except Exception:
+            printExc()
         self.selectHost()
 
     # shuffle / reverse of the playable rows: toggles ("Undo shuffle" / "Undo reverse"), both can be on at once.
