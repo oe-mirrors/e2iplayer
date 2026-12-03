@@ -902,3 +902,16 @@ def test_pycurl_cookie_file_session_expiry(pc, tmp_path):
     assert open(path, "rb").read() == b"# Netscape HTTP Cookie File\r\na.example\tFALSE\t/\tFALSE\t0\tx\t1\r\n"
     cm._pyCurlPrepareCookieFile(str(tmp_path / "missing.cookie"))
     assert "EXC" not in pc.logs
+
+
+def test_curl_timing_line(pc, monkeypatch):
+    names = ("NAMELOOKUP_TIME", "CONNECT_TIME", "APPCONNECT_TIME", "STARTTRANSFER_TIME", "TOTAL_TIME", "REDIRECT_COUNT", "PRIMARY_IP")
+    monkeypatch.setattr(pc, "pycurl", types.SimpleNamespace(**{n: n for n in names}), raising=False)
+    answers = {"NAMELOOKUP_TIME": 0.012, "CONNECT_TIME": 4.5, "APPCONNECT_TIME": 4.61, "STARTTRANSFER_TIME": 4.9, "TOTAL_TIME": 5.0,
+               "REDIRECT_COUNT": 1, "PRIMARY_IP": "2001:db8::1"}
+    session = types.SimpleNamespace(getinfo=lambda what: answers[what])
+    pc.common()._logCurlTiming(session, {"status_code": 200, "url": "https://site.example/"})
+    assert "CURL_TIMING dns=0.012 connect=4.500 tls=4.610 first_byte=4.900 total=5.000 redirects=1 ip=2001:db8::1 http=200 [https://site.example/]" in pc.logs
+    # a pycurl without these values: one line, no exception
+    pc.common()._logCurlTiming(types.SimpleNamespace(getinfo=lambda what: 1 / 0), {})
+    assert any(line.startswith("CURL_TIMING not available") for line in pc.logs) and "EXC" not in pc.logs

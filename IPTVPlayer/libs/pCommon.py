@@ -802,6 +802,18 @@ class common:
             printExc()
         return ret
 
+    def _logCurlTiming(self, curlSession, metadata):
+        # debug log only: where the time of a slow request went (DNS, TCP connect, TLS, first byte, all), seconds
+        # from the start, and the address curl used - an IPv6 address that hangs shows up as a long connect
+        try:
+            printDBG('CURL_TIMING dns=%.3f connect=%.3f tls=%.3f first_byte=%.3f total=%.3f redirects=%d ip=%s http=%s [%s]' % (
+                curlSession.getinfo(pycurl.NAMELOOKUP_TIME), curlSession.getinfo(pycurl.CONNECT_TIME),
+                curlSession.getinfo(pycurl.APPCONNECT_TIME), curlSession.getinfo(pycurl.STARTTRANSFER_TIME),
+                curlSession.getinfo(pycurl.TOTAL_TIME), curlSession.getinfo(pycurl.REDIRECT_COUNT),
+                curlSession.getinfo(pycurl.PRIMARY_IP), metadata.get('status_code'), metadata.get('url')))
+        except Exception as e:
+            printDBG('CURL_TIMING not available: %s' % e)
+
     def _getPageWithPyCurl(self, url, params={}, post_data=None):
         if IsMainThread():
             msg1 = _('It is not allowed to call getURLRequestData from main thread.')
@@ -1134,6 +1146,7 @@ class common:
                 metadata['url'] = curlSession.getinfo(pycurl.EFFECTIVE_URL)
                 metadata['status_code'] = curlSession.getinfo(pycurl.HTTP_CODE)
                 metadata['size_download'] = curlSession.getinfo(pycurl.SIZE_DOWNLOAD)
+                self._logCurlTiming(curlSession, metadata)
 
                 # reset will cause lost all cookies, so we force to saved them in the file
                 if params.get('use_cookie', False) and params.get('save_cookie', False):
