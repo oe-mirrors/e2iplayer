@@ -59,7 +59,7 @@ def _getContextMenuHeight(numItems):
     # taller logo-row height right below, which would oversize this
     # popup). Shared by both PlayerSelectorWidget variants' own
     # openContextMenu().
-    itemH, scale = skinchrome.tierRowHeight(35, 40, 55)
+    itemH, scale = skinchrome.listRowHeight()
     height = int(numItems * itemH / scale) + 146
     return min(height, 660)
 

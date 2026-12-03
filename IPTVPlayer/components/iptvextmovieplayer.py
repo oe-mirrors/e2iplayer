@@ -1161,7 +1161,7 @@ class IPTVExtMoviePlayer(Screen):
         # (IPTVMainNavigatorList's) real per-tier item heights (35/40/55),
         # +146 = the footerMargin passed below (136, list's fixed y=66 +
         # 64px footer bar + 10px breathing buffer)
-        itemH, scale = skinchrome.tierRowHeight(35, 40, 55)
+        itemH, scale = skinchrome.listRowHeight()
         return int(numItems * itemH / scale) + 146
 
     def showMenuOptions(self):

@@ -385,7 +385,7 @@ class E2iPlayerBufferingWidget(Screen):
         if DMHelper.STS.DOWNLOADING == self.downloader.getStatus():
             options.append(IPTVChoiceBoxItem(_("Rebuffer"), "", 'rebuffer'))
         # same popup as the player's own menus (height: see IPTVExtMoviePlayer._getChoiceBoxHeight)
-        itemH, scale = skinchrome.tierRowHeight(35, 40, 55)
+        itemH, scale = skinchrome.listRowHeight()
         height = int(len(options) * itemH / scale) + 146
         self.session.openWithCallback(self.stopPlayingCallBack, IPTVChoiceBoxWidget, {'width': 500, 'height': height, 'current_idx': 0, 'title': _("Stop playing?"), 'options': options, 'chrome': True, 'footerMargin': 136})
 

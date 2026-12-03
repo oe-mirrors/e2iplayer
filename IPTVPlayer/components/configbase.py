@@ -632,7 +632,7 @@ class ConfigBaseWidget(Screen, ConfigListScreen):
         # exercises, and this floor is a no-op for every numItems >= 2
         # call.
         numItems = max(numItems, 2)
-        itemH, scale = skinchrome.tierRowHeight(35, 40, 55)
+        itemH, scale = skinchrome.listRowHeight()
         height = int(numItems * itemH / scale) + 176
         return min(height, 660)
 

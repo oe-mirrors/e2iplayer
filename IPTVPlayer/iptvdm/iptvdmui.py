@@ -867,7 +867,7 @@ class IPTVDMWidget(Screen):
         # floored at 2 since numItems=1 renders an unusably small list at
         # FHD/WQHD, smaller than a single real row.
         numItems = max(numItems, 2)
-        itemH, scale = skinchrome.tierRowHeight(35, 40, 55)
+        itemH, scale = skinchrome.listRowHeight()
         height = int(numItems * itemH / scale) + 176
         return min(height, 660)
 
