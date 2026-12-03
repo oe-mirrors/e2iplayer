@@ -23,7 +23,7 @@ from Plugins.Extensions.IPTVPlayer.components.iptvlcd import setupSummaryIfWante
 # FOREIGN import
 ###################################################
 import re
-from enigma import ePoint
+from enigma import ePoint, gFont
 from Screens.MessageBox import MessageBox
 from Screens.Screen import Screen
 
@@ -93,6 +93,7 @@ class ConfigBaseWidget(Screen, ConfigListScreen):
             miniTv = ""
         # "List font size" also applies to the settings rows (internal skin only)
         rowHeight, fontSize = skinchrome.configListRow(height - 130)
+        self._configFontSize = fontSize
         geomMenu = skinchrome.leftIconGeometry(height, 0, 1.0)
         geomOk = skinchrome.leftIconGeometry(height, slots['ok'], 1.0)
         geomPrevNext = skinchrome.leftIconGeometry(height, slots['prevNext'], 1.0)
@@ -351,6 +352,20 @@ class ConfigBaseWidget(Screen, ConfigListScreen):
                 self["key_blue_icon"].setPixmap(LoadPixmap(_footerIconBase + '/blue.png'))
             if self.HAS_INFO_KEY:
                 self["key_info_icon"].setPixmap(LoadPixmap(_footerIconBase + '/info.png'))
+            if self._configFontSize != 20:
+                # "List font size": the values (and one-text rows) use the image's own value font, scale it too
+                try:
+                    # OpenATV: eListbox.setValueFont / setHeaderFont (skin attributes valueFont, headerFont - the
+                    # header font draws the one-text rows such as "===== LISTS ====="); other images: none
+                    scale = skinchrome.getScale()
+                    setValueFont = getattr(self["config"].instance, "setValueFont", None)
+                    if setValueFont is not None:
+                        setValueFont(gFont("Regular", skinchrome.scalePixels(self._configFontSize, scale)))
+                    setHeaderFont = getattr(self["config"].instance, "setHeaderFont", None)
+                    if setHeaderFont is not None:
+                        setHeaderFont(gFont("Regular", skinchrome.scalePixels(int(round(self._configFontSize * 0.8)), scale)))
+                except Exception:
+                    printExc()
         if self.onSelectionChanged not in self["config"].onSelectionChanged:
             self["config"].onSelectionChanged.append(self.onSelectionChanged)
         self.runSetup()
