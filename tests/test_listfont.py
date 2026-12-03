@@ -67,6 +67,17 @@ def test_unknown_value_and_missing_option(chrome):
     assert chrome.listFont(1920) == ("Regular", 28, 40, 0)
 
 
+def test_scale_factor(chrome):
+    # the factor a skin's own row height (itemHeight) is multiplied with (IPTVMainNavigatorList.applySkin)
+    assert chrome.listFontScale() == 1.0
+    chrome._option.list_font_size.value = 'large'
+    assert chrome.listFontScale() == 1.2
+    chrome._option.list_font_size.value = 'xlarge'
+    assert chrome.listFontScale() == 1.4
+    del chrome._option.list_font_size
+    assert chrome.listFontScale() == 1.0
+
+
 def test_popup_rows_follow_the_option(chrome):
     assert chrome.listRowHeight(1920) == (40, 1.5)
     normal = chrome.choiceBoxHeight(5)

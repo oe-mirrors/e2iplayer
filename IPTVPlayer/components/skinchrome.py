@@ -187,6 +187,15 @@ LIST_FONT_SCALE = {'normal': 1.0, 'large': 1.2, 'xlarge': 1.4}
 LIST_FONT_SIZES = {35: 18, 40: 28, 55: 45}  # tier row height -> font size
 
 
+def listFontScale():
+    # the factor of the "List font size" option, 1.0 when it can't be read
+    try:
+        from Components.config import config
+        return LIST_FONT_SCALE.get(config.plugins.iptvplayer.list_font_size.value, 1.0)
+    except Exception:
+        return 1.0
+
+
 def listFont(screenwidth=None):
     # (font name, size, row height, ...) of the rows of IPTVMainNavigatorList and of every list / choice box
     # derived from it: the Enigma2 skin's "iptvlistitem" font alias, else the tier default, scaled by the
@@ -197,11 +206,7 @@ def listFont(screenwidth=None):
     except Exception:
         rowH = tierRowHeight(35, 40, 55, screenwidth)[0]
         font = ("Regular", LIST_FONT_SIZES[rowH], rowH, 0)
-    try:
-        from Components.config import config
-        factor = LIST_FONT_SCALE.get(config.plugins.iptvplayer.list_font_size.value, 1.0)
-    except Exception:
-        factor = 1.0
+    factor = listFontScale()
     if factor != 1.0:
         font = (font[0], int(round(font[1] * factor)), int(round(font[2] * factor))) + font[3:]
     return font

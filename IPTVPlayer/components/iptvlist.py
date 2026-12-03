@@ -169,13 +169,41 @@ class IPTVMainNavigatorList(IPTVListComponentBase):
         self.downloadedMarkerPIX = None
         self.downloadingMarkerPIX = None
         self.selectMarkerPIX = None
+        # the row height the screen's skin gives the list (itemHeight="..."), in real pixels: it wins over the one
+        # set here (the main screen's 32 at 1280x720 = 48 at FHD), so it is the base of "List font size" then
+        self.skinRowHeight = 0
         self.applyListFont()
+
+    def applySkin(self, desktop, parent):
+        skinRow = any(attrib == 'itemHeight' for attrib, value in (self.skinAttributes or []))
+        ret = IPTVListComponentBase.applySkin(self, desktop, parent)
+        if skinRow:
+            try:
+                self.skinRowHeight = self.l.getItemSize().height()
+                if self.skinRowHeight > 0 and skinchrome.listFontScale() != 1.0:
+                    self.applyListFont()
+            except Exception:
+                printExc()
+        return ret
 
     def applyListFont(self):
         # font and row height (skinchrome.listFont: the skin's "iptvlistitem" alias or the tier default, times
         # the "List font size" option) and everything sized from the row. Also called for a list that is
         # already on screen when the settings were closed (E2iPlayerWidget.configCallback).
         self.font = skinchrome.listFont(self.screenwidth)
+        if self.skinRowHeight > 0:
+            factor = skinchrome.listFontScale()
+            rowH = self.skinRowHeight
+            if factor != 1.0:
+                rowH = int(round(rowH * factor))
+                # whole rows only: the list's height divided evenly (no half row cut off at the bottom)
+                try:
+                    listH = self.instance.size().height() if self.instance is not None else 0
+                    if listH > rowH:
+                        rowH = listH // max(1, int(round(listH / float(rowH))))
+                except Exception:
+                    printExc()
+            self.font = self.font[:2] + (rowH,) + self.font[3:]
         self.l.setFont(0, gFont("Regular", 40))
         self.l.setFont(1, gFont(self.font[0], self.font[1]))
         self.l.setItemHeight(self.font[2])
