@@ -247,6 +247,7 @@ class ConfigMenu(ConfigBaseWidget):
         list.append(getConfigListEntry(_("E2iPlayer auto start at Enigma2 start"), config.plugins.iptvplayer.plugin_autostart))
         if config.plugins.iptvplayer.plugin_autostart.value:
             list.append(getConfigListEntry(_("Auto start method"), config.plugins.iptvplayer.plugin_autostart_method))
+        list.append(getConfigListEntry(_("Open at plugin start"), config.plugins.iptvplayer.start_host))
         list.append(getConfigListEntry(_("Disable live at plugin start"), config.plugins.iptvplayer.disable_live))
         list.append(getConfigListEntry(_("Use the PyCurl for HTTP(S) requests"), config.plugins.iptvplayer.usepycurl))
 

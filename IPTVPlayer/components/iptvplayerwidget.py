@@ -2995,10 +2995,32 @@ class E2iPlayerWidget(Screen):
             printDBG('Storage: showing startup dialog, %d more queued' % len(self.startupStorageSteps))
             step(self._runStartupStorageSteps)
         else:
+            self._openStartHost()
+
+    def _openStartHost(self):
+        # "Open at plugin start": the favourites or the host used last instead of the host selection - only at the
+        # start, EXIT in the host goes to the host selection as usual. A host that is off or gone: the selection.
+        mode = config.plugins.iptvplayer.start_host.value
+        hostName = {'favourites': 'favourites', 'last': config.plugins.iptvplayer.last_host.value}.get(mode, '')
+        title = GetHostTitle(hostName) if hostName and IsHostEnabled(hostName) else None
+        printDBG(">> _openStartHost mode[%s] host[%s] title[%s]" % (mode, hostName, title))
+        if title is None:
             self.selectHost()
+            return
+        self._resetHostSelection()
+        self.hostTitle = title
+        self.hostName = hostName
+        self.loadHost()
 
     def selectHost(self, arg1=None):
         printDBG(">> selectHost")
+        self._resetHostSelection()
+        if (config.plugins.iptvplayer.group_hosts.value is False or 0 == GetAvailableIconSize()):
+            self.selectHostFromSingleList()
+        else:
+            self.selectGroup()
+
+    def _resetHostSelection(self):
         # self.groupObj = None
         self.groupDisplayName = None
         self.group = None
@@ -3010,11 +3032,6 @@ class E2iPlayerWidget(Screen):
         self.categoryList = []
         self.currList = []
         self.currItem = CDisplayListItem()
-
-        if (config.plugins.iptvplayer.group_hosts.value is False or 0 == GetAvailableIconSize()):
-            self.selectHostFromSingleList()
-        else:
-            self.selectGroup()
 
     def selectGroup(self):
         printDBG(">> selectGroup")
@@ -3460,6 +3477,10 @@ class E2iPlayerWidget(Screen):
 
     def loadHostData(self):
         self.lcdSummaryCall('setText', GetHostListTitle(self.hostTitle) or self.hostName)
+        # "Open at plugin start: Last used host" - written only with that setting and when the host changes
+        if config.plugins.iptvplayer.start_host.value == 'last' and config.plugins.iptvplayer.last_host.value != self.hostName:
+            config.plugins.iptvplayer.last_host.value = self.hostName
+            config.plugins.iptvplayer.last_host.save()
         self.activePlayer = CMoviePlayerPerHost(self.hostName)
         # once per session, after the first host has loaded
         if self.showMessageNoFreeSpaceForIcon:
