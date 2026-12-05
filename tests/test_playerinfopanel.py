@@ -497,6 +497,12 @@ def test_plain_text(panelModule):
     assert panelModule.plainText("\\c00ffffffA[/br]B|C \n\n D") == "A B C D"
 
 
+def test_description_text_keeps_lines(panelModule):
+    assert panelModule.descriptionText("\\c00ffffffA[/br]B|C \r\n\n\n\n  D  E\t F") == "A\nB\nC\n\nD E F"
+    assert panelModule.descriptionText("\n Line 1 \n") == "Line 1"
+    assert panelModule.descriptionText(None) == ""
+
+
 def test_skin_stays_above_every_infobar(panelModule):
     # the infobar is placed at the bottom of the screen with its own height
     root = ET.fromstring('<screen>%s</screen>' % panelModule.PlayerInfoPanel.skinWidgets())

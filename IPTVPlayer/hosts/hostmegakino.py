@@ -1,7 +1,8 @@
 # -*- coding: utf-8 -*-
-LAST_MODIFIED = "07.10.2026"
+LAST_MODIFIED = "05.12.2026"
 # 09.05.2026 - Mr.X
 # 07.10.2026 - megakino22.com + host standard
+# 05.12.2026 - megakino30.com (megakino22.com forwards over 6 domains, covers stopped after 5 redirects)
 #   DLE site: every page needs the yg_token cookie (index.php?yg=token, the site answers with a small
 #   script page until it is set) - getPage fetches it on its own, so favourites open without the main menu.
 #   - films are VIDEO rows keyed on their page url; a series page (one season) is a folder whose episodes get
@@ -31,7 +32,7 @@ def GetConfigList():
 
 
 def gettytul():
-    return "https://megakino22.com/"
+    return "https://megakino30.com/"
 
 
 SEASON_RE = re.compile(r"\s*[-:]?\s*(?:(\d+)\.?\s*Staffel|Staffel\s*(\d+))\s*$", re.I)

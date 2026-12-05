@@ -1,13 +1,12 @@
 # -*- coding: utf-8 -*-
-LAST_MODIFIED = "07.10.2026"
+LAST_MODIFIED = "05.12.2026"
 # Coding: BY MOHAMED_OS
 # Ported to the python3 framework (06.10.2026):
 #   - moviz-time.cyou (moviz-time.club is the site's permanent redirect and the fallback mirror)
 #   - movies / foreign series / anime / TV shows / latest and search (all, movies, series, anime) with
 #     First page / Jump / Next page; series rows are one season each -> episodes (the episode buttons
 #     of the season page); the series category moved to "...-e" (the old "...-d" list was empty)
-#   - every link is the site's own vidhls.com player (FirePlayer): resolved here to the HLS master
-#     (the "/cdn/down/" path, "/cdn/hls/" answers 404), other players go through urlparser
+#   - every link goes through urlparser (the site's own vidhls.com player: parserVIDHLS)
 #   - watched flag (series -> episodes), downloaded flag on page-url keys, favourites, name normalisation
 #     ("Title (Year)", "Show - SxxExx"), sidecar, INFO via moviemeta + the site's detail fields
 #   - covers: sent with a browser User-Agent + Referer (urllib's default UA gets a 403)
@@ -16,10 +15,8 @@ import re
 from Plugins.Extensions.IPTVPlayer.components.ihost import CBaseHostClass, CHostBase
 from Plugins.Extensions.IPTVPlayer.components.iptvplayerinit import TranslateTXT as _, SetIPTVPlayerLastHostError
 from Plugins.Extensions.IPTVPlayer.components.iptvconfigmenu import IsSidecarEnabled, IsMediaNamingNormalized
-from Plugins.Extensions.IPTVPlayer.libs.e2ijson import loads as json_loads
 from Plugins.Extensions.IPTVPlayer.libs.moviemeta import getItemMeta, metaArticle
 from Plugins.Extensions.IPTVPlayer.libs.urlmetahelper import buildSidecarFromItem, applySidecarToLinks, sidecarFromUrlMeta, decorateResolvedLinkItems
-from Plugins.Extensions.IPTVPlayer.libs.urlparserhelper import getDirectM3U8Playlist, requireDownloaderForDisguisedHls
 from Plugins.Extensions.IPTVPlayer.p2p3.UrlLib import urllib_quote, urllib_quote_plus, urllib_unquote
 from Plugins.Extensions.IPTVPlayer.tools.iptvnaming import formatSxxExx
 from Plugins.Extensions.IPTVPlayer.tools.iptvpaging import addPagingItems, isJumpItem, jumpTarget
@@ -54,8 +51,6 @@ INFO_FIELDS = (("year", ("سنة الإنتاج",)), ("genres", ("نوع الف�
                ("quality", ("جودة الفيلم", "جودة المسلسل", "جودة الأنمي")), ("status", ("حالة المسلسل", "حالة الأنمي")),
                ("episodes", ("عدد الحلقات",)))
 PLOT_LABELS = ("قصة الفيلم", "قصة المسلسل", "قصة الأنمي", "قصة الانمي")
-# the site's own player (embed.hamml.com answers with a 302 to vidhls.com)
-OWN_PLAYERS = ("vidhls.com", "embed.hamml.com")
 # second server of older posts: the domain is parked (parklogic redirect page, no player)
 # fix 071026: the other servers of older posts (European/Indian films) are gone as well - ya.kooora.best and
 # ok.hamml.com no longer resolve (NXDOMAIN), fembed.com and embed.mystream.to are parklogic pages, vidhid.co
@@ -412,44 +407,11 @@ class MovizTime(GenericFolderWatchedScraperMixin, CBaseHostClass):
             link = "https:" + link
         return strwithmeta(link, {"Referer": self.MAIN_URL})
 
-    def _resolveVidHls(self, videoUrl):
-        # the site's own player: FirePlayer(vhash, {"hostList": {"17": ["cdn.host"]}, "videoServer": "17",
-        # "videoUrl": "/cdn/hls/<id>/master.txt"}) - the playlist is served under /cdn/down/
-        referer = videoUrl.meta.get("Referer", self.MAIN_URL) if hasattr(videoUrl, "meta") else self.MAIN_URL
-        header = dict(self.HEADER)
-        header["Referer"] = referer
-        sts, data = self.cm.getPage(videoUrl, {"header": header})
-        if not sts:
-            return []
-        raw = self.cm.ph.getSearchGroups(data, r"FirePlayer\(\s*vhash\s*,\s*(\{.*?\})\s*,\s*(?:false|true)\s*\)")[0]
-        try:
-            config = json_loads(raw) if raw else {}
-        except Exception:
-            printExc()
-            config = {}
-        path = config.get("videoUrl", "")
-        hosts = (config.get("hostList") or {}).get(str(config.get("videoServer", ""))) or []
-        cdn = hosts[0].split(" ")[0].strip() if hosts else ""
-        if not path or not cdn:
-            SetIPTVPlayerLastHostError(_("No stream available"))
-            return []
-        hlsUrl = "https://%s%s" % (cdn, path.replace("/cdn/hls/", "/cdn/down/"))
-        meta = {"iptv_proto": "m3u8", "User-Agent": self.HEADER.get("User-Agent"), "Referer": "https://vidhls.com/", "Origin": "https://vidhls.com"}
-        links = getDirectM3U8Playlist(strwithmeta(hlsUrl, meta), checkExt=False, checkContent=True, sortWithMaxBitrate=99999999)
-        # fix 071026: the variant playlists end in .txt, so they came back as iptv_proto "https" - exteplayer3 then
-        # took them for a file and ended at once (box log) and the disguised-segment check below skipped them
-        for item in links:
-            item["url"] = strwithmeta(item["url"], dict(getattr(item["url"], "meta", {}), iptv_proto="m3u8"))
-        # the segments are named *.jpg (TS inside) - exteplayer3's ffmpeg refuses them, hlsdl plays them
-        return requireDownloaderForDisguisedHls(links)
-
     def getVideoLinks(self, videoUrl):
         printDBG("MovizTime.getVideoLinks [%s]" % videoUrl)
         if not self.cm.isValidUrl(videoUrl):
             return []
         sidecar = sidecarFromUrlMeta(videoUrl, IsSidecarEnabled())
-        if _domain(videoUrl) in OWN_PLAYERS:
-            return decorateResolvedLinkItems(self._resolveVidHls(videoUrl), sidecar)
         return decorateResolvedLinkItems(self.up.getVideoLinkExt(videoUrl), sidecar)
 
     ###################################################

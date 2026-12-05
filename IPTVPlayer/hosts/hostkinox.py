@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-LAST_MODIFIED = "21.11.2026"
+LAST_MODIFIED = "05.12.2026"
 # 18.10.2026 - new host (rewrite of the old Backup host)
 #   lists: Latest / Popular / Kino pages (static), All films / series / documentaries and genres through
 #   POST /aGET/List/ (First / Jump / Next page), search; series: season folder -> episodes
