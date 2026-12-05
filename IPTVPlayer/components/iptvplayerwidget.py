@@ -1213,6 +1213,32 @@ class E2iPlayerWidget(Screen):
         except Exception:
             printExc()
 
+    def _moveSpinnerOffStatusText(self):
+        # another skin may put the spinner row inside the status box, where a vertically centred one-line text is
+        # drawn (MetrixHD: "Loading..." under the dots) - the row then moves just above the box, as in our own skin
+        try:
+            if "spinner" not in self:
+                return
+            box = self["statustext"].instance
+            if box is None or self["spinner_1"].instance is None:
+                return
+            boxX, boxY = box.position().x(), box.position().y()
+            boxW, boxH = box.size().width(), box.size().height()
+            names = ["spinner"] + ['spinner_%d' % idx for idx in range(1, 5)]
+            rects = [(self[name].getPosition(), self[name].instance.size()) for name in names]
+            rowLeft = min(pos[0] for pos, size in rects)
+            rowRight = max(pos[0] + size.width() for pos, size in rects)
+            rowTop = min(pos[1] for pos, size in rects)
+            rowBottom = max(pos[1] + size.height() for pos, size in rects)
+            if rowRight <= boxX or rowLeft >= boxX + boxW or rowBottom <= boxY or rowTop >= boxY + boxH:
+                return
+            rowHeight = rowBottom - rowTop
+            shift = rowTop - max(0, boxY - rowHeight - rowHeight // 2)
+            for name, (pos, size) in zip(names, rects):
+                self[name].setPosition(pos[0], pos[1] - shift)
+        except Exception:
+            printExc()
+
     def showSpinner(self):
         if None is not self.spinnerTimer:
             self._setSpinnerVisibility(True)
@@ -2967,6 +2993,8 @@ class E2iPlayerWidget(Screen):
             printExc()
         self.loadSpinner()
         self.hideSpinner()
+        if not self._usingBuiltinSkin:
+            self._moveSpinnerOffStatusText()
         if self._usingBuiltinSkin:
             # static icons, set once - the icon pixmaps never change,
             # unlike these widgets' positions (see
