@@ -4085,7 +4085,29 @@ class E2iPlayerWidget(Screen):
                 self.session.nav.playService(self.currentService)
 
     def leavePicturePlayer(self, answer=None, lastPosition=None, *args, **kwargs):
+        zap = {'zap_next': 1, 'zap_prev': -1}.get(answer, 0)
+        if zap:
+            self.zapToPicture(zap)
+            return
         self.checkAutoPlaySequencer()
+
+    def zapToPicture(self, direction):
+        # arrows / CH+ CH- in the picture player: the next / previous picture row of the list (other rows are skipped,
+        # live TV stays as it is - the picture player does not stop it); a running sequencer goes on from there
+        idx = self.getSelIndex()
+        if -1 != idx:
+            idx += direction
+            while 0 <= idx < len(self.currList):
+                row = self.currList[idx]
+                if row.type == CDisplayListItem.TYPE_PICTURE and not self._itemNeedsPin(row) and (not self.autoPlayMarkedOnly or listselection.isMarked(row)):
+                    self["list"].moveToIndex(idx)
+                    self.ok_pressed('zap')
+                    return
+                idx += direction
+        self.stopAutoPlaySequencer()
+        self.showWindow()
+        message = _("There is no next item in this list.") if direction > 0 else _("There is no previous item in this list.")
+        self.session.open(MessageBox, message, type=MessageBox.TYPE_INFO, timeout=5)
 
     def requestListFromHost(self, type, currSelIndex=-1, privateData=''):
 

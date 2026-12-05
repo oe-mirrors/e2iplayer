@@ -5,7 +5,7 @@
 # pycurl get the "Just a moment" challenge (HTTP 403), a client with Chrome's
 # fingerprint gets the page - without any cookie or browser. curl-impersonate
 # (lexiforest/curl-impersonate, a full curl command line tool) does exactly that:
-# "--impersonate chrome150" sets Chrome's TLS settings, HTTP/2 settings and its default
+# "--impersonate chrome152" sets Chrome's TLS settings, HTTP/2 settings and its default
 # headers (User-Agent, Accept, Accept-Language, Accept-Encoding, sec-ch-ua...).
 #
 # This module only builds the command line, runs the binary and parses its answer.
@@ -29,7 +29,7 @@ BINARY_NAME = 'curl-impersonate'
 
 # browser profiles, newest first: an older binary that does not know the first one
 # rejects the option and the next one is tried (the working one is remembered)
-PROFILES = ['chrome150', 'chrome146', 'chrome145', 'chrome142', 'chrome136', 'chrome131']
+PROFILES = ['chrome152', 'chrome150', 'chrome146', 'chrome145', 'chrome142', 'chrome136', 'chrome131']
 
 # request headers the impersonated browser sends itself - they belong to the fingerprint,
 # a host's own values (Firefox User-Agent, Accept-Encoding: text, ...) would give it away.

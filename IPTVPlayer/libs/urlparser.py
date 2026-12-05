@@ -193,6 +193,7 @@ class urlparser:
             "anafast.space": self.pp.parserJWPLAYER,  # add 101026 (krmzy / anaplayer servers)
             "anafasts.com": self.pp.parserJWPLAYER,  # add 061026
             "anaplayer.online": self.pp.parserALBAPLAYER,  # add 031026 (w.anaplayer.online/albaplayer/<slug>/)
+            "andromedans.live": self.pp.parserANDROMEDANS,  # add 051226 (iframe.andromedans.live, megakino)
             "anime4low.sbs": self.pp.parserJWPLAYER,
             "anime7u.com": self.pp.parserJWPLAYER,  # add 061026
             "animeshqip.uns.bio": self.pp.parserSBS,  # add 061026
@@ -382,6 +383,7 @@ class urlparser:
             "egsyxutd.sbs": self.pp.parserJWPLAYER,  # add 061026
             "egtpgrvh.sbs": self.pp.parserJWPLAYER,
             "ellenpoliticalfollow.com": self.pp.parserVOESX,  # add 061026
+            "embed.hamml.com": self.pp.parserVIDHLS,  # add 051226 (moviztime, a 302 to vidhls.com)
             "embed69.org": self.pp.parserEMBED69,  # add 241026
             "embedorigin.cc": self.pp.parserEMBEDORIGIN,  # add 211126 (moflixstream)
             "embedplay.upns.ink": self.pp.parserSBS,  # add 061026
@@ -688,6 +690,7 @@ class urlparser:
             "mxdrop.to": self.pp.parserMIXDROP,
             "mxdrop.top": self.pp.parserMIXDROP,
             "mxzhxco8dft.com": self.pp.parserSTREAMUP,  # add 211126 (/api/stream like vidara, cpasmieux "Filmoon", movix)
+            "my3cloud.com": self.pp.parserDOOD,  # add 051226 (cda-hd, forum)
             "mysportzfy.com": self.pp.parserJWPLAYER,
             "myvidplay.com": self.pp.parserDOOD,
             # n
@@ -970,6 +973,7 @@ class urlparser:
             "vidfast.pro": self.pp.parserVIDCORE,
             "vidfast.vc": self.pp.parserVIDCORE,
             "vidhide.com": self.pp.parserJWPLAYER,  # add 061026
+            "vidhls.com": self.pp.parserVIDHLS,  # add 051226 (moviztime, before resolved in the host)
             "vidhide.fun": self.pp.parserJWPLAYER,  # add 061026
             "vidhidefast.com": self.pp.parserJWPLAYER,  # add 061026
             "vidhidehub.com": self.pp.parserJWPLAYER,
@@ -3920,7 +3924,7 @@ class pageParser(CaptchaHelper):
         printDBG("parserDOOD baseUrl [%s]" % baseUrl)
         HTTP_HEADER = self.cm.getDefaultHeader()
         urlParams = {"header": HTTP_HEADER}
-        urls = ["all3do.com", "d0000d.com", "d000d.com", "d0o0d.com", "d-s.io", "do0od.com", "dooodster.com", "doodstream.com", "doply.net", "dooood.com", "do7go.com", "ds2play.com", "ds2video.com", "dsvplay.com", "dood.cx", "dood.la", "dood.li", "dood.pm", "dood.re", "dood.sh", "dood.so", "dood.stream", "dood.to", "dood.watch", "dood.work", "dood.wf", "dood.ws", "dood.yt", "doods.pro", "doodcdn.io", "vide0.net", "vidply.com", "vvide0.com", "playmogo.com"]
+        urls = ["all3do.com", "d0000d.com", "d000d.com", "d0o0d.com", "d-s.io", "do0od.com", "dooodster.com", "doodstream.com", "doply.net", "dooood.com", "do7go.com", "ds2play.com", "ds2video.com", "dsvplay.com", "my3cloud.com", "dood.cx", "dood.la", "dood.li", "dood.pm", "dood.re", "dood.sh", "dood.so", "dood.stream", "dood.to", "dood.watch", "dood.work", "dood.wf", "dood.ws", "dood.yt", "doods.pro", "doodcdn.io", "vide0.net", "vidply.com", "vvide0.com", "playmogo.com"]
         baseUrl = baseUrl.replace("/w/", "/e/")  # watch page -> embed page
         # fix 041026: the /d/ download page now says "Video not found" while /e/<same id> still plays (ds2play/playmogo)
         baseUrl = re.sub(r"(https?://[^/]+)/d/", r"\1/e/", baseUrl)
@@ -4833,6 +4837,60 @@ class pageParser(CaptchaHelper):
         meta = {"User-Agent": HTTP_HEADER["User-Agent"], "Referer": domain}
         links = getDirectM3U8Playlist(strwithmeta(src, meta), checkExt=False, checkContent=True, sortWithMaxBitrate=99999999)
         return links or [{"name": "HLS", "url": strwithmeta(src, dict(meta, iptv_proto="m3u8"))}]
+
+    def parserANDROMEDANS(self, baseUrl):  # add 051226
+        printDBG("parserANDROMEDANS baseUrl[%s]" % baseUrl)
+        # iframe.andromedans.live/e/<id> (megakino): a Nuxt page, its payload holds the master.m3u8 of
+        # stream.andromedans.live (plain HLS, TS segments, no header check)
+        baseUrl = strwithmeta(baseUrl)
+        HTTP_HEADER = self.cm.getDefaultHeader(browser="chrome")
+        HTTP_HEADER["Referer"] = baseUrl.meta.get("Referer", baseUrl)
+        sts, data = self.cm.getPage(baseUrl, {"header": HTTP_HEADER})
+        if not sts:
+            return []
+        if "<title>404" in data:
+            SetIPTVPlayerLastHostError(_("The video has been removed."))
+            return []
+        master = ph.search(data.replace("\\u002F", "/"), r'''"(https?://[^"]+?/master\.m3u8[^"]*)"''')[0]
+        if not master:
+            return []
+        domain = urlparser.getDomain(baseUrl, False)
+        meta = {"User-Agent": HTTP_HEADER["User-Agent"], "Referer": domain, "Origin": domain[:-1], "iptv_proto": "m3u8"}
+        links = getDirectM3U8Playlist(strwithmeta(master, meta), checkExt=False, checkContent=True, sortWithMaxBitrate=99999999)
+        return links or [{"name": "HLS", "url": strwithmeta(master, meta)}]
+
+    def parserVIDHLS(self, baseUrl):  # add 051226 (from hostmoviztime)
+        printDBG("parserVIDHLS baseUrl[%s]" % baseUrl)
+        # vidhls.com/player/index.php?data=<hash> (moviztime; embed.hamml.com answers with a 302 to it), a FirePlayer:
+        # FirePlayer(vhash, {"hostList": {"17": ["cdn.host"]}, "videoServer": "17", "videoUrl": "/cdn/hls/<id>/master.txt"})
+        # - the playlist is served under /cdn/down/; the data links expire soon after the site handed them out
+        baseUrl = strwithmeta(baseUrl)
+        HTTP_HEADER = self.cm.getDefaultHeader(browser="chrome")
+        if baseUrl.meta.get("Referer"):
+            HTTP_HEADER["Referer"] = baseUrl.meta["Referer"]
+        sts, data = self.cm.getPage(baseUrl, {"header": HTTP_HEADER})
+        if not sts:
+            return []
+        raw = ph.search(data, r"FirePlayer\(\s*vhash\s*,\s*(\{.*?\})\s*,\s*(?:false|true)\s*\)")[0]
+        try:
+            config = json_loads(raw) if raw else {}
+        except Exception:
+            printExc()
+            config = {}
+        path = config.get("videoUrl", "")
+        hosts = (config.get("hostList") or {}).get(str(config.get("videoServer", ""))) or []
+        cdn = hosts[0].split(" ")[0].strip() if hosts else ""
+        if not path or not cdn:
+            SetIPTVPlayerLastHostError(_("No stream available"))
+            return []
+        hlsUrl = "https://%s%s" % (cdn, path.replace("/cdn/hls/", "/cdn/down/"))
+        meta = {"iptv_proto": "m3u8", "User-Agent": HTTP_HEADER["User-Agent"], "Referer": "https://vidhls.com/", "Origin": "https://vidhls.com"}
+        links = getDirectM3U8Playlist(strwithmeta(hlsUrl, meta), checkExt=False, checkContent=True, sortWithMaxBitrate=99999999)
+        # the variant playlists end in .txt: without iptv_proto "m3u8" exteplayer3 takes them for a file and ends at once
+        for item in links:
+            item["url"] = strwithmeta(item["url"], dict(getattr(item["url"], "meta", {}), iptv_proto="m3u8"))
+        # the segments are named *.jpg (TS inside) - exteplayer3's ffmpeg refuses them, hlsdl plays them
+        return requireDownloaderForDisguisedHls(links)
 
     # add 211126: StreamWish's new player (vsembed.com/<id>, turboembed.com/<id>); its index-*.js "simpleCrypto":
     # AES-CBC, key = hex code points of these letters (cut to 32 hex digits, so the day number it appends never

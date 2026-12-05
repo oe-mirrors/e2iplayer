@@ -755,6 +755,14 @@ def plainText(text):
     return re.sub(r'\s+', ' ', text).strip()
 
 
+def descriptionText(text):
+    # the description with its lines as on the INFO page (forum 04.12.): [/br], | and the text's own line breaks,
+    # at most one empty line between paragraphs
+    text = StripColorCodes(str(text or '')).replace('[/br]', '\n').replace('|', '\n').replace('\r', '\n')
+    lines = [re.sub(r'[ \t\f\v]+', ' ', line).strip() for line in text.split('\n')]
+    return re.sub(r'\n{3,}', '\n\n', '\n'.join(lines)).strip()
+
+
 def metaLine(params):
     # the rows of the INFO page (iptvarticleview.py setText) in one text
     if not isinstance(params, dict):
@@ -828,8 +836,8 @@ def fitLabelText(label, text, maxHeight):
     # land in a hidden line.
     def cut(length):
         part = text[:length]
-        if length < len(text) and ' ' in part:
-            part = part.rsplit(' ', 1)[0]
+        if length < len(text) and re.search(r'\s', part):
+            part = re.split(r'\s(?=\S*$)', part, maxsplit=1)[0]
         return part.rstrip() + '…'
 
     size = label.size()
@@ -1125,7 +1133,7 @@ class PlayerInfoPanel(object):
         self.linkName = additionalParams.get('link_name', '')
         self.coverPath = additionalParams.get('cover_path', '')
         self.provider = additionalParams.get('info_provider', None)
-        self.text = plainText(additionalParams.get('info_description', ''))
+        self.text = descriptionText(additionalParams.get('info_description', ''))
         # the panels' width on the 1280x720 canvas (the skin's settings.json may set it), for the frame's scale
         self.panelW = self.layout(getattr(owner, 'skinSettings', None))['PANEL_W']
         # the description in pages of its row (textPages), the one shown; UP / DOWN turn them (scrollText)
@@ -1504,7 +1512,7 @@ class PlayerInfoPanel(object):
             if value:
                 self.article = value[0]
                 # a page without a text of its own keeps the description of the list row
-                self.text = plainText(value[0].text) or self.text
+                self.text = descriptionText(value[0].text) or self.text
                 self.meta = metaLine(value[0].richDescParams)
                 self.shortMeta = shortMetaLine(value[0].richDescParams)
                 self.rating = articleRating(value[0].richDescParams)

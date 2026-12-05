@@ -241,7 +241,7 @@ def test_fetch_get_with_redirect(ci, tmp_path, monkeypatch):
         "headers": [("content-type", "text/html")], "body": b"<html>ok</html>"})
     res = ci.fetch("/bin/ci", "https://a.example/", str(tmp_path), headers={"Referer": "r"})
     assert res["status"] == 200 and res["url"] == "https://a.example/new" and res["body"] == b"<html>ok</html>"
-    assert res["headers"]["content-type"] == "text/html" and res["exitcode"] == 0 and res["profile"] == "chrome150"
+    assert res["headers"]["content-type"] == "text/html" and res["exitcode"] == 0 and res["profile"] == "chrome152"
     assert len(fake.calls) == 1
     assert os.listdir(str(tmp_path)) == ["body1"]  # header / stderr / temp files removed
 
@@ -263,12 +263,12 @@ def test_fetch_decoded_body_drops_encoding_headers(ci, tmp_path, monkeypatch):
 
 def test_fetch_unknown_profile_falls_back(ci, tmp_path, monkeypatch):
     def answer(args, info):
-        if args[2] in ("chrome150", "chrome146"):
+        if args[2] in ("chrome152", "chrome150", "chrome146"):
             return {"status": None, "returncode": 2, "error": "option --impersonate: is badly used here"}
         return {"status": 200, "body": b"x"}
     fake = _fake(ci, tmp_path, monkeypatch, answer)
     res = ci.fetch("/bin/ci", "https://a.example/", str(tmp_path))
-    assert res["profile"] == "chrome145" and [c[0][2] for c in fake.calls] == ["chrome150", "chrome146", "chrome145"]
+    assert res["profile"] == "chrome145" and [c[0][2] for c in fake.calls] == ["chrome152", "chrome150", "chrome146", "chrome145"]
     ci.fetch("/bin/ci", "https://a.example/", str(tmp_path))
     assert fake.calls[-1][0][2] == "chrome145"  # remembered
 
@@ -466,7 +466,7 @@ def test_getpage_impersonate_get(pc, tmp_path, monkeypatch):
     assert sts is True and json.loads(data) == {"a": "ä"}
     assert data.meta["status_code"] == 200 and data.meta["url"] == "https://a.example/api"
     assert data.meta["content-type"].startswith("application/json") and data.meta["x-foo"] == "bar"
-    assert data.meta["impersonate"] == "chrome150"
+    assert data.meta["impersonate"] == "chrome152"
     args = fake.calls[0][0]
     assert "Referer: https://a.example/" in args and "Firefox" not in " ".join(args) and "Accept: */*" not in args
 
