@@ -843,6 +843,8 @@ class urlparser:
             "streamtape.xyz": self.pp.parserSTREAMTAPE,
             "streamtapeadblock.art": self.pp.parserSTREAMTAPE,  # add 061026
             "streamtapeadblockuser.xyz": self.pp.parserSTREAMTAPE,  # add 061026
+            "streamtheworld.com": self.pp.parserSTREAMTHEWORLD,  # add 061226
+            "live.streamtheworld.com": self.pp.parserSTREAMTHEWORLD,  # add 061226 (<n>.live.streamtheworld.com)
             "streamup.cc": self.pp.parserSTREAMUP,  # add 061026
             "streamup.ws": self.pp.parserSTREAMUP,
             "streamusk.com": self.pp.parserSTREAMUSK,  # add 131126
@@ -9177,6 +9179,23 @@ class pageParser(CaptchaHelper):
                 urltab.append((height, {"name": "%sp %s" % (height, key) if height else key, "url": urlparser.decorateUrl(url, {"User-Agent": HTTP_HEADER["User-Agent"]})}))
         urltab.sort(key=lambda x: x[0], reverse=True)
         return [x[1] for x in urltab]
+
+    def parserSTREAMTHEWORLD(self, baseUrl):  # add 061226 - StreamTheWorld (Triton) radio streams
+        printDBG("parserSTREAMTHEWORLD baseUrl[%s]" % baseUrl)
+        url = strwithmeta(baseUrl)
+        meta = dict(url.meta)
+        mount = ph.search(url, r"^https?://\d+\.live\.streamtheworld\.com(?::\d+)?/(\w+)/?$")[0]
+        if mount:
+            # the numbered servers in playlists change and stop resolving / answer 403; the official redirect picks a live one
+            url = "https://playerservices.streamtheworld.com/api/livestream-redirect/" + mount
+        # a player User-Agent as radio apps send it (playlists reported 403 for browser ones on some servers)
+        meta.setdefault("User-Agent", "VLC/3.0.20 LibVLC/3.0.20")
+        meta["iptv_livestream"] = True
+        if ".m3u8" in str(url).split("?", 1)[0].lower():
+            # livestream-redirect/<MOUNT>.m3u8 answers with an HLS playlist
+            meta["iptv_proto"] = "m3u8"
+            return getDirectM3U8Playlist(strwithmeta(str(url), meta), checkExt=False, checkContent=True, sortWithMaxBitrate=99999999)
+        return [{"name": "StreamTheWorld", "url": urlparser.decorateUrl(str(url), meta)}]
 
     def parserSTREAMUSK(self, baseUrl):  # add 131126 - streamusk.com clip: API status + CloudFront HLS (clips expire after about a day)
         printDBG("parserSTREAMUSK baseUrl[%s]" % baseUrl)

@@ -104,6 +104,9 @@ config.plugins.iptvplayer.file_out_container = ConfigSelection(default="auto", c
 # into the file when it is an MKV (else next to it as well); languages: the box language and English, or all of them
 config.plugins.iptvplayer.download_subtitles = ConfigSelection(default="off", choices=[("off", _("No")), ("srt", ".srt"), ("mkv", "MKV / .srt")])
 config.plugins.iptvplayer.download_subtitles_lang = ConfigSelection(default="auto", choices=[("auto", _("System language") + " + " + _("English")), ("all", _("All"))])
+# an HLS link with "[Language]" in its name: its master's other audio renditions as further tracks of the downloaded
+# file (FFMPEGDownloader, iptv_extra_audios), or only the link's own audio
+config.plugins.iptvplayer.download_all_audio = ConfigYesNo(default=True)
 # same seconds-choices pattern as extplayer_infobar_timeout above - 5s
 # matches the fixed duration IPTVDMNotification.showNotify() used before
 # this was configurable

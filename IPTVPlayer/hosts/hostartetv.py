@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-LAST_MODIFIED = "25.11.2026"
+LAST_MODIFIED = "06.12.2026"
 # ARTE
 # Rewritten for the api-cdn.arte.tv "emac v4" JSON API + player v2 config
 ###################################################
@@ -492,6 +492,9 @@ class ArteTV(GenericFolderWatchedScraperMixin, CBaseHostClass):
                 hls = getDirectM3U8Playlist(strwithmeta(surl, {'iptv_proto': 'm3u8'}), checkExt=False, checkContent=not live)
                 for it in hls:
                     it['name'] = ('%s %s' % (label, it.get('name', ''))).strip()
+                    if live and any(other['name'] == it['name'] for other in urlTab):
+                        # the live master lists every variant twice: main and backup server ("<id>-b")
+                        continue
                     extraMeta = {'iptv_livestream': live}
                     # ARTE now serves CMAF/fMP4 with separate audio+video renditions.
                     # The generic hlsdl alt-audio merge just concatenates the fragments
@@ -538,7 +541,17 @@ class ArteTV(GenericFolderWatchedScraperMixin, CBaseHostClass):
             # - the whole film - into memory)
             meta.update(files)
             meta.pop('iptv_proto', None)
-        printDBG('ArteTV.getVideoLinks audio[%s] video[%s]' % (meta.get('audio_url', ''), meta.get('video_url', '')))
+            # the further audio tracks of a download the same way (only with the download setting on: it costs a
+            # request each); one that is no single file stays out (its playlist would stop the download as above)
+            extras = []
+            for extra in (meta.get('iptv_extra_audios') or []) if config.plugins.iptvplayer.download_all_audio.value else []:
+                fileUrl = self._singleFileUrl(extra.get('url', ''))
+                if fileUrl:
+                    extras.append(dict(extra, url=fileUrl))
+            meta['iptv_extra_audios'] = extras
+        else:
+            meta.pop('iptv_extra_audios', None)
+        printDBG('ArteTV.getVideoLinks audio[%s] video[%s] extra audios[%d]' % (meta.get('audio_url', ''), meta.get('video_url', ''), len(meta.get('iptv_extra_audios') or [])))
         return [{'name': 'direct', 'url': strwithmeta(str(url), meta)}]
 
     def _singleFileUrl(self, playlistUrl):

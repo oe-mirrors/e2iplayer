@@ -1,6 +1,7 @@
 # -*- coding: utf-8 -*-
 # IPTV download manager API
 # # added: 07.08.2026 - Shared helpers for Downloader: Py2/Py3 safe text & path handling, shell quoting, and the sidecar, (.txt description + .jpg poster). - Kamikaze24
+# 06.12.2026 - the subtitles put into an MKV: the full track in the box language is the default one.
 # 21.11.2026 - H264_FIX_OPTS / h264FixRefused(): downloads of "Constrained High" H.264 play on the boxes;
 #   fixMkvH264Header(): an MKV with each SPS / PPS twice in its H.264 header plays in the Enigma2 media player.
 # 15.11.2026 - ffmpeg's output of the subtitle mux goes to <name>.iptv.subs.log, printed to the debug log when the mux
@@ -440,6 +441,21 @@ def subtitleLangCode(lang):
     return SUBTITLE_LANG_NAMES.get(words[0], '')
 
 
+def subtitleDefaultIndex(files, lang):
+    # the index of the subtitle file ([{'lang', 'title'}]) to flag "default" in an MKV, in lang: a full track first,
+    # then one for the hearing impaired ("Schwerhörige", "sourds": the whole text as well), a forced / automatic
+    # one last (ARTE's "automatische Untertitel (forced)" held a few cues only); -1 without a track in lang
+    def rank(item):
+        title = ensureText(item.get('title', '')).lower()
+        if any(word in title for word in ('forced', 'automat')):
+            return 2
+        if any(word in title for word in ('sdh', 'hearing', 'schwerh', 'sourds', 'malentend')):
+            return 1
+        return 0
+    langFiles = [idx for idx, item in enumerate(files) if item.get('lang') == lang]
+    return min(langFiles, key=lambda idx: (rank(files[idx]), idx)) if langFiles else -1
+
+
 def pickSubtitleTracks(tracks, allLangs, wanted):
     # the external_sub_tracks ([{'title', 'lang', 'url'}]) to save: all of them, or those in the wanted languages
     # (in that order); when no track names a known language, all of them (mostly a single untitled track)
@@ -857,6 +873,11 @@ class SidecarMixin(object):
                 cmd += ' -metadata:s:s:%d language=%s ' % (idx, MKV_LANG_CODES[item['lang']])
             if item['title']:
                 cmd += ' -metadata:s:s:%d title="%s" ' % (idx, shellQuote(item['title']))
+        # the full track in the box language is the one the player turns on (not a forced / automatic one); the
+        # other new tracks are no default
+        default = subtitleDefaultIndex(files, GetDefaultLang())
+        for idx in range(count):
+            cmd += ' -disposition:s:%d %s ' % (idx, 'default' if idx == default else '0')
         # ffmpeg's warnings / errors go to the debug log when the mux fails (_subtitleEmbedFinished)
         cmd += ' -f matroska "%s" >"%s" 2>&1 ' % (shellQuote(self.subEmbedTmp), shellQuote(self._subEmbedLogPath(self.subEmbedTmp)))
         printDBG("%s subtitle mux cmd[%s]" % (self.__class__.__name__, cmd))
