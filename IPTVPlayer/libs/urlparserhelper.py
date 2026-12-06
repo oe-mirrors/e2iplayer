@@ -431,14 +431,26 @@ def getDirectM3U8Playlist(M3U8Url, checkExt=True, variantCheck=True, cookieParam
                         muxedItem = dict(item)
                         muxedItem['name'] = '[%s] %s' % (_hlsAudioLabel(audio_stream), muxedItem['name'])
                         retPlaylists.append(muxedItem)
+                    altItems = []
                     for audio_stream in playlist.alt_audio_streams:
                         audioUrl = strwithmeta(audio_stream.absolute_uri, item['url'].meta)
                         altItem = dict(item)
                         altItem['name'] = '[%s] %s' % (_hlsAudioLabel(audio_stream), altItem['name'])
                         metaItem = dict(item['url'].meta)
-                        metaItem.update({'audio_url': audioUrl, 'video_url': altItem['url'], 'ff_out_container': 'mpegts'})
+                        # language + name of the rendition: the tags of its track when a download muxes several audio
+                        # renditions into one file (iptv_extra_audios)
+                        metaItem.update({'audio_url': audioUrl, 'video_url': altItem['url'], 'ff_out_container': 'mpegts',
+                                         'iptv_audio_lang': getattr(audio_stream, 'language', '') or '', 'iptv_audio_label': _hlsAudioLabel(audio_stream)})
                         altItem['url'] = decorateUrl("merge://audio_url|video_url", metaItem)
                         retPlaylists.append(altItem)
+                        altItems.append(altItem)
+                    # a download in the download manager takes the variant's OTHER audio renditions along as further
+                    # tracks of the file (FFMPEGDownloader); buffered playback uses the link's own audio only
+                    for altItem in altItems:
+                        meta = altItem['url'].meta
+                        others = [other['url'].meta for other in altItems if str(other['url'].meta['audio_url']) != str(meta['audio_url'])]
+                        if others:
+                            meta['iptv_extra_audios'] = [{'url': str(other['audio_url']), 'lang': other['iptv_audio_lang'], 'title': other['iptv_audio_label']} for other in others]
                 else:
                     item['alt_audio_streams'] = playlist.alt_audio_streams
                     retPlaylists.append(item)

@@ -1748,6 +1748,10 @@ class common:
             header['User-Agent'] = solvedUserAgent
         params.update({'with_metadata': True, 'use_cookie': True, 'save_cookie': True, 'load_cookie': True, 'cookiefile': params.get('cookiefile', ''), 'header': header})
         params.update({'CFProtection': True})
+        # CFProtection takes the urllib path, which without a timeout waits as long as the server lets it
+        # (kinoger.ch held the request with the fresh cf_clearance 300 s, the GUI looked frozen)
+        if not params.get('timeout'):
+            params['timeout'] = curlimpersonate.DEFAULT_TIMEOUT
         clearanceDomain = _impersonateDomain(baseUrl)
         if clearanceDomain in _clearanceImpersonate and solvedUserAgent:
             # an earlier release of this site only passed as Chrome with the browser's User-Agent
@@ -1834,7 +1838,8 @@ class common:
                 sts, data = self.getPage(baseUrl, params, post_data)
                 if sts and self._gatePageOnSuccess(data, baseUrl):
                     sts = False
-                if not sts and data is not None and params.get('cookie_items') and not params.get('impersonate_keep_ua') \
+                # also after a timeout (no answer at all): the stalled request may be the fingerprint check
+                if not sts and params.get('cookie_items') and not params.get('impersonate_keep_ua') \
                         and params.get('impersonate', None) is not False and curlimpersonate.getImpersonateBinary():
                     # the clearance may be bound to Chrome's TLS fingerprint as well as to the browser's User-Agent:
                     # once more as Chrome, with that User-Agent and the released cookies

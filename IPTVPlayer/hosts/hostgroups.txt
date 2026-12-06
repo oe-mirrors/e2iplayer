@@ -231,19 +231,22 @@
   "euronews",
   "francetv",
   "rtpplay",
-  "bbciplayer"
+  "bbciplayer",
+  "m3upt"
  ],
  "news": [
   "euronews",
   "aljazeera",
   "dw",
   "tvn24",
+  "sapo",
   "youtube",
   "dailymotion"
  ],
  "iptv": [
   "xtream",
-  "stalker"
+  "stalker",
+  "m3upt"
  ],
  "torrent": [
   "torrentdb",
@@ -610,6 +613,8 @@
  ],
  "portuguese": [
   "rtpplay",
+  "m3upt",
+  "sapo",
   "euronews",
   "youtube",
   "dailymotion"

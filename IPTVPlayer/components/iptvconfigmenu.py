@@ -452,6 +452,7 @@ class ConfigMenu(ConfigBaseWidget):
         list.append(getConfigListEntry("    " + _("File format of DASH (MPD) downloads"), config.plugins.iptvplayer.dash_out_container))
         list.append(getConfigListEntry("    " + _("File format of HLS (M3U8) downloads"), config.plugins.iptvplayer.hls_out_container))
         list.append(getConfigListEntry("    " + _("File format of single video files (FFmpeg)"), config.plugins.iptvplayer.file_out_container))
+        list.append(getConfigListEntry("    " + _("All audio tracks of an HLS stream into the file"), config.plugins.iptvplayer.download_all_audio))
         list.append(getConfigListEntry("    " + _("Subtitles"), config.plugins.iptvplayer.download_subtitles))
         if config.plugins.iptvplayer.download_subtitles.value != "off":
             list.append(getConfigListEntry("        " + _("Subtitle languages"), config.plugins.iptvplayer.download_subtitles_lang))

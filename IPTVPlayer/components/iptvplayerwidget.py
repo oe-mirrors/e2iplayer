@@ -72,7 +72,7 @@ from Plugins.Extensions.IPTVPlayer.tools.iptvtools import FreeSpace as iptvtools
                                                           GetCookieDir, GetJSCacheDir, GetSubtitlesDir, GetMovieMetaDataDir, \
                                                           GetE2VideoMode, SetE2VideoMode, TestTmpCookieDir, TestTmpJSCacheDir, \
                                                           ClearTmpCookieDir, ClearTmpJSCacheDir, SetTmpCookieDir, SetTmpJSCacheDir, \
-                                                          GetEnabledHostsList, SaveHostsOrderList, formatBytes, getExcMSG, \
+                                                          GetEnabledHostsList, SaveHostsOrderList, formatBytes, getExcMSG, clearExcMSG, \
                                                           findT9JumpIndex, GetHostLoadInfo
 from Plugins.Extensions.IPTVPlayer.tools.iptvhostgroups import IPTVHostsGroups, IsFolderKey
 from Plugins.Extensions.IPTVPlayer.components.iptvhostpin import AskHostPin, ClearUnlockedHosts, HostNeedsPin, IsHostUnlocked
@@ -83,7 +83,7 @@ from Plugins.Extensions.IPTVPlayer.tools import listselection
 from Plugins.Extensions.IPTVPlayer.tools import linkpicker
 from Plugins.Extensions.IPTVPlayer.tools import iptvpaging
 
-from Plugins.Extensions.IPTVPlayer.components.iptvplayerinit import TranslateTXT as _, GetIPTVPlayerLastHostError, GetIPTVNotify, GetIPTVSleep
+from Plugins.Extensions.IPTVPlayer.components.iptvplayerinit import TranslateTXT as _, GetIPTVPlayerLastHostError, SetIPTVPlayerLastHostError, GetIPTVNotify, GetIPTVSleep
 
 from Plugins.Extensions.IPTVPlayer.components.iptvplayer import IPTVStandardMoviePlayer, IPTVMiniMoviePlayer
 from Plugins.Extensions.IPTVPlayer.components.iptvextmovieplayer import IPTVExtMoviePlayer
@@ -4142,6 +4142,10 @@ class E2iPlayerWidget(Screen):
         if not self.isInWorkThread():
             self["list"].hide()
             GetIPTVSleep().Reset()
+            # an empty list / "No valid links" only names errors of this request: printExc keeps the last
+            # exception of any host or background job until someone reads it
+            clearExcMSG()
+            SetIPTVPlayerLastHostError()
 
             if type not in ['ForVideoLinks', 'ResolveURL', 'ForArticleContent', 'ForFavItem', 'PerformCustomAction']:
                 # hide bottom panel

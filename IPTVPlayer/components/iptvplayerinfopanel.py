@@ -743,10 +743,22 @@ def nowPlayingText(message):
     # exteplayer3's "m_t" ({"rt": "Artist - Title", "t": title, "a": artist}) as one line, "" without a song
     if not isinstance(message, dict):
         return ''
-    text = plainText(message.get('rt', ''))
+    text = plainText(fixDoubleUtf8(message.get('rt', '')))
     if not text:
-        text = ' - '.join(part for part in (plainText(message.get('a', '')), plainText(message.get('t', ''))) if part)
+        text = ' - '.join(part for part in (plainText(fixDoubleUtf8(message.get('a', ''))), plainText(fixDoubleUtf8(message.get('t', '')))) if part)
     return text
+
+
+def fixDoubleUtf8(text):
+    # UTF-8 read as Latin-1 and encoded again ("NoticiÃ¡rio"): StreamTheWorld marks its HLS ID3 tags (TIT2)
+    # as ISO-8859-1 but writes UTF-8 into them, ffmpeg converts them a second time. Only taken back when the
+    # whole text is such a pair sequence - a real Latin-1 title does not decode as UTF-8. Before plainText():
+    # its whitespace collapsing would eat the \x85 of "Ã\x85" (Å)
+    try:
+        fixed = text.encode('latin-1').decode('utf-8')
+    except (UnicodeEncodeError, UnicodeDecodeError, AttributeError):
+        return text
+    return fixed
 
 
 def plainText(text):
