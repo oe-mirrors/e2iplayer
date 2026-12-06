@@ -3,7 +3,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: IPTVPlayer\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-11-28 14:01+0000\n"
+"POT-Creation-Date: 2026-12-06 17:29+0000\n"
 "PO-Revision-Date: 2026-10-08 20:17+0000\n"
 "Last-Translator: Automatically generated\n"
 "Language-Team: Swedish\n"
@@ -545,6 +545,9 @@ msgstr "Alla"
 
 msgid "All Sports"
 msgstr "Alla sporter"
+
+msgid "All audio tracks of an HLS stream into the file"
+msgstr ""
 
 msgid "All audiobooks"
 msgstr "Alla ljudböcker"
@@ -2814,6 +2817,9 @@ msgstr "Skräck"
 msgid "Host"
 msgstr "Värd"
 
+msgid "Host selection"
+msgstr ""
+
 msgid "Host titles in lists"
 msgstr "Värdtitlar i listor"
 
@@ -2835,6 +2841,9 @@ msgstr "Värdtjänst: %s, %s"
 
 msgid "Hosts"
 msgstr "Värdar"
+
+msgid "Hosts list"
+msgstr ""
 
 msgid "Hosts list type"
 msgstr "Typ av värdlista"
@@ -3233,6 +3242,9 @@ msgstr "Senaste månaden"
 msgid "Last result"
 msgstr "Senaste resultat"
 
+msgid "Last used host"
+msgstr ""
+
 msgid "Last week"
 msgstr "Senaste veckan"
 
@@ -3382,12 +3394,18 @@ msgstr "Lista"
 msgid "List by day"
 msgstr "Lista per dag"
 
+msgid "List font size"
+msgstr ""
+
 msgid "List view"
 msgstr "Listvy"
 
 #, python-format
 msgid "Listeners: %s"
 msgstr "Lyssnare: %s"
+
+msgid "Lists"
+msgstr ""
 
 msgid "Lithuanian"
 msgstr ""
@@ -3812,6 +3830,9 @@ msgstr ""
 msgid "MyE2i script finished."
 msgstr "MyE2i-skriptet är klart."
 
+msgid "MyE2i sent the result of an older job - start the job again."
+msgstr ""
+
 msgid "MyE2i: close the start page when done"
 msgstr "MyE2i: stäng startsidan när det är klart"
 
@@ -3937,6 +3958,10 @@ msgstr "Inga kanaler med arkiv på den här portalen."
 
 msgid "No description available."
 msgstr "Ingen beskrivning tillgänglig."
+
+#, python-format
+msgid "No effect while \"%s\" is on"
+msgstr ""
 
 msgid "No episodes available yet."
 msgstr "Inga avsnitt tillgängliga än."
@@ -4173,6 +4198,9 @@ msgstr "Endast de webbplatser som misslyckades i senaste körningen, samma kontr
 #, python-format
 msgid "Only unsupported hosters available: %s"
 msgstr "Endast värdtjänster som inte stöds är tillgängliga: %s"
+
+msgid "Open at plugin start"
+msgstr ""
 
 msgid "Open issues"
 msgstr "Öppna issues"
@@ -4412,6 +4440,9 @@ msgid "Playback UHD :"
 msgstr "Uppspelning UHD :"
 
 msgid "Played"
+msgstr ""
+
+msgid "Player & INFO pages"
 msgstr ""
 
 msgid "Player Skin"
@@ -5944,6 +5975,9 @@ msgstr "TV-program"
 
 msgid "TV channels"
 msgstr "TV-kanaler"
+
+msgid "TV picture in the menus (MiniTV)"
+msgstr ""
 
 msgid "TV series"
 msgstr "TV-serier"
@@ -7583,6 +7617,9 @@ msgid "minutes"
 msgstr "minuter"
 
 msgid "modern"
+msgstr ""
+
+msgid "modern small"
 msgstr ""
 
 msgid "more options (this menu)"

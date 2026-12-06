@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: IPTVPlayer\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-11-28 14:01+0000\n"
+"POT-Creation-Date: 2026-12-06 17:29+0000\n"
 "PO-Revision-Date: 2026-11-28 20:36+0200\n"
 "Last-Translator: \n"
 "Language-Team: giorbak\n"
@@ -551,6 +551,9 @@ msgstr "Όλα"
 
 msgid "All Sports"
 msgstr "Όλα τα αθλήματα"
+
+msgid "All audio tracks of an HLS stream into the file"
+msgstr ""
 
 msgid "All audiobooks"
 msgstr "Όλα τα ηχητικά βιβλία"
@@ -2820,6 +2823,9 @@ msgstr "Τρόμου"
 msgid "Host"
 msgstr "Host"
 
+msgid "Host selection"
+msgstr ""
+
 msgid "Host titles in lists"
 msgstr "Τίτλοι host στις λίστες"
 
@@ -2841,6 +2847,9 @@ msgstr "Hosting: %s, %s"
 
 msgid "Hosts"
 msgstr "Hosts"
+
+msgid "Hosts list"
+msgstr ""
 
 msgid "Hosts list type"
 msgstr "Τύπος λίστας hosts"
@@ -3239,6 +3248,9 @@ msgstr "Τελευταίος μήνας"
 msgid "Last result"
 msgstr "Τελευταίο αποτέλεσμα"
 
+msgid "Last used host"
+msgstr ""
+
 msgid "Last week"
 msgstr "Τελευταία εβδομάδα"
 
@@ -3388,12 +3400,18 @@ msgstr "Λίστα"
 msgid "List by day"
 msgstr "Λίστα κατά ημέρα"
 
+msgid "List font size"
+msgstr ""
+
 msgid "List view"
 msgstr "Προβολή λίστας"
 
 #, python-format
 msgid "Listeners: %s"
 msgstr "Ακροατές: %s"
+
+msgid "Lists"
+msgstr ""
 
 msgid "Lithuanian"
 msgstr "Λιθουανικά"
@@ -3818,6 +3836,9 @@ msgstr ""
 msgid "MyE2i script finished."
 msgstr "Το script MyE2i ολοκληρώθηκε."
 
+msgid "MyE2i sent the result of an older job - start the job again."
+msgstr ""
+
 msgid "MyE2i: close the start page when done"
 msgstr "MyE2i: Κλείσιμο της αρχικής σελίδας όταν ολοκληρωθεί"
 
@@ -3943,6 +3964,10 @@ msgstr "Δεν υπάρχουν κανάλια με αρχείο σε αυτή �
 
 msgid "No description available."
 msgstr "Δεν υπάρχει διαθέσιμη περιγραφή."
+
+#, python-format
+msgid "No effect while \"%s\" is on"
+msgstr ""
 
 msgid "No episodes available yet."
 msgstr "Δεν υπάρχουν ακόμη διαθέσιμα επεισόδια."
@@ -4179,6 +4204,9 @@ msgstr "Μόνο οι ιστότοποι που απέτυχαν στην τελ
 #, python-format
 msgid "Only unsupported hosters available: %s"
 msgstr "Διατίθενται μόνο μη υποστηριζόμενοι hosters: %s"
+
+msgid "Open at plugin start"
+msgstr ""
 
 msgid "Open issues"
 msgstr "Ανοιχτά ζητήματα"
@@ -4419,6 +4447,9 @@ msgstr "Αναπαραγωγή UHD:"
 
 msgid "Played"
 msgstr "Αναπαράχθηκε"
+
+msgid "Player & INFO pages"
+msgstr ""
 
 msgid "Player Skin"
 msgstr "Θέμα προγράμματος αναπαραγωγής"
@@ -5950,6 +5981,9 @@ msgstr "Τηλεοπτικές εκπομπές"
 
 msgid "TV channels"
 msgstr "Τηλεοπτικά κανάλια"
+
+msgid "TV picture in the menus (MiniTV)"
+msgstr ""
 
 msgid "TV series"
 msgstr "Τηλεοπτικές σειρές"
@@ -7593,6 +7627,9 @@ msgstr "λεπτά"
 
 msgid "modern"
 msgstr "μοντέρνο"
+
+msgid "modern small"
+msgstr ""
 
 msgid "more options (this menu)"
 msgstr "περισσότερες επιλογές (αυτό το μενού)"

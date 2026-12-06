@@ -3,7 +3,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: IPTVPlayer\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-11-28 14:01+0000\n"
+"POT-Creation-Date: 2026-12-06 17:29+0000\n"
 "PO-Revision-Date: 2026-11-28 15:07+0100\n"
 "Last-Translator: Masta2002\n"
 "Language-Team: oATV Team\n"
@@ -548,6 +548,9 @@ msgstr "Alle"
 
 msgid "All Sports"
 msgstr "Alle Sportarten"
+
+msgid "All audio tracks of an HLS stream into the file"
+msgstr ""
 
 msgid "All audiobooks"
 msgstr "Alle Hörbücher"
@@ -2817,6 +2820,9 @@ msgstr "Horror"
 msgid "Host"
 msgstr "Host"
 
+msgid "Host selection"
+msgstr ""
+
 msgid "Host titles in lists"
 msgstr "Host-Titel in Listen"
 
@@ -2838,6 +2844,9 @@ msgstr "Hosting: %s, %s"
 
 msgid "Hosts"
 msgstr "Hosts"
+
+msgid "Hosts list"
+msgstr ""
 
 msgid "Hosts list type"
 msgstr "Hosts Listen Typ"
@@ -3236,6 +3245,9 @@ msgstr "Letzter Monat"
 msgid "Last result"
 msgstr "Letztes Ergebnis"
 
+msgid "Last used host"
+msgstr ""
+
 msgid "Last week"
 msgstr "Letzte Woche"
 
@@ -3385,12 +3397,18 @@ msgstr "Liste"
 msgid "List by day"
 msgstr "Liste nach Tag"
 
+msgid "List font size"
+msgstr ""
+
 msgid "List view"
 msgstr "Listenansicht"
 
 #, python-format
 msgid "Listeners: %s"
 msgstr "Zuhörer: %s"
+
+msgid "Lists"
+msgstr ""
 
 msgid "Lithuanian"
 msgstr "Litauisch"
@@ -3815,6 +3833,9 @@ msgstr ""
 msgid "MyE2i script finished."
 msgstr "MyE2i Script beendet."
 
+msgid "MyE2i sent the result of an older job - start the job again."
+msgstr ""
+
 msgid "MyE2i: close the start page when done"
 msgstr "MyE2i: Startseite nach Abschluss schließen"
 
@@ -3940,6 +3961,10 @@ msgstr "Keine Kanäle mit Archiv auf diesem Portal."
 
 msgid "No description available."
 msgstr "Keine Beschreibung verfügbar."
+
+#, python-format
+msgid "No effect while \"%s\" is on"
+msgstr ""
 
 msgid "No episodes available yet."
 msgstr "Noch keine Episoden verfügbar."
@@ -4176,6 +4201,9 @@ msgstr "Nur die Seiten, die im letzten Durchlauf fehlgeschlagen sind, mit densel
 #, python-format
 msgid "Only unsupported hosters available: %s"
 msgstr "Nur nicht unterstützte Hoster verfügbar: %s"
+
+msgid "Open at plugin start"
+msgstr ""
 
 msgid "Open issues"
 msgstr "Offene Issues"
@@ -4416,6 +4444,9 @@ msgstr "Wiedergabe UHD :"
 
 msgid "Played"
 msgstr "Abgespielt"
+
+msgid "Player & INFO pages"
+msgstr ""
 
 msgid "Player Skin"
 msgstr "Player Skin"
@@ -5947,6 +5978,9 @@ msgstr "TV Serien"
 
 msgid "TV channels"
 msgstr "TV Kanäle"
+
+msgid "TV picture in the menus (MiniTV)"
+msgstr ""
 
 msgid "TV series"
 msgstr "TV Serien"
@@ -7592,6 +7626,9 @@ msgstr "Minuten"
 
 msgid "modern"
 msgstr "modern"
+
+msgid "modern small"
+msgstr ""
 
 msgid "more options (this menu)"
 msgstr "weitere Optionen (dieses Menü)"

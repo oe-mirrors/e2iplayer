@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: \n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-11-28 14:01+0000\n"
+"POT-Creation-Date: 2026-12-06 17:29+0000\n"
 "PO-Revision-Date: 2026-07-27 16:55+0200\n"
 "Last-Translator: Warder <ciksa@seznam.cz>\n"
 "Language-Team: \n"
@@ -550,6 +550,9 @@ msgstr "Все"
 
 msgid "All Sports"
 msgstr "Все Спортивные"
+
+msgid "All audio tracks of an HLS stream into the file"
+msgstr ""
 
 msgid "All audiobooks"
 msgstr "Все аудиокниги"
@@ -2820,6 +2823,9 @@ msgstr "Ужасы"
 msgid "Host"
 msgstr "Хост"
 
+msgid "Host selection"
+msgstr ""
+
 msgid "Host titles in lists"
 msgstr "Названия хостов в списках"
 
@@ -2841,6 +2847,9 @@ msgstr "Хостинг: %s, %s"
 
 msgid "Hosts"
 msgstr "Хосты"
+
+msgid "Hosts list"
+msgstr ""
 
 msgid "Hosts list type"
 msgstr "Тип списка хостов"
@@ -3239,6 +3248,9 @@ msgstr "Последний месяц"
 msgid "Last result"
 msgstr "Последний результат"
 
+msgid "Last used host"
+msgstr ""
+
 msgid "Last week"
 msgstr "Последняя неделя"
 
@@ -3388,12 +3400,18 @@ msgstr "Список"
 msgid "List by day"
 msgstr "Список по дням"
 
+msgid "List font size"
+msgstr ""
+
 msgid "List view"
 msgstr "Вид списка"
 
 #, python-format
 msgid "Listeners: %s"
 msgstr "Слушатели: %s"
+
+msgid "Lists"
+msgstr ""
 
 msgid "Lithuanian"
 msgstr ""
@@ -3819,6 +3837,9 @@ msgstr ""
 msgid "MyE2i script finished."
 msgstr "Скрипт MyE2i завершен."
 
+msgid "MyE2i sent the result of an older job - start the job again."
+msgstr ""
+
 msgid "MyE2i: close the start page when done"
 msgstr "MyE2i: закрыть стартовую страницу по завершении"
 
@@ -3944,6 +3965,10 @@ msgstr "На этом портале нет каналов с архивом."
 
 msgid "No description available."
 msgstr "Описание отсутствует."
+
+#, python-format
+msgid "No effect while \"%s\" is on"
+msgstr ""
 
 msgid "No episodes available yet."
 msgstr "Эпизодов пока нет."
@@ -4180,6 +4205,9 @@ msgstr "Только сайты, не прошедшие проверку в п�
 #, python-format
 msgid "Only unsupported hosters available: %s"
 msgstr "Доступны только неподдерживаемые хостеры: %s"
+
+msgid "Open at plugin start"
+msgstr ""
 
 msgid "Open issues"
 msgstr "Открытые задачи"
@@ -4419,6 +4447,9 @@ msgid "Playback UHD :"
 msgstr "UHD при просмотре :"
 
 msgid "Played"
+msgstr ""
+
+msgid "Player & INFO pages"
 msgstr ""
 
 msgid "Player Skin"
@@ -5952,6 +5983,9 @@ msgstr "Телешоу"
 
 msgid "TV channels"
 msgstr "Телеканалы"
+
+msgid "TV picture in the menus (MiniTV)"
+msgstr ""
 
 msgid "TV series"
 msgstr "Телесериалы"
@@ -7591,6 +7625,9 @@ msgid "minutes"
 msgstr "минут"
 
 msgid "modern"
+msgstr ""
+
+msgid "modern small"
 msgstr ""
 
 msgid "more options (this menu)"
