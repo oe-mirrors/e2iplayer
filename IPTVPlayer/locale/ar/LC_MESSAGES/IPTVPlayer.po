@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: \n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-11-28 14:01+0000\n"
+"POT-Creation-Date: 2026-12-06 17:29+0000\n"
 "PO-Revision-Date: 2026-11-30 12:45+0200\n"
 "Last-Translator: Mohamed Elsafty [angel_heart150@yahoo.com]\n"
 "Language-Team: \n"
@@ -549,6 +549,9 @@ msgstr "الكل"
 
 msgid "All Sports"
 msgstr "جميع الرياضات"
+
+msgid "All audio tracks of an HLS stream into the file"
+msgstr ""
 
 msgid "All audiobooks"
 msgstr "جميع الكتب الصوتية"
@@ -2818,6 +2821,9 @@ msgstr "رعب"
 msgid "Host"
 msgstr "الـ host"
 
+msgid "Host selection"
+msgstr ""
+
 msgid "Host titles in lists"
 msgstr "عناوين المواقع في القوائم"
 
@@ -2839,6 +2845,9 @@ msgstr "المُضيف: %s، %s"
 
 msgid "Hosts"
 msgstr "الـ hosts"
+
+msgid "Hosts list"
+msgstr ""
 
 msgid "Hosts list type"
 msgstr "نوع قائمة الـ hosts"
@@ -3237,6 +3246,9 @@ msgstr "الشهر الماضي"
 msgid "Last result"
 msgstr "آخر نتيجة"
 
+msgid "Last used host"
+msgstr ""
+
 msgid "Last week"
 msgstr "الأسبوع الماضي"
 
@@ -3386,12 +3398,18 @@ msgstr "القائمة"
 msgid "List by day"
 msgstr "قائمة حسب اليوم"
 
+msgid "List font size"
+msgstr ""
+
 msgid "List view"
 msgstr "عرض القائمة"
 
 #, python-format
 msgid "Listeners: %s"
 msgstr "المستمعون: %s"
+
+msgid "Lists"
+msgstr ""
 
 msgid "Lithuanian"
 msgstr "الليتوانية"
@@ -3816,6 +3834,9 @@ msgstr ""
 msgid "MyE2i script finished."
 msgstr "انتهى تنفيذ سكربت MyE2i."
 
+msgid "MyE2i sent the result of an older job - start the job again."
+msgstr ""
+
 msgid "MyE2i: close the start page when done"
 msgstr "MyE2i: إغلاق صفحة البدء عند الانتهاء"
 
@@ -3941,6 +3962,10 @@ msgstr "لا توجد قنوات تحتوي على أرشيف في هذه الب
 
 msgid "No description available."
 msgstr "لا يوجد وصف متاح."
+
+#, python-format
+msgid "No effect while \"%s\" is on"
+msgstr ""
 
 msgid "No episodes available yet."
 msgstr "لا توجد حلقات متاحة حتى الآن."
@@ -4177,6 +4202,9 @@ msgstr "المواقع التي فشلت في التشغيل الأخير فقط
 #, python-format
 msgid "Only unsupported hosters available: %s"
 msgstr "المستضيفات غير المدعومة فقط متاحة: %s"
+
+msgid "Open at plugin start"
+msgstr ""
 
 msgid "Open issues"
 msgstr "المشكلات المفتوحة"
@@ -4417,6 +4445,9 @@ msgstr "تشغيل UHD:"
 
 msgid "Played"
 msgstr "تم تشغيله"
+
+msgid "Player & INFO pages"
+msgstr ""
 
 msgid "Player Skin"
 msgstr "سكين المشغل"
@@ -5948,6 +5979,9 @@ msgstr "العروض التلفزيونية"
 
 msgid "TV channels"
 msgstr "القنوات التلفزيونية"
+
+msgid "TV picture in the menus (MiniTV)"
+msgstr ""
 
 msgid "TV series"
 msgstr "مسلسلات تلفزيونية"
@@ -7593,6 +7627,9 @@ msgstr "دقائق"
 
 msgid "modern"
 msgstr "حديث"
+
+msgid "modern small"
+msgstr ""
 
 msgid "more options (this menu)"
 msgstr "خيارات إضافية (هذه القائمة)"

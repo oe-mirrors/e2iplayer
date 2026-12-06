@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: \n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-11-28 14:01+0000\n"
+"POT-Creation-Date: 2026-12-06 17:29+0000\n"
 "PO-Revision-Date: 2026-07-27 16:28+0200\n"
 "Last-Translator: Warder <ciksa@seznam.cz>\n"
 "Language-Team: \n"
@@ -550,6 +550,9 @@ msgstr "Všetko"
 
 msgid "All Sports"
 msgstr "Všetky športy"
+
+msgid "All audio tracks of an HLS stream into the file"
+msgstr ""
 
 msgid "All audiobooks"
 msgstr "Všetky audioknihy"
@@ -2819,6 +2822,9 @@ msgstr "Horor"
 msgid "Host"
 msgstr "Hostiteľ"
 
+msgid "Host selection"
+msgstr ""
+
 msgid "Host titles in lists"
 msgstr "Názvy hostiteľov v zoznamoch"
 
@@ -2840,6 +2846,9 @@ msgstr "Hosting: %s, %s"
 
 msgid "Hosts"
 msgstr "Hostitelia"
+
+msgid "Hosts list"
+msgstr ""
 
 msgid "Hosts list type"
 msgstr "Typ zoznamu hostiteľov"
@@ -3239,6 +3248,9 @@ msgstr "Posledný mesiac"
 msgid "Last result"
 msgstr "Posledný výsledok"
 
+msgid "Last used host"
+msgstr ""
+
 msgid "Last week"
 msgstr "Posledný týždeň"
 
@@ -3388,12 +3400,18 @@ msgstr "Zoznam"
 msgid "List by day"
 msgstr "Zoznam podľa dňa"
 
+msgid "List font size"
+msgstr ""
+
 msgid "List view"
 msgstr "Zobrazenie zoznamu"
 
 #, python-format
 msgid "Listeners: %s"
 msgstr "Poslucháči: %s"
+
+msgid "Lists"
+msgstr ""
 
 msgid "Lithuanian"
 msgstr ""
@@ -3821,6 +3839,9 @@ msgstr ""
 msgid "MyE2i script finished."
 msgstr "Skript MyE2i bol dokončený."
 
+msgid "MyE2i sent the result of an older job - start the job again."
+msgstr ""
+
 msgid "MyE2i: close the start page when done"
 msgstr "MyE2i: po dokončení zatvoriť úvodnú stránku"
 
@@ -3946,6 +3967,10 @@ msgstr "Na tomto portáli nie sú žiadne kanály s archívom."
 
 msgid "No description available."
 msgstr "Popis nie je k dispozícii."
+
+#, python-format
+msgid "No effect while \"%s\" is on"
+msgstr ""
 
 msgid "No episodes available yet."
 msgstr "Zatiaľ nie sú k dispozícii žiadne epizódy."
@@ -4182,6 +4207,9 @@ msgstr "Iba stránky, ktoré zlyhali v poslednom behu, s rovnakými kontrolami."
 #, python-format
 msgid "Only unsupported hosters available: %s"
 msgstr "K dispozícii sú iba nepodporovaní hosteri: %s"
+
+msgid "Open at plugin start"
+msgstr ""
 
 msgid "Open issues"
 msgstr "Otvorené issues"
@@ -4421,6 +4449,9 @@ msgid "Playback UHD :"
 msgstr "Prehrávanie v UHD:"
 
 msgid "Played"
+msgstr ""
+
+msgid "Player & INFO pages"
 msgstr ""
 
 msgid "Player Skin"
@@ -5954,6 +5985,9 @@ msgstr "Televízne relácie"
 
 msgid "TV channels"
 msgstr "Televízne kanály"
+
+msgid "TV picture in the menus (MiniTV)"
+msgstr ""
 
 msgid "TV series"
 msgstr "Televízne seriály"
@@ -7593,6 +7627,9 @@ msgid "minutes"
 msgstr "minúty"
 
 msgid "modern"
+msgstr ""
+
+msgid "modern small"
 msgstr ""
 
 msgid "more options (this menu)"

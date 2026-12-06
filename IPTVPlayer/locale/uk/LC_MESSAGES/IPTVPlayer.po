@@ -3,7 +3,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: IPTVPlayer\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-11-28 14:01+0000\n"
+"POT-Creation-Date: 2026-12-06 17:29+0000\n"
 "PO-Revision-Date: \n"
 "Last-Translator: vovan43 <yuozyo@ukr.net>\n"
 "Language-Team: IPTVPlayer\n"
@@ -548,6 +548,9 @@ msgstr "Усі"
 
 msgid "All Sports"
 msgstr "Усі види спорту"
+
+msgid "All audio tracks of an HLS stream into the file"
+msgstr ""
 
 msgid "All audiobooks"
 msgstr "Усі аудіокниги"
@@ -2817,6 +2820,9 @@ msgstr "Жахи"
 msgid "Host"
 msgstr "Хост"
 
+msgid "Host selection"
+msgstr ""
+
 msgid "Host titles in lists"
 msgstr "Назви хостів у списках"
 
@@ -2838,6 +2844,9 @@ msgstr "Хостинг: %s, %s"
 
 msgid "Hosts"
 msgstr "Хости"
+
+msgid "Hosts list"
+msgstr ""
 
 msgid "Hosts list type"
 msgstr "Тип списку хостів"
@@ -3236,6 +3245,9 @@ msgstr "Останній місяць"
 msgid "Last result"
 msgstr "Останній результат"
 
+msgid "Last used host"
+msgstr ""
+
 msgid "Last week"
 msgstr "Останній тиждень"
 
@@ -3385,12 +3397,18 @@ msgstr "Список"
 msgid "List by day"
 msgstr "Список за днями"
 
+msgid "List font size"
+msgstr ""
+
 msgid "List view"
 msgstr "Вигляд списку"
 
 #, python-format
 msgid "Listeners: %s"
 msgstr "Слухачі: %s"
+
+msgid "Lists"
+msgstr ""
 
 msgid "Lithuanian"
 msgstr ""
@@ -3815,6 +3833,9 @@ msgstr ""
 msgid "MyE2i script finished."
 msgstr "Скрипт MyE2i завершено."
 
+msgid "MyE2i sent the result of an older job - start the job again."
+msgstr ""
+
 msgid "MyE2i: close the start page when done"
 msgstr "MyE2i: закривати стартову сторінку після завершення"
 
@@ -3940,6 +3961,10 @@ msgstr "На цьому порталі немає каналів з архіво
 
 msgid "No description available."
 msgstr "Опис відсутній."
+
+#, python-format
+msgid "No effect while \"%s\" is on"
+msgstr ""
 
 msgid "No episodes available yet."
 msgstr "Епізодів поки немає."
@@ -4176,6 +4201,9 @@ msgstr "Лише сайти, що не пройшли попередню пер�
 #, python-format
 msgid "Only unsupported hosters available: %s"
 msgstr "Доступні лише непідтримувані хостери: %s"
+
+msgid "Open at plugin start"
+msgstr ""
 
 msgid "Open issues"
 msgstr "Відкриті issues"
@@ -4415,6 +4443,9 @@ msgid "Playback UHD :"
 msgstr "Відтворення UHD :"
 
 msgid "Played"
+msgstr ""
+
+msgid "Player & INFO pages"
 msgstr ""
 
 msgid "Player Skin"
@@ -5947,6 +5978,9 @@ msgstr "Телешоу"
 
 msgid "TV channels"
 msgstr "Телеканали"
+
+msgid "TV picture in the menus (MiniTV)"
+msgstr ""
 
 msgid "TV series"
 msgstr "Телесеріали"
@@ -7586,6 +7620,9 @@ msgid "minutes"
 msgstr "хвилин"
 
 msgid "modern"
+msgstr ""
+
+msgid "modern small"
 msgstr ""
 
 msgid "more options (this menu)"

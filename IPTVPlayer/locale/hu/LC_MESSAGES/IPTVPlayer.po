@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: \n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-11-28 14:01+0000\n"
+"POT-Creation-Date: 2026-12-06 17:29+0000\n"
 "PO-Revision-Date: 2026-07-27 16:49+0200\n"
 "Last-Translator: Warder <ciksa@seznam.cz>\n"
 "Language-Team: \n"
@@ -550,6 +550,9 @@ msgstr "Összes"
 
 msgid "All Sports"
 msgstr "Minden sportág"
+
+msgid "All audio tracks of an HLS stream into the file"
+msgstr ""
 
 msgid "All audiobooks"
 msgstr "Összes hangoskönyv"
@@ -2822,6 +2825,9 @@ msgstr "Horror"
 msgid "Host"
 msgstr "Host"
 
+msgid "Host selection"
+msgstr ""
+
 msgid "Host titles in lists"
 msgstr "Hostcímek a listákban"
 
@@ -2843,6 +2849,9 @@ msgstr "Tárhely: %s, %s"
 
 msgid "Hosts"
 msgstr "Hostok"
+
+msgid "Hosts list"
+msgstr ""
 
 msgid "Hosts list type"
 msgstr "Hostlista típusa"
@@ -3241,6 +3250,9 @@ msgstr "Előző hónap"
 msgid "Last result"
 msgstr "Utolsó eredmény"
 
+msgid "Last used host"
+msgstr ""
+
 msgid "Last week"
 msgstr "Előző hét"
 
@@ -3390,12 +3402,18 @@ msgstr "Lista"
 msgid "List by day"
 msgstr "Napi lista"
 
+msgid "List font size"
+msgstr ""
+
 msgid "List view"
 msgstr "Listanézet"
 
 #, python-format
 msgid "Listeners: %s"
 msgstr "Hallgatók: %s"
+
+msgid "Lists"
+msgstr ""
 
 msgid "Lithuanian"
 msgstr ""
@@ -3820,6 +3838,9 @@ msgstr ""
 msgid "MyE2i script finished."
 msgstr "A MyE2i szkript elkészült."
 
+msgid "MyE2i sent the result of an older job - start the job again."
+msgstr ""
+
 msgid "MyE2i: close the start page when done"
 msgstr "MyE2i: kezdőlap bezárása a befejezés után"
 
@@ -3945,6 +3966,10 @@ msgstr "Ezen a portálon nincsenek archívummal rendelkező csatornák."
 
 msgid "No description available."
 msgstr "Nincs elérhető leírás."
+
+#, python-format
+msgid "No effect while \"%s\" is on"
+msgstr ""
 
 msgid "No episodes available yet."
 msgstr "Még nincsenek elérhető epizódok."
@@ -4181,6 +4206,9 @@ msgstr "Csak a legutóbbi futtatáskor hibás oldalak, ugyanazokkal az ellenőrz
 #, python-format
 msgid "Only unsupported hosters available: %s"
 msgstr "Csak nem támogatott tárhelyszolgáltatók érhetők el: %s"
+
+msgid "Open at plugin start"
+msgstr ""
 
 msgid "Open issues"
 msgstr "Nyitott issue-k"
@@ -4420,6 +4448,9 @@ msgid "Playback UHD :"
 msgstr "UHD lejátszás:"
 
 msgid "Played"
+msgstr ""
+
+msgid "Player & INFO pages"
 msgstr ""
 
 msgid "Player Skin"
@@ -5953,6 +5984,9 @@ msgstr "TV műsorok"
 
 msgid "TV channels"
 msgstr "TV-csatornák"
+
+msgid "TV picture in the menus (MiniTV)"
+msgstr ""
 
 msgid "TV series"
 msgstr "TV-sorozatok"
@@ -7592,6 +7626,9 @@ msgid "minutes"
 msgstr "perc"
 
 msgid "modern"
+msgstr ""
+
+msgid "modern small"
 msgstr ""
 
 msgid "more options (this menu)"
