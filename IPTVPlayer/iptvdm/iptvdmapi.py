@@ -388,6 +388,8 @@ class IPTVDMApi():
                 break
 
         if bRet:
+            # from now on a real download: remux, .txt / .jpg and subtitles like one started in the download manager
+            downloader.allowFinalRename = True
             newItem = DMItem(downloader.getUrl(), downloader.getFullFileName())
 
             # at now we need to pack it to download item

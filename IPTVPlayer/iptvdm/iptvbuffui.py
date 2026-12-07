@@ -37,8 +37,14 @@ from Components.Label import Label
 # from Components.Sources.StaticText import StaticText
 from Tools.LoadPixmap import LoadPixmap
 from Tools.Directories import fileExists
-from os import remove as os_remove
+from os import remove as os_remove, listdir as os_listdir
+from os.path import dirname as os_dirname, join as os_join
 from datetime import timedelta
+import re
+
+# what older versions left next to the buffer file: its remux (".iptv_buffering 2.mkv" ...) with .txt / .jpg / .srt,
+# and the hlsdl command file; not ".iptv_buffering.jpg", the cover of the article view / picture player
+BUFFER_LEFTOVER_RE = re.compile(r'^\.iptv_buffering(?: \d+)?(?:\.[a-z]{2,3}(?:\.\d+)?)?\.(?:mkv|ts|mp4|txt|jpg|srt)$|^\.iptv_buffering\.flv\.iptv\.cmd$')
 ###################################################
 
 
@@ -834,6 +840,15 @@ class E2iPlayerBufferingWidget(Screen):
                 os_remove(self.moovAtomPath)
             except Exception:
                 printDBG('Problem with removing old buffering file (%s)' % self.moovAtomPath)
+
+        try:
+            folder = os_dirname(self.filePath)
+            for name in os_listdir(folder):
+                if name != '.iptv_buffering.jpg' and BUFFER_LEFTOVER_RE.match(name):
+                    os_remove(os_join(folder, name))
+                    printDBG('Removed buffering leftover (%s)' % name)
+        except Exception:
+            printExc()
     '''
     def doStart(self):
         if not self.onStartCalled:

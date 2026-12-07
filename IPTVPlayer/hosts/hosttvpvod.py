@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-LAST_MODIFIED = "16.11.2026"
+LAST_MODIFIED = "06.12.2026"
 # 16.11.2026 - Rekonstrukcja cyfrowa: the new cyfrowa.tvp.pl (categories, programmes, seasons from its api)
 # 10.10.2026 - host standard: vod.tvp.pl catalogue with First page / Jump / Next page and the last page (it showed
 #   only the first 100 titles), series -> seasons -> episodes (a series with one season lists its episodes),
@@ -521,15 +521,37 @@ class TvpVod(GenericFolderWatchedScraperMixin, CBaseHostClass, CaptchaHelper):
         except Exception:
             printExc()
             return
+        regions = None
         for item in data:
+            title = ensure_str(item.get('title', '')).replace('EPG - ', '')
             video_id = self.cm.ph.getSearchGroups(json_dumps(item.get('items', '')), r'''['"]video_id['"]\s*:\s*([^,]+?),''')[0].strip()
             if video_id == '':
-                continue
+                # the TVP 3 regions carry no video_id here any more: their live id is on the regional pages
+                if regions is None:
+                    regions = self._tvp3Regions()
+                video_id, region = regions.get(str(item.get('id', '')), ('', ''))
+                if video_id == '':
+                    continue
+                title = 'TVP 3 %s' % region
             logo = json_dumps(item.get('image_logo', ''))
             icon = self.cm.ph.getSearchGroups(logo, r'''['"](http[^'"]+?\.(?:jpg|png))['"]''')[0].replace('\\/', '/')
             icon = icon.replace('{width}', '300').replace('{height}', '0')
-            title = ensure_str(item.get('title', '')).replace('EPG - ', '')
             self.addVideo({'name': 'category', 'good_for_fav': True, 'live': True, 'title': title, 'url': TOKENIZER_URL % video_id, 'icon': icon, 'desc': '%s - %s' % (title, _('Live'))})
+
+    def _tvp3Regions(self):
+        # every regional page (opole.tvp.pl, ...) lists all regions: "channel":<id in __channels>,"liveVideoId":..,"title":".."
+        regions = {}
+        sts, data = self.getPage('https://opole.tvp.pl/')
+        if not sts:
+            return regions
+        for channel, videoId, region in re.findall(r'''"channel"\s*:\s*(\d+)\s*,\s*"liveVideoId"\s*:\s*(\d+)\s*,\s*"title"\s*:\s*("(?:[^"\\]|\\.)*")''', data):
+            try:
+                region = ensure_str(json_loads(region))
+            except Exception:
+                printExc()
+                continue
+            regions[channel] = (videoId, region)
+        return regions
 
     def listWeekEPG(self, cItem):
         printDBG("TvpVod.listWeekEPG")

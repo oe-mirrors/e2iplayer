@@ -450,7 +450,8 @@ class WgetDownloader(BaseDownloader, SidecarMixin):
             # no range support) must not count as a finished download
             self.status = DMHelper.STS.INTERRUPTED
         else:
-            if self.ffmpegPostEnabled:
+            # buffered playback (allowFinalRename off): no remux of the buffer file
+            if self.ffmpegPostEnabled and self.allowFinalRename:
                 self.status = DMHelper.STS.POSTPROCESSING
                 self.doStartPostProcess()
                 return

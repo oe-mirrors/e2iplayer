@@ -1240,6 +1240,57 @@ def localTextUrl(name, load, ext='srt', mime='text/plain'):
         return None
 
 
+def _mimeCodecs(info):
+    # 'video/mp4; codecs="avc1.640028"' -> ('video/mp4', 'avc1.640028')
+    m = re.match(r'\s*([^;\s]+)\s*(?:;\s*codecs="([^"]*)")?', str((info or {}).get('mime', '')))
+    return (m.group(1), m.group(2) or '') if m else ('', '')
+
+
+def multiAudioMpd(meta):
+    # a static MPD of one video file and one audio file per language, each a whole file (BaseURL, read with HTTP
+    # ranges): a YouTube video with several audio languages (YouTubeParser: iptv_player_audios, iptv_dash_video /
+    # _audio / _duration). exteplayer3 lists every AdaptationSet as an audio track with its lang and switches between
+    # them; with -x it only gets the one separate audio file. '' when the meta does not describe such a video
+    from xml.sax.saxutils import escape, quoteattr
+    audios = [a for a in (meta.get('iptv_player_audios') or []) if isinstance(a, dict) and a.get('url')]
+    videoMime, videoCodecs = _mimeCodecs(meta.get('iptv_dash_video'))
+    audioMime, audioCodecs = _mimeCodecs(meta.get('iptv_dash_audio'))
+    if len(audios) < 2 or not meta.get('video_url') or not videoMime.startswith('video/') or not audioMime.startswith('audio/'):
+        return ''
+    video = meta['iptv_dash_video']
+    duration = _toInt(meta.get('iptv_dash_duration'))
+    lines = ['<?xml version="1.0" encoding="UTF-8"?>',
+             '<MPD xmlns="%s" profiles="urn:mpeg:dash:profile:isoff-on-demand:2011" type="static" minBufferTime="PT2S"%s>'
+             % (MPD_NS, ' mediaPresentationDuration="PT%dS"' % duration if duration > 0 else ''),
+             ' <Period id="0" start="PT0S">',
+             '  <AdaptationSet id="0" contentType="video" mimeType=%s>' % quoteattr(videoMime),
+             '   <Representation id="v" codecs=%s bandwidth="%d" width="%d" height="%d">'
+             % (quoteattr(videoCodecs), _toInt(video.get('bandwidth')), _toInt(video.get('width')), _toInt(video.get('height'))),
+             '    <BaseURL>%s</BaseURL>' % escape(str(meta['video_url'])),
+             '   </Representation>',
+             '  </AdaptationSet>']
+    bandwidth = _toInt(meta['iptv_dash_audio'].get('bandwidth'))
+    for idx, audio in enumerate(audios, 1):
+        lines += ['  <AdaptationSet id="%d" contentType="audio" mimeType=%s lang=%s>' % (idx, quoteattr(audioMime), quoteattr(str(audio.get('lang') or 'und'))),
+                  '   <Label>%s</Label>' % escape(str(audio.get('title', ''))),
+                  '   <Representation id="a%d" codecs=%s bandwidth="%d">' % (idx, quoteattr(audioCodecs), bandwidth),
+                  '    <BaseURL>%s</BaseURL>' % escape(str(audio['url'])),
+                  '   </Representation>',
+                  '  </AdaptationSet>']
+    lines += [' </Period>', '</MPD>', '']
+    return '\n'.join(lines)
+
+
+def localMultiAudioUrl(meta):
+    # http://127.0.0.1:<port>/dash/<token>.mpd serving multiAudioMpd(meta), None when there is none
+    text = multiAudioMpd(meta)
+    if not text:
+        return None
+    url = localTextUrl('multiaudio\n%s' % meta.get('video_url'), lambda: text, ext='mpd', mime='application/dash+xml')
+    printDBG('dashmpd: %d audio languages %s -> %s' % (len(meta['iptv_player_audios']), [a.get('lang') for a in meta['iptv_player_audios']], url))
+    return url
+
+
 def isLocalSubtitleUrl(url):
     url = str(url).split('?', 1)[0]
     return url.startswith('http://127.0.0.1:') and '/dash/' in url and url.endswith('.vtt')

@@ -26,6 +26,7 @@ from copy import deepcopy
 # "tracks":
 #    {
 #        "audio":-1,
+#        "audio_lang":"",  (language tag|title of the chosen audio track, see IPTVExtMoviePlayer._restoreAudioTrack)
 #        "video":-1,
 #        "subtitles":
 #        {
@@ -136,6 +137,23 @@ class IPTVMovieMetaDataHandler():
         if sts:
             self.isModified = True
         return sts
+
+    def getAudioTrackLang(self):
+        # the language tag + title of the chosen track ("ger|Deutsch (Klare Sprache)"); '' when none was chosen
+        try:
+            return str(self.data['tracks'].get('audio_lang', '') or '')
+        except Exception:
+            printExc()
+        return ''
+
+    def setAudioTrackLang(self, key):
+        try:
+            self.data['tracks']['audio_lang'] = str(key or '')
+            self.isModified = True
+            return True
+        except Exception:
+            printExc()
+        return False
 
     ##################################################
     # SUBTITLES EMBEDED

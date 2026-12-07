@@ -1,6 +1,7 @@
 # -*- coding: utf-8 -*-
 # IPTV download manager API
 # # added: 07.08.2026 - Shared helpers for Downloader: Py2/Py3 safe text & path handling, shell quoting, and the sidecar, (.txt description + .jpg poster). - Kamikaze24
+# 07.12.2026 - the subtitles put into an MKV: a forced track gets the "forced" flag.
 # 06.12.2026 - the subtitles put into an MKV: the full track in the box language is the default one.
 # 21.11.2026 - H264_FIX_OPTS / h264FixRefused(): downloads of "Constrained High" H.264 play on the boxes;
 #   fixMkvH264Header(): an MKV with each SPS / PPS twice in its H.264 header plays in the Enigma2 media player.
@@ -441,6 +442,12 @@ def subtitleLangCode(lang):
     return SUBTITLE_LANG_NAMES.get(words[0], '')
 
 
+def subtitleIsForced(item):
+    # a forced subtitle ([{'lang', 'title'}]): "Französisch (forced)", "Forced", "Deutsch [Erzwungen]"
+    title = ensureText(item.get('title', '')).lower()
+    return 'forced' in title or 'erzwungen' in title
+
+
 def subtitleDefaultIndex(files, lang):
     # the index of the subtitle file ([{'lang', 'title'}]) to flag "default" in an MKV, in lang: a full track first,
     # then one for the hearing impaired ("Schwerhörige", "sourds": the whole text as well), a forced / automatic
@@ -877,7 +884,9 @@ class SidecarMixin(object):
         # other new tracks are no default
         default = subtitleDefaultIndex(files, GetDefaultLang())
         for idx in range(count):
-            cmd += ' -disposition:s:%d %s ' % (idx, 'default' if idx == default else '0')
+            # a forced track (only the foreign-language parts) flagged as such: players that honour it show it
+            # without the full track
+            cmd += ' -disposition:s:%d %s ' % (idx, 'default' if idx == default else ('forced' if subtitleIsForced(files[idx]) else '0'))
         # ffmpeg's warnings / errors go to the debug log when the mux fails (_subtitleEmbedFinished)
         cmd += ' -f matroska "%s" >"%s" 2>&1 ' % (shellQuote(self.subEmbedTmp), shellQuote(self._subEmbedLogPath(self.subEmbedTmp)))
         printDBG("%s subtitle mux cmd[%s]" % (self.__class__.__name__, cmd))
@@ -976,8 +985,8 @@ class SidecarMixin(object):
             self.sidecarTxt, self.sidecarImg = result
 
     def _writeTxtSidecar(self, filePath):
-        # no sidecar for this download (covers, buffered playback): nothing to write and nothing to log
-        if not self.sidecarEnabled:
+        # no sidecar for this download (covers, buffered playback - allowFinalRename off): nothing to write and nothing to log
+        if not self.sidecarEnabled or not getattr(self, 'allowFinalRename', False):
             return
         try:
             self._takeSidecarMetaResult(ensureText(filePath).rsplit('.', 1)[0] + '.txt')
@@ -1105,6 +1114,10 @@ class SidecarMixin(object):
 
     def _startImgSidecarDownload(self, filePath):
         try:
+            if not getattr(self, 'allowFinalRename', False):
+                # buffered playback: no cover next to the buffer file
+                self._finishDownloadFlow()
+                return
             if not self.sidecarImg:
                 printDBG("%s sidecar JPG skipped: empty URL" % self.__class__.__name__)
                 self._finishDownloadFlow()

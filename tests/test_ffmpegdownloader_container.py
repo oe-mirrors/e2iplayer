@@ -301,7 +301,7 @@ _FF9_HEADER = ("Input #0, hls, from 'https://cdn/v.m3u8':\n  Duration: 00:22:23.
 _FF9_LINE = "frame=%d fps=5422 q=-1.0 size=  %dKiB time=%s bitrate=1430.4kbits/s speed= %sx elapsed=0:00:04.11    \r"
 
 
-def _ff9Finished(ff, times, speed, code=0, terminated=False, age=0):
+def _ff9Finished(ff, times, speed, code=0, terminated=False, age=0, withFrame=True):
     # box log 25.10.2026 (cda merge://, ffmpeg 9.0.2, VU+): a 22:23 episode in ~9 s; the final "Lsize=" line never
     # arrived, the last progress line said 21:41 (96.9 %). The real parser reads the stderr, then ffmpeg exits
     import datetime
@@ -314,12 +314,21 @@ def _ff9Finished(ff, times, speed, code=0, terminated=False, age=0):
     dl._finishDownloadFlow = lambda: None
     dl._dataAvail(_FF9_HEADER)
     for idx, time in enumerate(times):
-        dl._dataAvail(_FF9_LINE % (1000 * (idx + 1), 10000 * (idx + 1), time, speed))
+        line = _FF9_LINE % (1000 * (idx + 1), 10000 * (idx + 1), time, speed)
+        # VTi ffmpeg 7.0.2 with -c copy (and audio only): the same line without "frame= fps= q="
+        dl._dataAvail(line if withFrame else line[line.index("size="):])
     assert dl.totalDuration == 1343
     if age:
         dl.progressTime -= datetime.timedelta(seconds=age)
     dl._cmdFinished(code, terminated)
     return dl.status
+
+
+def test_progress_lines_without_frame(ff):
+    # box test 06.12.2026 (VTi 16, ffmpeg 7.0.2, ARTE download -c copy): only "size= time=" lines, the complete file
+    # ended as interrupted; the end time of such a line counts like one with frame=
+    assert _ff9Finished(ff, ["00:20:10.00", "00:22:23.00"], "40", withFrame=False) == "DOWNLOADED"
+    assert _ff9Finished(ff, ["00:05:00.00"], "40", code=-1, terminated=True, withFrame=False) == "INTERRUPTED"
 
 
 def test_fast_clean_exit_near_the_end_counts_as_finished(ff):
