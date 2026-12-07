@@ -5,6 +5,8 @@
 #  $Id$
 #
 #  Last Modified: 06.12.2026
+#   - progress lines without "frame=" ("size= time=", VTi ffmpeg 7.0.2 with -c copy, audio only) count as progress:
+#     a complete download was INTERRUPTED
 #   - a download of a merge:// link with iptv_extra_audios (the other audio renditions of the HLS master) muxes them as further
 #     audio tracks with language / title, the link's own audio first and default; never MPEG-TS then
 #  21.11.2026
@@ -547,6 +549,13 @@ class FFMPEGDownloader(BaseDownloader, SidecarMixin):
             item = item[:300]
         printDBG('FFMPEGDownloader ffmpeg: %s' % item)
 
+    @staticmethod
+    def _isProgressLine(item):
+        # ffmpeg's progress line: "frame=... size=... time=..." with video, "size=... time=..." without frame= for audio
+        # only and for every -c copy run of some builds (VTi ffmpeg 7.0.2) - read as progress as well, else the
+        # downloaded duration stays 0 and a complete download counts as interrupted
+        return 'frame=' in item or ('size=' in item and 'time=' in item)
+
     def _dataAvail(self, data):
         if None is data:
             return
@@ -561,7 +570,8 @@ class FFMPEGDownloader(BaseDownloader, SidecarMixin):
         for item in data:
             # what ffmpeg says before the stream mapping and every error line go to the log (the progress lines stay
             # silent) - without them a failed download left no reason behind
-            if item.strip() and 'frame=' not in item and not item.lstrip().startswith('size='):
+            progressLine = self._isProgressLine(item)
+            if item.strip() and not progressLine and not item.lstrip().startswith('size='):
                 self._logOutputLine(item)
             if 'allowed_segment_extensions' in item:
                 self.segmentExtRefused = True
@@ -579,7 +589,7 @@ class FFMPEGDownloader(BaseDownloader, SidecarMixin):
                     if self.totalDuration == 0:
                         self.liveStream = True
 
-            if 'frame=' in item:
+            if progressLine:
                 self.lastUpadateTime = self.progressTime = datetime.datetime.now()
                 self.lastProgressLine = item.strip()
                 speedObj = self.parseReObj['speed'].search(item)

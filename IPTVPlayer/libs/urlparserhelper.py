@@ -446,11 +446,12 @@ def getDirectM3U8Playlist(M3U8Url, checkExt=True, variantCheck=True, cookieParam
                         altItems.append(altItem)
                     # a download in the download manager takes the variant's OTHER audio renditions along as further
                     # tracks of the file (FFMPEGDownloader); buffered playback uses the link's own audio only
+                    # (altMeta, not meta: that is the master's meta every later variant is built from)
                     for altItem in altItems:
-                        meta = altItem['url'].meta
-                        others = [other['url'].meta for other in altItems if str(other['url'].meta['audio_url']) != str(meta['audio_url'])]
+                        altMeta = altItem['url'].meta
+                        others = [other['url'].meta for other in altItems if str(other['url'].meta['audio_url']) != str(altMeta['audio_url'])]
                         if others:
-                            meta['iptv_extra_audios'] = [{'url': str(other['audio_url']), 'lang': other['iptv_audio_lang'], 'title': other['iptv_audio_label']} for other in others]
+                            altMeta['iptv_extra_audios'] = [{'url': str(other['audio_url']), 'lang': other['iptv_audio_lang'], 'title': other['iptv_audio_label']} for other in others]
                 else:
                     item['alt_audio_streams'] = playlist.alt_audio_streams
                     retPlaylists.append(item)

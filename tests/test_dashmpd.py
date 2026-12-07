@@ -380,3 +380,44 @@ def test_read_range(dm):
     with pytest.raises(IOError):
         dm.readRange(_Resp(200, b"01"), "3-5")
     assert dm.readRange(_Resp(200, b"all"), "") == b"all"
+
+
+MULTI_META = {
+    "video_url": "https://rr1.googlevideo.com/videoplayback?itag=137&id=1&a=b",
+    "audio_url": "https://rr1.googlevideo.com/videoplayback?itag=140&lang=en",
+    "iptv_player_audios": [{"url": "https://rr1.googlevideo.com/videoplayback?itag=140&lang=en", "lang": "en", "title": "English (Original)"},
+                           {"url": "https://rr1.googlevideo.com/videoplayback?itag=140&lang=de", "lang": "de", "title": "Deutsch"}],
+    "iptv_dash_video": {"mime": 'video/mp4; codecs="avc1.640028"', "width": 1920, "height": 1080, "bandwidth": 4344177},
+    "iptv_dash_audio": {"mime": 'audio/mp4; codecs="mp4a.40.2"', "bandwidth": 131799},
+    "iptv_dash_duration": "1541",
+}
+
+
+def test_multi_audio_mpd(dm):
+    # a YouTube video with several audio languages: one video and one audio AdaptationSet per language, whole files
+    import xml.etree.ElementTree as ET
+    root = ET.fromstring(dm.multiAudioMpd(MULTI_META))
+    ns = {"m": dm.MPD_NS}
+    assert root.get("type") == "static" and root.get("mediaPresentationDuration") == "PT1541S"
+    sets = root.findall("m:Period/m:AdaptationSet", ns)
+    assert [(s.get("contentType"), s.get("mimeType"), s.get("lang")) for s in sets] == [
+        ("video", "video/mp4", None), ("audio", "audio/mp4", "en"), ("audio", "audio/mp4", "de")]
+    assert sets[0].find("m:Representation", ns).get("codecs") == "avc1.640028"
+    assert sets[0].find("m:Representation/m:BaseURL", ns).text == MULTI_META["video_url"]  # & escaped and back
+    assert sets[2].find("m:Label", ns).text == "Deutsch"
+    assert sets[2].find("m:Representation/m:BaseURL", ns).text.endswith("lang=de")
+
+
+def test_multi_audio_mpd_only_with_several_languages(dm):
+    assert dm.multiAudioMpd(dict(MULTI_META, iptv_player_audios=MULTI_META["iptv_player_audios"][:1])) == ""
+    assert dm.multiAudioMpd(dict(MULTI_META, iptv_dash_video={})) == ""
+    assert dm.multiAudioMpd({"audio_url": "a", "video_url": "v"}) == ""
+    assert dm.localMultiAudioUrl({"audio_url": "a", "video_url": "v"}) is None
+
+
+def test_multi_audio_mpd_served_locally(dm):
+    url = dm.localMultiAudioUrl(MULTI_META)
+    assert url.startswith("http://127.0.0.1:") and url.endswith(".mpd")
+    with urllib.request.urlopen(url, timeout=5) as resp:
+        assert resp.headers["Content-Type"].startswith("application/dash+xml")
+        assert resp.read().decode("utf-8") == dm.multiAudioMpd(MULTI_META)

@@ -1,8 +1,8 @@
 # -*- coding: utf-8 -*-
-LAST_MODIFIED = "05.12.2026"
+LAST_MODIFIED = "06.12.2026"
 # Coding: BY MOHAMED_OS
 # Ported to the python3 framework (06.10.2026):
-#   - moviz-time.cyou (moviz-time.club is the site's permanent redirect and the fallback mirror)
+#   - moviztime.pics (moved 12/2026; moviz-time.club redirects there and is the fallback mirror)
 #   - movies / foreign series / anime / TV shows / latest and search (all, movies, series, anime) with
 #     First page / Jump / Next page; series rows are one season each -> episodes (the episode buttons
 #     of the season page); the series category moved to "...-e" (the old "...-d" list was empty)
@@ -31,11 +31,11 @@ def GetConfigList():
 
 
 def gettytul():
-    return "https://moviz-time.cyou/"
+    return "https://moviztime.pics/"
 
 
 MIRROR_URL = "https://moviz-time.club/"
-DOMAIN_RE = re.compile(r"^https?://(?:www\.)?moviz-time\.[a-z]+/")
+DOMAIN_RE = re.compile(r"^https?://(?:www\.)?moviz-?time\.[a-z]+/")
 SEASON_ORDINALS = [
     ("الحادي عشر", 11), ("الثاني عشر", 12), ("الثالث عشر", 13), ("الرابع عشر", 14), ("الخامس عشر", 15),
     ("الأولى", 1), ("الاولى", 1), ("الأول", 1), ("الاول", 1), ("الثانية", 2), ("الثاني", 2), ("الثانى", 2),

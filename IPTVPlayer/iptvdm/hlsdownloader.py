@@ -674,7 +674,8 @@ class HLSDownloader(BaseDownloader, SidecarMixin):
                     printDBG("HLSDownloader irregular video frame times -> kept as TS, no remux")
                     self.ffmpegPostEnabled = False
                     self._renameToContainer('mpegts')
-            if self.ffmpegPostEnabled:
+            # buffered playback (allowFinalRename off): the buffer file stays as it is, the buffering screen removes it
+            if self.ffmpegPostEnabled and self.allowFinalRename:
                 self.status = DMHelper.STS.POSTPROCESSING
                 self.doStartPostProcess()
                 return

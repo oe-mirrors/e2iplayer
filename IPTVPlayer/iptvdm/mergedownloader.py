@@ -16,7 +16,7 @@ from Plugins.Extensions.IPTVPlayer.tools.iptvtools import printDBG, printExc, ip
 from Plugins.Extensions.IPTVPlayer.tools.iptvtypes import strwithmeta
 from Plugins.Extensions.IPTVPlayer.iptvdm.basedownloader import BaseDownloader
 from Plugins.Extensions.IPTVPlayer.iptvdm.iptvdh import DMHelper
-from Plugins.Extensions.IPTVPlayer.iptvdm.downloaderhelpers import ensureText, fsPath, shellQuote, writeUtf8TextFile, terminateToolsOfFile, SidecarMixin
+from Plugins.Extensions.IPTVPlayer.iptvdm.downloaderhelpers import ensureText, fsPath, shellQuote, writeUtf8TextFile, terminateToolsOfFile, SidecarMixin, MKV_LANG_CODES
 from Plugins.Extensions.IPTVPlayer.libs.chapters import parseChapters
 ###################################################
 # FOREIGN import
@@ -58,6 +58,8 @@ class MergeDownloader(BaseDownloader, SidecarMixin):
 
         self.multi = {'urls': [], 'files': [], 'remote_size': [], 'remote_content_type': [], 'local_size': []}
         self.currIdx = 0
+        # [(lang, title)] of the audio tracks when a further language goes along (_addExtraAudios), else []
+        self.audioTracks = []
 
         self.makeMkvChapters = False
         self.makeCutsFile = False
@@ -435,6 +437,30 @@ class MergeDownloader(BaseDownloader, SidecarMixin):
             printExc("MergeDownloader _writeCutsFile failed")
         return False
 
+    def _addExtraAudios(self, meta, numInputs):
+        # a YouTube video with several audio languages (YoutubeIE._pickAudioTrack): the second language (original /
+        # box language, iptv_extra_audios) is downloaded after audio + video and muxed as a further track when "All
+        # audio tracks of an HLS stream into the file" is on; only for merge://audio_url|video_url (the audio first)
+        self.audioTracks = []
+        extras = [extra for extra in (meta.get('iptv_extra_audios') or []) if isinstance(extra, dict) and extra.get('url')]
+        try:
+            from Components.config import config
+            allAudio = config.plugins.iptvplayer.download_all_audio.value
+        except Exception:
+            allAudio = False
+        if not extras or not allAudio or numInputs != 2 or not self.url.startswith('merge://audio_url|video_url'):
+            return
+        self.audioTracks = [(meta.get('iptv_audio_lang', ''), meta.get('iptv_audio_label', ''))]
+        for extra in extras:
+            idx = len(self.multi['urls'])
+            self.multi['urls'].append(str(extra['url']))
+            self.multi['files'].append(self.filePath + '.iptv.tmp.{0}.dash'.format(idx))
+            self.multi['remote_size'].append(self._extractClenFromUrl(str(extra['url'])))
+            self.multi['local_size'].append(-1)
+            self.multi['remote_content_type'].append('')
+            self.audioTracks.append((extra.get('lang', ''), extra.get('title', '')))
+        printDBG("MergeDownloader further audio tracks %s" % [title for lang, title in self.audioTracks])
+
     def start(self, url, filePath, params={}):
         self.downloaderParams = params
         self.fileExtension = ''  # should be implemented in future
@@ -492,6 +518,7 @@ class MergeDownloader(BaseDownloader, SidecarMixin):
                 idx += 1
         except Exception:
             printExc()
+        self._addExtraAudios(meta, len(urlsKeys) if self.multi['urls'] else 0)
 
         if not self.multi['urls'] or len(self.multi['urls']) != len(self.multi['files']):
             # broken merge:// meta - nothing to download
@@ -536,7 +563,19 @@ class MergeDownloader(BaseDownloader, SidecarMixin):
         cmd = DMHelper.GET_FFMPEG_PATH() + ' -y '
         for item in self.multi['files']:
             cmd += ' -i "{0}" '.format(shellQuote(item))
-        cmd += ' -map 0:0 -map 1:0 -vcodec copy -acodec copy "{0}" '.format(shellQuote(self.tempMergePath))
+        cmd += ' -map 0:0 -map 1:0'
+        # a further language (_addExtraAudios): its own input after audio + video, every audio track with its
+        # language / name, the chosen one stays the first and default track
+        for idx in range(2, len(self.multi['files'])):
+            cmd += ' -map %d:0' % idx
+        for n, (lang, title) in enumerate(self.audioTracks):
+            code = MKV_LANG_CODES.get(str(lang or '').lower().split('-')[0], '')
+            if code:
+                cmd += ' -metadata:s:a:%d language=%s' % (n, code)
+            if title:
+                cmd += ' -metadata:s:a:%d title="%s"' % (n, shellQuote(title))
+            cmd += ' -disposition:a:%d %s' % (n, 'default' if n == 0 else '0')
+        cmd += ' -vcodec copy -acodec copy "{0}" '.format(shellQuote(self.tempMergePath))
         printDBG("doStartPostProcess cmd[%s]" % cmd)
         self.console = eConsoleAppContainer()
         self.console_appClosed_conn = eConnectCallback(self.console.appClosed, self._cmdFinished)

@@ -360,7 +360,9 @@ class SerienStreamTo(CBaseHostClass):
         seasonNo = str(cItem.get("season_num", "")) or self.cm.ph.getSearchGroups(cItem.get("url", ""), r'/staffel-(\d+)')[0]
         imdb169 = cItem.get("imdb_id", "")
         if isImages169() and seasonNo.isdigit() and (re.match(r"^tt\d{7,10}$", imdb169) or cItem.get("series_title")):
-            stills = getSeasonImages169(cItem.get("series_title", ""), "", seasonNo, imdb169 if re.match(r"^tt\d{7,10}$", imdb169) else "")
+            # the listed episode numbers: a new episode without a cached still asks the services again
+            listed = [self.cm.ph.getSearchGroups(item, r'cell">(\d+)')[0] for item in data if "Releases soon" not in item]
+            stills = getSeasonImages169(cItem.get("series_title", ""), "", seasonNo, imdb169 if re.match(r"^tt\d{7,10}$", imdb169) else "", episodes=listed)
         for item in data:
             url = self.getFullUrl(self.cm.ph.getSearchGroups(item, "location='([^']+)'")[0])
             name = self.cleanHtmlStr(self.cm.ph.getSearchGroups(item, 'title="([^"]+)">')[0])

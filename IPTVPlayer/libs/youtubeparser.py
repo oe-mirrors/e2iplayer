@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-# Last Modified: 29.11.2026 - Change: option for the 5.1 audio track (AC-3/E-AC-3/AAC) when the video has one
+# Last Modified: 07.12.2026 - Change: live HLS labels like 1080p60 accepted (#906)
 # LOCAL import
 from Plugins.Extensions.IPTVPlayer.libs.youtube_dl.extractor.youtube import YoutubeIE, YT_TV_CLIENT_VERSION
 from Plugins.Extensions.IPTVPlayer.libs.youtube_oauth import YouTubeOAuth
@@ -30,6 +30,9 @@ config.plugins.iptvplayer.ytVP9 = ConfigYesNo(default=False)
 # 5.1 audio track (AC-3/E-AC-3/AAC) for the DASH merge when the video has one. Off by default: on Vu+ the
 # Dolby tracks hang in exteplayer3 after seek back + pause ("audio poll error"), stereo AAC does not.
 config.plugins.iptvplayer.ytAudio51 = ConfigYesNo(default=False)
+# a video with several audio languages (YouTube dubs many, the box language marked as default): the original
+# track or the one in the box language (YoutubeIE._pickAudioTrack)
+config.plugins.iptvplayer.ytAudioLang = ConfigSelection(default="original", choices=[("original", _("Original")), ("system", _("System language"))])
 config.plugins.iptvplayer.ytShowDash = ConfigSelection(default="auto", choices=[("auto", _("Auto")), ("true", _("Yes")), ("false", _("No"))])
 config.plugins.iptvplayer.ytSortBy = ConfigSelection(default="A", choices=[("A", _("Relevance")), ("I", _("Upload date")), ("M", _("View count")), ("E", _("Rating"))])
 config.plugins.iptvplayer.youtube_search_region = ConfigSelection(default="auto", choices=[("auto", _("Automatic"))] + [(c, c) for c in ("US", "GB", "DE", "AT", "CH", "FR", "IT", "ES", "PL", "NL", "BE", "CZ", "RU", "UA", "TR", "GR", "SE", "PT", "BR", "MX", "IN", "JP", "KR", "CA", "AU")])
@@ -255,11 +258,14 @@ class YouTubeParser:
             printDBG("<<<<<<<<<<<<<<<<<<<<<")
             if "mp4" == item["ext"]:
                 if "yes" == item["m3u8"]:
-                    format = re.search("([0-9]+?)p$", item["format"])
+                    # "<height>p" from YoutubeIE._extract_hls_variants; "720p60" / "1080p60" labels pass too (#906)
+                    format = re.search("([0-9]+?)p(?:[0-9]+)?$", item["format"])
                     if format is not None:
                         item["format"] = format.group(1) + "x"
                         item["ext"] = item["ext"] + "_M3U8"
-                        item["url"] = decorateUrl(ensure_str(item["url"]), {"iptv_proto": "m3u8"})
+                        # a live variant with a separate audio rendition is a merge:// link (YoutubeIE._extract_hls_variants)
+                        proto = "merge" if ensure_str(item["url"]).startswith("merge://") else "m3u8"
+                        item["url"] = decorateUrl(ensure_str(item["url"]), {"iptv_proto": proto})
                         retHLSList.append(item)
                 else:
                     format = re.search("([0-9]+?x[0-9]+?$)", item["format"])
@@ -279,7 +285,19 @@ class YouTubeParser:
                 # (MergeDownloader), which downloaded the whole file before
                 # playback could start. Only the buffered path reads this flag;
                 # no-buffer playback hands exteplayer3 the two URLs via -x.
-                mergeMeta = {"audio_url": dashAudioLists[0]["url"], "video_url": ensure_str(item["url"]), "iptv_use_ffmpeg": True}
+                audio = dashAudioLists[0]
+                mergeMeta = {"audio_url": audio["url"], "video_url": ensure_str(item["url"]), "iptv_use_ffmpeg": True}
+                # a video with several audio languages: the chosen one's language / name for the file, and the second
+                # language (original / box language) a download takes along with "All audio tracks ... into the file"
+                if audio.get("audio_lang"):
+                    mergeMeta.update({"iptv_audio_lang": audio["audio_lang"], "iptv_audio_label": audio.get("audio_label", "")})
+                if audio.get("extra_audios"):
+                    mergeMeta["iptv_extra_audios"] = audio["extra_audios"]
+                # and its languages to switch in the player: exteplayer3 plays a local DASH manifest of this video +
+                # every language instead of the two URLs (IPTVExtMoviePlayer, dashmpd.multiAudioMpd)
+                if audio.get("player_audios") and audio.get("dash_info") and item.get("dash_info"):
+                    mergeMeta.update({"iptv_player_audios": audio["player_audios"], "iptv_dash_audio": audio["dash_info"],
+                                      "iptv_dash_video": item["dash_info"], "iptv_dash_duration": item.get("duration", "")})
                 # carry the caption tracks over - decorateUrl on the literal
                 # "merge://" string would otherwise drop them
                 try:

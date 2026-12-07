@@ -1,5 +1,6 @@
 # -*- coding: utf-8 -*-
-LAST_MODIFIED = "29.11.2026"
+LAST_MODIFIED = "07.12.2026"
+# 07.12.2026 - option "Audio track" (original / box language), audio language switchable in the player, live 720p60 / 1080p60
 # 29.11.2026 - option "Audio 5.1 (AC-3 / E-AC-3)": the 5.1 track for DASH when the video has one (default off)
 # 29.11.2026 - INFO: channel and date of the short info only once
 # 24.11.2026 - every video / Short row (channel tabs, playlists, search, signed-in feeds): the "Newest videos" short info
@@ -200,6 +201,7 @@ def GetConfigList():
     optionList.append(getConfigListEntry(_("Use default video quality:"), config.plugins.iptvplayer.ytUseDF))
     optionList.append(getConfigListEntry(_("Display language:"), config.plugins.iptvplayer.youtube_ui_language))
     optionList.append(getConfigListEntry(_("Original title") + ":", config.plugins.iptvplayer.youtube_original_titles))
+    optionList.append(getConfigListEntry(_("Audio track") + ":", config.plugins.iptvplayer.ytAudioLang))
     # the same key as in the MusicBox settings (iptvconfig); empty = the RSS feed only (15 newest per channel)
     optionList.append(getConfigListEntry("https://youtube.com/ " + _("API Key"), config.plugins.iptvplayer.api_key_youtube))
     optionList.append(getConfigListEntry(_("Add channel name to downloaded file") + ":", config.plugins.iptvplayer.youtube_download_channel_name))

@@ -51,6 +51,9 @@ class BaseDownloader:
         self.downloaderParams = {}
         self.url = ''
         self.filePath = ''
+        # set by the download manager for a real download (also for a playback buffer moved there); buffered playback
+        # leaves it off: no remux, .txt / .jpg or subtitles next to the buffer file, which the buffering screen removes
+        self.allowFinalRename = False
         self.fileExtension = ''
 
         # temporary data to calculate download speed

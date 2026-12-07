@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-LAST_MODIFIED = "04.10.2026"
+LAST_MODIFIED = "06.12.2026"
 # Watch Wrestling (watchwrestling.ae, formerly watchwrestling.la / .uno) - WWE / AEW / TNA / ROH / NJPW / UFC show replays
 # Site: WordPress (menu categories, /page/N/ paging, ?s= search). The server buttons of a show are in a hidden
 #   <textarea> ("episodeRepeater": server name + Part 1..N) -> away.php?to=post.php?id=..&part=.. -> <iframe>
@@ -208,15 +208,17 @@ class WatchwrestlingUNO(GenericFolderWatchedScraperMixin, CBaseHostClass):
         return applySidecarToLinks(urlTab, buildSidecarFromItem(cItem, IsSidecarEnabled(), self.cleanHtmlStr(cItem.get('desc', ''))))
 
     def _playerMedia(self, data, url):
-        # own JW Player of the link page: file:window.atob("..") or a plain file:"..."
-        media = self.cm.ph.getSearchGroups(data, r'''file\s*:\s*window\.atob\(\s*["']([^"']+)["']''')[0]
-        if media:
+        # own JW Player of the link page: file:window.atob(".."), const streamUrl = atob("..") or a plain file:"..."
+        media = ''
+        for enc in re.findall(r'''atob\(\s*["']([A-Za-z0-9+/=]{16,})["']''', data):
             try:
-                media = b64Decode(media)
+                media = b64Decode(enc)
             except Exception:
                 printExc()
                 media = ''
-        else:
+            if self.cm.isValidUrl(media):
+                break
+        if not self.cm.isValidUrl(media):
             media = self.cm.ph.getSearchGroups(data, r'''file\s*:\s*["'](https?://[^"']+)["']''')[0]
         if not self.cm.isValidUrl(media):
             return []

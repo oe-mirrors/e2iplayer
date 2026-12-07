@@ -77,6 +77,56 @@ _TEXT_COLOR = 0x00ffffff
 # non-empty line is taken.
 _PROBE_SCRIPT_PATH = "/tmp/.e2i_sysprobe.sh"
 
+# curl-impersonate releases whose binaries no longer name themselves: up to 2.2.3 the version line ends with
+# "curl-impersonate/2.2.3", the release builds since 2.3.0 say "curl-impersonate/local" and all bring curl 8.23.0.
+# They differ in their libraries (newest first, the first match wins) and 2.4.0 knows the target chrome154 (the
+# probe runs it on file:///dev/null: exit 0, an unknown target exit 43). 2.4.1 only fixed chrome154's trust anchors,
+# its binary looks exactly like 2.4.0's. A new release with newer libraries or a newer curl shows "> <newest>".
+_CURLIMP_LIB_RELEASES = (
+    ("2.3.3", {"zlib": (1, 4), "zstd": (1, 6, 0)}),
+    ("2.3.2", {"zlib": (1, 3, 2)}),
+    ("2.3.1", {"brotli": (1, 2, 1)}),
+    ("2.3.0", {}),
+)
+_CURLIMP_NEWEST = ("2.4.0 / 2.4.1", {"zlib": (1, 4), "zstd": (1, 6, 0), "brotli": (1, 2, 1), "c-ares": (1, 34, 9), "curl": (8, 23, 0)})
+
+
+def _verTuple(text):
+    try:
+        return tuple(int(x) for x in re.findall(r"\d+", text or "")[:4])
+    except ValueError:
+        return ()
+
+
+def curlImpersonateRelease(versionLine, opkgLine="", knowsChrome154=None):
+    """The curl-impersonate release of a binary ('' when unknown): its own "curl-impersonate/<version>", else the
+    version of the installed package ("curl-impersonate - 2.3.3-r0"), else told by the libraries of its
+    version line and whether it knows chrome154 (None: not probed)."""
+    line = versionLine or ""
+    own = re.search(r"curl-impersonate/(\d+(?:\.\d+)+)", line)
+    if own:
+        return own.group(1)
+    pkg = re.search(r"^curl-impersonate - (\d+(?:\.\d+)+)", opkgLine or "")
+    if pkg:
+        return pkg.group(1)
+
+    def lib(name):
+        found = re.search(r"(?:^|\s)%s/(\d+(?:\.\d+)*)" % re.escape(name), line)
+        return _verTuple(found.group(1)) if found else ()
+
+    curl = _verTuple((re.search(r"^curl (\d+(?:\.\d+)+)", line) or re.search(r"libcurl/(\d+(?:\.\d+)+)", line) or [None, ""])[1])
+    if not curl or curl < (8, 23, 0):
+        return ""
+    newestName, newestLibs = _CURLIMP_NEWEST
+    if any(lib(name) > ver for name, ver in newestLibs.items() if name != "curl" and lib(name)) or curl > newestLibs["curl"]:
+        return "> " + newestName.split(" / ")[-1]
+    if knowsChrome154:
+        return newestName
+    for name, libs in _CURLIMP_LIB_RELEASES:
+        if all(lib(key) >= ver for key, ver in libs.items()):
+            return name
+    return ""
+
 # r N TOOL ARGS: runs the tool (stdin /dev/null, output and errors), prints at most
 # N lines of it and "@rc <exit code>" - the code tells a tool that crashes or cannot
 # be executed (126/127, or killed by a signal) from one that only prints its usage
@@ -96,7 +146,8 @@ _PROBE_SCRIPT = (
     'echo "@@wget";        X=/usr/bin/wget;     [ -x $X ] && r 1 $X --version; p $X; '
     'echo "@@curl";        X=/usr/bin/curl;     [ -x $X ] && r 1 $X --version; p $X; '
     'echo "@@curlimp";     C=$(w curl-impersonate); [ "$C" = "-" ] && [ -x /usr/local/bin/curl-impersonate ] && C=/usr/local/bin/curl-impersonate; '
-    '  [ "$C" != "-" ] && r 1 "$C" --version; echo "$C"; '
+    '  [ "$C" != "-" ] && r 1 "$C" --version && { $T "$C" --impersonate chrome154 -s -o /dev/null file:///dev/null </dev/null >/dev/null 2>&1; echo "@imp154 $?"; '
+    '  opkg list-installed curl-impersonate 2>/dev/null | head -n 1 | sed "s/^/@opkg /"; }; echo "$C"; '
     'echo "@@rtmpdump";    X=/usr/bin/rtmpdump; [ -x $X ] && r 5 $X --help; p $X; '
     'echo "@@exteplayer3"; X=/usr/bin/exteplayer3; [ -x $X ] && r 2 $X; p $X; '
     'echo "@@gstplayer";   X=/usr/bin/gstplayer;  [ -x $X ] && r 2 $X; p $X; '
@@ -463,6 +514,22 @@ class _SystemInfo(object):
                 ver = ver.split(sep, 1)[0]
             return "%s (%s)" % (ver, path) if ver else "%s (%s)" % (_("installed"), path)
 
+        def curlimp_val(missing):
+            # "2.3.3, curl 8.23.0 (/usr/bin/curl-impersonate)": the release (curlImpersonateRelease) before the
+            # curl version its binary prints; the probe adds "@imp154 <exit code>" and "@opkg <package line>"
+            lines, path, text = state("curlimp", missing)
+            if text:
+                return text
+            extra = dict((line.split(" ", 1)[0], line.split(" ", 1)[1] if " " in line else "") for line in lines if line.startswith("@"))
+            lines = [line for line in lines if not line.startswith("@")]
+            imp154 = extra.get("@imp154")
+            release = curlImpersonateRelease(lines[0] if lines else "", extra.get("@opkg", ""), None if imp154 is None else imp154.strip() == "0")
+            ver = " ".join(lines[0].split()).split(" (", 1)[0] if lines else ""
+            ver = ver.replace("-IMPERSONATE", "")
+            if release:
+                ver = "%s, %s" % (release, ver) if ver else release
+            return "%s (%s)" % (ver, path) if ver else "%s (%s)" % (_("installed"), path)
+
         def row(name, value):
             return "%s|%s" % (name, value)
 
@@ -481,7 +548,7 @@ class _SystemInfo(object):
         out.append(row("f4mdump", banner("f4mdump", _("not installed (no HDS/F4M streams)"))))
         out.append(row("e2ipow", first("e2ipow", _("not installed (Byse: slower captcha check)"))))
         out.append(row("exteplayer3png", tool("ext3png")[1] or _("not installed (no image subtitles in exteplayer3)")))
-        out.append(row("curl-impersonate", path_val("curlimp", _("not installed (sites with bot protection may fail)"))))
+        out.append(row("curl-impersonate", curlimp_val(_("not installed (sites with bot protection may fail)"))))
         imp = self._impersonateState()
         if imp:
             out.append(row("  " + _("as Chrome this session"), imp))

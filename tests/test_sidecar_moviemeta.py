@@ -228,6 +228,8 @@ def test_alt_titles(env):
 
 
 class _Downloader(object):
+    allowFinalRename = True  # a download of the download manager
+
     def onFinish(self):
         pass
 
@@ -418,3 +420,17 @@ def test_local_host_icon_is_no_cover(env, tmp_path, icon):
     assert finished == [True]
     assert dl.sidecarConsole is None
     assert not (tmp_path / "film.jpg").exists()
+
+
+def test_buffered_playback_writes_no_sidecar(env, tmp_path):
+    # the buffering screen's downloader (allowFinalRename off): no .txt / .jpg next to .iptv_buffering.flv - they
+    # stayed behind as ".iptv_buffering 2.txt" ... in the movie folder
+    dl, meta = _downloader(env, None)
+    dl.allowFinalRename = False
+    dl._prepareSidecarData(meta)
+    dl._writeTxtSidecar(str(tmp_path / ".iptv_buffering.flv"))
+    finished = []
+    dl._finishDownloadFlow = lambda: finished.append(True)
+    dl._startImgSidecarDownload(str(tmp_path / ".iptv_buffering.flv"))
+    assert finished == [True] and dl.sidecarConsole is None
+    assert list(tmp_path.iterdir()) == []

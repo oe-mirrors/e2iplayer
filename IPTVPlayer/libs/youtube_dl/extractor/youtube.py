@@ -10,6 +10,7 @@ from Plugins.Extensions.IPTVPlayer.tools.iptvtools import printDBG, printExc, Ge
 from Plugins.Extensions.IPTVPlayer.tools.iptvtypes import strwithmeta
 from Plugins.Extensions.IPTVPlayer.libs.e2ijson import loads as json_loads, dumps as json_dumps
 from Plugins.Extensions.IPTVPlayer.libs import ph
+from Plugins.Extensions.IPTVPlayer.libs.urlparserhelper import getDirectM3U8Playlist
 
 from Plugins.Extensions.IPTVPlayer.tools.e2ijs import js_execute_ext, is_js_cached
 
@@ -624,6 +625,7 @@ class YoutubeIE(object):
         # from the HLS manifest instead when it's a live broadcast or nothing
         # else was playable.
         url_map = {}
+        audio_tracks = {}
         video_url_list = {}
 
         try:
@@ -634,6 +636,12 @@ class YoutubeIE(object):
             # adaptiveFormats and no muxed "formats" list at all
             url_data_str = list(streaming_data.get("formats", []) or [])
             url_data_str += list(streaming_data.get("adaptiveFormats", []) or [])
+            # mime type, size and bitrate per itag: the player's DASH manifest of a video with several audio languages
+            self._formatInfo = {}
+            for url_data in url_data_str:
+                if url_data.get("itag"):
+                    self._formatInfo[str(url_data["itag"])] = {"mime": url_data.get("mimeType", ""), "width": url_data.get("width", 0),
+                                                               "height": url_data.get("height", 0), "bandwidth": url_data.get("bitrate", 0)}
 
             for url_data in url_data_str:
 
@@ -670,7 +678,15 @@ class YoutubeIE(object):
                     if "ratebypass" not in url_item["url"]:
                         url_item["url"] += "&ratebypass=yes"
 
+                track = url_data.get("audioTrack") or {}
+                if track.get("id"):
+                    # one itag per language (a dubbed video has itag 140 in every language): collected, one is picked below
+                    url_item.update(self._audioTrackInfo(url_data, url_item["url"]))
+                    audio_tracks.setdefault(str(url_data["itag"]), []).append(url_item)
+                    continue
                 url_map[str(url_data["itag"])] = url_item
+            for itag, tracks in audio_tracks.items():
+                url_map[itag] = self._pickAudioTrack(tracks)
             video_url_list = self._get_video_url_list(url_map, allowVP9)
         except Exception:
             printExc()
@@ -686,13 +702,70 @@ class YoutubeIE(object):
         is_live = bool(video_info.get("isLive"))
         manifest_url = player_response.get("streamingData", {}).get("hlsManifestUrl")
         if manifest_url and (not video_url_list or is_live):
-            hls_url_map = self._extract_from_m3u8(_unquote(manifest_url, None), video_id)
-            hls_url_list = self._get_video_url_list(hls_url_map, allowVP9)
+            manifest_url = _unquote(manifest_url, None)
+            hls_url_list = self._extract_hls_variants(manifest_url, allowVP9)
+            if not hls_url_list:
+                hls_url_list = self._get_video_url_list(self._extract_from_m3u8(manifest_url, video_id), allowVP9)
             if hls_url_list:
                 is_m3u8 = "yes"
                 video_url_list = hls_url_list
 
         return video_url_list, is_m3u8
+
+    @staticmethod
+    def _audioTrackInfo(url_data, url):
+        # language ("en-US.4" -> "en"), name ("English (US) (Original)") and role of a multi-language audio format:
+        # xtags in its URL say acont=original / dubbed / dubbed-auto / descriptive (and drc=1 for the volume-levelled copy)
+        track = url_data.get("audioTrack") or {}
+        xtags = _unquote(ph.search(url, r"[?&]xtags=([^&]+)")[0] or "", None)
+        role = ph.search(xtags, r"acont=([a-z-]+)")[0]
+        if not role and "(Original)" in track.get("displayName", ""):
+            role = "original"
+        return {"audio_lang": track["id"].split(".")[0].split("-")[0].lower(), "audio_label": track.get("displayName", ""),
+                "audio_role": role, "audio_default": bool(track.get("audioIsDefault")),
+                "audio_drc": bool(url_data.get("isDrc")) or "drc=1" in xtags}
+
+    def _pickAudioTrack(self, tracks):
+        # the language of one audio itag after "Audio track" in the YouTube settings: the original, or the box language
+        # where YouTube has it (else the original); never the volume-levelled (DRC) or audio-description copy while
+        # another one exists. The other one of the two (box language / original) goes along as extra_audios: a download
+        # takes it as a second track when "All audio tracks ... into the file" is on (MergeDownloader)
+        try:
+            from Components.config import config
+            pref = config.plugins.iptvplayer.ytAudioLang.value
+        except Exception:
+            pref = "original"
+        boxLang = (GetDefaultLang() or "").lower()
+        plain = [t for t in tracks if not t["audio_drc"] and t["audio_role"] != "descriptive"] or tracks
+
+        def first(cond):
+            for t in plain:
+                if cond(t):
+                    return t
+            return None
+
+        original = first(lambda t: t["audio_role"] == "original")
+        inBoxLang = first(lambda t: t["audio_lang"] == boxLang and t["audio_role"] == "original") or first(lambda t: t["audio_lang"] == boxLang)
+        fallback = original or first(lambda t: t["audio_default"]) or plain[0]
+        if pref == "system":
+            chosen, other = inBoxLang or fallback, original
+        else:
+            chosen, other = fallback, inBoxLang
+        chosen = dict(chosen)
+        if other and other["audio_lang"] != chosen["audio_lang"] and not other.get("esign"):
+            chosen["extra_audios"] = [{"url": other["url"], "lang": other["audio_lang"], "title": other["audio_label"]}]
+        # playback (exteplayer3): the chosen track first, then the original, box language, English and YouTube's default
+        # as DASH audio tracks to switch in the player's audio menu (YouTubeParser -> iptv_player_audios); one per language
+        audios, langs = [], set()
+        for t in [chosen, original, inBoxLang, first(lambda t: t["audio_lang"] == "en"), first(lambda t: t["audio_default"])]:
+            if t and not t.get("esign") and t["audio_lang"] not in langs and len(audios) < 4:
+                langs.add(t["audio_lang"])
+                audios.append({"url": t["url"], "lang": t["audio_lang"], "title": t["audio_label"]})
+        if len(audios) > 1:
+            chosen["player_audios"] = audios
+        printDBG("YoutubeIE._pickAudioTrack %d tracks, pref[%s] box[%s] -> %s, extra %s" % (
+            len(tracks), pref, boxLang, chosen["audio_label"], [e["title"] for e in chosen.get("extra_audios", [])]))
+        return chosen
 
     def _decryptSignedUrls(self, video_url_list, video_webpage, video_id):
         # Fills signItems' final URLs in place (dicts are mutable, so this
@@ -747,11 +820,9 @@ class YoutubeIE(object):
         results = []
         for format_param, url_item in video_url_list:
             # Extension
-            video_extension = self._video_extensions.get(format_param, "flv")
-
-            # video_format = '{0} - {1}'.format(format_param if format_param else video_extension,
-            #                                  self._video_dimensions.get(format_param, '???'))
-            video_format = self._video_dimensions.get(format_param, "???")
+            # an HLS variant of _extract_hls_variants brings its own (itags like 300 / 301 are in neither table)
+            video_extension = url_item.get("ext") or self._video_extensions.get(format_param, "flv")
+            video_format = url_item.get("format") or self._video_dimensions.get(format_param, "???")
             video_real_url = url_item["url"]
             if len(sub_tracks):
                 video_real_url = strwithmeta(video_real_url, {"external_sub_tracks": sub_tracks})
@@ -773,8 +844,49 @@ class YoutubeIE(object):
                     "m3u8": is_m3u8,
                 }
             )
+            # a multi-language audio format (_pickAudioTrack): its language / name and the second track for a download
+            for key in ("audio_lang", "audio_label", "extra_audios", "player_audios"):
+                if url_item.get(key):
+                    results[-1][key] = url_item[key]
+            if is_m3u8 != "yes" and getattr(self, "_formatInfo", {}).get(str(format_param)):
+                results[-1]["dash_info"] = self._formatInfo[str(format_param)]
 
         return results
+
+    def _extract_hls_variants(self, manifest_url, allowVP9=False):
+        # every variant of the live master by its RESOLUTION / FRAME-RATE / CODECS instead of the itag list:
+        # 720p60 / 1080p60 come as itag 300 / 301 (and newer ones), which _get_video_url_list dropped - a 60 fps
+        # live stream stopped at 480p (itag 94). A variant with a separate AUDIO rendition becomes a merge://
+        # link (getDirectM3U8Playlist). One link per height: 60 fps first, then AVC (VP9 only when allowed, AV1
+        # never - boxes do not decode it), then the higher bitrate. The label "<height>p" is what
+        # YouTubeParser._filterFormatLists accepts for HLS.
+        variants = []
+        for item in getDirectM3U8Playlist(manifest_url, checkExt=False):
+            height = min(item.get("width") or 0, item.get("height") or 0) or item.get("height") or 0
+            if not height:
+                continue
+            codecs = set((item.get("codecs") or "").lower().split(","))
+            if "av01" in codecs:
+                continue
+            isVP9 = bool(codecs & set(("vp09", "vp9")))
+            if isVP9 and not allowVP9:
+                continue
+            url = item["url"]
+            fps = ph.search(item.get("name", ""), r" ([0-9.]+)fps")[0]
+            videoUrl = url.meta.get("video_url", "") if str(url).startswith("merge://") else url
+            itag = self._search_regex(r"/itag/(\d+)/", str(videoUrl), "itag", default="")
+            label = "%dp" % height
+            key = (height, 1 if fps and float(fps) > 35 else 0, 0 if isVP9 else 1, int(item.get("bitrate") or 0))
+            variants.append((key, itag or label, {"url": url, "ext": "mp4", "format": label}))
+        variants.sort(key=lambda x: x[0], reverse=True)
+        result = []
+        seen = set()
+        for key, itag, url_item in variants:
+            if url_item["format"] not in seen:
+                seen.add(url_item["format"])
+                result.append((itag, url_item))
+        printDBG("YoutubeIE._extract_hls_variants %s" % [(itag, url_item["format"]) for itag, url_item in result])
+        return result
 
     def _extract_from_m3u8(self, manifest_url, video_id):
         url_map = {}

@@ -277,3 +277,24 @@ def test_vp9_last_also_without_sorting(env):
                               + sets + '</Period></MPD>')
     names = [lk["name"] for lk in env.uph.getMPDLinksWithMeta(url, checkExt=False)]
     assert [n.split()[-1] for n in names] == ["H.264", "H.264", "VP9", "VP9"], names
+
+
+def test_subtitle_mux_flags_default_and_forced(env):
+    dh = env.dh
+    sys.modules[PKG + ".iptvdm.iptvdh"].DMHelper.GET_FFMPEG_PATH = lambda: "ffmpeg"
+
+    class Downloader(dh.SidecarMixin):
+        allowFinalRename = True
+
+        def __init__(self):
+            self._initSidecarState()
+            self.filePath = str(env.tmp / "Film.mkv")
+
+    files = [{"path": str(env.tmp / "Film.en.srt"), "lang": "en", "title": "English (forced)"},
+             {"path": str(env.tmp / "Film.en.2.srt"), "lang": "en", "title": "English"},
+             {"path": str(env.tmp / "Film.fr.srt"), "lang": "fr", "title": "Fran\u00e7ais (automatique)"}]
+    assert Downloader()._startSubtitleEmbed(files)
+    cmd = _Console.instances[-1].cmds[0]
+    # the full English track is the default one (box language en), the forced one flagged forced, the rest 0
+    assert "-disposition:s:0 forced " in cmd and "-disposition:s:1 default " in cmd and "-disposition:s:2 0 " in cmd
+    assert dh.subtitleIsForced({"title": "Deutsch [Erzwungen]"}) and not dh.subtitleIsForced({"title": "Deutsch (SDH)"})
