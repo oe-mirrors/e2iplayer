@@ -258,42 +258,17 @@ def _videoTs(steps, frames=120, sps=b""):
     return out
 
 
-def test_irregular_frame_times_keep_ts(hls, tmp_path):
-    # 24 fps film on a 30 fps raster (VOE): remuxed to MKV it is black on the box -> stays TS, no ffmpeg run
-    hls.cfg.hls_out_container.value = "matroska"
-    dl = _finished(hls, str(tmp_path / "Film.mp4"), _videoTs([3000, 3000, 3000, 6000]))
-    assert dl.status == hls.sts.DOWNLOADED and hls.commands == [] and dl.filePath == str(tmp_path / "Film.ts")
-    # evenly spaced (25 fps, 23.976 fps alternating 3753 / 3754, a jump between two segments): remuxed
-    for name, steps in (("A", [3600]), ("B", [3753, 3754]), ("C", [3600] * 59 + [450000])):
-        dl = _finished(hls, str(tmp_path / ("%s.mp4" % name)), _videoTs(steps))
-        assert dl.status == hls.sts.POSTPROCESSING and "-f matroska" in hls.commands[-1]
-    # too few frames to tell: remuxed as before
-    del hls.commands[:]
-    dl = _finished(hls, str(tmp_path / "Short.mp4"), _videoTs([3000, 3000, 3000, 6000], frames=20))
-    assert dl.status == hls.sts.POSTPROCESSING and len(hls.commands) == 1
-    hls.cfg.hls_out_container.value = "auto"
-
-
 CONSTRAINED_HIGH = b"\x67\x64\x0c\x28"  # SPS: High (100), constraint_set4 + 5, level 4.0
 PLAIN_HIGH = b"\x67\x64\x00\x28"
 
 
-def test_irregular_constrained_high_remuxed_ts_to_ts(hls, tmp_path):
-    # a webcam (BongaCams) with uneven frame times stays TS, but "Constrained High" gets the H.264 fix TS -> TS
+def test_irregular_frame_times_remuxed(hls, tmp_path):
+    # 24 fps film on a 30 fps raster (VOE), webcams: remuxed to the chosen container like any other TS
     hls.cfg.hls_out_container.value = "matroska"
-    del hls.commands[:]
-    dl = _finished(hls, str(tmp_path / "Cam.mp4"), _videoTs([3000, 3000, 3000, 6000], sps=CONSTRAINED_HIGH))
-    assert dl.status == hls.sts.POSTPROCESSING and "-f mpegts" in hls.commands[-1] and H264_FIX in hls.commands[-1]
-    assert dl.tempRemuxPath.endswith(".iptv.remux.tmp.ts")
-    with open(dl.tempRemuxPath, "wb") as f:
-        f.write(TS)
-    dl._cmdFinished(0)
-    assert dl.status == hls.sts.DOWNLOADED and dl.filePath == str(tmp_path / "Cam.ts")
-    assert not os.path.exists(str(tmp_path / "Cam.mp4"))
-    # High without the flags: kept as TS as before, no ffmpeg run
-    del hls.commands[:]
-    dl = _finished(hls, str(tmp_path / "Cam2.mp4"), _videoTs([3000, 3000, 3000, 6000], sps=PLAIN_HIGH))
-    assert dl.status == hls.sts.DOWNLOADED and hls.commands == [] and dl.filePath == str(tmp_path / "Cam2.ts")
+    for name, sps in (("Film", b""), ("Cam", CONSTRAINED_HIGH), ("Cam2", PLAIN_HIGH)):
+        del hls.commands[:]
+        dl = _finished(hls, str(tmp_path / ("%s.mp4" % name)), _videoTs([3000, 3000, 3000, 6000], sps=sps))
+        assert dl.status == hls.sts.POSTPROCESSING and "-f matroska" in hls.commands[-1] and H264_FIX in hls.commands[-1]
     hls.cfg.hls_out_container.value = "auto"
 
 

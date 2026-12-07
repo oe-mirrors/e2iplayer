@@ -1,6 +1,6 @@
 # -*- coding: utf-8 -*-
 # IPTV download manager API
-# Last Modified: 22.11.2026 - a TS with "Constrained High" H.264 that stays TS (irregular frame times of webcams, "Automatic") is remuxed TS -> TS with the H.264 fix. "Stop" on a live recording ends only hlsdl, the file then gets the remux (H.264 fix, MKV), cover and .txt of a complete download; the download manager waits for that (stopLiveRecording). Earlier: 21.11.2026 - the remux (MKV / MP4 / TS) sets constraint_set4/5 of H.264 to 0 (H264_FIX_OPTS, "Constrained High" of BongaCams ...: sound without a picture on the boxes); other video codecs / ffmpeg before 5.0: the remux again without it. Earlier: 18.10.2026 - hlsdl 0.37 "fmp4-alt-audio" (fMP4 video + separate audio it cannot mux): FFMPEGDownloader takes the download over, its state is passed on. Earlier: 12.10.2026 - stopping a live recording is its normal end: renamed to what hlsdl wrote (.ts), its .txt written (was kept as .mp4 over MPEG-TS); no remux / cover / subtitles there, terminate() reports the finish at once. Earlier: 11.10.2026 - file format setting (hls_out_container): Automatic renames the file to the container hlsdl wrote (.ts/.mp4/.aac), MKV/MP4/TS remux when needed. Earlier: 10.10.2026 - isWorkingCorrectly() checks only hlsdl (cached usage text, no ffmpeg/process start), remux maps 0:v? (audio-only streams). Earlier: 07.08.2026 - Extracted shared helpers (ensureText/fsPath/shellQuote/writeUtf8TextFile) and sidecar logic into downloaderhelpers.SidecarMixin, shared with wgetdownloader.py and mergedownloader.py, instead of duplicating them here - Kamikaze24
+# Last Modified: 07.12.2026 - MPEG-TS with irregular video frame times (VOE) is no longer kept as .ts, it is remuxed like any other TS (the MKV plays). Earlier: 22.11.2026 - a TS with "Constrained High" H.264 that stays TS ("Automatic") is remuxed TS -> TS with the H.264 fix. "Stop" on a live recording ends only hlsdl, the file then gets the remux (H.264 fix, MKV), cover and .txt of a complete download; the download manager waits for that (stopLiveRecording). Earlier: 21.11.2026 - the remux (MKV / MP4 / TS) sets constraint_set4/5 of H.264 to 0 (H264_FIX_OPTS, "Constrained High" of BongaCams ...: sound without a picture on the boxes); other video codecs / ffmpeg before 5.0: the remux again without it. Earlier: 18.10.2026 - hlsdl 0.37 "fmp4-alt-audio" (fMP4 video + separate audio it cannot mux): FFMPEGDownloader takes the download over, its state is passed on. Earlier: 12.10.2026 - stopping a live recording is its normal end: renamed to what hlsdl wrote (.ts), its .txt written (was kept as .mp4 over MPEG-TS); no remux / cover / subtitles there, terminate() reports the finish at once. Earlier: 11.10.2026 - file format setting (hls_out_container): Automatic renames the file to the container hlsdl wrote (.ts/.mp4/.aac), MKV/MP4/TS remux when needed. Earlier: 10.10.2026 - isWorkingCorrectly() checks only hlsdl (cached usage text, no ffmpeg/process start), remux maps 0:v? (audio-only streams). Earlier: 07.08.2026 - Extracted shared helpers (ensureText/fsPath/shellQuote/writeUtf8TextFile) and sidecar logic into downloaderhelpers.SidecarMixin, shared with wgetdownloader.py and mergedownloader.py, instead of duplicating them here - Kamikaze24
 ###################################################
 # LOCAL import
 ###################################################
@@ -221,63 +221,6 @@ class HLSDownloader(BaseDownloader, SidecarMixin):
             if self._moveFile(self.filePath, target):
                 printDBG("HLSDownloader renamed output to match container -> %s" % target)
                 self.filePath = target
-
-    def _keepTsForIrregularFrames(self):
-        # a remux of MPEG-TS whose video frames are not evenly spaced (24 fps film on a 30 fps raster: 3,3,3,6
-        # frame times of 1/30 s, the H.264 header says 30 fps - seen on VOE) gives a black picture on the box as
-        # MKV, the TS itself plays: such a file stays TS. Read from the PES time stamps of the first 4 MB
-        if self._getRemuxFormat()[0] == 'mpegts' or self._detectContainer() != 'mpegts':
-            return False
-        try:
-            with open(fsPath(self.filePath), 'rb') as f:
-                data = bytearray(f.read(4 * 1024 * 1024))
-            pmtPid = videoPid = None
-            stamps = []
-            for pos in range(0, len(data) - 187, 188):
-                if data[pos] != 0x47:
-                    break
-                if not data[pos + 1] & 0x40 or not data[pos + 3] & 0x10:
-                    # only packets that start a section / PES and carry a payload
-                    continue
-                pid = ((data[pos + 1] & 0x1f) << 8) | data[pos + 2]
-                off = pos + 4
-                if data[pos + 3] & 0x20:
-                    off += 1 + data[off]
-                if pid == 0 and pmtPid is None:
-                    off += 1 + data[off]  # pointer field
-                    end = min(off + 3 + (((data[off + 1] & 0x0f) << 8) | data[off + 2]) - 4, pos + 188)
-                    for p in range(off + 8, end - 3, 4):
-                        if (data[p] << 8) | data[p + 1]:
-                            pmtPid = ((data[p + 2] & 0x1f) << 8) | data[p + 3]
-                            break
-                elif pid == pmtPid and videoPid is None:
-                    off += 1 + data[off]
-                    end = min(off + 3 + (((data[off + 1] & 0x0f) << 8) | data[off + 2]) - 4, pos + 188)
-                    p = off + 12 + (((data[off + 10] & 0x0f) << 8) | data[off + 11])
-                    while p + 5 <= end:
-                        # MPEG-2 / H.264 / HEVC video
-                        if data[p] in (0x02, 0x1b, 0x24):
-                            videoPid = ((data[p + 1] & 0x1f) << 8) | data[p + 2]
-                            break
-                        p += 5 + (((data[p + 3] & 0x0f) << 8) | data[p + 4])
-                elif pid == videoPid and data[off:off + 3] == b'\x00\x00\x01' and data[off + 7] & 0x80:
-                    # DTS when there is one (B-frames), else PTS
-                    t = off + (14 if data[off + 7] & 0x40 else 9)
-                    stamps.append(((data[t] & 0x0e) << 29) | (data[t + 1] << 22) | ((data[t + 2] & 0xfe) << 14) | (data[t + 3] << 7) | (data[t + 4] >> 1))
-                    if len(stamps) > 300:
-                        break
-        except Exception:
-            printExc()
-            return False
-        # a jump between two segments or the 33 bit wrap is no frame time
-        steps = [b - a for a, b in zip(stamps, stamps[1:]) if 0 < b - a < 90000]
-        if len(steps) < 50:
-            return False
-        common = max(set(steps), key=steps.count)
-        # 23.976 / 59.94 fps alternate by one tick (3753 / 3754)
-        odd = len([s for s in steps if abs(s - common) > 2])
-        printDBG("HLSDownloader video frame times: %d of %d differ from %d" % (odd, len(steps), common))
-        return odd * 10 > len(steps)
 
     def _moveFile(self, src, dst):
         try:
@@ -665,15 +608,6 @@ class HLSDownloader(BaseDownloader, SidecarMixin):
             if not self.ffmpegPostEnabled and self.allowFinalRename:
                 # a download in the download manager (a host's own remux container above wins)
                 self._applyFormatSetting()
-            if self.ffmpegPostEnabled and self.allowFinalRename and self._keepTsForIrregularFrames():
-                if self._hasConstrainedH264():
-                    # webcams (BongaCams) have uneven frame times too: TS stays TS, but gets the H.264 fix
-                    printDBG("HLSDownloader irregular video frame times -> kept as TS, remux TS to TS for the H.264 fix")
-                    self.ffmpegContainer = 'mpegts'
-                else:
-                    printDBG("HLSDownloader irregular video frame times -> kept as TS, no remux")
-                    self.ffmpegPostEnabled = False
-                    self._renameToContainer('mpegts')
             # buffered playback (allowFinalRename off): the buffer file stays as it is, the buffering screen removes it
             if self.ffmpegPostEnabled and self.allowFinalRename:
                 self.status = DMHelper.STS.POSTPROCESSING
