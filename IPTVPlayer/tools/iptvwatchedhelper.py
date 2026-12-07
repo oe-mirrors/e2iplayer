@@ -520,7 +520,10 @@ class IPTVWatchedHelper(object):
                             watchedKey = ''
                             printExc()
                     isGroupItem = isinstance(itemDict, dict) and itemDict.get('category', '') in ['list_episodes', 'list_seasons']
-                    if displayItem.type in [CDisplayListItem.TYPE_VIDEO, CDisplayListItem.TYPE_AUDIO] or isGroupItem:
+                    # a folder row that shows a mark (a film page of FilmPalast "Filme neu" shares the key of its video,
+                    # started by playing it) can be marked / cleared from the list too
+                    isMarkedDir = bool(getattr(displayItem, 'isWatched', False) or getattr(displayItem, 'isStarted', False))
+                    if displayItem.type in [CDisplayListItem.TYPE_VIDEO, CDisplayListItem.TYPE_AUDIO] or isGroupItem or isMarkedDir:
                         if watchedKey != '':
                             isWatched = bool(getattr(displayItem, 'isWatched', False))
                             isStarted = bool(getattr(displayItem, 'isStarted', False))
