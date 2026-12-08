@@ -9,7 +9,7 @@ import types
 
 ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "IPTVPlayer")
 METHODS = ("_localVideoBase", "_sidecarSubtitleFiles", "_subtitleFileLang", "_subtitleTrackIdx", "_subtitleRowLabel",
-           "_detectSubtitleFile")
+           "_subtitleFileTitle", "_detectSubtitleFile")
 SRT = "1\n00:00:01,000 --> 00:00:02,000\nHallo\n"
 
 
@@ -89,3 +89,19 @@ def test_menu_label_and_track_lookup(tmp_path):
     assert player._subtitleRowLabel("", "Film.srt") == "Film.srt"
     assert player._subtitleTrackIdx(str(tmp_path / "Film.srt")) == 0
     assert player._subtitleTrackIdx(str(tmp_path / "Film.fr.srt")) == -1
+
+
+def test_menu_name_without_the_film_title(tmp_path):
+    # a long film title hid the language at the end of the row: only what follows "Film."
+    video = tmp_path / "Ein sehr langer Filmtitel (2024).mkv"
+    video.write_bytes(b"x")
+    player = _player(video)
+    base = str(tmp_path / "Ein sehr langer Filmtitel (2024)")
+    assert player._subtitleFileTitle(base + ".fr.srt") == "fr.srt"
+    assert player._subtitleFileTitle(base + ".fr.2.srt") == "fr.2.srt"
+    assert player._subtitleFileTitle(base + ".2.srt") == "2.srt"
+    # nothing to tell apart: the name stays
+    assert player._subtitleFileTitle(base + ".srt") == "Ein sehr langer Filmtitel (2024).srt"
+    # another video's file and a stream keep the name
+    assert player._subtitleFileTitle(str(tmp_path / "Other.fr.srt")) == "Other.fr.srt"
+    assert _player("https://example.com/master.m3u8")._subtitleFileTitle("/tmp/Film.de.srt") == "Film.de.srt"

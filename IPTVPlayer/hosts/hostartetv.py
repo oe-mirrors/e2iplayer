@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-LAST_MODIFIED = "06.12.2026"
+LAST_MODIFIED = "08.12.2026"
 # ARTE
 # Rewritten for the api-cdn.arte.tv "emac v4" JSON API + player v2 config
 ###################################################
@@ -54,6 +54,11 @@ def gettytul():
 class ArteTV(GenericFolderWatchedScraperMixin, CBaseHostClass):
 
     IMG_SIZE = '400x225'
+    # youth protection by the list's ageRating: 16 plays only 22:00 - 05:59 (the player config's timeSlot of every
+    # 16 checked 08.12.2026), 18 from 23:00 (JMStV); 0 / 12 have no slot
+    YOUTH_SLOTS = ((18, '23:00', '05:59'), (16, '22:00', '05:59'))
+    # pages of the films zone the youth protection folder reads (11 x 10 films on 08.12.2026)
+    YOUTH_MAX_PAGES = 20
 
     MENU = [
         ('ACT', _('News') + ' & ' + _('Society')),
@@ -154,8 +159,28 @@ class ArteTV(GenericFolderWatchedScraperMixin, CBaseHostClass):
             title = '%s - %s' % (title, sub) if title else sub
         return title
 
+    @classmethod
+    def _youthSlot(cls, item):
+        # (start, end) of the night slot of an item with ageRating 16 / 18, None without one; the search's items carry
+        # an empty ageRating
+        try:
+            age = int(item.get('ageRating') or 0)
+        except (TypeError, ValueError):
+            return None
+        for minAge, start, end in cls.YOUTH_SLOTS:
+            if age >= minAge:
+                return start, end
+        return None
+
+    @staticmethod
+    def _youthText(slot):
+        return _('Youth protection: only available between %s and %s.') % slot
+
     def _desc(self, item):
         parts = []
+        slot = self._youthSlot(item)
+        if slot:
+            parts.append(self._youthText(slot))
         dl = item.get('durationLabel') or ''
         if not dl:
             dur = item.get('duration') or 0
@@ -324,6 +349,44 @@ class ArteTV(GenericFolderWatchedScraperMixin, CBaseHostClass):
             params = dict(cItem)
             params.update({'category': 'list_page', 'title': title, 'url': self._api('pages/%s' % code), 'good_for_fav': True, 'icon': ''})
             self.addDir(params)
+            if code == 'CIN':
+                # the films with youth protection, below "Movies"
+                params = dict(cItem)
+                params.update({'category': 'list_youth', 'title': self._youthText(self.YOUTH_SLOTS[-1][1:]).rstrip('.'), 'good_for_fav': True, 'icon': ''})
+                self.addDir(params)
+
+    def listYouth(self, cItem):
+        # the films of the "Movies" page with youth protection: its first paged zone lists all films ("Spielfilme" /
+        # "Cinéma" / "Films"), read page by page - one request per 10 films, ageRating is in the list
+        data = self._json(self._api('pages/CIN'))
+        zone = None
+        for z in ((data or {}).get('zones') or []):
+            items, pag = self._zoneData(z)
+            if items and (pag.get('links') or {}).get('first'):
+                zone = z
+                break
+        if not zone:
+            return
+        items, pag = self._zoneData(zone)
+        tpl = self._pageTpl((pag.get('links') or {}).get('first') or '')
+        try:
+            pages = min(int(pag.get('pages') or 1), self.YOUTH_MAX_PAGES)
+        except (TypeError, ValueError):
+            pages = 1
+        found = []
+        seen = set()
+        for page in range(1, pages + 1):
+            if page > 1:
+                if not tpl:
+                    break
+                items = self._zoneData(self._json(tpl.replace('{page}', str(page))))[0]
+            for it in items:
+                pid = it.get('programId') if isinstance(it, dict) else None
+                if pid and pid not in seen and self._youthSlot(it):
+                    seen.add(pid)
+                    found.append(it)
+        for it in found:
+            self._addItem(stripPagerKeys(dict(cItem)), it)
 
     def listPage(self, cItem):
         printDBG('ArteTV.listPage [%s]' % cItem['url'])
@@ -675,6 +738,8 @@ class ArteTV(GenericFolderWatchedScraperMixin, CBaseHostClass):
             self.listsTab(tab, {'name': 'category'})
         elif category == 'list_menu':
             self.listMenu(self.currItem)
+        elif category == 'list_youth':
+            self.listYouth(self.currItem)
         elif category == 'list_live':
             self.listLive(self.currItem)
         elif category == 'list_page':

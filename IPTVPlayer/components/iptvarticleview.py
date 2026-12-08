@@ -234,6 +234,9 @@ class IPTVArticleView(Screen):
         if 0 == len(self.artItem.images):
             return
         self.cover['src'] = self.artItem.images[0].get('url', '')
+        if self.cover['src'].startswith('file:///'):
+            # LocalMedia's poster next to a download ("file:///hdd/movie/Film.jpg"): a picture on the box
+            self.cover['src'] = self.cover['src'][7:]
         if self.cover['src'].startswith('data:image/'):
             self.loadInlineCover()
             return
