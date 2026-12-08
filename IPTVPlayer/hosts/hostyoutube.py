@@ -1,5 +1,6 @@
 # -*- coding: utf-8 -*-
-LAST_MODIFIED = "07.12.2026"
+LAST_MODIFIED = "08.12.2026"
+# 08.12.2026 - option "Audio Opus (WebM)": stereo as Opus 251 instead of AAC 140 for DASH (default off)
 # 07.12.2026 - option "Audio track" (original / box language), audio language switchable in the player, live 720p60 / 1080p60
 # 29.11.2026 - option "Audio 5.1 (AC-3 / E-AC-3)": the 5.1 track for DASH when the video has one (default off)
 # 29.11.2026 - INFO: channel and date of the short info only once
@@ -217,6 +218,7 @@ def GetConfigList():
     if config.plugins.iptvplayer.ytShowDash.value != "false":
         optionList.append(getConfigListEntry(_("Allow VP9 codec:"), config.plugins.iptvplayer.ytVP9))
         optionList.append(getConfigListEntry(_("Audio") + " 5.1 (AC-3 / E-AC-3):", config.plugins.iptvplayer.ytAudio51))
+        optionList.append(getConfigListEntry(_("Audio") + " Opus (WebM):", config.plugins.iptvplayer.ytAudioOpus))
     return optionList
 
 

@@ -272,9 +272,10 @@ class YoutubeIE(object):
         "258",
         "327",
         "256",
-        # Dash audio
+        # Dash audio (251: Opus in WebM, only used with YouTubeParser's Opus option)
         "172",
         "141",
+        "251",
         "171",
         "140",
         "139",
@@ -328,6 +329,8 @@ class YoutubeIE(object):
         "327": "mp4a",
         "328": "mp4a",
         "380": "mp4a",
+        # Dash webm audio: Opus ~150 kbit/s
+        "251": "webma",
         # Dash webm
         "171": "webm",
         "172": "webm",
@@ -392,6 +395,7 @@ class YoutubeIE(object):
         "246": "480p",
         "247": "720p",
         "248": "1080p",
+        "251": "160k",
         "256": "192k 5.1",
         "258": "384k 5.1",
         "327": "256k 5.1",
