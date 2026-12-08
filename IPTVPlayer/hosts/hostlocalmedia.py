@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-LAST_MODIFIED = "01.11.2026"
+LAST_MODIFIED = "08.12.2026"
 ###################################################
 # LOCAL import
 ###################################################
@@ -59,6 +59,9 @@ config.plugins.iptvplayer.local_showfilesize = ConfigYesNo(default=True)
 config.plugins.iptvplayer.local_showhiddensdir = ConfigYesNo(default=False)
 config.plugins.iptvplayer.local_showhiddensfiles = ConfigYesNo(default=False)
 config.plugins.iptvplayer.local_maxitems = ConfigInteger(100, (10, 1000000))
+# the poster and description a download saved next to its video ("Film.jpg" / "Film.txt" next to "Film.mkv") only as
+# the video row's icon and description, not as rows of their own
+config.plugins.iptvplayer.local_hidecovers = ConfigYesNo(default=True)
 
 
 def GetConfigList():
@@ -68,6 +71,7 @@ def GetConfigList():
     optionList.append(getConfigListEntry(_("Show hiddens files"), config.plugins.iptvplayer.local_showhiddensfiles))
     optionList.append(getConfigListEntry(_("Show hiddens catalogs"), config.plugins.iptvplayer.local_showhiddensdir))
     optionList.append(getConfigListEntry(_("Max items per page"), config.plugins.iptvplayer.local_maxitems))
+    optionList.append(getConfigListEntry(_("Hide the poster and description next to a video (Film.jpg, Film.txt)"), config.plugins.iptvplayer.local_hidecovers))
     return optionList
 ###################################################
 
@@ -123,6 +127,9 @@ class LocalMedia(GenericFolderWatchedScraperMixin, CBaseHostClass):
     PICTURE_FILES_EXTENSIONS = ['jpg', 'jpeg', 'png', 'gif', 'bmp', 'webp', 'avif']
     M3U_FILES_EXTENSIONS = ['m3u', 'm3u8']
     ISO_FILES_EXTENSIONS = ['iso']
+    # shown as text (OK / INFO): a download's description, release notes, logs, Markdown (as plain text)
+    TEXT_FILES_EXTENSIONS = ['txt', 'nfo', 'log', 'md']
+    TEXT_MAX_BYTES = 256 * 1024
     RAW_NAME_LINKS_DIR = '.iptvplayer_localmedia'
     LSDIR_NO_LIMIT = 4294967295
     PAGE_URL_TPL = 'local#page={page}'  # only so the pager offers "Jump", the lists read the page number
@@ -155,7 +162,7 @@ class LocalMedia(GenericFolderWatchedScraperMixin, CBaseHostClass):
         else:
             namePart = '[^.]*'
         fWildcards = []
-        extensions = self.VIDEO_FILE_EXTENSIONS + self.AUDIO_FILES_EXTENSIONS + self.PICTURE_FILES_EXTENSIONS + self.M3U_FILES_EXTENSIONS + self.ISO_FILES_EXTENSIONS
+        extensions = self.VIDEO_FILE_EXTENSIONS + self.AUDIO_FILES_EXTENSIONS + self.PICTURE_FILES_EXTENSIONS + self.M3U_FILES_EXTENSIONS + self.ISO_FILES_EXTENSIONS + self.TEXT_FILES_EXTENSIONS
         for ext in extensions:
             fWildcards.append(namePart + '.' + ''.join('[%s%s]' % (char.upper(), char.lower()) for char in ext))
         cmd = '%s "%s" rdl rd 0 %d "%s" "%s"' % ("/usr/bin/lsdir", shellPath(path), self.LSDIR_NO_LIMIT, ensure_str(shellQuote('|'.join(fWildcards))), ensure_str(shellQuote(dWildcards)))
@@ -196,7 +203,8 @@ class LocalMedia(GenericFolderWatchedScraperMixin, CBaseHostClass):
                 url = self.wfNormalizeUrlKey(cItem.get('url', ''))
                 return 'video:%s' % url if url else ''
             path = cItem.get('path', '')
-            if itemType != 'picture' and path:
+            # a picture / text file row carries the path of its folder
+            if itemType not in ('picture', 'article') and path:
                 # pager rows keep the path, so page 2+ keys like page 1
                 group = cItem.get('f_group', '')
                 return 'folder:%s' % displayName(path) + ('#%s' % group if group else '')
@@ -533,7 +541,7 @@ class LocalMedia(GenericFolderWatchedScraperMixin, CBaseHostClass):
             if len(data) and '//' not in data[0] and len(data[0]) and (isPY2() or hasRawBytes(ret['data'])):
                 encoding = self.getCharsetEncodingOfMountPoint(data[0])
 
-            tabs = {'dir': [], 'iso': [], 'm3u': [], 'video': [], 'audio': [], 'picture': []}
+            tabs = {'dir': [], 'iso': [], 'm3u': [], 'video': [], 'audio': [], 'picture': [], 'text': []}
             for item in data:
                 # only "name//type//..." rows are entries: not the mount point line,
                 # the trailing empty line and older lsdir builds' wildcard echo
@@ -577,9 +585,12 @@ class LocalMedia(GenericFolderWatchedScraperMixin, CBaseHostClass):
                         tabs['audio'].append(params)
                     elif ext in self.PICTURE_FILES_EXTENSIONS:
                         tabs['picture'].append(params)
+                    elif ext in self.TEXT_FILES_EXTENSIONS:
+                        tabs['text'].append(params)
 
+            self._attachCovers(tabs, config.plugins.iptvplayer.local_hidecovers.value)
             rows = []
-            for category in ('dir', 'iso', 'm3u', 'video', 'audio', 'picture'):
+            for category in ('dir', 'iso', 'm3u', 'video', 'audio', 'picture', 'text'):
                 if config.plugins.iptvplayer.local_alphasort.value == 'alphabetically':
                     tabs[category].sort(key=lambda item: self._getSortKey(item['title']))
                 rows.extend((category, item) for item in tabs[category])
@@ -590,6 +601,39 @@ class LocalMedia(GenericFolderWatchedScraperMixin, CBaseHostClass):
                 self._addFileRow(childItem, item, path, category)
             addPagingItems(self, cItem, page, page < lastPage, lastPage, self.PAGE_URL_TPL)
 
+    @staticmethod
+    def _attachCovers(tabs, hide=True):
+        # the poster and description a download saved next to its video ("Film.jpg" / "Film.txt" next to "Film.mkv")
+        # are the icon and description of the video's row; with the setting "Hide the poster and description next
+        # to a video" (default) no rows of their own
+        pictures = set(item['raw_name'] for item in tabs['picture'])
+        used = set()
+        for item in tabs['video'] + tabs['audio']:
+            base = os_path.splitext(item['raw_name'])[0]
+            for ext in ('.jpg', '.jpeg'):
+                if base + ext in pictures:
+                    item['cover'] = base + ext
+                    used.add(base + ext)
+                    break
+            used.add(base + '.txt')
+        if hide:
+            for category in ('picture', 'text'):
+                tabs[category] = [item for item in tabs.get(category, []) if item['raw_name'] not in used]
+
+    @staticmethod
+    def _sidecarDesc(fullPath, maxLen=400):
+        # the start of the description a download saved next to its file ("Film.txt"), '' without one
+        txtPath = os_path.splitext(fullPath)[0] + '.txt'
+        if not os_path.isfile(txtPath):
+            return ''
+        sts, text = ReadTextFile(txtPath)
+        if not sts or not text:
+            return ''
+        text = ensure_str(text).strip().replace('\r', '')
+        if len(text) > maxLen:
+            text = text[:maxLen].rstrip() + '...'
+        return text.replace('\n', '[/br]')
+
     def _addFileRow(self, cItem, item, path, category):
         params = dict(cItem)
         params.update({'good_for_fav': cItem.get('next_good_for_fav', True), 'title': item['title'], 'category': category, 'desc': ''})
@@ -599,6 +643,18 @@ class LocalMedia(GenericFolderWatchedScraperMixin, CBaseHostClass):
             params['good_for_fav'] = False
         if item.get('size', -1) >= 0:
             params['desc'] = _("Total size:") + " " + formatBytes(item['size'])
+        if category in ('video', 'audio'):
+            if item.get('cover'):
+                params['icon'] = 'file://' + self.getPlayablePath(os_path.join(path, item['cover']))
+            try:
+                text = self._sidecarDesc(fullPath)
+                if text:
+                    # the size first: the list's description shows a few lines only. INFO reads the whole .txt
+                    # itself and adds only the size
+                    params['size_desc'] = params['desc']
+                    params['desc'] = '[/br]'.join(part for part in (params['desc'], text) if part)
+            except Exception:
+                printExc()
         if category in ('m3u', 'dir', 'iso'):
             params['path'] = fullPath
             self.addDir(params)
@@ -612,9 +668,36 @@ class LocalMedia(GenericFolderWatchedScraperMixin, CBaseHostClass):
             self.addVideo(params)
         elif 'audio' == category:
             self.addAudio(params)
+        elif 'text' == category:
+            # OK / INFO show the file (getArticleContent)
+            params['good_for_fav'] = False
+            self.addArticle(params)
         else:
             params['icon'] = params['url']
             self.addPicture(params)
+
+    @classmethod
+    def _readTextFile(cls, filePath):
+        # the text of a file for the article view: UTF-8, else Windows-1252 (an old .nfo); only the first
+        # TEXT_MAX_BYTES; '|' is a line break in the article view
+        with open(filePath, 'rb') as f:
+            data = f.read(cls.TEXT_MAX_BYTES + 1)
+        cut = len(data) > cls.TEXT_MAX_BYTES
+        data = data[:cls.TEXT_MAX_BYTES]
+        if data.startswith(b'\xef\xbb\xbf'):
+            data = data[3:]
+        try:
+            text = data.decode('utf-8')
+        except UnicodeDecodeError as e:
+            if cut and e.start >= len(data) - 3 and 'end of data' in str(e.reason):
+                # a UTF-8 character the size limit cut in two
+                text = data[:e.start].decode('utf-8')
+            else:
+                text = data.decode('cp1252', 'replace')
+        text = text.replace(u'\r\n', u'\n').replace(u'\r', u'\n').replace(u'\t', u'    ').replace(u'|', u'¦')
+        if cut:
+            text += '\n...'
+        return ensure_str(text).replace('\n', '[/br]')
 
     def getSidecarFiles(self, filePath):
         # what belongs to a download, as the download manager handles it - nothing when
@@ -640,6 +723,13 @@ class LocalMedia(GenericFolderWatchedScraperMixin, CBaseHostClass):
         icon = cItem.get('icon', '')
         otherInfo = {}
         localPath = self.getLocalPath(cItem)
+        if localPath and cItem.get('type') == 'article':
+            # a text file (.txt / .nfo / .log): its content, the size below
+            try:
+                text = '[/br][/br]'.join(part for part in (self._readTextFile(localPath), desc) if part)
+            except Exception:
+                printExc()
+            return [{'title': title, 'text': text, 'images': [], 'other_info': otherInfo}]
         if localPath and cItem.get('type') in ('video', 'audio'):
             # what the download saved next to the file goes first
             base = os_path.splitext(localPath)[0]
@@ -660,6 +750,8 @@ class LocalMedia(GenericFolderWatchedScraperMixin, CBaseHostClass):
                 except Exception:
                     printExc()
             otherInfo = dict(meta.get('info', {}) or {})
+            # the list row's desc starts with the .txt as well: only its size part here
+            desc = cItem.get('size_desc', desc)
             text = '[/br][/br]'.join(part for part in (sidecarText or meta.get('plot', ''), desc) if part)
             icon = sidecarIcon or meta.get('poster') or icon
         return [{'title': title, 'text': text, 'images': [{'title': '', 'url': icon}] if icon else [], 'other_info': otherInfo}]
@@ -811,7 +903,7 @@ class IPTVHost(GenericFolderWatchedHostMixin, CHostBase):
             return RetHost(RetHost.OK, value=retlist)
 
         fullPath = ''
-        if cItem['type'] in ['video', 'audio', 'picture']:
+        if cItem['type'] in ['video', 'audio', 'picture', 'article']:
             fullPath = self.host.getLocalPath(cItem)
         elif cItem.get("category", '') in ('m3u', 'dir', 'iso'):
             fullPath = cItem['path']
@@ -986,7 +1078,7 @@ class IPTVHost(GenericFolderWatchedHostMixin, CHostBase):
         return RetHost(RetHost.OK, value=retlist)
 
     def withArticleContent(self, cItem):
-        return cItem.get('type', '') in ('video', 'audio', 'picture')
+        return cItem.get('type', '') in ('video', 'audio', 'picture', 'article')
 
     def getFullIconUrl(self, url):
         return url
