@@ -30,6 +30,9 @@ config.plugins.iptvplayer.ytVP9 = ConfigYesNo(default=False)
 # 5.1 audio track (AC-3/E-AC-3/AAC) for the DASH merge when the video has one. Off by default: on Vu+ the
 # Dolby tracks hang in exteplayer3 after seek back + pause ("audio poll error"), stereo AAC does not.
 config.plugins.iptvplayer.ytAudio51 = ConfigYesNo(default=False)
+# stereo audio of the DASH merge as Opus (itag 251, WebM, ~150 kbit/s, up to 20 kHz) instead of AAC (itag 140,
+# 128 kbit/s, cut at 16 kHz). Off by default: exteplayer3 decodes Opus in software; AAC stays the fallback
+config.plugins.iptvplayer.ytAudioOpus = ConfigYesNo(default=False)
 # a video with several audio languages (YouTube dubs many, the box language marked as default): the original
 # track or the one in the box language (YoutubeIE._pickAudioTrack)
 config.plugins.iptvplayer.ytAudioLang = ConfigSelection(default="original", choices=[("original", _("Original")), ("system", _("System language"))])
@@ -211,8 +214,10 @@ class YouTubeParser:
         dashAudioLists = []
         dashVideoLists = []
         dashList = []
+        # Opus (WebM audio) only when chosen; it sorts above AAC by its bitrate, a video without it keeps AAC
+        audioExts = ("mp4a", "webma") if config.plugins.iptvplayer.ytAudioOpus.value else ("mp4a",)
         for item in linksList:
-            if "mp4a" == item["ext"]:
+            if item["ext"] in audioExts:
                 dashAudioLists.append(item)
             elif item["ext"] in ("mp4v", "webmv"):
                 dashVideoLists.append(item)
