@@ -22,7 +22,7 @@ def mod(tmp_path):
     for name in ("Plugins", "Plugins.Extensions", "Plugins.Extensions.IPTVPlayer", "Plugins.Extensions.IPTVPlayer.tools",
                  "Plugins.Extensions.IPTVPlayer.libs", "Plugins.Extensions.IPTVPlayer.p2p3"):
         _stub(name)
-    _stub("Plugins.Extensions.IPTVPlayer.tools.iptvtools", printDBG=lambda *a: None, printExc=lambda *a: None,
+    _stub("Plugins.Extensions.IPTVPlayer.tools.iptvtools", AtomicWriteBytes=lambda p, d: open(p, 'wb').write(d), AtomicWriteText=lambda p, t, e='utf-8', er='replace': open(p, 'wb').write(t.encode(e, er)), printDBG=lambda *a: None, printExc=lambda *a: None,
           GetSubtitlesDir=lambda f="": str(tmp_path / f), byteify=lambda x, *a, **k: x,
           IsSubtitlesParserExtensionCanBeUsed=lambda: False)
     _stub("Plugins.Extensions.IPTVPlayer.libs.pCommon", CParsingHelper=object)

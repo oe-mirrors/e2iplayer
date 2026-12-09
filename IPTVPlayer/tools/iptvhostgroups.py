@@ -5,7 +5,7 @@
 # LOCAL import
 ###################################################
 from Plugins.Extensions.IPTVPlayer.components.iptvplayerinit import TranslateTXT as _
-from Plugins.Extensions.IPTVPlayer.tools.iptvtools import printDBG, printExc, GetMigratedHostOrderFile, GetHostsList, IsHostEnabled, IsTorrentPlaybackEnabled, TORRENT_HOSTS, getHostsPath
+from Plugins.Extensions.IPTVPlayer.tools.iptvtools import printDBG, printExc, GetMigratedHostOrderFile, GetHostsList, IsHostEnabled, IsTorrentPlaybackEnabled, TORRENT_HOSTS, getHostsPath, AtomicWriteText
 from Plugins.Extensions.IPTVPlayer.components.ihost import CHostsGroupItem
 from Plugins.Extensions.IPTVPlayer.libs.e2ijson import loads as json_loads, dumps as json_dumps
 from Plugins.Extensions.IPTVPlayer.__init__ import GRIDSUPPORT
@@ -611,8 +611,7 @@ class IPTVHostsGroups:
 
     def _saveToFile(self, filePath, data, encoding='utf-8'):
         printDBG("IPTVHostsGroups._saveToFile filePath[%s]" % filePath)
-        with io.open(filePath, 'w', encoding=encoding, errors='replace', newline='') as fp:
-            fp.write(data)
+        AtomicWriteText(filePath, data, encoding)
 
     def _loadFromFile(self, filePath, encoding='utf-8'):
         printDBG("IPTVHostsGroups._loadFromFile filePath[%s]" % filePath)

@@ -357,8 +357,8 @@ class ConfigMenu(ConfigBaseWidget):
             if GRIDSUPPORT_NATIVE:
                 # the older icon grid (rows/columns below) on an image with the native grid list - after a GUI restart
                 list.append(getConfigListEntry("    " + _("Force legacy grid"), config.plugins.iptvplayer.force_legacy_grid))
-        # rows/columns: legacy icon grid only - with "Force legacy grid" already before the restart that switches to it
-        if (not GRIDSUPPORT_NATIVE or config.plugins.iptvplayer.force_legacy_grid.value) and config.plugins.iptvplayer.hostsListType.value == "G":
+        # rows/columns: both icon grids (the native one shrinks its cells when the count does not fit)
+        if config.plugins.iptvplayer.hostsListType.value == "G":
             list.append(getConfigListEntry("    " + _("Number of rows"), config.plugins.iptvplayer.numOfRow))
             list.append(getConfigListEntry("    " + _("Number of columns"), config.plugins.iptvplayer.numOfCol))
         # list.append(getConfigListEntry(_("VFD set current title:"), config.plugins.iptvplayer.set_curr_title))

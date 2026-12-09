@@ -132,12 +132,16 @@ class FullHDFilmizlesene(GenericFolderWatchedScraperMixin, CBaseHostClass):
         url = self.getFullUrl(self.cm.ph.getSearchGroups(card, r'href="([^"]+)"')[0])
         # <span class="film-title">Title</span>, trending: <a class="film-title" href=..>Title<span class="kt">Original</span></a>
         title = self.cleanHtmlStr(self.cm.ph.getSearchGroups(card, r'class="film-title"[^>]*>([^<]+)')[0])
+        if not title:
+            # a collection's films: <h2 class="series-film-title"><a href=..>Title</a></h2>
+            title = self.cleanHtmlStr(self.cm.ph.getSearchGroups(card, r'class="series-film-title"[^>]*>\s*<a[^>]*>([^<]+)')[0])
         if not url or not title:
             return False
         origTitle = self.cleanHtmlStr(self.cm.ph.getSearchGroups(card, r'(?s)<span class="kt">(.*?)</span>')[0])
         if origTitle.lower() == title.lower():
             origTitle = ""
-        icon = self.cm.ph.getSearchGroups(card, r'data-src="([^"]+)"')[0]
+        # cover: <picture> with a data: placeholder first and the poster in <img src> (older pages: lazy data-src)
+        icon = self.cm.ph.getSearchGroups(card, r'data-src="(https?://[^"]+)"')[0] or self.cm.ph.getSearchGroups(card, r'<img\b[^>]*?\ssrc="(https?://[^"]+)"')[0]
         year = self.cm.ph.getSearchGroups(card, r'class="film-yil">\s*(\d{4})')[0]
         if "/serifilm/" in url:
             count = self.cleanHtmlStr(self.cm.ph.getSearchGroups(card, r'class="film-cnt">([^<]+)<')[0])

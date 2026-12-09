@@ -56,7 +56,7 @@ def env():
                 "Tools", "Components"):
         _stubModule(pkg)
     tools = set()  # the executables the box has (IsExecutable)
-    _stubModule("Plugins.Extensions.IPTVPlayer.tools.iptvtools", printDBG=lambda *a: None, printExc=lambda *a: None,
+    _stubModule("Plugins.Extensions.IPTVPlayer.tools.iptvtools", AtomicWriteBytes=lambda p, d: open(p, 'wb').write(d), AtomicWriteText=lambda p, t, e='utf-8', er='replace': open(p, 'wb').write(t.encode(e, er)), printDBG=lambda *a: None, printExc=lambda *a: None,
                 eConnectCallback=lambda *a: None, GetNice=lambda *a: 0, E2PrioFix=lambda cmd, *a: cmd,
                 GetTmpDir=lambda name="": name, GetDefaultLang=lambda *a: "en", IsExecutable=lambda path: path in tools)
     off = types.SimpleNamespace(value="off")

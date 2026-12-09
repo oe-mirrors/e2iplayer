@@ -11,7 +11,7 @@
 # LOCAL import
 ###################################################
 from Plugins.Extensions.IPTVPlayer.components.iptvplayerinit import TranslateTXT as _
-from Plugins.Extensions.IPTVPlayer.tools.iptvtools import printExc, GetIconDir
+from Plugins.Extensions.IPTVPlayer.tools.iptvtools import printExc, GetIconDir, AtomicWriteText
 from Plugins.Extensions.IPTVPlayer.components.e2ivkselector import GetVirtualKeyboard
 from Plugins.Extensions.IPTVPlayer.components.cover import Cover
 from Plugins.Extensions.IPTVPlayer.components import skinchrome
@@ -644,12 +644,8 @@ class LinkListManager(object):
                         item.get("extra", u"")
                     ))
 
-            # write a temp file and rename it, so a crash can't leave a half-written list
-            tmpPath = path + ".tmp"
-            with io.open(tmpPath, "w", encoding="utf-8", newline='') as f:
-                for line in lines:
-                    f.write(line + u"\n")
-            os.rename(tmpPath, path)
+            # whole list or none: a crash or power cut can't leave a half-written list
+            AtomicWriteText(path, u"".join(line + u"\n" for line in lines), "utf-8", "strict")
 
             return True
         except Exception:

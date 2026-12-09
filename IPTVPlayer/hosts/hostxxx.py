@@ -757,6 +757,13 @@ SITEDATA = {
 'COSPLAYPORNTUBE': ('https://cosplayporntube.com', '', ''),
 'JAVTIFUL': ('https://javtiful.com/main', '', ''),
 'BONDAGEVALLEY': ('https://bondagevalley.cc', '', ''),
+'18PUSSY': ('https://www.18pussy.porn', '', ''),
+'LESBIFY': ('https://lesbify.com/videos/', '', ''),
+'ZEENITE': ('https://zeenite.com', '', ''),
+'PORNMIKE': ('https://pornmike.com', '', ''),
+'BLENDPORN': ('https://www.blendporn.com', '', ''),
+'YOURAMATEURPORN': ('https://www.youramateurporn.com', '', ''),
+'HCBDSM': ('https://hcbdsm.com', '', ''),
 }
 
 # sites of the txxx network, they all share the same JSON API
@@ -808,6 +815,9 @@ KVS_NETWORK = {
 	'HOMOXXX': {'url': 'https://homo.xxx', 'sorts': (('Latest', '/new/'), ('Trending', '/trending/'), ('Top rated', '/best/')), 'search': '/search/%s/'},
 	'MYGOODPORN': {'url': 'https://mygoodporn.tv', 'sorts': KVS_SORTS, 'search': '/search/%s/'},
 	'TICKLE': {'url': 'https://tickle.porn', 'sorts': KVS_SORTS, 'search': '/search/%s/'},
+	'18PUSSY': {'url': 'https://www.18pussy.porn', 'sorts': KVS_SORTS, 'search': '/search/%s/', 'videoPath': 'v'},
+	# (small categories have no pager: no guessed page 2, a 404)
+	'ZEENITE': {'url': 'https://zeenite.com', 'sorts': KVS_SORTS, 'search': '/search/%s/', 'noPageGuess': True},
 	'YABUCHKA': {'url': 'https://www1.yabuchka.xyz', 'sorts': KVS_SORTS, 'search': '/search/%s/'},
 	'FULLEROTICMOVIES': {'url': 'https://www.fulleroticmovies.net', 'sorts': (('Latest', '/videos/'), ('Most viewed', '/most-viewed/'), ('Top rated', '/top-rated/')), 'search': '/search/%s/', 'catPath': 'category'},
 	# (ruporno 11.2026: the search's default order (relevance) is not stable - page 2 repeats up to 23 of the 30
@@ -899,6 +909,7 @@ CARD_NETWORK = {
 #   post        path of an ajax list endpoint: list URLs on it send their query as POST data
 #   skip        regex: entries with a matching title are left out
 #   pages       entries of a full list page: a /page/N/ list without a pager link gets the following page
+#   redirect    True: relative pager links follow the address a list page was redirected to
 # retrotube WordPress theme: the start page and /page/N/ only repeat widgets, the archive lists are ?filter=<sort>;
 # the empty search keeps the sort on page 2 (Rank Math's <link rel="next"> drops it), only <main> is read
 RT_SORTS = (('Latest', '/?s=&filter=latest'), ('Most viewed', '/?s=&filter=most-viewed'), ('Longest', '/?s=&filter=longest'), ('Popular', '/?s=&filter=popular'))
@@ -1068,6 +1079,24 @@ MOVIE_NETWORK = {
 	'RETROPORNGALLERY': {'url': 'https://retroporngallery.com', 'entries': 'retro', 'mirrors': False, 'categories': ('/', RETRO_CATEGORIES), 'search': '/?keywords=%s', 'cloudflare': True},
 	'VINTAGEHUNTERPORN': {'url': 'https://vintagehunterporn.com', 'entries': 'retro', 'mirrors': False, 'categories': ('/', RETRO_CATEGORIES), 'search': '/?k=%s', 'cloudflare': True},
 	'VINTAGEWORLDP': {'url': 'https://vintageworldp.com', 'entries': 'retro', 'mirrors': False, 'categories': ('/', RETRO_CATEGORIES), 'search': '/?keywords=%s', 'cloudflare': True},
+	# own MP4 in <source> (720p), the pager links ?p=N
+	'PORNMIKE': {'url': 'https://pornmike.com', 'mirrors': False, 'item': r'<figure class="grid-item">', 'title': r'class="title">([^<]+)<', 'time': r'class="time">([0-9:]+)<',
+		'sorts': (('Latest', '/newest-porn-videos/'), ('Most viewed', '/most-viewed-porn-videos/'), ('Top rated', '/top-rated-porn-videos/'), ('Longest', '/longest-porn-videos/')),
+		'categories': ('/categories/', r'<a href="(/category/[^"]+)" class="title">([^<]+)</a>'), 'search': '/search/?q=%s'},
+	'BLENDPORN': {'url': 'https://www.blendporn.com', 'mirrors': False, 'item': r'<div id="vid-', 'link': r'class="video-link" href="([^"]+)"', 'title': r'title="([^"]+)"',
+		'image': r'data-original="([^"]+)"', 'time': r'class="duration">([0-9:]+)<',
+		'sorts': (('Latest', '/'), ('Most viewed', '/most-viewed/'), ('Top rated', '/top-rated/'), ('Longest', '/longest/')),
+		'categories': ('/channels/', r'<a href="(https://www\.blendporn\.com/channels/[0-9]+/[^"]+)" title="([^"]+)">'), 'search': '/search/%s/'},
+	# (the region leaves out the menu's preview tiles, "(ad)" tiles are ads; the channels redirect to /search/<name>/)
+	'YOURAMATEURPORN': {'url': 'https://www.youramateurporn.com', 'mirrors': False, 'redirect': True, 'skip': r'(?i)^\(ad\)', 'region': ('content-row -floating', 'most-viewed-sec'),
+		'item': r'<div class="item-col col -video">', 'link': r'<a href="([^"]+)"', 'title': r'title="([^"]+)"', 'image': r'data-src="([^"]+)"', 'time': r'fa-clock"></i>\s*([0-9:]+)',
+		'sorts': (('Latest', '/most-recent/'), ('Most viewed', '/most-viewed/'), ('Top rated', '/top-rated/'), ('Longest', '/longest/')),
+		'categories': ('/channels/', r'<div class="item-col col -channel">\s*<div class="item-inner-col">\s*<a href="([^"]+)" title="([^"]+)"'), 'search': '/search/%s/'},
+	# Next.js pages, the MP4 in <video src> / contentUrl (the related tiles' _preview.mp4 are skipped)
+	'HCBDSM': {'url': 'https://hcbdsm.com', 'mirrors': False, 'item': r'<a (?=class="group block" href="/video/)', 'link': r'^class="group block" href="([^"]+)"',
+		'time': r'bottom-2 right-2[^>]*>([0-9:]+)<',
+		'sorts': (('Latest', '/latest-updates/'), ('Most popular', '/most-popular/'), ('Top rated', '/top-rated/'), ('Trending', '/trending/')),
+		'categories': ('/categories/', r'<a class="group flex items-center justify-between[^"]*" href="(/categories/[^"]+)"><span class="truncate">([^<]+)<'), 'search': '/search/%s/'},
 }
 # the resolver in xxxparser.py knows these sites by their address
 xxxparserModule.MOVIE_SITES = tuple(site['url'] for site in MOVIE_NETWORK.values())
@@ -1262,6 +1291,7 @@ SEARCH_URL = {
 	'LECOINPORNO': ('https://lecoinporno.fr/search/{q}/', '+'),
 	'LESB8': ('https://lesb8.com/search/{q}/', '-'),
 	'LESBIAN8': ('https://www.lesbian8.com/search/{q}/', '-'),
+	'LESBIFY': ('https://lesbify.com/search/{q}/', '-'),
 	'LESLEZ': ('https://leslez.com/search/{q}/', '-'),
 	'LESVIDS': ('https://lesvids.com/search/{q}/', '-'),
 	'LIVECAMRIPS': ('https://livecamrips.to/search/{q}', None, 'LIVECAMRIPS-models'),
@@ -2021,7 +2051,8 @@ def parseVideoPageInfo(data):
 		info['description'] = _infoText(meta('og:description') or meta('description'))
 	if not info.get('image') or not re.match(r'(?:https?:)?//[^/]+\.|/[^/]', info['image']):
 		# (some pages carry a bare og:image "https:")
-		info['image'] = meta('og:image')
+		# (youramateurporn.com: file names with spaces)
+		info['image'] = meta('og:image').replace(' ', '%20')
 	if info.get('image') and not re.match(r'(?:https?:)?//[^/]+\.|/[^/]', info['image']):
 		del info['image']
 	if not info.get('duration'):
@@ -5223,7 +5254,8 @@ class Host(CBaseHostClass, XXXParser):
 			phTime = self.cm.ph.getSearchGroups(item, site.get('time', r'''(?s)(?:duration|time|fa-clock)[^>]*>(?:\s*<[^>]+>)*\s*([0-9]{1,2}:[0-9]{2}(?::[0-9]{2})?)'''), 1, True)[0]
 			# (some sites refuse thumbnails without their own Referer, porndish.com; hqporner's image CDN in turn
 			# answers 403 to a foreign Referer - allpornstream lists hqporner posts)
-			phImage = urljoin(pageUrl, decodeHtml(phImage)) if phImage else ''
+			# (youramateurporn.com: file names with spaces)
+			phImage = urljoin(pageUrl, decodeHtml(phImage)).replace(' ', '%20') if phImage else ''
 			referer = 'https://hqporner.com/' if re.match(r'https?://[^/]*\bhqporner\.com/', phImage) else self.MAIN_URL + '/'
 			entries.append((phTitle, phUrl, urlparser.decorateUrl(phImage, {'Referer': referer}) if phImage else '', phTime))
 		return entries
@@ -5295,6 +5327,9 @@ class Host(CBaseHostClass, XXXParser):
 				# numbered pager without a "next" item (heavy-r.com): the entry after the active one (not a script link:
 				# the PlayTube search pages with onclick="GoToPage(N)", guessed below)
 				nextUrl = self.cm.ph.getSearchGroups(data, r'''<li[^>]+class=["'][^"']*\bactive\b[^"']*["'][^>]*>\s*<a[^>]*>\s*[0-9]+\s*</a>\s*</li>\s*<li[^>]*>\s*<a\b[^>]*href=["'](?!javascript:)([^"'#][^"']*)["']''', 1, True)[0]
+			if not nextUrl:
+				# plain links, the current one marked aria-current="page" (hcbdsm.com: /latest-updates/N/)
+				nextUrl = self.cm.ph.getSearchGroups(data, r'''<a\b[^>]*aria-current=["']page["'][^>]*>\s*[0-9]+\s*</a>\s*<a\b[^>]*href=["'](?!javascript:)([^"'#][^"']*)["']''', 1, True)[0]
 		if not nextUrl:
 			# (the guessed URL, the pager link that confirms it)
 			# (PlayTube, bondagevalley.cc 11.2026: ?page_id=N, the search pager only as href="javascript:void(0)" onclick="GoToPage(N)")
@@ -7818,7 +7853,57 @@ class Host(CBaseHostClass, XXXParser):
 			valTab.insert(0, CDisplayListItem(menuHeader(_('New')), _('New'), CDisplayListItem.TYPE_CATEGORY, [self.MAIN_URL], 'xvideos-clips', siteLogo, None))
 			valTab.insert(0, CDisplayListItem('--- 100% Verified ---', '100% Verified', CDisplayListItem.TYPE_CATEGORY, [self.MAIN_URL + '/verified/videos'], 'xvideos-clips', siteLogo, None))
 			valTab.insert(0, CDisplayListItem(menuHeader(_('Countries')), _('Countries'), CDisplayListItem.TYPE_CATEGORY, [self.MAIN_URL + '/lang/'], 'xvideos-COUNTRIES', siteLogo, None))
+			valTab.insert(0, CDisplayListItem(menuHeader(_('Pornstars')), _('Pornstars'), CDisplayListItem.TYPE_CATEGORY, [self.MAIN_URL + '/pornstars-index'], 'xvideos-pornstars', siteLogo, None))
 			return searchItems(valTab, True)
+		if 'xvideos-pornstars' == name:
+			# 12.2026 /pornstars-index[/N]: <div id="profile_<slug>" class="thumb-block thumb-block-profile"> ... <img src=...>
+			# ... <p class="profile-name"><strong>#1</strong>&nbsp; <a href="/models/<slug>">Name</a></p><p class="profile-counts"> 206 videos
+			self.MAIN_URL = 'https://www.xvideos.com'
+			self.HTTP_HEADER = self.cm.getDefaultHeader(browser='chrome')
+			self.defaultParams = self.cookieParams('xvideos.cookie', header=self.HTTP_HEADER)
+			sts, data = self.get_Page(url)
+			if not sts:
+				return valTab
+			next = self.cm.ph.getDataBeetwenMarkers(data, 'class="active" href=""', '</ul>', False)[1]
+			next = self.cm.ph.getSearchGroups(next, '''href=['"](/pornstars-index/\\d+)['"]''', 1, True)[0]
+			for item in data.split('thumb-block-profile')[1:]:
+				phUrl, phTitle = self.cm.ph.getSearchGroups(item, r'''class="profile-name">.*?<a href=["'](/[^"']+)["'][^>]*>([^<]+)<''', 2, True)
+				if not phUrl:
+					continue
+				phImage = self.cm.ph.getSearchGroups(item, r'''<img src=["'](https?://[^"']+)["']''', 1, True)[0]
+				phVideos = self.cm.ph.getSearchGroups(item, r'''profile-counts">.*?>\s*([0-9,.]+\s*videos?)''', 1, True)[0]
+				phTitle = decodeHtml(phTitle).strip()
+				valTab.append(CDisplayListItem(phTitle, phTitle + ('\n' + phVideos if phVideos else ''), CDisplayListItem.TYPE_CATEGORY, [self.MAIN_URL + phUrl + '/videos/best/0'], 'xvideos-model', phImage, None))
+			if next:
+				valTab.append(self.getMoreItem(_("More Pornstars"), str(int(next.split('/')[-1]) + 1), self.MAIN_URL + next, name))
+			return valTab
+		if 'xvideos-model' == name:
+			# a model's / pornstar's videos: the profile page shows only a few, the page's own JSON call
+			# <profile>/videos/best/<page from 0> lists all ({"nb_videos", "nb_per_page", "videos": [{"eid", "u", "tf", "d", "i"}]})
+			self.MAIN_URL = 'https://www.xvideos.com'
+			self.HTTP_HEADER = self.cm.getDefaultHeader(browser='chrome')
+			self.HTTP_HEADER['X-Requested-With'] = 'XMLHttpRequest'
+			self.defaultParams = self.cookieParams('xvideos.cookie', header=self.HTTP_HEADER)
+			sts, data = self.get_Page(url)
+			if not sts:
+				return valTab
+			try:
+				data = json.loads(data)
+			except Exception:
+				printExc()
+				return valTab
+			for item in data.get('videos') or []:
+				slug = ('%s' % item.get('u', '')).rstrip('/').split('/')[-1]
+				if not item.get('eid') or not slug:
+					continue
+				phTitle = decodeHtml('%s' % (item.get('tf') or item.get('t') or 'VIDEO'))
+				phTime = '%s' % item.get('d', '')
+				views = ('\nViews: %s' % item['n']) if item.get('n') else ''
+				valTab.append(CDisplayListItem(phTitle, '[' + phTime + ']  ' + phTitle + views, CDisplayListItem.TYPE_VIDEO, [CUrlItem('', '%s/video.%s/%s' % (self.MAIN_URL, item['eid'], slug), 1)], 0, '%s' % item.get('i', ''), None))
+			page = int(data.get('current_page') or 0)
+			if (page + 1) * int(data.get('nb_per_page') or 0) < int(data.get('nb_videos') or 0):
+				valTab.append(self.getNextItem(str(page + 2), re.sub(r'/\d+$', '/%d' % (page + 1), url), name))
+			return valTab
 		if 'xvideos-COUNTRIES' == name:
 			self.MAIN_URL = 'https://www.xvideos.com'
 			COOKIEFILE = join(GetCookieDir(), 'xvideos.cookie')
@@ -16460,10 +16545,10 @@ class Host(CBaseHostClass, XXXParser):
 				valTab.append(self.getFirstItem('', root, name))
 			return valTab
 
-		if 'WANKTUBE' == name:
+		if name in ('WANKTUBE', 'LESBIFY'):
 			# the platform of 24PORN (data-card-feed-id cards, vcdn player data); categories, channels and pornstars are
 			# the same kind of card
-			self.MAIN_URL = 'https://wanktube.tv'
+			self.MAIN_URL = 'https://wanktube.tv' if name == 'WANKTUBE' else 'https://lesbify.com'
 			self.HTTP_HEADER = self.cm.getDefaultHeader(browser='Firefox')
 			self.defaultParams = {'use_cookie': True, 'load_cookie': True, 'save_cookie': True, 'return_data': True, 'timeout': 10}
 			sts, data = self.getPageWithCFBypass(url)
@@ -16479,20 +16564,22 @@ class Host(CBaseHostClass, XXXParser):
 				# .webp thumbnails: the same address with .jpg answers with a JPEG (as on 24PORN)
 				phImage = re.sub(r'\.webp$', '.jpg', self.cm.ph.getSearchGroups(item, r'<img\ssrc=["]([^"]+?)["]', 1, True)[0])
 				Videos = self.cm.ph.getSearchGroups(item, r'u-card-chip[^>]*?[>]([0-9,.KkMm\s]+?)[<]', 1, True)[0]
-				valTab.append(CDisplayListItem(decodeHtml(phTitle), decodeHtml(phTitle) + '\n' + Videos + ' videos', CDisplayListItem.TYPE_CATEGORY, [phUrl], 'WANKTUBE-clips', phImage, None))
-			if url.endswith('/categories'):
+				valTab.append(CDisplayListItem(decodeHtml(phTitle), decodeHtml(phTitle) + '\n' + Videos + ' videos', CDisplayListItem.TYPE_CATEGORY, [phUrl], name + '-clips', phImage, None))
+			if url.endswith(('/categories', 'lesbify.com/videos/')):
 				valTab.sort(key=lambda poz: poz.name)
-				valTab.insert(0, CDisplayListItem(menuHeader(_('Channels')), _('Channels'), CDisplayListItem.TYPE_CATEGORY, [self.MAIN_URL + '/channels'], 'WANKTUBE', siteLogo, None))
-				valTab.insert(0, CDisplayListItem(menuHeader(_('Pornstars')), _('Pornstars'), CDisplayListItem.TYPE_CATEGORY, [self.MAIN_URL + '/pornstars'], 'WANKTUBE', siteLogo, None))
-				valTab.insert(0, CDisplayListItem(menuHeader(_('New')), _('New'), CDisplayListItem.TYPE_CATEGORY, [self.MAIN_URL + '/newest'], 'WANKTUBE-clips', siteLogo, None))
-				valTab.insert(0, CDisplayListItem(menuHeader(_('Popular')), _('Popular'), CDisplayListItem.TYPE_CATEGORY, [self.MAIN_URL + '/'], 'WANKTUBE-clips', siteLogo, None))
+				if name == 'WANKTUBE':
+					menu = (('Popular', '/', name + '-clips'), ('New', '/newest', name + '-clips'), ('Pornstars', '/pornstars', name), ('Channels', '/channels', name))
+				else:
+					menu = (('Popular', '/', name + '-clips'), ('New', '/new/', name + '-clips'), ('Random', '/random/', name + '-clips'), ('Channels', '/src/', name))
+				for label, path, handler in reversed(menu):
+					valTab.insert(0, CDisplayListItem(menuHeader(_(label)), _(label), CDisplayListItem.TYPE_CATEGORY, [self.MAIN_URL + path], handler, siteLogo, None))
 				valTab = searchItems(valTab, True)
 			if next:
-				valTab.append(self.getMoreCatsItem(next.split('=')[-1], next, name))
+				valTab.append(self.getMoreCatsItem(self.cm.ph.getSearchGroups(next, r'(\d+)/?$', 1, True)[0], next, name))
 			return valTab
 
-		if 'WANKTUBE-clips' == name:
-			self.MAIN_URL = 'https://wanktube.tv'
+		if name in ('WANKTUBE-clips', 'LESBIFY-clips'):
+			self.MAIN_URL = 'https://wanktube.tv' if name == 'WANKTUBE-clips' else 'https://lesbify.com'
 			sts, data = self.getPageWithCFBypass(url)
 			if not sts or not data:
 				return self.showNotFoundMessage(name)
@@ -16511,7 +16598,7 @@ class Host(CBaseHostClass, XXXParser):
 				if Time:
 					valTab.append(CDisplayListItem(decodeHtml(phTitle), '[' + Time + '] ' + decodeHtml(phTitle) + '\nViews: ' + Views + '\nAdded: ' + Added, CDisplayListItem.TYPE_VIDEO, [CUrlItem('', phUrl, 1)], '', phImage, None))
 			if next:
-				valTab.append(self.getNextItem(next.split('=')[-1], next, name))
+				valTab.append(self.getNextItem(self.cm.ph.getSearchGroups(next, r'(\d+)/?$', 1, True)[0], next, name))
 			return valTab
 
 		if 'ANALPORNVIDS' == name:
@@ -20006,7 +20093,7 @@ class Host(CBaseHostClass, XXXParser):
 				Added = self.cm.ph.getSearchGroups(item, '''date">([^>]+?)<''', 1, True)[0].strip()
 				if phUrl.startswith('/'):
 					phUrl = self.MAIN_URL + phUrl
-				phImage = checkhttp(phImage)
+				phImage = checkhttps(phImage)
 				if phImage.endswith('.webp'):
 					phImage = re.sub(r'-320(.*?)180.', '-320%D1%85180.', phImage.replace('webp', 'jpg'))
 				phImage = strwithmeta(phImage, {'Referer': self.MAIN_URL})
@@ -23320,7 +23407,7 @@ class Host(CBaseHostClass, XXXParser):
 					continue
 				seen.add(phUrl)
 				item = m.group(2)
-				phTitle = self.cm.ph.getSearchGroups(item, r"(?:title|alt)=[\"']([^\"']+)", 1, True)[0]
+				phTitle = decodeHtml(self.cm.ph.getSearchGroups(item, r"(?:title|alt)=[\"']([^\"']+)", 1, True)[0])
 				if not phTitle:
 					phTitle = self._cleanHtmlStr(item).strip()
 				phImage = self.cm.ph.getSearchGroups(item, r"(?:data-src|data-original|src|poster)=[\"']([^\"']+)", 1, True)[0]
@@ -23743,6 +23830,9 @@ class Host(CBaseHostClass, XXXParser):
 				sts, data = self.moviePage(site, target, params, dict((k, v[0]) for k, v in parse_qs(query, keep_blank_values=True).items()))
 			else:
 				sts, data = self.moviePage(site, url, params)
+				if sts and site.get('redirect') and self.cm.meta.get('url', '').startswith(site['url']):
+					# the list's relative pager links follow the address the page was redirected to
+					url = self.cm.meta['url']
 			if not sts:
 				return valTab
 			for phTitle, phUrl, phImage, phTime in (self.retroEntries(data, url) if site.get('entries') == 'retro' else self.movieEntries(site, data, url)):

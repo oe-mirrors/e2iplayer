@@ -35,7 +35,7 @@ def subprov(files, tmp_path):  # noqa: F811
         'Plugins.Extensions.IPTVPlayer.components.iptvplayerinit': dict(TranslateTXT=lambda s: s, SetIPTVPlayerLastHostError=errors.append),
         'Plugins.Extensions.IPTVPlayer.p2p3.UrlLib': dict(urllib_urlencode=urllib.parse.urlencode, urllib_quote=urllib.parse.quote,
                                                           urllib_quote_plus=urllib.parse.quote_plus),
-        'Plugins.Extensions.IPTVPlayer.tools.iptvtools': dict(printDBG=lambda *a: None, printExc=lambda *a: None, GetDefaultLang=lambda: 'de',
+        'Plugins.Extensions.IPTVPlayer.tools.iptvtools': dict(AtomicWriteBytes=lambda p, d: open(p, 'wb').write(d), AtomicWriteText=lambda p, t, e='utf-8', er='replace': open(p, 'wb').write(t.encode(e, er)), printDBG=lambda *a: None, printExc=lambda *a: None, GetDefaultLang=lambda: 'de',
                                                               E2ColoR=lambda c: ''),
         'Plugins.Extensions.IPTVPlayer.subproviders': {},
     }

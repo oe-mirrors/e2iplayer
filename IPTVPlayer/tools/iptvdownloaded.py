@@ -8,7 +8,7 @@
 ###################################################
 # LOCAL import
 ###################################################
-from Plugins.Extensions.IPTVPlayer.tools.iptvtools import printExc, GetDownloadedDir, mkdirs, rm
+from Plugins.Extensions.IPTVPlayer.tools.iptvtools import printExc, GetDownloadedDir, mkdirs, rm, AtomicWriteBytes
 from Plugins.Extensions.IPTVPlayer.p2p3.manipulateStrings import ensure_binary, ensure_str
 ###################################################
 # FOREIGN import
@@ -47,8 +47,7 @@ def markDownloaded(key, filePath):
         if not mkdirs(os.path.dirname(markerPath)):
             return False
         # bytes, so a file name with umlauts does not depend on the locale of the box
-        with open(markerPath, 'wb') as f:
-            f.write(ensure_binary(ensure_str(filePath)))
+        AtomicWriteBytes(markerPath, ensure_binary(ensure_str(filePath)))
         return True
     except Exception:
         printExc()

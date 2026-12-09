@@ -170,12 +170,52 @@ def _gridGeom(tier, miniTv):
     return position, size
 
 
-def _gridModeWidget(tier, miniTv=False):
+_GRID_SPACING = 20
+
+
+def _gridRowsCols():
+    # "Number of rows" / "Number of columns" (0 = auto)
+    try:
+        return int(config.plugins.iptvplayer.numOfRow.value), int(config.plugins.iptvplayer.numOfCol.value)
+    except Exception:
+        return 0, 0
+
+
+def _gridNaturalCell(iconSize):
+    # the cell of an IconsSize mode of _GRID_TEMPLATES: 145/165/180
+    return (iconSize if iconSize in (100, 120, 135) else 100) + 45
+
+
+def _gridLayout(tier, miniTv, iconSize):
+    # (position, size) of the native grid widget. The cell keeps the size of "Service icon size" (145/165/180);
+    # with rows/columns set the widget is cut to that many cells, centred in its area (which already leaves the
+    # MiniTV frame free). More than fit at that size are cut to what fits, like the older grid does
+    position, size = _gridGeom(tier, miniTv)
+    rows, cols = _gridRowsCols()
+    if not rows and not cols:
+        return position, size
+    x, y = [int(v) for v in position.split(',')]
+    w, h = [int(v) for v in size.split(',')]
+    # the grid fits width // (cell + spacing) columns (box test: one spacing less showed a column less), plus
+    # room for the scrollbar; rows the same without it
+    sp = _GRID_SPACING
+    cell = _gridNaturalCell(iconSize)
+    newW, newH = w, h
+    if cols:
+        cols = max(1, min(cols, (w - sp) // (cell + sp)))
+        newW = min(w, cols * (cell + sp) + sp)
+    if rows:
+        rows = max(1, min(rows, h // (cell + sp)))
+        newH = min(h, rows * (cell + sp))
+    return "%d,%d" % (x + (w - newW) // 2, y), "%d,%d" % (newW, newH)
+
+
+def _gridModeWidget(tier, miniTv=False, iconSize=None):
     # native grid-capable Listbox (listOrientation="grid") + the shared
     # per-cell <templates> - needs GRIDSUPPORT's newer skin engine
     # support, which is exactly why the Legacy (non-GRIDSUPPORT) class
     # falls back to a hand-rolled per-cell Cover3 grid instead of this
-    position, size = _gridGeom(tier, miniTv)
+    position, size = _gridLayout(tier, miniTv, iconSize)
     return """<widget source="grid" render="Listbox" position="%s" size="%s" conditional="grid" listOrientation="grid" scrollbarMode="showOnDemand" scrollbarSliderBorderWidth="1" scrollbarForegroundColor="#1b5a91" scrollbarBorderColor="#00b6b6b6" itemSpacing="20,20" itemAlignment="center" backgroundColorSelected="#24111112" transparent="1">
                     %s
                 </widget>""" % (position, size, _GRID_TEMPLATES)
@@ -297,9 +337,9 @@ def _buildPlayerSelectorSkin(gridWidgetXML, miniTv=False):
     return skinHD, skinFHD, skinWQHD
 
 
-def _buildGridModeSkin():
+def _buildGridModeSkin(iconSize=None):
     miniTv = skinchrome.miniTvEnabled()
-    return _buildPlayerSelectorSkin({tier: _gridModeWidget(tier, miniTv) for tier in _PLAYER_SELECTOR_GRID_GEOM}, miniTv)
+    return _buildPlayerSelectorSkin({tier: _gridModeWidget(tier, miniTv, iconSize) for tier in _PLAYER_SELECTOR_GRID_GEOM}, miniTv)
 
 
 def _buildListModeSkin():
@@ -1371,7 +1411,7 @@ if GRIDSUPPORT:
             # chrome (header/footer) actually scales linearly per tier.
             # Both this mode and "List view" below share the same screen
             # skeleton via _buildPlayerSelectorSkin(), see its own comment.
-            skinHD, skinFHD, skinWQHD = _buildGridModeSkin()
+            skinHD, skinFHD, skinWQHD = _buildGridModeSkin(self.iconSize)
             self.skin = skinWQHD if WQHD else (skinFHD if FHD else skinHD)
             Screen.__init__(self, session, mandatoryWidgets=["grid"])
             self.skinName = skinchrome.forceInternalSkinName(["PlayerSelectorGridScreen", "PlayerSelectorScreen", "PlayerSelectorWidget"])

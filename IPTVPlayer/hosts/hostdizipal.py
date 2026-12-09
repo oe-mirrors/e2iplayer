@@ -13,6 +13,8 @@ from Plugins.Extensions.IPTVPlayer.components.ihost import CBaseHostClass, CHost
 from Plugins.Extensions.IPTVPlayer.components.iptvconfigmenu import IsMediaNamingNormalized, IsSidecarEnabled
 from Plugins.Extensions.IPTVPlayer.components.iptvplayerinit import SetIPTVPlayerLastHostError
 from Plugins.Extensions.IPTVPlayer.components.iptvplayerinit import TranslateTXT as _
+from Plugins.Extensions.IPTVPlayer.libs.botprotection import KIND_CLOUDFLARE
+from Plugins.Extensions.IPTVPlayer.libs.botprotection import detect as detectProtection
 from Plugins.Extensions.IPTVPlayer.libs.moviemeta import getMeta
 from Plugins.Extensions.IPTVPlayer.libs.urlmetahelper import applySidecarToLinks, buildSidecarFromItem, decorateResolvedLinkItems, sidecarFromUrlMeta, sidecarMetaQuery
 from Plugins.Extensions.IPTVPlayer.p2p3.UrlLib import urllib_quote_plus
@@ -31,7 +33,7 @@ def GetConfigList():
 
 
 def gettytul():
-    return "https://dizipal3009.com/"
+    return "https://dizipal3010.com/"
 
 
 # how many following domain numbers are tried when the known one does not answer
@@ -81,7 +83,18 @@ class Dizipal(GenericFolderWatchedScraperMixin, CBaseHostClass):
             except Exception:
                 printExc()
                 continue
-            if not sts or SITE_MARKER not in data:
+            if not sts:
+                # a Cloudflare check in front of the site: the domain is alive, getPageCFProtection passes it with MyE2i
+                meta = getattr(data, "meta", None) or {}
+                # the page body: urllib / curl-impersonate keep it in body_head, pycurl returns it as data
+                body = meta.get("body_head") or (data if isinstance(data, str) else "")
+                found = detectProtection(meta.get("status_code", 0), meta, body, meta.get("url", url))
+                if found and found.kind == KIND_CLOUDFLARE:
+                    self.MAIN_URL = url
+                    printDBG("Dizipal domain (behind Cloudflare): %s" % self.MAIN_URL)
+                    return
+                continue
+            if SITE_MARKER not in data:
                 continue
             final = getattr(data, "meta", {}).get("url", "") or url
             base = self.cm.ph.getSearchGroups(final, r"^(https?://[^/]+)")[0]

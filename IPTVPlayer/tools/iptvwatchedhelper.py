@@ -3,7 +3,7 @@
 ###################################################
 # LOCAL import
 ###################################################
-from Plugins.Extensions.IPTVPlayer.tools.iptvtools import printDBG, printExc, GetWatchedDir, mkdirs, rm
+from Plugins.Extensions.IPTVPlayer.tools.iptvtools import printDBG, printExc, GetWatchedDir, mkdirs, rm, AtomicWriteText
 from Plugins.Extensions.IPTVPlayer.components.iptvplayerinit import TranslateTXT as _
 from Plugins.Extensions.IPTVPlayer.components.ihost import RetHost, CDisplayListItem
 from Plugins.Extensions.IPTVPlayer.components.iptvchoicebox import IPTVChoiceBoxItem
@@ -116,11 +116,7 @@ class IPTVWatchedHelper(object):
 
     def _writeMarkerFile(self, path, content):
         try:
-            f = open(path, 'w')
-            try:
-                f.write(content)
-            finally:
-                f.close()
+            AtomicWriteText(path, content)
             return True
         except Exception:
             printExc()

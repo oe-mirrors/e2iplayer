@@ -70,7 +70,7 @@ def prov(tmp_path):
     def _mkdirs(d):
         os.makedirs(d, exist_ok=True)
         return True
-    _stub(P + ".tools.iptvtools", printDBG=lambda *a: None, printExc=lambda *a: None, GetDefaultLang=lambda: "hr",
+    _stub(P + ".tools.iptvtools", AtomicWriteBytes=lambda p, d: open(p, 'wb').write(d), AtomicWriteText=lambda p, t, e='utf-8', er='replace': open(p, 'wb').write(t.encode(e, er)), printDBG=lambda *a: None, printExc=lambda *a: None, GetDefaultLang=lambda: "hr",
           GetTmpDir=lambda f="": str(tmp_path / ("tmp_" + f.strip("/"))), GetSubtitlesDir=lambda f="": str(tmp_path / ("subs_" + f)),
           GetCookieDir=lambda f: str(tmp_path / f), RemoveDisallowedFilenameChars=lambda s: s.replace("/", "_"),
           rm=lambda f: os.path.isfile(f) and os.remove(f), rmtree=lambda d, ignore_errors=False: shutil.rmtree(d, ignore_errors=True), mkdirs=_mkdirs)

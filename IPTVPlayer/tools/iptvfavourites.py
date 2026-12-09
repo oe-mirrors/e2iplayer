@@ -5,7 +5,7 @@
 # LOCAL import
 ###################################################
 from Plugins.Extensions.IPTVPlayer.components.iptvplayerinit import TranslateTXT as _
-from Plugins.Extensions.IPTVPlayer.tools.iptvtools import printDBG, printExc
+from Plugins.Extensions.IPTVPlayer.tools.iptvtools import printDBG, printExc, AtomicWriteText
 from Plugins.Extensions.IPTVPlayer.components.ihost import CFavItem
 from Plugins.Extensions.IPTVPlayer.libs.e2ijson import loads as json_loads, dumps as json_dumps
 ###################################################
@@ -336,8 +336,7 @@ class IPTVFavourites:
         return ret
 
     def _saveToFile(self, filePath, data, encoding='utf-8'):
-        with io.open(filePath, 'w', encoding=encoding, errors='replace', newline='') as fp:
-            fp.write(data)
+        AtomicWriteText(filePath, data, encoding)
 
     def _loadFromFile(self, filePath, encoding='utf-8'):
         with io.open(filePath, 'r', encoding=encoding, errors='replace', newline='') as fp:

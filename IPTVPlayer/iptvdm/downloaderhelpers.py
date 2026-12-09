@@ -1,6 +1,7 @@
 # -*- coding: utf-8 -*-
 # IPTV download manager API
 # # added: 07.08.2026 - Shared helpers for Downloader: Py2/Py3 safe text & path handling, shell quoting, and the sidecar, (.txt description + .jpg poster). - Kamikaze24
+# 09.12.2026 - a download's subtitles are fetched without the video's Origin, with it only when that fails (VOE: 404).
 # 07.12.2026 - the subtitles put into an MKV: a forced track gets the "forced" flag.
 # 06.12.2026 - the subtitles put into an MKV: the full track in the box language is the default one.
 # 21.11.2026 - H264_FIX_OPTS / h264FixRefused(): downloads of "Constrained High" H.264 play on the boxes;
@@ -11,7 +12,7 @@
 ###################################################
 # LOCAL import
 ###################################################
-from Plugins.Extensions.IPTVPlayer.tools.iptvtools import printDBG, printExc, eConnectCallback, GetNice, E2PrioFix, GetTmpDir, GetDefaultLang
+from Plugins.Extensions.IPTVPlayer.tools.iptvtools import printDBG, printExc, eConnectCallback, GetNice, E2PrioFix, GetTmpDir, GetDefaultLang, AtomicWriteBytes
 from Plugins.Extensions.IPTVPlayer.libs.pCommon import common
 ###################################################
 # FOREIGN import
@@ -341,13 +342,9 @@ def shellSingleQuote(value):
 
 
 def writeUtf8TextFile(path, data):
+    # a download's .txt / .srt / chapter file: whole or not at all (AtomicWriteBytes)
     try:
-        txt = ensureText(data)
-        f = open(fsPath(path), 'wb')
-        try:
-            f.write(txt.encode('utf-8'))
-        finally:
-            f.close()
+        AtomicWriteBytes(fsPath(path), ensureText(data).encode('utf-8'))
         return True
     except Exception:
         printExc()
@@ -572,6 +569,17 @@ def hlsSubtitleWgetCmd(downloaderParams, listFile, outFile):
     return DMHelper.getBaseWgetCmd(downloaderParams) + ' -T 20 -t 2 -i "%s" -O "%s"' % (shellQuote(listFile), shellQuote(outFile))
 
 
+def subtitleWgetCmd(params, originParams, args):
+    # the silent wget of a download's subtitle file (args: the url or -i list, and -O file). originParams: the same
+    # headers plus the video's Origin, tried when the first run fails (wget exits non-zero on 404 / 403); its -O
+    # starts the file over
+    from Plugins.Extensions.IPTVPlayer.iptvdm.iptvdh import DMHelper
+    cmd = DMHelper.getBaseWgetCmd(params) + ' -T 20 -t 2 ' + args
+    if originParams:
+        cmd = '{ %s || %s ; }' % (cmd, DMHelper.getBaseWgetCmd(originParams) + ' -T 20 -t 2 ' + args)
+    return cmd + ' > /dev/null 2>&1'
+
+
 def _srtTime(match):
     hours, minutes, seconds, millis = match.groups()
     return '%02d:%02d:%02d,%03d' % (int(hours or 0), int(minutes), int(seconds), int(millis.ljust(3, '0')))
@@ -730,8 +738,9 @@ class SidecarMixin(object):
     def _startSubtitleFetch(self, meta):
         # a real download only (the download manager sets allowFinalRename, buffered playback not): the tracks of the
         # wanted languages are fetched now with wget, in one console run while the file downloads - the links of a
-        # site's subtitles often expire as the video link does. The video's User-Agent / Referer / Origin go along
-        # (not its Host, Range, Cookie ...: the subtitles mostly sit on another server); the track's own headers win
+        # site's subtitles often expire as the video link does. The video's User-Agent / Referer go along (not its
+        # Host, Range, Cookie ...: the subtitles mostly sit on another server); the track's own headers win. The
+        # video's Origin only when the fetch without it fails: VOE's subtitle server answers 404 to any Origin
         try:
             mode = config.plugins.iptvplayer.download_subtitles.value
             if mode == 'off' or not getattr(self, 'allowFinalRename', False):
@@ -740,19 +749,20 @@ class SidecarMixin(object):
             if not tracks:
                 return
             from Plugins.Extensions.IPTVPlayer.iptvdm.iptvdh import DMHelper
-            videoHeaders = dict((key, meta[key]) for key in ('User-Agent', 'Referer', 'Origin') if meta.get(key))
+            videoHeaders = dict((key, meta[key]) for key in ('User-Agent', 'Referer') if meta.get(key))
             stamp = '%d_%d' % (int(time.time() * 1000), id(self) % 100000)
             cmds = []
             jobs = []
             for idx, track in enumerate(tracks):
                 url, params = DMHelper.getDownloaderParamFromUrl(track['url'])
                 params = dict(videoHeaders, **params)
+                originParams = dict(params, Origin=meta['Origin']) if meta.get('Origin') and not params.get('Origin') else None
                 tmp = GetTmpDir('.e2i_dlsub_%s_%d' % (stamp, idx))
-                cmds.append(DMHelper.getBaseWgetCmd(params) + ' -T 20 -t 2 "%s" -O "%s" > /dev/null 2>&1' % (shellQuote(url), shellQuote(tmp)))
+                cmds.append(subtitleWgetCmd(params, originParams, '"%s" -O "%s"' % (shellQuote(url), shellQuote(tmp))))
                 lang = subtitleLangCode(track.get('lang', '')) or subtitleLangCode(track.get('title', ''))
                 # an HLS track's playlist lands in tmp first, its segments follow (_startHlsSubtitleSegments)
                 jobs.append({'lang': lang, 'title': ensureText(track.get('title', '') or track.get('lang', '')), 'tmp': tmp,
-                             'url': url, 'params': params, 'hls': False})
+                             'url': url, 'params': params, 'originParams': originParams, 'hls': False})
             printDBG("%s subtitles to fetch: %r" % (self.__class__.__name__, [(job['lang'], job['title']) for job in jobs]))
             console = eConsoleAppContainer()
             self.subConsole_appClosed_conn = eConnectCallback(console.appClosed, self._subtitleFetchFinished)
@@ -799,7 +809,7 @@ class SidecarMixin(object):
                 listFile = job['tmp'] + '.list'
                 if writeUtf8TextFile(listFile, '\n'.join(urls) + '\n'):
                     job['hls'] = True
-                    cmds.append(hlsSubtitleWgetCmd(job['params'], listFile, job['tmp']) + ' > /dev/null 2>&1')
+                    cmds.append(subtitleWgetCmd(job['params'], job.get('originParams'), '-i "%s" -O "%s"' % (shellQuote(listFile), shellQuote(job['tmp']))))
                     printDBG("%s subtitle [%s]: HLS playlist, %d segments" % (self.__class__.__name__, job['title'], len(urls)))
             if not cmds:
                 return False
