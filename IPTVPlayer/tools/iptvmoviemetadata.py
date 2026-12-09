@@ -3,7 +3,7 @@
 ###################################################
 # LOCAL import
 ###################################################
-from Plugins.Extensions.IPTVPlayer.tools.iptvtools import printDBG, printExc, byteify, RemoveDisallowedFilenameChars, GetMovieMetaDataDir
+from Plugins.Extensions.IPTVPlayer.tools.iptvtools import printDBG, printExc, byteify, RemoveDisallowedFilenameChars, GetMovieMetaDataDir, AtomicWriteText
 
 ###################################################
 
@@ -107,8 +107,7 @@ class IPTVMovieMetaDataHandler():
         if force:
 
             try:
-                with io.open(self.filePath, 'w', encoding=self.ENCODING, newline='') as fp:
-                    fp.write(json.dumps(self.data))
+                AtomicWriteText(self.filePath, json.dumps(self.data), self.ENCODING, 'strict')
                 sts = True
             except Exception:
                 printExc()

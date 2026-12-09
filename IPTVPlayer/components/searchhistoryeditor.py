@@ -4,7 +4,7 @@
 import os
 import io
 from Plugins.Extensions.IPTVPlayer.components.iptvplayerinit import TranslateTXT as _
-from Plugins.Extensions.IPTVPlayer.tools.iptvtools import printDBG, printExc, getReorderOnReuseEnabled, setReorderOnReuseEnabled, findT9JumpIndex
+from Plugins.Extensions.IPTVPlayer.tools.iptvtools import printDBG, printExc, getReorderOnReuseEnabled, setReorderOnReuseEnabled, findT9JumpIndex, AtomicWriteText
 from Plugins.Extensions.IPTVPlayer.p2p3.manipulateStrings import ensure_str
 
 from enigma import gRGB
@@ -122,18 +122,7 @@ def writeHistoryFile(path, entries, reverseForWrite=False):
         if reverseForWrite:
             entriesToWrite.reverse()
 
-        tmpPath = path + '.tmp'
-        with io.open(tmpPath, 'w', encoding='utf-8', errors='replace', newline='') as f:
-            for entry in entriesToWrite:
-                f.write(entry.toLine() + u'\n')
-
-        try:
-            os.rename(tmpPath, path)
-        except OSError:
-            if os.path.isfile(path):
-                os.remove(path)
-            os.rename(tmpPath, path)
-
+        AtomicWriteText(path, u''.join(entry.toLine() + u'\n' for entry in entriesToWrite))
         return True
     except Exception:
         printExc()

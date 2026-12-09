@@ -58,7 +58,7 @@ def provider():
                  "Plugins.Extensions.IPTVPlayer.p2p3.manipulateStrings", "Plugins.Extensions.IPTVPlayer.iptvdm.downloaderhelpers"):
         _stub(name)
     _stub("Plugins.Extensions.IPTVPlayer.components.iptvplayerinit", TranslateTXT=lambda s: s)
-    _stub("Plugins.Extensions.IPTVPlayer.tools.iptvtools", printDBG=lambda *a: None, printExc=lambda *a: None)
+    _stub("Plugins.Extensions.IPTVPlayer.tools.iptvtools", AtomicWriteBytes=lambda p, d: open(p, 'wb').write(d), AtomicWriteText=lambda p, t, e='utf-8', er='replace': open(p, 'wb').write(t.encode(e, er)), printDBG=lambda *a: None, printExc=lambda *a: None)
     # the title helpers are plain Python - load the real ones
     smSpec = importlib.util.spec_from_file_location("Plugins.Extensions.IPTVPlayer.libs.subtitlesmatch", os.path.join(ROOT, "libs", "subtitlesmatch.py"))
     sys.modules[smSpec.name] = importlib.util.module_from_spec(smSpec)

@@ -1492,10 +1492,7 @@ def SaveHostsOrderList(list, fileName="iptvplayerhostsorder"):
     printDBG('SaveHostsOrderList begin')
     fname = GetMigratedHostOrderFile(fileName)
     try:
-        f = open(fname, 'w')
-        for item in list:
-            f.write(item + '\n')
-        f.close()
+        AtomicWriteText(fname, ''.join(item + '\n' for item in list))
     except Exception:
         printExc()
 
@@ -2357,9 +2354,7 @@ def getReorderOnReuseEnabled(path):
 
 def setReorderOnReuseEnabled(path, enabled):
     try:
-        flagFile = path + '.mru'
-        with io.open(flagFile, 'w', encoding='utf-8', errors='replace', newline='') as f:
-            f.write(u'1' if enabled else u'0')
+        AtomicWriteText(path + '.mru', u'1' if enabled else u'0')
         return True
     except Exception:
         printExc('setReorderOnReuseEnabled EXCEPTION')
@@ -2498,10 +2493,7 @@ class CSearchHistoryHelper():
                             lines.append(existing)
                     file.close()
                 lines.append(value)
-                file = io.open(self.PATH_FILE, 'w', encoding='utf-8', errors='replace', newline='')
-                for line in lines:
-                    file.write(line + '\n')
-                file.close()
+                AtomicWriteText(self.PATH_FILE, ''.join(line + '\n' for line in lines))
                 printDBG('Added pattern: "%s"' % itemValue)
                 self.length = len(lines)
         except Exception:
@@ -2521,9 +2513,7 @@ class CSearchHistoryHelper():
         printDBG('CSearchHistoryHelper._saveHistoryList to file = "%s"' % self.PATH_FILE)
         try:
             l = len(list)
-            with open(self.PATH_FILE, 'w', encoding="UTF-8") as fd:
-                for i in range(l):
-                    fd.write(list[l - 1 - i] + '\n')
+            AtomicWriteText(self.PATH_FILE, ''.join(list[l - 1 - i] + '\n' for i in range(l)), 'utf-8', 'strict')
             self.length = l
         except Exception:
             printExc('CSearchHistoryHelper._saveHistoryList EXCEPTION')
@@ -2565,13 +2555,44 @@ def ReadTextFile(filePath, encode='utf-8', errors='ignore'):
     return sts, ret
 
 
+def AtomicWriteBytes(filePath, data):
+    # writes the whole file or nothing: into "<file>.<pid>.<thread>.tmp" next to it, synced to the disk, then
+    # renamed over the file. A box that hangs or loses power while saving keeps the old file instead of an empty
+    # or half one (favourites, groups, search history, lists, a download's .txt/.srt...). A link is followed, its
+    # target is replaced. A share that cannot rename onto an existing file (some CIFS mounts) gets the old file
+    # removed first. Raises on an error, the old file stays
+    if os.path.islink(filePath):
+        filePath = os.path.realpath(filePath)
+    tmpPath = '%s.%d.%d.tmp' % (filePath, os.getpid(), threading.current_thread().ident or 0)
+    try:
+        with open(tmpPath, 'wb') as fp:
+            fp.write(data)
+            fp.flush()
+            os.fsync(fp.fileno())
+        try:
+            os.replace(tmpPath, filePath)
+        except OSError:
+            if not os.path.isfile(filePath):
+                raise
+            os.remove(filePath)
+            os.rename(tmpPath, filePath)
+    except Exception:
+        try:
+            os.remove(tmpPath)
+        except OSError:
+            pass
+        raise
+
+
+def AtomicWriteText(filePath, text, encoding='utf-8', errors='replace'):
+    # AtomicWriteBytes for a text, written as it is (no newline translation)
+    AtomicWriteBytes(filePath, text.encode(encoding, errors))
+
+
 def WriteTextFile(filePath, text, encode='utf-8', errors='ignore'):
     sts = False
     try:
-        toSave = text  # if type('') == type(text) else text.decode('utf-8', errors)
-        file = io.open(filePath, 'w', encoding=encode, errors=errors, newline='')
-        file.write(toSave)
-        file.close()
+        AtomicWriteText(filePath, text, encode, errors)
         sts = True
     except Exception:
         printExc()
@@ -2629,8 +2650,7 @@ class CMoviePlayerPerHost():
                 data['buffering'] = self.activePlayer['buffering']
                 data['player'] = {'value': self.activePlayer['player'].value, 'text': self.activePlayer['player'].getText()}
                 data = json_dumps(ensure_str(data))
-                with io.open(self.filePath, 'w', encoding='utf-8', errors='replace', newline='') as file:
-                    file.write(data)
+                AtomicWriteText(self.filePath, data)
                 sts = True
         except Exception:
             printExc()

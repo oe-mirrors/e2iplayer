@@ -1,7 +1,7 @@
 ###################################################
 # LOCAL import
 ###################################################
-from Plugins.Extensions.IPTVPlayer.tools.iptvtools import printDBG, printExc, GetSubtitlesDir, byteify, IsSubtitlesParserExtensionCanBeUsed
+from Plugins.Extensions.IPTVPlayer.tools.iptvtools import printDBG, printExc, GetSubtitlesDir, byteify, IsSubtitlesParserExtensionCanBeUsed, AtomicWriteText
 from Plugins.Extensions.IPTVPlayer.libs.pCommon import CParsingHelper
 
 # INFO about subtitles format
@@ -416,8 +416,7 @@ class IPTVSubtitlesHandler:
         try:
             if len(self.subAtoms):
                 filePath = self._getCacheFileName(orgFilePath)
-                with io.open(filePath, 'w', encoding=encoding, newline='') as fp:
-                    fp.write(json.dumps(self.subAtoms))
+                AtomicWriteText(filePath, json.dumps(self.subAtoms), encoding, 'strict')
                 printDBG("IPTVSubtitlesHandler._saveToCache orgFilePath[%s] --> cacheFile[%s]" % (orgFilePath, filePath))
             else:
                 printDBG("IPTVSubtitlesHandler._saveToCache subtitles list empty - nothing to save")

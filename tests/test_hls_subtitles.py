@@ -98,7 +98,7 @@ def env(tmp_path):
     for pkg in ("Plugins", "Plugins.Extensions", PKG, PKG + ".tools", PKG + ".libs", PKG + ".components", PKG + ".iptvdm",
                 "Tools", "Components"):
         _stubModule(pkg)
-    _stubModule(PKG + ".tools.iptvtools", printDBG=lambda *a: None, printExc=lambda *a: None, CSelOneLink=object,
+    _stubModule(PKG + ".tools.iptvtools", AtomicWriteBytes=lambda p, d: open(p, 'wb').write(d), AtomicWriteText=lambda p, t, e='utf-8', er='replace': open(p, 'wb').write(t.encode(e, er)), printDBG=lambda *a: None, printExc=lambda *a: None, CSelOneLink=object,
                 eConnectCallback=lambda *a: a, GetNice=lambda *a: 0, E2PrioFix=lambda cmd, *a: cmd,
                 GetTmpDir=lambda name="": str(tmp_path / name), GetDefaultLang=lambda *a: "en")
     _stubModule("Components.config", config=_Config())
@@ -119,7 +119,7 @@ def env(tmp_path):
     sys.modules[PKG + ".libs"].m3u8 = m3u8
     _stubModule(PKG + ".iptvdm.iptvdh", DMHelper=types.SimpleNamespace(
         getDownloaderParamFromUrl=lambda url: (url, dict(getattr(url, "meta", {}))),
-        getBaseWgetCmd=lambda params: "wget" + "".join(' --header "%s: %s"' % kv for kv in sorted(params.items()) if kv[0] in ("User-Agent", "Referer")),
+        getBaseWgetCmd=lambda params: "wget" + "".join(' --header "%s: %s"' % kv for kv in sorted(params.items()) if kv[0] in ("User-Agent", "Referer", "Origin")),
         STS=types.SimpleNamespace(DOWNLOADED="DOWNLOADED")))
     dh = _load(PKG + ".iptvdm.downloaderhelpers", os.path.join(ROOT, "iptvdm", "downloaderhelpers.py"))
     uph = _load(PKG + ".libs.urlparserhelper", os.path.join(ROOT, "libs", "urlparserhelper.py"))
@@ -240,6 +240,47 @@ def test_plain_vtt_track_needs_no_second_run(env):
         f.write(SEG0)
     d._subtitleFetchFinished(0)
     assert not d.subFetching and len(_Console.instances) == 1 and not d.subJobs[0]["hls"]
+
+
+def test_video_origin_only_when_the_plain_fetch_fails(env):
+    # VOE's subtitle server answers 404 to any Origin: the first wget goes without it, a second with the video's
+    # Origin only when that fails; a track with its own Origin keeps it, a video without one gets one wget
+    dh = env.dh
+
+    class Downloader(dh.SidecarMixin):
+        allowFinalRename = True
+
+        def _finishDownloadFlow(self):
+            pass
+
+    d = Downloader()
+    d._initSidecarState()
+    own = env.strwithmeta("https://subs.example/c.srt", {"Origin": "https://own.example"})
+    d._startSubtitleFetch({"User-Agent": "UA", "Referer": "https://voe.sx/e/1", "Origin": "https://voe.sx/", "external_sub_tracks": [
+        {"title": "German", "lang": "de", "url": "https://subs.example/a_de.srt"},
+        {"title": "English", "lang": "en", "url": own}]})
+    first, ownCmd = _Console.instances[0].cmds[0].split(" > /dev/null 2>&1 ; ")
+    assert first.startswith("{ ") and first.endswith(" ; }")
+    plain, retry = first[2:-4].split(" || ")
+    assert "a_de.srt" in plain and "Origin" not in plain and "Referer: https://voe.sx/e/1" in plain and "User-Agent: UA" in plain
+    assert "a_de.srt" in retry and "Origin: https://voe.sx/" in retry
+    assert "c.srt" in ownCmd and "||" not in ownCmd and "Origin: https://own.example" in ownCmd and ownCmd.endswith(" > /dev/null 2>&1")
+    # the segments of an HLS playlist fetched that way: the same fallback
+    job = d.subJobs[0]
+    with open(job["tmp"], "w") as f:
+        f.write(SUB_PLAYLIST)
+    with open(d.subJobs[1]["tmp"], "w") as f:
+        f.write(SEG0)
+    d._subtitleFetchFinished(0)
+    seg = _Console.instances[1].cmds[0]
+    assert job["hls"] and seg.count("-i ") == 2 and seg.split(" || ")[0].count("Origin") == 0 and "Origin: https://voe.sx/" in seg
+    d._clearSubtitleData()
+    # no Origin on the video: one wget per track
+    _Console.instances[:] = []
+    d = Downloader()
+    d._initSidecarState()
+    d._startSubtitleFetch({"Referer": "https://site/", "external_sub_tracks": [{"title": "English", "lang": "en", "url": "https://x/en.vtt"}]})
+    assert "||" not in _Console.instances[0].cmds[0] and "Origin" not in _Console.instances[0].cmds[0]
 
 
 def test_failed_mpd_request_tells_why(env):

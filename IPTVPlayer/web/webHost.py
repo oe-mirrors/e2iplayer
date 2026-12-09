@@ -72,7 +72,11 @@ def _searchHistory():
 	entries = []
 	try:
 		for value in history.getHistoryList()[:15]:
-			pattern, _sep, searchType = value.partition(HISTORY_TYPE_SEP)
+			if isinstance(value, dict):
+				# a history that stores the search type comes as {'pattern': .., 'type': ..}
+				pattern, searchType = value.get('pattern', ''), value.get('type', '')
+			else:
+				pattern, _sep, searchType = value.partition(HISTORY_TYPE_SEP)
 			if pattern.strip():
 				entries.append({'pattern': pattern, 'type': searchType})
 	except Exception:

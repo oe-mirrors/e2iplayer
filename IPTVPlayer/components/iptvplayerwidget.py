@@ -3791,8 +3791,9 @@ class E2iPlayerWidget(Screen):
         titleFilePath = config.plugins.iptvplayer.curr_title_file.value
         if "" != titleFilePath:
             try:
-                with open(titleFilePath, 'w') as titleFile:
-                    titleFile.write(title)
+                # a reader of the file (a skin, a script) never sees half a title
+                from Plugins.Extensions.IPTVPlayer.tools.iptvtools import AtomicWriteText
+                AtomicWriteText(titleFilePath, title)
             except Exception:
                 printExc()
 

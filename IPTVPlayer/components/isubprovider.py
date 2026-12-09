@@ -7,7 +7,7 @@
 from Plugins.Extensions.IPTVPlayer.components.iptvplayerinit import TranslateTXT as _, SetIPTVPlayerLastHostError
 from Plugins.Extensions.IPTVPlayer.components.asynccall import MainSessionWrapper, iptv_execute
 from Plugins.Extensions.IPTVPlayer.libs.pCommon import common, CParsingHelper
-from Plugins.Extensions.IPTVPlayer.tools.iptvtools import GetCookieDir, printDBG, printExc, GetTmpDir, GetSubtitlesDir, \
+from Plugins.Extensions.IPTVPlayer.tools.iptvtools import GetCookieDir, printDBG, printExc, AtomicWriteBytes, GetTmpDir, GetSubtitlesDir, \
                                                           MapUcharEncoding, GetPolishSubEncoding, GetDefaultLang, \
                                                           rm, rmtree, mkdirs, RemoveDisallowedFilenameChars
 from Plugins.Extensions.IPTVPlayer.tools.iptvsubtitles import IPTVSubtitlesHandler
@@ -603,8 +603,7 @@ class CBaseSubProviderClass:
     def writeFile(self, filePath, data):
         printDBG("isubprovider.py CBaseSubProviderClass.writeFile path='%s'" % filePath)
         try:
-            with open(filePath, 'wb') as f:
-                f.write(ensure_binary(data))  # p3 needs bytes, for p2 no oncoding
+            AtomicWriteBytes(filePath, ensure_binary(data))  # whole subtitle file or none
             return True
         except Exception:
             printExc()

@@ -63,7 +63,7 @@ def dh(tmp_path):
     saved = dict(sys.modules)
     for pkg in ("Plugins", "Plugins.Extensions", PKG, PKG + ".tools", PKG + ".libs", PKG + ".iptvdm"):
         _stubModule(pkg)
-    _stubModule(PKG + ".tools.iptvtools", printDBG=lambda *a: None, printExc=lambda *a: None,
+    _stubModule(PKG + ".tools.iptvtools", AtomicWriteBytes=lambda p, d: open(p, 'wb').write(d), AtomicWriteText=lambda p, t, e='utf-8', er='replace': open(p, 'wb').write(t.encode(e, er)), printDBG=lambda *a: None, printExc=lambda *a: None,
                 eConnectCallback=lambda *a: a, GetNice=lambda *a: 0, E2PrioFix=lambda cmd, *a: cmd,
                 GetTmpDir=lambda name="": str(tmp_path / name), GetDefaultLang=lambda *a: "en")
     _stubModule(PKG + ".libs.pCommon", common=object)

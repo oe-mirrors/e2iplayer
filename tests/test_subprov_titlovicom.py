@@ -87,7 +87,7 @@ def titlovi(files, monkeypatch):  # noqa: F811
         'Plugins.Extensions.IPTVPlayer.components.isubprovider': dict(CBaseSubProviderClass=type(base), CSubProviderBase=object),
         'Plugins.Extensions.IPTVPlayer.components.iptvplayerinit': dict(TranslateTXT=lambda s: s, SetIPTVPlayerLastHostError=errors.append),
         'Plugins.Extensions.IPTVPlayer.p2p3.UrlLib': dict(urllib_urlencode=urllib.parse.urlencode),
-        'Plugins.Extensions.IPTVPlayer.tools.iptvtools': dict(printDBG=lambda *a: None, printExc=lambda *a: None, GetDefaultLang=lambda: 'sr'),
+        'Plugins.Extensions.IPTVPlayer.tools.iptvtools': dict(AtomicWriteBytes=lambda p, d: open(p, 'wb').write(d), AtomicWriteText=lambda p, t, e='utf-8', er='replace': open(p, 'wb').write(t.encode(e, er)), printDBG=lambda *a: None, printExc=lambda *a: None, GetDefaultLang=lambda: 'sr'),
     }
     for name, attrs in mods.items():
         mod = types.ModuleType(name)

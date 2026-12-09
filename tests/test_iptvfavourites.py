@@ -41,6 +41,12 @@ def _stubModule(name, **attrs):
     return mod
 
 
+def _writeText(filePath, text, encoding='utf-8', errors='replace'):
+    # iptvtools.AtomicWriteText without the temporary file (tested in test_grid_rows_atomic_write.py)
+    with open(filePath, 'w', encoding=encoding, errors=errors, newline='') as fp:
+        fp.write(text)
+
+
 def _load(name, path):
     spec = importlib.util.spec_from_file_location(name, path)
     module = importlib.util.module_from_spec(spec)
@@ -56,7 +62,7 @@ def fav():
         _stubModule(pkg)
         sys.modules[pkg].__path__ = []
     _stubModule(PKG + ".components.iptvplayerinit", TranslateTXT=lambda text: text)
-    _stubModule(PKG + ".tools.iptvtools", printDBG=lambda *a: None, printExc=lambda *a: None)
+    _stubModule(PKG + ".tools.iptvtools", printDBG=lambda *a: None, printExc=lambda *a: None, AtomicWriteText=_writeText)
     _stubModule(PKG + ".components.ihost", CFavItem=CFavItem)
     _load(PKG + ".libs.e2ijson", os.path.join(ROOT, "libs", "e2ijson.py"))
     module = _load(PKG + ".tools.iptvfavourites", os.path.join(ROOT, "tools", "iptvfavourites.py"))
