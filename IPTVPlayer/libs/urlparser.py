@@ -474,6 +474,7 @@ class urlparser:
             "gupload.site": self.pp.parserGUPLOAD,  # add 061026
             "gupload.xyz": self.pp.parserGUPLOAD,
             "guxhag.com": self.pp.parserJWPLAYER,  # add 061026
+            "gvfiosuab.com": self.pp.parserSTREAMUP,  # add 101226
             "gvfiosuab.co": self.pp.parserSTREAMUP,  # add 271126
             # h
             "hailindihg.com": self.pp.parserJWPLAYER,  # add 061026
@@ -588,6 +589,7 @@ class urlparser:
             "lolololo.store": self.pp.parserSBS,  # add 031026 (Streamp2p "#id" player, not the earnvids lolololu.website)
             "lolololu.website": self.pp.parserJWPLAYER,
             "lookmovie2.skin": self.pp.parserJWPLAYER,  # add 061026
+            "loritrainingstate.com": self.pp.parserVOESX,  # add 101226
             "loriwithinfamily.com": self.pp.parserVOESX,  # add 061026
             "lplaygo.com": self.pp.parserJWPLAYER,  # add 171126
             "lukecomparetwo.com": self.pp.parserVOESX,  # add 061026
@@ -666,6 +668,8 @@ class urlparser:
             "mixdrp.co": self.pp.parserMIXDROP,
             "mixdrp.to": self.pp.parserMIXDROP,
             "mlions.pro": self.pp.parserJWPLAYER,  # add 061026
+            "mload.cam": self.pp.parserABYSS,  # add 101226
+            "mloadm.cam": self.pp.parserABYSS,  # add 101226
             "moflix-stream.click": self.pp.parserJWPLAYER,
             "moflix-stream.fans": self.pp.parserJWPLAYER,
             "moflix-stream.link": self.pp.parserBYSE,
@@ -708,6 +712,7 @@ class urlparser:
             "nova.upn.one": self.pp.parserSBS,
             "nuvorel.top": self.pp.parserJWPLAYER,  # add 211126 (StreamRuby: all Ruby domains redirect here)
             # o
+            "oafsuwb.com": self.pp.parserSTREAMUP,  # add 101226
             "obeywish.com": self.pp.parserJWPLAYER,
             "odnoklassniki.ru": self.pp.parserOKRU,
             "odysee.com": self.pp.parserJWPLAYER,
@@ -736,11 +741,13 @@ class urlparser:
             "player.upn.one": self.pp.parserSBS,
             "player.zilla-networks.com": self.pp.parserZILLA,  # add 241026 (animeav1 "HLS" server)
             "playerwish.com": self.pp.parserJWPLAYER,
+            "playhydrax.com": self.pp.parserABYSS,  # add 101226
             "playmate.to": self.pp.parserPLAYMATE,
             "playmogo.com": self.pp.parserDOOD,
             "playnixes.com": self.pp.parserJWPLAYER,  # add 061026 (StreamWish mirror, e.g. pornbusy)
             "playvid.streamcasthub.store": self.pp.parserSBS,  # add 241026 (old bajeczki.tv posts)
             "pluss24.com": self.pp.parserJWPLAYER,  # add 081026
+            "pofqwn.com": self.pp.parserSTREAMUP,  # add 101226
             "polsatsport.pl": self.pp.parserJWPLAYER,
             "poophq.com": self.pp.parserVEEV,
             "ppzj-youtube.cfd": self.pp.parser9STREAM,  # add 201126 (9stream, m4ufreetv/m4ustream "#NM")
