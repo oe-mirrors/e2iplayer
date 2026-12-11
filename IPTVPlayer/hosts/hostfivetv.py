@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-LAST_MODIFIED = "09.10.2026"
+LAST_MODIFIED = "11.12.2026"
 # Coding: BY MOHAMED_OS
 # 08.10.2026 - ported to the python3 framework / host standard
 #   - 5tv (Arabic-subtitled Asian drama + movies, WordPress theme "5tv"): the numbered domain rotates
@@ -14,6 +14,9 @@ LAST_MODIFIED = "09.10.2026"
 #     page path (domain independent); the episode page's free servers (data-server-url) go to urlparser
 #   - watched flag (series -> season -> episode), downloaded flag, favourites, name normalisation
 #     ("Title (Year)", "Show - SxxExx"), sidecar, INFO via moviemeta + the site's hero/credits block
+# 11.12.2026 - the site moved to 5tv.rest, there without the Cloudflare check (MyE2i not needed); favourites
+#   of 5tv.lol are re-based on it; 71Stream / Ult4vid embeds only open with the signature the site's
+#   admin-ajax call adds (ftv_71_access_url), fetched when the link is played
 import os
 import re
 
@@ -23,7 +26,7 @@ from Plugins.Extensions.IPTVPlayer.components.iptvconfigmenu import GetAlternati
 from Plugins.Extensions.IPTVPlayer.components.iptvplayerinit import TranslateTXT as _, SetIPTVPlayerLastHostError
 from Plugins.Extensions.IPTVPlayer.libs.botprotection import remembered_user_agent
 from Plugins.Extensions.IPTVPlayer.libs.moviemeta import getItemMeta, metaArticle
-from Plugins.Extensions.IPTVPlayer.libs.urlmetahelper import buildSidecarFromItem, applySidecarToLinks
+from Plugins.Extensions.IPTVPlayer.libs.urlmetahelper import buildSidecarFromItem, applySidecarToLinks, sidecarFromUrlMeta, decorateResolvedLinkItems
 from Plugins.Extensions.IPTVPlayer.p2p3.UrlLib import urllib_quote, urllib_quote_plus, urllib_unquote
 from Plugins.Extensions.IPTVPlayer.tools.iptvnaming import formatSxxExx
 from Plugins.Extensions.IPTVPlayer.tools.iptvpaging import addPagingItems, isJumpItem, jumpTarget
@@ -49,12 +52,12 @@ def GetConfigList():
 
 
 def gettytul():
-    return "https://5tv.lol/"
+    return "https://5tv.rest/"
 
 
-# 5tv.lol redirects to the current numbered domain; new61 is the last one seen (08.10.2026)
-DOMAINS = ["https://5tv.lol/", "https://new61.5tv.lol/"]
-SITE_URL_RE = re.compile(r"^https?://(?:[a-z0-9-]+\.)*5tv\.lol/", re.I)
+# 11.12.2026: 5tv.rest (no Cloudflare check); 5tv.lol redirects to the current domain behind the check
+DOMAINS = ["https://5tv.rest/", "https://5tv.lol/", "https://new61.5tv.lol/"]
+SITE_URL_RE = re.compile(r"^https?://(?:[a-z0-9-]+\.)*5tv\.(?:lol|rest)/", re.I)
 SITE_MARKER = "wp-theme-5tv"
 SEASON_ORDINALS = [
     ("الأول", 1), ("الاول", 1), ("الثاني", 2), ("الثانى", 2), ("الثالث", 3), ("الرابع", 4), ("الخامس", 5),
@@ -75,6 +78,8 @@ LATIN_RE = re.compile(r"[A-Za-z0-9][A-Za-z0-9 :;,.!?'&()\-]*[A-Za-z0-9)!?]|[A-Za
 CARD_HREF_RE = r'href="([^"]*/(?:series|movie|movies|episode)/[^"#]+)"'
 PAGE_HREF_RE = re.compile(r'href="([^"]*(?:/page/|[?&](?:paged|page)=)(\d+)[^"]*)"')
 LOCAL_PAGE_SIZE = 100
+# embeds that answer 403 without ?ftv_exp=..&ftv_sig=.. (about 15 minutes valid), see FiveTV.getVideoLinks
+SIGNED_EMBED_RE = re.compile(r"^https://(?:71stream\.one|ult4vid\.one|ultra4vid\.cam)/embed/", re.I)
 
 
 def _seasonNum(text):
@@ -433,6 +438,8 @@ class FiveTV(GenericFolderWatchedScraperMixin, CBaseHostClass):
         # <button class="ftv-watch-tab .." data-server-url="<embed>" data-server-vip="0"><span>سيرفر 1</span>
         # <strong>71Stream</strong><small>1080p</small></button>
         tabs = self.cm.ph.getDataBeetwenMarkers(data, "ftv-watch-tabs", "ftv-player-frame", False)[1]
+        # FTV_SERVER_FRONTEND = {..,"objectId":116339,..}: the post id the signed embed urls are asked for
+        objectId = self.cm.ph.getSearchGroups(data, r'"objectId":"?(\d+)')[0]
         urltab = []
         vipOnly = False
         for item in self.cm.ph.getAllItemsBeetwenMarkers(tabs, "<button", "</button>"):
@@ -448,7 +455,11 @@ class FiveTV(GenericFolderWatchedScraperMixin, CBaseHostClass):
             label = self.cleanHtmlStr(self.cm.ph.getSearchGroups(item, r"(?s)<strong[^>]*>(.*?)</strong>")[0])
             quality = self.cleanHtmlStr(self.cm.ph.getSearchGroups(item, r"(?s)<small[^>]*>(.*?)</small>")[0])
             name = " ".join(x for x in (label or self.up.getHostName(url), quality) if x)
-            urltab.append({"name": name, "url": strwithmeta(url, {"Referer": self.MAIN_URL}), "need_resolve": 1})
+            meta = {"Referer": self.MAIN_URL}
+            serverId = self.cm.ph.getSearchGroups(item, r'data-server-id="(\d+)"')[0]
+            if objectId and serverId and SIGNED_EMBED_RE.search(url):
+                meta.update({"ftv_object_id": objectId, "ftv_server_id": serverId})
+            urltab.append({"name": name, "url": strwithmeta(url, meta), "need_resolve": 1})
         if not urltab:
             iframe = self.cm.ph.getSearchGroups(data, r'<iframe[^>]+class="ftv-player-iframe"[^>]+src="([^"]+)"')[0]
             if self.cm.isValidUrl(iframe):
@@ -458,6 +469,22 @@ class FiveTV(GenericFolderWatchedScraperMixin, CBaseHostClass):
             return []
         story = self._siteInfo(data)[0]
         return applySidecarToLinks(urltab, buildSidecarFromItem(cItem, IsSidecarEnabled(), story))
+
+    def getVideoLinks(self, videoUrl):
+        printDBG("FiveTV.getVideoLinks [%s]" % videoUrl)
+        videoUrl = strwithmeta(videoUrl)
+        objectId, serverId = videoUrl.meta.get("ftv_object_id", ""), videoUrl.meta.get("ftv_server_id", "")
+        if objectId and serverId:
+            # the page's iframe gets its url from admin-ajax (server-frontend.js fetch71Url); the bare embed is 403
+            self.selectDomain()
+            header = dict(self.HEADER, Referer=self.MAIN_URL, Origin=self.MAIN_URL.rstrip("/"), **{"X-Requested-With": "XMLHttpRequest"})
+            post = {"action": "ftv_71_access_url", "object_id": objectId, "server_id": serverId, "server_type": "watch"}
+            sts, data = self.getPage(self.getFullUrl("/wp-admin/admin-ajax.php"), dict(self.defaultParams, header=header), post)
+            signed = self.cm.ph.getSearchGroups(data, r'"url":"([^"]+)"')[0].replace("\\/", "/") if sts else ""
+            printDBG("FiveTV.getVideoLinks signed [%s]" % signed)
+            if SIGNED_EMBED_RE.search(signed):
+                videoUrl = strwithmeta(signed, videoUrl.meta)
+        return decorateResolvedLinkItems(self.up.getVideoLinkExt(videoUrl), sidecarFromUrlMeta(videoUrl, IsSidecarEnabled()))
 
     ###################################################
     # INFO

@@ -440,7 +440,9 @@ def getDirectM3U8Playlist(M3U8Url, checkExt=True, variantCheck=True, cookieParam
                         # language + name of the rendition: the tags of its track when a download muxes several audio
                         # renditions into one file (iptv_extra_audios)
                         metaItem.update({'audio_url': audioUrl, 'video_url': altItem['url'], 'ff_out_container': 'mpegts',
-                                         'iptv_audio_lang': getattr(audio_stream, 'language', '') or '', 'iptv_audio_label': _hlsAudioLabel(audio_stream)})
+                                         'iptv_audio_lang': getattr(audio_stream, 'language', '') or '', 'iptv_audio_label': _hlsAudioLabel(audio_stream),
+                                         # the player's fallback when the merge would need ffmpeg buffering but there is no ffmpeg
+                                         'iptv_hls_master': str(M3U8Url)})
                         altItem['url'] = decorateUrl("merge://audio_url|video_url", metaItem)
                         retPlaylists.append(altItem)
                         altItems.append(altItem)

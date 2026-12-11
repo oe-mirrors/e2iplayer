@@ -47,6 +47,27 @@ def GetIPTVPlayerLastHostError(clear=True):
     return tmp
 
 
+# the host whose request is running (the captcha windows name it): a function of the open player screen, which knows
+# the host of the rows (in a group search the guest host, not "groupsearch")
+gIPTVPlayerActiveHostGetter = None
+
+
+def SetIPTVPlayerActiveHostGetter(getter=None):
+    global gIPTVPlayerActiveHostGetter
+    gIPTVPlayerActiveHostGetter = getter
+
+
+def GetIPTVPlayerActiveHostName():
+    # one read of the global: the screen may close (getter -> None) between a check and the call
+    getter = gIPTVPlayerActiveHostGetter
+    if getter is None:
+        return ''
+    try:
+        return getter() or ''
+    except Exception:
+        return ''
+
+
 class IPTVPlayerNotification():
     def __init__(self, title, message, type, timeout, messageHash=None, timestamp=0):
         self.title = str(title)

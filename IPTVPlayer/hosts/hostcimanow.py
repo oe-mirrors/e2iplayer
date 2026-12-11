@@ -1451,7 +1451,7 @@ class CimaNow(GenericFolderWatchedScraperMixin, CBaseHostClass):
 
             kv = sum(value(v.strip()) for v in lcg.group(2).split("+") if v.strip())
             mul, inc, mod = int(lcg.group(4)), int(lcg.group(5)), int(lcg.group(6))
-            for _ in range(int(lcg.group(3))):
+            for _step in range(int(lcg.group(3))):
                 kv = (kv * mul + inc) % mod
             suffix = re.search(r"""=\s*String\(\s*%s\s*\)\s*\+\s*['"]([^'"]*)['"]""" % re.escape(lcg.group(1)), code)
             key = str(kv) + (suffix.group(1) if suffix else "")

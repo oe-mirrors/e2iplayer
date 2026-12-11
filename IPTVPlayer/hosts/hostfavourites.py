@@ -1,5 +1,6 @@
 # -*- coding: utf-8 -*-
-LAST_MODIFIED = "24.11.2026"
+LAST_MODIFIED = "11.12.2026"
+# 11.12.2026 - "Newest videos": MENU option to hide/show YouTube Shorts (this visit only)
 # 24.11.2026 - stored YouTube videos too (not only Shorts): channel, date, length and views
 # 23.11.2026 - stored YouTube Shorts: channel, date, length and views like "Newest videos"
 # 11.10.2026 - "Newest videos": video length in the description (uploads playlist page, one request per channel),
@@ -70,6 +71,8 @@ class Favourites(CBaseHostClass):
         self.DEFAULT_ICON_URL = "https://raw.githubusercontent.com/oe-mirrors/e2iplayer/refs/heads/gh-pages/icons/favourites.png"
         self._guestParentWatchedHelper = IPTVWatchedHelper('favourites')
         self.ytSortedGroups = set()  # group ids shown sorted by the newest YouTube upload (this visit only)
+        self.ytShortsHiddenGroups = set()  # group ids whose "Newest videos" list hides the Shorts (this visit only)
+        self.ytKeepFeedCache = False  # one-shot: the next refresh only rebuilds the list, it does not read the feeds again
 
     def _setHost(self, hostName):
         if hostName == self.hostName:
@@ -220,6 +223,25 @@ class Favourites(CBaseHostClass):
         else:
             self.ytSortedGroups.discard(groupId)
 
+    def isYtNewestList(self):
+        # the list currently shown is the merged "Newest videos" list of a group (cheap, no I/O)
+        if self.guestMode:
+            return False
+        return self.currItem.get('category', '') == 'yt_newest' or any(params.get('yt_video') for params in self.currList)
+
+    def getYtNewestGroupId(self):
+        return self.currItem.get('group_id', '')
+
+    def isYtShortsHidden(self, groupId):
+        return groupId in self.ytShortsHiddenGroups
+
+    def setYtShortsHidden(self, groupId, hidden):
+        if hidden:
+            self.ytShortsHiddenGroups.add(groupId)
+        else:
+            self.ytShortsHiddenGroups.discard(groupId)
+        self.ytKeepFeedCache = True  # only the list changes: rebuild it from the feeds already read
+
     def getCurrentGroupId(self):
         for params in self.currList:
             if 'item_idx' in params and 'group_id' in params:
@@ -288,19 +310,23 @@ class Favourites(CBaseHostClass):
         # a channel whose feed is missing in the result counts too (not finished in time)
         failed = len([url for url in set(urls) if feeds.get(url) is None])
         now = time.time()
-        newest = self._getNewestEntries(feeds)
+        newest = self._getNewestEntries(feeds, self.isYtShortsHidden(cItem['group_id']))
         durations = self._getNewestDurations(feeds, newest)
         for entry in newest:
             self._addNewestVideo(entry, now, durations.get(entry['video_id'], ''))
         if failed or not newest:
             self._addNewestNotice(cItem['group_id'], failed)
 
-    def _getNewestEntries(self, feeds):
+    def _getNewestEntries(self, feeds, hideShorts=False):
         # the newest videos of all channels, newest first; a busy channel must not push the others out
+        # hideShorts: Shorts are left out before the per-channel limit, so a channel still has its real videos
         perChannel = self._getNewestPerChannel()
         videos = {}
         for info in feeds.values():
-            for entry in (info or {}).get('entries', [])[:perChannel]:
+            entries = (info or {}).get('entries', [])
+            if hideShorts:
+                entries = [entry for entry in entries if not entry.get('short')]
+            for entry in entries[:perChannel]:
                 videos[entry['video_id']] = entry
         return sorted(videos.values(), key=lambda entry: -entry['published'])[:self.YT_NEWEST_MAX]
 
@@ -389,8 +415,10 @@ class Favourites(CBaseHostClass):
         self.currList = []
 
         self.guestMode = False
-        if 1 == refresh and category in ('list_favourites', 'yt_newest'):
-            ytchannelfeed.clearCache()  # a refresh should look for new uploads again
+        keepFeedCache = self.ytKeepFeedCache
+        self.ytKeepFeedCache = False
+        if 1 == refresh and category in ('list_favourites', 'yt_newest') and not keepFeedCache:
+            ytchannelfeed.clearCache()  # a refresh should look for new uploads again (not after the Shorts switch)
         if None is name:
             self.host = None
             self.hostName = None
@@ -835,6 +863,12 @@ class IPTVHost(CHostBase):
     def _getYtGroupActions(self):
         # sort switch for a favourites group that holds YouTube channels (not tied to the watched flag)
         favourites = self.host
+        if favourites.isYtNewestList():
+            # Shorts switch of the merged "Newest videos" list (the list holds no channel rows)
+            groupId = favourites.getYtNewestGroupId()
+            if favourites.isYtShortsHidden(groupId):
+                return [IPTVChoiceBoxItem(_("Newest videos: show Shorts"), "", {'action': 'yt_shorts_show', 'group_id': groupId})]
+            return [IPTVChoiceBoxItem(_("Newest videos: hide Shorts"), "", {'action': 'yt_shorts_hide', 'group_id': groupId})]
         if not favourites.hasYtChannels():
             return []
         groupId = favourites.getCurrentGroupId()
@@ -848,6 +882,10 @@ class IPTVHost(CHostBase):
         if isinstance(privateData, dict) and privateData.get('action', '') in ('yt_sort_newest', 'yt_sort_reset'):
             self.host.setYtSorted(privateData.get('group_id', ''), privateData['action'] == 'yt_sort_newest')
             self.refreshAfterWatchedFlagChange = False  # re-list the group instead of reusing the cached rows
+            return RetHost(RetHost.OK, value=['refresh'])
+        if isinstance(privateData, dict) and privateData.get('action', '') in ('yt_shorts_hide', 'yt_shorts_show'):
+            self.host.setYtShortsHidden(privateData.get('group_id', ''), privateData['action'] == 'yt_shorts_hide')
+            self.refreshAfterWatchedFlagChange = False  # rebuild the list (from the feeds already read) instead of reusing the cached rows
             return RetHost(RetHost.OK, value=['refresh'])
         if self.useWatchedFlag:
             if privateData.get('guest_parent_category') in ['list_episodes', 'list_seasons']:

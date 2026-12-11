@@ -344,6 +344,15 @@ def applySidecarToLinks(links, sidecar):
     return links
 
 
+def setUrlSidecar(url, sidecar):
+    # only the sidecar of the url replaced (buildSidecar dict), the rest of its meta (MKV, YouTube ...) as it is
+    try:
+        return setUrlMeta(url, _setSidecarMeta(getUrlMeta(url), sidecar))
+    except Exception:
+        printExc()
+        return url
+
+
 def decorateUrl(url, referer=None, sidecar=None, mkvEnabled=False, extraMeta=None):
     try:
         meta = getUrlMeta(url)

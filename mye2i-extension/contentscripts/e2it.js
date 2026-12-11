@@ -66,7 +66,8 @@ function e2iStatus(text) {
 // is read by the relay page's own script, "f=" by mye2iserver.py's /version).
 // 1.23: "navhold" - the NAV job's tab does not load the found link itself; "navload" - with l=1 it loads it and
 // sends back the answer of one of that page's requests (x=)
-var E2I_FEATURES = ['nav', 'referer', 'navhold', 'navload'];
+// 1.24: "siteerror" - Cloudflare's own error page (site down, visitor blocked) ends a CF / COOKIES job with its code
+var E2I_FEATURES = ['nav', 'referer', 'navhold', 'navload', 'siteerror'];
 try {
     document.documentElement.setAttribute('data-mye2i-features', E2I_FEATURES.join(' '));
 } catch (e) {

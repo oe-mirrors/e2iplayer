@@ -280,6 +280,16 @@ def result_job_id(token):
     return _job_id(data.get('url')) if isinstance(data, dict) and isinstance(data.get('url'), str) else ''
 
 
+def result_site_error(token):
+    """extension 1.24+: the code of Cloudflare's own error page the job ended on ("site_error": the site is down or
+    blocks the visitor), '' for a normal result"""
+    try:
+        data = json.loads(base64.b64decode(token))
+    except Exception:
+        return ''
+    return str(data.get('site_error') or '') if isinstance(data, dict) else ''
+
+
 def redirect_handler_factory(url, token='', pin='', close_start_page=False, launcher_url='', launcher_name=''):
 
     minVersion = MIN_EXTENSION_VERSION
@@ -489,6 +499,10 @@ def redirect_handler_factory(url, token='', pin='', close_start_page=False, laun
                         sys.stdout.flush()
                         updateStatus('status', 'MyE2i sent the result of an older job - start the job again.')
                         return
+                    siteError = result_site_error(token)
+                    if siteError:
+                        print('[MyE2i-Browser] Cloudflare error page %s instead of the site - nothing solved' % siteError)
+                        sys.stdout.flush()
                     updateStatus('captcha_result', token)
                 return
             if route == '/debug':

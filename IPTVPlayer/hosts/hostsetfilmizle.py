@@ -1,8 +1,9 @@
 # -*- coding: utf-8 -*-
-LAST_MODIFIED = "19.11.2026"
+LAST_MODIFIED = "11.12.2026"
 # 19.11.2026 - new host for setfilmizle.ltd (Turkish films and series, WordPress theme "setfilm"): lists, genres,
 #   years, search (?s=), series -> seasons -> episodes. Streams: admin-ajax get_video_url -> the "SetPlay" bridge
 #   page (setplay.sbs -> fastplay.mom, urlparser parserSETPLAY / parserFASTPLAY)
+# 11.12.2026 - SetPlay bridge moved to setplay.skin: host_name "setplay" keeps every bridge domain on its parser
 import json
 import re
 
@@ -308,12 +309,17 @@ class SetFilmizle(GenericFolderWatchedScraperMixin, CBaseHostClass):
         if not self.cm.isValidUrl(url):
             SetIPTVPlayerLastHostError(_("No streams are available for this title yet."))
             return []
+        # "bridge" = the SetPlay page (setplay.<tld> -> fastplay.mom, urlparser): it wants the title page as Referer;
+        # its domain changes (setplay.sbs -> setplay.skin), host_name keeps it on its parser
+        bridge = stream.get("type") == "bridge"
+        meta = {"Referer": pageUrl if bridge else self.MAIN_URL}
+        if bridge and stream.get("provider") == "setplay":
+            meta["host_name"] = "setplay"
+        url = strwithmeta(url, meta)
         if self.up.checkHostSupport(url) != 1:
             SetIPTVPlayerLastHostError(_("Hosting \"%s\" not supported.") % self.up.getHostName(url))
             return []
-        # "bridge" = the SetPlay page (setplay.sbs -> fastplay.mom, urlparser): it wants the title page as Referer
-        referer = pageUrl if stream.get("type") == "bridge" else self.MAIN_URL
-        return decorateResolvedLinkItems(self.up.getVideoLinkExt(strwithmeta(url, {"Referer": referer})), sidecar)
+        return decorateResolvedLinkItems(self.up.getVideoLinkExt(url), sidecar)
 
     ###################################################
     # INFO

@@ -643,6 +643,7 @@
   "hdfilmcehennemi",
   "fullhdfilmizlesene",
   "dizipal",
+  "dizipalorjinal",
   "jetfilmizle",
   "setfilmizle",
   "euronews"

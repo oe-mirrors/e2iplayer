@@ -427,7 +427,8 @@ class GreekTV(GenericFolderWatchedScraperMixin, CBaseHostClass):
     ###################################################
     def _openCards(self, data):
         ret = []
-        for slug, img, title, airtime, details in re.findall(r'(?s)<a href="/([A-Za-z0-9_-]+)">(<img [^>]+>)\s*<div class="shadow">.*?<span class="movietitle">(.*?)</span><span class="airtime">(.*?)</span><span class="details">(.*?)</span>', data):
+        # bounded wildcards: unbounded ones backtrack for seconds per card when a span is missing (re holds the GIL)
+        for slug, img, title, airtime, details in re.findall(r'(?s)<a href="/([A-Za-z0-9_-]+)">(<img [^>]+>)\s*<div class="shadow">.{0,2000}?<span class="movietitle">(.{0,1000}?)</span><span class="airtime">(.{0,1000}?)</span><span class="details">(.{0,2000}?)</span>', data):
             # lazy images: src = a placeholder, alt-src = the picture
             icon = self.cm.ph.getSearchGroups(img, r'alt-src="([^"]+)"')[0] or self.cm.ph.getSearchGroups(img, r'\ssrc="([^"]+)"')[0]
             ret.append({"slug": slug, "icon": self.getFullIconUrl(icon, OPEN + "/"), "title": self.cleanHtmlStr(title),

@@ -1538,6 +1538,14 @@ class PlayerInfoPanel(object):
                 setBackdrop(self.backdrop)
             except Exception:
                 printExc()
+        # the title's 16:9 picture for the LCD (setting "Use 16:9 pictures"): replaces the portrait poster there
+        image169 = getattr(self.article, 'image169', '') if self.article is not None else ''
+        setLcdImage = getattr(self.owner, 'setLcdImage169Url', None)
+        if setLcdImage is not None and image169:
+            try:
+                setLcdImage(image169)
+            except Exception:
+                printExc()
         if self.page == 1:
             self._fill()
         self._runArticleCallbacks()

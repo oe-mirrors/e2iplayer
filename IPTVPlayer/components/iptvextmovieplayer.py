@@ -46,7 +46,7 @@ from Plugins.Extensions.IPTVPlayer.components.iptvchoicebox import IPTVChoiceBox
 from Plugins.Extensions.IPTVPlayer.components.iptvplayerinfopanel import PlayerInfoPanel, BANNER_PICTURE, makeBannerPicture, audioFormatText, audioText, badgeList, hostDisplayName, nowPlayingText, playerErrorHint, streamBitrate, stripTexts, subtitleFormatName, CHAPTERS_PROBE_CMD
 from Plugins.Extensions.IPTVPlayer.components.iptvlist import IPTVPlaylistChoiceBoxList
 from Plugins.Extensions.IPTVPlayer.components.iptvscreensaver import clockStrftime
-from Plugins.Extensions.IPTVPlayer.components.iptvbackdrop import BackdropLoader, backdropMode, backdropOnPause
+from Plugins.Extensions.IPTVPlayer.components.iptvbackdrop import BackdropLoader, backdropMode, backdropOnPause, lcdImage169Wanted, makeLcdImageFile
 from Plugins.Extensions.IPTVPlayer.tools import listselection
 from Plugins.Extensions.IPTVPlayer.components.iptvdirbrowser import IPTVFileSelectorWidget
 from Plugins.Extensions.IPTVPlayer.components.configextmovieplayer import ConfigExtMoviePlayerBase, ConfigExtMoviePlayer
@@ -978,6 +978,11 @@ class IPTVExtMoviePlayer(Screen):
         self.bannerBackdrop = {'shown': None, 'made': None, 'default': None, 'wanted': None, 'failed': set(), 'worker': None, 'result': None}
         self.bannerTimer = eTimer()
         self.bannerTimer_conn = eConnectCallback(self.bannerTimer.timeout, self._bannerWorkerDone)
+        # the title's 16:9 picture for the LCD (setLcdImage169Url): its url, the worker's file ('' = failed, None =
+        # still running) and the timer that takes it into the GUI thread
+        self.lcdImage169 = {'url': '', 'job': None, 'result': None}
+        self.lcdImage169Timer = eTimer()
+        self.lcdImage169Timer_conn = eConnectCallback(self.lcdImage169Timer.timeout, self._lcdImage169Poll)
         # known from the item's INFO page or "Select link" (iptvplayerwidget), else it comes with the host's page
         self.backdropStartUrl = additionalParams.get('backdrop_url', '') or ''
         self.audioCover = {'paths': [additionalParams.get('cover_path', '') or '', additionalParams.get('logo_path', '') or ''],
@@ -3395,6 +3400,8 @@ class IPTVExtMoviePlayer(Screen):
                 self.backdropLoader.close()
         except Exception:
             printExc()
+        self.lcdImage169Timer.stop()
+        self.lcdImage169Timer_conn = None
         self.bannerTimer.stop()
         self.bannerTimer_conn = None
         worker = self.bannerBackdrop.get('worker')
@@ -3752,7 +3759,11 @@ class IPTVExtMoviePlayer(Screen):
 
             audioUri = ''
             videoUri = self.fileSRC
-            multiAudioUri = dashmpd.localMultiAudioUrl(tmpUri.meta) if self.fileSRC.startswith('merge://') else None
+            # only our exteplayer3 builds (EPLAYER3_EXTENDED, 188+) open the local MPD; another build (OpenPLi's) exits at
+            # once without a message - it gets -x with the link's own audio language instead
+            multiAudioUri = None
+            if self.fileSRC.startswith('merge://') and ExtePlayer3Version() >= 188:
+                multiAudioUri = dashmpd.localMultiAudioUrl(tmpUri.meta)
             if multiAudioUri:
                 # a video with several audio languages (YouTube): a local DASH manifest of the video and every
                 # language, the languages are switched in the audio menu (-x takes only one separate audio file)
@@ -4094,6 +4105,47 @@ class IPTVExtMoviePlayer(Screen):
         else:
             label.hide()
 
+    def setLcdImage169Url(self, url):
+        # the host's INFO page came in (PlayerInfoPanel) with the title's 16:9 picture (setting "Use 16:9 pictures"):
+        # downloaded in a worker thread, then the LCD shows it instead of the portrait poster of the list (forum: a
+        # downloaded film showed the 16:9 sidecar picture there, the same film played directly the poster)
+        if not url or self.isClosing or url == self.lcdImage169['url']:
+            return
+        from Plugins.Extensions.IPTVPlayer.components.asynccall import AsyncMethod
+        self.lcdImage169['url'] = url
+        self.lcdImage169['result'] = None
+        try:
+            self.lcdImage169['job'] = AsyncMethod(makeLcdImageFile, self._lcdImage169Made)(url)
+            self.lcdImage169Timer.start(200)
+        except Exception:
+            printExc()
+
+    def _lcdImage169Made(self, path):
+        # worker thread: only hand the file over
+        self.lcdImage169['result'] = path or ''
+
+    def _lcdImage169Poll(self):
+        path = self.lcdImage169['result']
+        if path is None:
+            job = self.lcdImage169['job']
+            if job is None or not job.getExceptStack():
+                return
+            path = ''  # the worker died (already in the log)
+        self.lcdImage169Timer.stop()
+        self.lcdImage169['job'] = None
+        if not path or self.isClosing:
+            return
+        printDBG("IPTVExtMoviePlayer LCD 16:9 picture [%s]" % path)
+        self.lcdCoverFile = path
+        self.playback['CoverFile'] = path
+        for summary in list(self.summaries or []):
+            setCover = getattr(summary, 'setLcdCover', None)
+            if setCover is not None:
+                try:
+                    setCover(path)
+                except Exception:
+                    printExc()
+
     def setBackdropUrl(self, url):
         # the host's INFO page came in (PlayerInfoPanel): its backdrop is downloaded and prepared in a worker thread
         if not url or self.isClosing or self['backdrop'].instance is None:
@@ -4381,7 +4433,7 @@ class IPTVExtMoviePlayer(Screen):
         self.updateInfoBarTitle()
         self.refreshInfoBarFormats()
         self.updateInfoBarMeta()
-        if self.INFOBAR_META in self.skinWidgetNames or self.INFOBAR_RATING in self.skinWidgetNames or backdropMode() != 'off':
+        if self.INFOBAR_META in self.skinWidgetNames or self.INFOBAR_RATING in self.skinWidgetNames or backdropMode() != 'off' or lcdImage169Wanted():
             # year, genre and rating of the host's page without waiting for the first INFO; its backdrop is there
             # then for audio playback and the first INFO
             self.infoPanel.requestArticle()

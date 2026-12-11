@@ -294,7 +294,8 @@ def resolveTrailerWithCover(hit, withCover):
 
 class IPTVTrailer(object):
     # one search at a time for the list widget (owner): owner.setStatusTex(), owner.isInWorkThread(),
-    # owner._getMoviePlayerPickerHeight(), owner.playTrailer(urls, title, coverPath)
+    # owner._getMoviePlayerPickerHeight(), owner.playTrailer(urls, title, coverPath),
+    # owner.downloadTrailer(urls, hit, download) for MENU -> "Trailer (Download)"
 
     def __init__(self, owner):
         self.owner = owner
@@ -305,6 +306,7 @@ class IPTVTrailer(object):
         self.title = ''
         self.hit = None
         self.coverPath = ''  # the local cover of the row the search started from ('' = the trailer's picture)
+        self.download = None  # a download instead of playing: {'file': name without extension, 'poster': url}
         self.startList = None
         self.timer = eTimer()
         self.timer_conn = eConnectCallback(self.timer.timeout, self._poll)
@@ -326,7 +328,7 @@ class IPTVTrailer(object):
         self.timer_conn = None
         self.owner = None
 
-    def start(self, name, rawItem=None, coverPath=''):
+    def start(self, name, rawItem=None, coverPath='', download=None):
         if self.isBusy():
             return
         title, year, mediaType = rowQuery(name, rawItem)
@@ -334,6 +336,7 @@ class IPTVTrailer(object):
             return
         self.title = title
         self.coverPath = coverPath or ''
+        self.download = download
         printDBG('IPTVTrailer.start title[%s] year[%s] type[%s]' % (title, year, mediaType))
         self._run('search', findTrailers, title, year, mediaType, rawItem, bool(config.plugins.iptvplayer.trailer_autoplay.value),
                   status=_("Looking for trailers..."))
@@ -405,11 +408,15 @@ class IPTVTrailer(object):
 
     def _play(self, hit):
         self.hit = hit
-        self._run('resolve', resolveTrailerWithCover, hit, not self.coverPath, status=_("Loading..."))
+        # a download needs no cover for the player
+        self._run('resolve', resolveTrailerWithCover, hit, not self.coverPath and not self.download, status=_("Loading..."))
 
     def _resolveDone(self, result):
         urls, coverPath = result if isinstance(result, tuple) else (result, '')
         if not urls:
             self.session.open(MessageBox, _("No valid links available."), type=MessageBox.TYPE_INFO, timeout=10)
+            return
+        if self.download:
+            self.owner.downloadTrailer(urls, self.hit, self.download)
             return
         self.owner.playTrailer(urls, self.hit['title'], self.coverPath or coverPath)

@@ -1813,6 +1813,16 @@ class common:
                 printDBG('>>>>>>>>>>>>>>>>>>>>> CF token >>>>>>>>>>>>>>>>>>>>>>')
                 printDBG(r)
                 printDBG('<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<')
+                siteError = str(r.get('site_error') or '')[:10] if isinstance(r, dict) else ''
+                if siteError:
+                    # extension 1.24+: Cloudflare showed its own error page (site down / visitor blocked) - nothing
+                    # was solved, the host's list names the reason instead of staying empty without a word
+                    from Plugins.Extensions.IPTVPlayer.components.iptvplayerinit import SetIPTVPlayerLastHostError
+                    from Plugins.Extensions.IPTVPlayer.components.recaptcha_mye2i_widget import siteErrorMessage
+                    message = siteErrorMessage(siteError)
+                    printDBG('PROTECTION: %s - %s' % (baseUrl, message))
+                    SetIPTVPlayerLastHostError(message)
+                    break
                 if cf_user != r.get('user_agent', ''):
                     cf_user = r.get('user_agent', '')
                     config.plugins.iptvplayer.cloudflare_user = ConfigText(default="", fixed_size=False)
