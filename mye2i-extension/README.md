@@ -1,4 +1,4 @@
-# MyE2iV3 - browser extension for E2iPlayer (v1.23)
+# MyE2iV3 - browser extension for E2iPlayer (v1.24)
 
 MyE2iV3 lets a real browser solve what the receiver cannot: Cloudflare challenges, other
 browser checks (DDoS-Guard, Anubis, ...) and captchas (reCAPTCHA, hCaptcha, Turnstile). The
@@ -30,6 +30,11 @@ server stays at 1.17; older versions get a hint on the receiver screen and in th
   Since v1.22 Cloudflare's own block and error pages (title "Attention Required! | Cloudflare",
   `#cf-error-details`, the `/cdn-cgi/styles/cf.errors` stylesheet) count as challenge pages as well:
   the cookies of such a page were sent as a solved challenge (browser test `cf-error-page-not-solved`).
+  Since v1.24 (feature `siteerror`) an error page that carries a code - the site behind Cloudflare is
+  down (5xx/52x, e.g. "504: Gateway time-out") or Cloudflare blocks the visitor (1xxx) - ends a CF or
+  COOKIES job after 5 s with that code (`"site_error"` in the result, no cookies) instead of waiting
+  until the box gives up without a word. The box names the reason in the captcha window, in the
+  host's list and in its debug log (browser tests `cf-site-down-reported`, `cookies-site-down-reported`).
 - **`ParamsExt`.** It crashed when a redirect after a passed challenge dropped the URL fragment
   (`document.location.hash` empty). It now falls back to empty parameters; the callers already
   have working fallbacks (e.g. the domain from the page URL).
@@ -350,9 +355,10 @@ Not automated: signing the Firefox `.xpi` at Mozilla (needs AMO API keys as secr
 ## Tests
 
 - `python mye2i-extension/tests/run_browser_tests.py [chrome] [edge] [firefox]` drives real browsers
-  headless through all flows (see the head of the file): 16 browser cases (Cloudflare cookie and
-  block page, cookie mode against local DDoS-Guard and Anubis imitations, NAV, debug snapshot,
-  Turnstile, reCAPTCHA v3 / Enterprise, hCaptcha invisible, translated texts, ...), 2 Referer checks
+  headless through all flows (see the head of the file): 20 browser cases (Cloudflare cookie,
+  block page and error page of a site that is down, cookie mode against local DDoS-Guard and Anubis
+  imitations, NAV, debug snapshot, Turnstile, reCAPTCHA v3 / Enterprise, hCaptcha invisible,
+  translated texts, ...), 2 Referer checks
   through the relay page's solve button, plus checks of the server itself (access control,
   translations, replies, Referer). Cases marked `[net]` need internet access. Useful options:
   `--only a,b`, `--repeat N`, `-v`, `--entry pin` (open the page the way the typed address does),

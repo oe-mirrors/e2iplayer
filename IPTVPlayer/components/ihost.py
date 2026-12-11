@@ -254,10 +254,12 @@ class ArticleContent:
         "source": "Source:"
     }
 
-    def __init__(self, title='', text='', images=None, trailers=None, richDescParams=None, visualizer=None, backdrop=''):
+    def __init__(self, title='', text='', images=None, trailers=None, richDescParams=None, visualizer=None, backdrop='', image169=''):
         self.title = title
         # url of the title's backdrop (fanart), '' for none - see components/iptvbackdrop.py
         self.backdrop = backdrop
+        # url of the title's 16:9 picture for the player's LCD (iptvbackdrop.image169Url), '' for none
+        self.image169 = image169
         self.text = text
         self.images = images if images is not None else []
         self.trailers = trailers if trailers is not None else []
@@ -493,10 +495,12 @@ class CHostBase(IHost):
             return RetHost(retCode, value=retlist)
         # the backdrop behind the INFO page and the player's panels: the host's own, else the picture of the
         # metadata lookup that answered on this INFO (an off setting asks nothing)
-        backdrop = ''
+        backdrop = image169 = ''
         try:
-            from Plugins.Extensions.IPTVPlayer.components.iptvbackdrop import backdropUrl
+            from Plugins.Extensions.IPTVPlayer.components.iptvbackdrop import backdropUrl, image169Url
             backdrop = backdropUrl(cItem, hList)
+            # the 16:9 picture for the player's LCD (setting "Use 16:9 pictures"): the backdrop when there is one
+            image169 = image169Url(cItem, hList)
         except Exception:
             printExc()
         for item in hList:
@@ -504,7 +508,7 @@ class CHostBase(IHost):
             text = item.get('text', '')
             images = item.get("images", [])
             othersInfo = item.get('other_info', '')
-            retlist.append(ArticleContent(title=title, text=text, images=images, richDescParams=othersInfo, backdrop=backdrop))
+            retlist.append(ArticleContent(title=title, text=text, images=images, richDescParams=othersInfo, backdrop=backdrop, image169=image169))
         if len(hList):
             retCode = RetHost.OK
         return RetHost(retCode, value=retlist)

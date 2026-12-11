@@ -5,7 +5,7 @@
 # LOCAL import
 ###################################################
 from Plugins.Extensions.IPTVPlayer.tools.iptvtools import printDBG, printExc, rm, GetTmpDir, GetPyScriptCmd, get_ip, is_port_in_use, eConnectCallback
-from Plugins.Extensions.IPTVPlayer.components.iptvplayerinit import TranslateTXT as _
+from Plugins.Extensions.IPTVPlayer.components.iptvplayerinit import TranslateTXT as _, GetIPTVPlayerActiveHostName
 from Plugins.Extensions.IPTVPlayer.components.captchascriptwidget import CaptchaScriptWidgetBase
 from Plugins.Extensions.IPTVPlayer.libs.web_qr import make_qr_png
 from Plugins.Extensions.IPTVPlayer.libs.mye2i_launcher import getLauncherUrl
@@ -44,6 +44,23 @@ _QR_STRIP_WIDTH = 220
 _QR_SIZE = 178
 
 WIKI_URL = 'https://github.com/oe-mirrors/e2iplayer/wiki/Solve-Cloudflare-hCaptcha-reCAPTCHA-with-MyE2i'
+
+
+def resultSiteError(token):
+    # extension 1.24+: Cloudflare showed its own error page instead of the site ("site_error": its code) - '' otherwise
+    try:
+        data = json.loads(base64.b64decode(token))
+    except Exception:
+        return ''
+    # (shown on the screen: the 3-4 digits the extension reads from the page, cut in case of anything else)
+    return str(data.get('site_error') or '')[:10] if isinstance(data, dict) else ''
+
+
+def siteErrorMessage(code):
+    # 5xx / 52x: the site behind Cloudflare does not answer (down, timeout); 1xxx: Cloudflare blocks the visitor
+    if str(code).startswith('5'):
+        return _("The website did not answer (Cloudflare error %s) - it is probably down. Please try again later.") % code
+    return _("Cloudflare blocks access to the website (error %s).") % code
 
 
 class MyE2iHelpScreen(Screen):
@@ -226,6 +243,23 @@ class UnCaptchaReCaptchaMyE2iWidget(CaptchaScriptWidgetBase):
             # served its purpose, drop both instead of leaving them lying around.
             self["qrcode"].hide()
             self._removeQrFile()
+            siteError = resultSiteError(self.result)
+            if siteError:
+                # not solved: the site itself is down or blocks - shown for 8 s (not the 3 s of a solve), then the
+                # window closes and the host's list shows the same text
+                message = siteErrorMessage(siteError)
+                printDBG('MyE2i: %s [%s]' % (message, self.referer))
+                self["console"].setText(message)
+                self.timer['timer'].stop()
+                self.timer['timer'].start(8000, True)
+
+    def _hostLine(self):
+        # which host asks and for which site: several hosts can be busy (group search) or the site is not the one
+        # the host is named after (a hoster page)
+        hostName = GetIPTVPlayerActiveHostName()
+        domain = self.referer.split('/')[2] if self.referer.count('/') >= 2 else ''
+        label = '%s (%s)' % (hostName, domain) if hostName and domain else (hostName or domain)
+        return _("Host: %s") % label if label else ''
 
     def startExecution(self):
         while is_port_in_use(self.ip_address, self.port):
@@ -263,6 +297,10 @@ class UnCaptchaReCaptchaMyE2iWidget(CaptchaScriptWidgetBase):
             printExc()
 
         consoleText = _('Please Open site:\nhttp://{0}:{1}\nin a web browser with the MyE2i extension installed').format(self.ip_address, self.port)
+        hostLine = self._hostLine()
+        if hostLine:
+            printDBG('MyE2i: %s' % hostLine)
+            consoleText = hostLine + '\n' + consoleText
         if self.hint:
             consoleText += '\n\n' + self.hint
         self["console"].setText(consoleText)
