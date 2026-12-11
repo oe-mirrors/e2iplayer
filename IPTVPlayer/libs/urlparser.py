@@ -461,13 +461,16 @@ class urlparser:
             "generatesnitrosate.com": self.pp.parserVOESX,  # add 061026
             "gettapeads.com": self.pp.parserSTREAMTAPE,  # add 061026
             "ghbrisk.com": self.pp.parserJWPLAYER,
+            "giobeqw.com": self.pp.parserSTREAMUP,  # add 111226
             "goodstream.one": self.pp.parserJWPLAYER,
             "goodstream.uno": self.pp.parserJWPLAYER,
             "goodstream.vip": self.pp.parserSTREAMCASH,
             "goofy-banana.com": self.pp.parserVOESX,
             "google.com": self.pp.parserGOOGLE,
+            "goubqq.com": self.pp.parserSTREAMUP,  # add 111226
             "govid.live": self.pp.parserGOVID,  # add 031026
             "govid.site": self.pp.parserJWPLAYER,
+            "goqbiqgfas.com": self.pp.parserSTREAMUP,  # add 111226
             "graceaddresscommunity.com": self.pp.parserVOESX,  # add 061026
             "gradehgplus.com": self.pp.parserJWPLAYER,  # add 061026
             "greaseball6eventual20.com": self.pp.parserVOESX,  # add 061026
@@ -556,6 +559,7 @@ class urlparser:
             "johnfullwonder.com": self.pp.parserVOESX,  # add 061026
             "jonathansociallike.com": self.pp.parserVOESX,  # add 061026
             "josephseveralconcern.com": self.pp.parserVOESX,  # add 061026
+            "juliaeachsomeone.com": self.pp.parserVOESX,  # add 111226
             "juliewomanwish.com": self.pp.parserVOESX,  # add 061026
             "justupload.io": self.pp.parserJWPLAYER,
             # k
