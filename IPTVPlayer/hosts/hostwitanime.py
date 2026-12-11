@@ -292,7 +292,7 @@ class WitAnime(GenericFolderWatchedScraperMixin, CBaseHostClass):
         sts, data = self.getPage(watchUrl)
         if not sts:
             return {}
-        csrf =self.cm.ph.getSearchGroups(data, r'name="csrf-token" content="([^"]+)"')[0]
+        csrf = self.cm.ph.getSearchGroups(data, r'name="csrf-token" content="([^"]+)"')[0]
         sourcesUrl = self.cm.ph.getSearchGroups(data, r"sourcesUrl:\s*'([^']+)'")[0].replace("\\/", "/")
         if not csrf or not sourcesUrl:
             return {}
