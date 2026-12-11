@@ -1,9 +1,12 @@
 # -*- coding: utf-8 -*-
-LAST_MODIFIED = "21.11.2026"
+LAST_MODIFIED = "11.12.2026"
 # 25.10.2026 - new host for maxvod.tv (Polish free video library): films, series, kids, categories, search;
 #   every player source (Lektor / Dubbing / Napisy PL / Oryginał) is one link, resolved at play time.
 # 18.11.2026 - episodes listed newest first, yellow title in the info panel
 # 21.11.2026 - embed links named after their hoster (voe.sx, savefiles.com ...)
+# 11.12.2026 - the player needs a free account now (a guest gets a "logged in only" page without SOURCES):
+#   e-mail and password in the host configuration, login with the site's own form (Symfony stateless CSRF, so the
+#   request carries Sec-Fetch-* like a browser), again when the session expires
 ###################################################
 # LOCAL import
 ###################################################
@@ -18,19 +21,26 @@ from Plugins.Extensions.IPTVPlayer.tools.iptvwatchedhelper import IPTVWatchedHel
 from Plugins.Extensions.IPTVPlayer.tools.iptvwatchedfoldermixin import GenericFolderWatchedScraperMixin, GenericFolderWatchedHostMixin
 from Plugins.Extensions.IPTVPlayer.libs.urlmetahelper import buildSidecarFromItem, applySidecarToLinks, sidecarFromUrlMeta, decorateResolvedLinkItems, sidecarMetaQuery
 from Plugins.Extensions.IPTVPlayer.libs.moviemeta import getMeta, getMetaByImdbId
-from Plugins.Extensions.IPTVPlayer.libs.e2ijson import loads as json_loads
 from Plugins.Extensions.IPTVPlayer.p2p3.manipulateStrings import ensure_str
 from Plugins.Extensions.IPTVPlayer.p2p3.UrlLib import urllib_quote_plus
+from Plugins.Extensions.IPTVPlayer.components.configsecret import ConfigLogin, ConfigSecret
 ###################################################
 # FOREIGN import
 ###################################################
+from Components.config import config, getConfigListEntry
+from json import JSONDecoder
 import re
 import time
 ###################################################
 
 
+config.plugins.iptvplayer.maxvod_login = ConfigLogin(default="", fixed_size=False)
+config.plugins.iptvplayer.maxvod_password = ConfigSecret(default="", fixed_size=False)
+
+
 def GetConfigList():
-    return []
+    return [getConfigListEntry(_("e-mail") + ":", config.plugins.iptvplayer.maxvod_login),
+            getConfigListEntry(_("password") + ":", config.plugins.iptvplayer.maxvod_password)]
 
 
 def gettytul():
@@ -40,6 +50,8 @@ def gettytul():
 class MaxVOD(GenericFolderWatchedScraperMixin, CBaseHostClass):
     # what identifies a favourite and opens it again
     FAV_FIELDS = ("name", "category", "type", "url", "page_url", "season", "episode", "s_title", "icon", "meta_type", "meta_title", "meta_year")
+
+    LOGIN_PATH = "/login"
 
     # local paging of very long seasons (soaps with hundreds of episodes in one season)
     EPISODES_PER_PAGE = 100
@@ -62,6 +74,7 @@ class MaxVOD(GenericFolderWatchedScraperMixin, CBaseHostClass):
                      {"category": "categories", "title": _("Categories")}] + self.searchItems()
         self.pageCache = {}
         self.categoriesCache = []
+        self.loginFailed = None
 
         self.watchedHelper = IPTVWatchedHelper("maxvod")
         self.wfInitFolderCache()
@@ -97,6 +110,100 @@ class MaxVOD(GenericFolderWatchedScraperMixin, CBaseHostClass):
     ###################################################
     # helpers
     ###################################################
+    ###################################################
+    # login
+    ###################################################
+    @staticmethod
+    def _credentials():
+        return config.plugins.iptvplayer.maxvod_login.value.strip(), config.plugins.iptvplayer.maxvod_password.value.strip()
+
+    @staticmethod
+    def _attr(tag, name):
+        m = re.search(r"\s%s\s*=\s*(?:\"([^\"]*)\"|'([^']*)'|([^\s>]+))" % name, tag, re.I)
+        return (m.group(1) or m.group(2) or m.group(3) or "") if m else ""
+
+    def _loginFields(self, form, login, password):
+        # every field the form sends (CSRF token ...), with the e-mail and the password filled in
+        post = {}
+        for tag in re.findall(r"<input\b[^>]*>", form, re.I):
+            name = self._attr(tag, "name")
+            kind = self._attr(tag, "type").lower()
+            if not name or kind in ("submit", "button", "image", "file"):
+                continue
+            if kind == "password":
+                post[name] = password
+            elif kind == "email" or name.lower() in ("email", "login", "username", "user", "mail"):
+                post[name] = login
+            elif kind != "checkbox":
+                post[name] = self._attr(tag, "value")
+            elif "remember" in name.lower():
+                post[name] = self._attr(tag, "value") or "on"
+        return post
+
+    def _loginForm(self, data, loginUrl, login, password):
+        # the site's own form: the one with the password field
+        forms = [f for f in re.findall(r"<form\b.*?</form>", data, re.I | re.S) if re.search(r"type=[\"']?password", f, re.I)]
+        action, post = loginUrl, {}
+        if forms:
+            form = forms[0]
+            action = self.getFullUrl(self._attr(form[:form.find(">") + 1], "action") or "login", loginUrl)
+            post = self._loginFields(form, login, password)
+        # the site's form (Symfony): _username / _password / _csrf_token="csrf-token"
+        if password not in post.values():
+            post["_password"] = password
+        if login not in post.values():
+            post["_username"] = login
+        post.setdefault("_csrf_token", "csrf-token")
+        return action, post
+
+    def _loginParams(self, loginUrl):
+        params = self._paramsWithReferer(loginUrl)
+        params["header"].update({"Origin": self.MAIN_URL.rstrip("/"), "Content-Type": "application/x-www-form-urlencoded",
+                                 # the form's CSRF token is Symfony's stateless "csrf-token": checked on Sec-Fetch-Site first, then Origin / Referer
+                                 "Sec-Fetch-Site": "same-origin", "Sec-Fetch-Mode": "navigate", "Sec-Fetch-Dest": "document", "Sec-Fetch-User": "?1"})
+        params["ignore_http_code_ranges"] = [(400, 499)]
+        return params
+
+    def _loginMessage(self, data):
+        # the site's flash message ("flash-container") or an alert above the form
+        flash = r"class=[\"'][^\"']*flash-container[^\"']*[\"'][^>]*>(.*?)</div>\s*(?:<nav|<div class=[\"'](?:page|container))"
+        alert = r"<(?:div|p|span|li)[^>]+(?:error|alert|invalid|danger)[^>]*>(.*?)</(?:div|p|span|li)>"
+        return self.cleanHtmlStr(self.cm.ph.getSearchGroups(data, flash, ignoreCase=True)[0]) or \
+            self.cleanHtmlStr(self.cm.ph.getSearchGroups(data, alert, ignoreCase=True)[0])
+
+    def tryTologin(self):
+        login, password = self._credentials()
+        if not login or not password:
+            printDBG("MaxVOD.tryTologin no e-mail / password in the host configuration")
+            SetIPTVPlayerLastHostError(_("%s needs a free account. Enter login and password in the host configuration.") % "MaxVOD")
+            return False
+        failed = _('Failed to log in user "%s". Please check your login and password.') % login
+        if self.loginFailed == (login, password):
+            SetIPTVPlayerLastHostError(failed)
+            return False
+        printDBG("MaxVOD.tryTologin [%s]" % login)
+        loginUrl = self.getFullUrl(self.LOGIN_PATH)
+        sts, data = self.getPage(loginUrl, self._paramsWithReferer(self.MAIN_URL))
+        if not sts:
+            SetIPTVPlayerLastHostError(failed)
+            return False
+        action, post = self._loginForm(data, loginUrl, login, password)
+        printDBG("MaxVOD.tryTologin action[%s] fields%s" % (action, list(post)))
+        sts, data = self.getPage(action, self._loginParams(loginUrl), post)
+        url = self.cm.meta.get("url", "") if sts else ""
+        if sts and self.LOGIN_PATH not in url and not re.search(r"type=[\"']?password", data or "", re.I):
+            printDBG("MaxVOD.tryTologin OK [%s]" % url)
+            self.loginFailed = None
+            return True
+        message = ""
+        if sts:
+            message = self._loginMessage(data)
+            # the form came back: wrong account (a network error is tried again next time)
+            self.loginFailed = (login, password)
+        printDBG("MaxVOD.tryTologin failed [%s] %s" % (url, message))
+        SetIPTVPlayerLastHostError(failed + ("\n%s" % message if message else ""))
+        return False
+
     def _paramsWithReferer(self, referer):
         params = dict(self.defaultParams)
         params["header"] = dict(self.HEADER, Referer=referer)
@@ -297,16 +404,34 @@ class MaxVOD(GenericFolderWatchedScraperMixin, CBaseHostClass):
             return 2160
         return 1081 if quality else 0
 
-    def _sources(self, playerUrl, referer):
+    @staticmethod
+    def _parseSources(data):
+        # the player's "const SOURCES = [...]": decoded from its "[" up to the end of the array, nested brackets included
+        m = re.search(r"(?:const|let|var)\s+SOURCES\s*=\s*\[", data or "", re.I)
+        if not m:
+            return None
+        try:
+            items = JSONDecoder().raw_decode(data, m.end() - 1)[0]
+        except ValueError:
+            printExc()
+            return None
+        return items if isinstance(items, list) else None
+
+    def _playerSources(self, playerUrl, referer):
+        # SOURCES of the player page; a guest gets a short page without the player (no redirect to /login): log in and ask again
         sts, data = self.getPage(playerUrl, self._paramsWithReferer(referer))
         if not sts:
             return []
-        raw = self.cm.ph.getSearchGroups(data, r"const\s+SOURCES\s*=\s*(\[.*?\]);\s*\n")[0]
-        try:
-            items = json_loads(raw) if raw else []
-        except Exception:
-            printExc()
-            items = []
+        items = self._parseSources(data)
+        if items is None and self.tryTologin():
+            sts, data = self.getPage(playerUrl, self._paramsWithReferer(referer))
+            items = self._parseSources(data) if sts else None
+            if items is None:
+                printDBG("MaxVOD._sources no SOURCES after login [%s]" % playerUrl)
+        return items or []
+
+    def _sources(self, playerUrl, referer):
+        items = self._playerSources(playerUrl, referer)
         sources = []
         for src in items:
             if not isinstance(src, dict) or not src.get("uuid"):
@@ -334,7 +459,7 @@ class MaxVOD(GenericFolderWatchedScraperMixin, CBaseHostClass):
         if src["direct"]:
             return ""
         location = self._playLocation(src["url"], referer)
-        if not location or "/login" in location or "maxvod.tv" in location:
+        if not location or self.LOGIN_PATH in location or "maxvod.tv" in location:
             return ""
         return re.sub(r"^www\.", "", self.up.getDomain(location, onlyDomain=True))
 
@@ -377,7 +502,7 @@ class MaxVOD(GenericFolderWatchedScraperMixin, CBaseHostClass):
         referer = getattr(videoUrl, "meta", {}).get("Referer", "") or self.MAIN_URL
         location = self._playLocation(url, referer)
         printDBG("MaxVOD.getVideoLinks location [%s]" % location)
-        if not location or "/login" in location or "maxvod.tv" in location:
+        if not location or self.LOGIN_PATH in location or "maxvod.tv" in location:
             SetIPTVPlayerLastHostError(_("No stream available"))
             return []
         ipHost = re.match(r"https?://\d{1,3}(?:\.\d{1,3}){3}(?::\d+)?/", location)
