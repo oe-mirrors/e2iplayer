@@ -196,7 +196,7 @@ def checkhttps(url):
 TXXX_NETWORK_SITES = ('https://hotmovs.com', 'https://vjav.com', 'https://thegay.com', 'https://shemalez.com', 'https://upornia.com', 'https://hdzog.com', 'https://vxxx.com', 'https://abxxx.com', 'https://abebony.com', 'https://ablesbian.com', 'https://bdsmx-porn.com', 'https://bdsmx.tube', 'https://boobse.com', 'https://privatehomeclips.com')
 
 # plain KVS sites (hostxxx.py KVS_NETWORK), resolved by the shared KVS branch
-KVS_SITES = ('https://x-x-x.tube', 'https://camgirlfap.com', 'https://pornditt.com', 'https://v.pornditt.com', 'https://myporntape.com', 'https://c.terebon.net', 'https://r17.mixporn.space', 'https://www.analegg.com', 'https://javmix.com', 'https://area51.porn', 'https://ikisoda.com', 'https://porno1.hu', 'https://freshporno.org', 'https://www.freepornvideos.xxx', 'https://www.fpo.xxx', 'https://heroero.com', 'https://porndd.com', 'https://amateurporn.me', 'https://allclassic.porn', 'https://celebsroulette.com', 'https://watcherotic.com', 'https://www.vipporns.com', 'https://pornve.com', 'https://www.bigtitslust.com', 'https://bigassporn.tv', 'https://blowjobs.pro', 'https://lesbianporn8.net', 'https://allmatureporn.tv', 'https://blackporn24.com', 'https://footstockings.com', 'https://milfporn8.net', 'https://porno24.to', 'https://yourlesbians.com', 'https://giantess.porn', 'https://homo.xxx', 'https://mygoodporn.tv', 'https://tickle.porn', 'https://www.18pussy.porn', 'https://zeenite.com', 'https://www1.yabuchka.xyz', 'https://www.fulleroticmovies.net', 'https://wwv.ruporno.net', 'https://www.xxxvideo.sex', 'https://www.boundhub.com', 'https://www.bemyhole.com', 'https://thisvid.com', 'https://www.pervertium.com')
+KVS_SITES = ('https://x-x-x.tube', 'https://camgirlfap.com', 'https://pornditt.com', 'https://v.pornditt.com', 'https://myporntape.com', 'https://c.terebon.net', 'https://r17.mixporn.space', 'https://www.analegg.com', 'https://javmix.com', 'https://area51.porn', 'https://ikisoda.com', 'https://porno1.hu', 'https://freshporno.org', 'https://www.freepornvideos.xxx', 'https://www.fpo.xxx', 'https://heroero.com', 'https://porndd.com', 'https://amateurporn.me', 'https://allclassic.porn', 'https://celebsroulette.com', 'https://watcherotic.com', 'https://www.vipporns.com', 'https://pornve.com', 'https://www.bigtitslust.com', 'https://bigassporn.tv', 'https://blowjobs.pro', 'https://lesbianporn8.net', 'https://allmatureporn.tv', 'https://blackporn24.com', 'https://footstockings.com', 'https://milfporn8.net', 'https://porno24.to', 'https://yourlesbians.com', 'https://giantess.porn', 'https://homo.xxx', 'https://mygoodporn.tv', 'https://tickle.porn', 'https://www.18pussy.porn', 'https://zeenite.com', 'https://www1.yabuchka.xyz', 'https://www.fulleroticmovies.net', 'https://wwv.ruporno.net', 'https://www.xxxvideo.sex', 'https://www.boundhub.com', 'https://www.bemyhole.com', 'https://thisvid.com', 'https://www.pervertium.com', 'https://www.deviants.com', 'https://www.babestube.com', 'https://www.interracial.com', 'https://www.cartoonporn.com', 'https://www.momvids.com', 'https://www.bravotube.net')
 
 # sites of one list/player template (hostxxx.py CARDTUBE_NETWORK), resolved by the shared CARDTUBE branch
 CARDTUBE_SITES = ('https://bigbumbabes.com', 'https://bigbuttholes.com', 'https://bigtitsxl.com', 'https://desiresxl.com', 'https://ebonyplayz.com', 'https://fukxl.com', 'https://fuqster.com', 'https://maturepussies.com', 'https://maturexy.com', 'https://momxl.com', 'https://p0rnvid.com', 'https://porndreamz.com', 'https://w1mp.com', 'https://w4nkr.com')
@@ -1187,6 +1187,8 @@ class XXXParser:
 			return 'https://www.youporn.com/embed/'
 		if url.startswith('https://www.youporn.com'):
 			return 'https://www.youporn.com'
+		if url.startswith('https://www.stiefmutter.com'):
+			return 'https://www.stiefmutter.com'
 		if url.startswith('https://sxyprn.com'):
 			return 'https://sxyprn.com'
 		if url.startswith('https://mini.zbiornik.com'):
@@ -1203,15 +1205,14 @@ class XXXParser:
 			return 'https://upstream.to'
 		if url.startswith('https://prostream.to'):
 			return 'https://prostream.to'
-		if url.startswith('https://www.bravotube.net'):
-			return 'https://www.hdporn.net'
 		if url.startswith('https://lecoinporno.fr'):
 			return 'https://lecoinporno.fr'
 		if url.startswith('https://mompornonly.com'):
 			return 'https://mompornonly.com'
 		if url.startswith('https://videobin.co'):
 			return 'https://videobin.co'
-		if url.startswith(('https://dato.porn', 'https://datoporn.co', 'https://www.datoporn.com')):
+		# (not datoporn.com: DATOPORN of MOVIE_NETWORK, its own HLS)
+		if url.startswith(('https://dato.porn', 'https://datoporn.co/', 'https://www.datoporn.com')):
 			return 'https://dato.porn'
 		if url.startswith('https://vidlox.tv'):
 			return 'https://vidlox.tv'
@@ -1269,8 +1270,6 @@ class XXXParser:
 			return 'https://www.deutsche-pornos.me'
 		if url.startswith(('https://www.pornoaffe.net', 'https://www.pornohirsch.net', 'https://www.pornoente.net', 'https://www.pornojenny.net', 'https://www.pornoklinge.com', 'https://www.pornohans.net', 'https://www.pornoleon.com', 'https://www.halloporno.net')):
 			return 'https://www.pornoaffe.net'
-		if url.startswith('https://www.momvids.com'):
-			return 'https://www.momvids.com'
 		if url.startswith('https://hellporno.com/'):
 			return 'https://hellporno.com/'
 		if url.startswith('https://sextubefun.com/'):
@@ -2760,8 +2759,9 @@ class XXXParser:
 			printDBG('Final TXXX address: ' + goodUrl)
 			return urlparser.decorateUrl(goodUrl, {'Referer': url})
 
-		if parser == 'https://www.youporn.com':
-			COOKIEFILE = join(GetCookieDir(), 'youporn.cookie')
+		# (STIEFMUTTER is a YouPorn white-label site: same player data, its own /media/hls/ list)
+		if parser in ('https://www.youporn.com', 'https://www.stiefmutter.com'):
+			COOKIEFILE = join(GetCookieDir(), parser.split('.')[1] + '.cookie')
 			self.HTTP_HEADER = self.cm.getDefaultHeader(browser='chrome')
 			self.defaultParams = {'header': self.HTTP_HEADER, 'use_cookie': True, 'load_cookie': True, 'save_cookie': True, 'cookiefile': COOKIEFILE}
 			self.defaultParams['header']['Referer'] = url
@@ -2769,7 +2769,9 @@ class XXXParser:
 			if not sts:
 				return ''
 			result = self.cm.ph.getSearchGroups(data, '''"videoUrl":['"]([^'"]+?)['"]''')[0].replace('&amp;', '&').replace(r"\/", r"/")
-			allUrl = result.replace("/api", "https://www.youporn.com/api")
+			if not result:
+				return ''
+			allUrl = urljoin(parser + '/', result)
 			sts, data = self.get_Page(allUrl)
 			hlsUrl = self.cm.ph.getDataBeetwenMarkers(data, 'videoUrl":"', '","', False)[1]
 			videoUrl = hlsUrl.replace(r"\/", "/").replace('\\u0026', '&')
@@ -7518,6 +7520,19 @@ class XXXParser:
 				SetIPTVPlayerLastHostError(_('Video link not found.'))
 				return ''
 			return urlparser.decorateUrl(urljoin(url, videoUrl.replace('&amp;', '&')), {'Referer': url, 'User-Agent': header['User-Agent']})
+
+		if parser == 'https://hotscope.tv':
+			# (MOVIE_NETWORK HOTSCOPE) the clip's HLS is the contentUrl of its own VideoObject - the page also carries
+			# the related clips' playlists
+			header = self.cm.getDefaultHeader(browser='chrome')
+			header['Referer'] = parser + '/'
+			sts, data = self.cm.getPage(url, {'header': header, 'return_data': True})
+			clipId = self.cm.ph.getSearchGroups(url, r'/video/([A-Za-z0-9]+)', 1, True)[0]
+			videoUrl = self.cm.ph.getSearchGroups(data.replace('\\/', '/'), r'''(https://[^"'\\]+/videos/%s/playlist\.m3u8)''' % re.escape(clipId), 1, True)[0] if sts and clipId else ''
+			if not videoUrl:
+				SetIPTVPlayerLastHostError(_('Video link not found.'))
+				return ''
+			return urlparser.decorateUrl(videoUrl, {'Referer': parser + '/', 'User-Agent': header['User-Agent']})
 
 		# (BRAVOPORNOS is a page of the same lapippa network)
 		if parser in ('https://alpenrammler.com', 'https://www.bravopornos.com'):

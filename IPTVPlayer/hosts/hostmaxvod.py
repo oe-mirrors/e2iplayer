@@ -1,10 +1,10 @@
 # -*- coding: utf-8 -*-
 LAST_MODIFIED = "11.12.2026"
-# 25.10.2026 - new host for maxvod.tv (Polish free video library): films, series, kids, categories, search;
+# 25.10.2026 - new host for maxvod.tv (Polish video library): films, series, kids, categories, search;
 #   every player source (Lektor / Dubbing / Napisy PL / Oryginał) is one link, resolved at play time.
 # 18.11.2026 - episodes listed newest first, yellow title in the info panel
 # 21.11.2026 - embed links named after their hoster (voe.sx, savefiles.com ...)
-# 11.12.2026 - the player needs a free account now (a guest gets a "logged in only" page without SOURCES):
+# 11.12.2026 - the player needs an account now (3-day free trial, then a paid plan; a guest gets a "logged in only" page without SOURCES):
 #   e-mail and password in the host configuration, login with the site's own form (Symfony stateless CSRF, so the
 #   request carries Sec-Fetch-* like a browser), again when the session expires
 ###################################################
@@ -175,7 +175,7 @@ class MaxVOD(GenericFolderWatchedScraperMixin, CBaseHostClass):
         login, password = self._credentials()
         if not login or not password:
             printDBG("MaxVOD.tryTologin no e-mail / password in the host configuration")
-            SetIPTVPlayerLastHostError(_("%s needs a free account. Enter login and password in the host configuration.") % "MaxVOD")
+            SetIPTVPlayerLastHostError(_("%s needs an account (a 3-day free trial, then a paid plan). Enter e-mail and password in the host configuration.") % "MaxVOD")
             return False
         failed = _('Failed to log in user "%s". Please check your login and password.') % login
         if self.loginFailed == (login, password):

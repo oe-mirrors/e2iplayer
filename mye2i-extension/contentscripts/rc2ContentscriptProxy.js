@@ -591,7 +591,7 @@ function e2i_checkCookiesPre(resParams) {
     }
 }
 
-function e2i_checkCookies(cookie) {
+function e2i_checkCookies(cookie, siteError) {
     let url = new URL(document.location.href);
     let domain = '.' + url.hostname;
     let result = {user_agent:navigator.userAgent,
@@ -599,6 +599,9 @@ function e2i_checkCookies(cookie) {
                   url:document.location.href,
                   domain:domain,
                   links:window.e2i_page_links || []}
+    if (siteError) {
+        result.site_error = siteError;
+    }
     e2ilog("MyE2i FINAL result being sent:", JSON.stringify(result));
     let params = new ParamsExt(document.location.hash);
     window.e2i_job = {callbackUrl: decodeURIComponent(params.get("u")),
@@ -621,6 +624,31 @@ function e2i_checkCookies(cookie) {
     });
 }
     
+// v1.24: Cloudflare's own error page for a site it cannot reach (5xx: "504: Gateway time-out", "521: Web server is
+// down", ...) or that blocks the visitor (1xxx: "1020: Access denied"). There is nothing to solve - the job waited
+// until the box gave up, without a word. Its code goes back instead of cookies ("site_error"), the box names it.
+// '' on every other page, also on Cloudflare pages without a code (an interactive check, the block page of the tests).
+function e2iCloudflareErrorCode() {
+    try {
+        if (!document.getElementById("cf-error-details")) return '';
+        if (document.getElementById("challenge-form") || document.querySelector('.cf-turnstile, #cf-captcha-container, iframe[src*="challenges.cloudflare.com"]')) return '';
+        var m = /\|\s*(\d{3,4})\s*:/.exec(document.title || '');
+        if (!m) {
+            var el = document.querySelector('.cf-error-code');
+            m = el ? /\b(\d{3,4})\b/.exec(el.textContent || '') : null;
+        }
+        return m ? m[1] : '';
+    } catch (e) {
+        return '';
+    }
+}
+
+function e2iSendSiteError(code) {
+    e2ilog(Date.now() + " | Cloudflare error page " + code + " instead of the site - sending the code, no cookies");
+    e2iWipeDocument();
+    e2i_checkCookies([], code);
+}
+
 // Substrings of the interstitial pages of the common bot-protection systems
 // (kept in step with libs/botprotection.py on the box).
 var E2I_CHALLENGE_MARKERS = ['just a moment', 'cf-chl', '_cf_chl_opt', '/cdn-cgi/challenge-platform', 'ddos-guard', 'sucuri_cloudproxy_js',
@@ -678,6 +706,16 @@ function main_e2itck() {
             return;
         }
         var now = Date.now();
+        var siteError = e2iCloudflareErrorCode();
+        if (siteError) {
+            // (a few seconds first: such a page can reload itself into the site)
+            if (now - startTs >= 5000) {
+                done = true;
+                clearInterval(timer);
+                e2iSendSiteError(siteError);
+            }
+            return;
+        }
         if (e2iLooksLikeAnyChallenge()) {
             lastChange = now;
             if (now - startTs < CHALLENGE_LIMIT_MS) {
@@ -771,11 +809,29 @@ function main_e2itcf(){
         return false;
     }
 
+    // v1.24: an error page with a code (site down / visitor blocked) ends the job with that code after 5 s
+    var e2i_errorTimer = null;
+    function e2i_reportSiteErrorLater() {
+        if (e2i_errorTimer || !e2iCloudflareErrorCode()) return;
+        e2i_errorTimer = setTimeout(function () {
+            e2i_errorTimer = null;
+            var code = e2iCloudflareErrorCode();
+            if (e2i_cfDone || !code) return;
+            e2i_cfDone = true;
+            try { document.removeEventListener('readystatechange', e2i_reportChallengeDoneIfReady); } catch (e) {}
+            try { e2i_cfObserver.disconnect(); } catch (e) {}
+            e2iSendSiteError(code);
+        }, 5000);
+    }
+
     function e2i_reportChallengeDoneIfReady() {
         if (e2i_cfDone) return;
         if (document.readyState !== "complete") return;
         if (!document.body) return;
-        if (e2i_looksLikeChallengePage()) return;
+        if (e2i_looksLikeChallengePage()) {
+            e2i_reportSiteErrorLater();
+            return;
+        }
 
         e2i_cfDone = true;
         try { document.removeEventListener('readystatechange', e2i_reportChallengeDoneIfReady); } catch (e) {}

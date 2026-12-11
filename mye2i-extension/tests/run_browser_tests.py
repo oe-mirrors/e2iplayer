@@ -61,6 +61,9 @@ CF_PAGE = "<html><head><title>CF test</title></head><body><h1>normal page</h1><s
 # Cloudflare's own block/error page: it sets a cookie too, but the site was not reached - no result may leave
 CF_ERROR_PAGE = ("<html><head><title>Attention Required! | Cloudflare</title></head><body><div id='cf-error-details'>Sorry, you have been blocked</div>"
                  "<script>document.cookie='cf_clearance=notsolved; path=/';</script></body></html>")
+# v1.24: Cloudflare's error page of a site that is down (504) - its code goes back instead of a wait without end
+CF_504_PAGE = ("<html><head><title>example.test | 504: Gateway time-out</title></head><body><div id='cf-error-details'>"
+               "<h1>Gateway time-out <span class='cf-error-type'>Error code</span> <span class='cf-error-code'>504</span></h1></div></body></html>")
 # a cookie value whose base64 form contains "+" (three "~" in a row always put one at the third byte of a group)
 CF_PLUS_PAGE = CF_PAGE.replace('testvalue123', 'a~~~~~~b')
 LATE_PAGE = ("<html><head><title>Late</title></head><body><h1>late</h1><script>setTimeout(function(){"
@@ -122,6 +125,8 @@ class Site(BaseHTTPRequestHandler):
             self._send(200, CF_PAGE)
         elif path == '/cf-error.html':
             self._send(403, CF_ERROR_PAGE)
+        elif path == '/cf-504.html':
+            self._send(504, CF_504_PAGE)
         elif path == '/ref.html':
             SEEN_REFERERS.append(self.headers.get('Referer', ''))
             self._send(200, CF_PAGE)
@@ -472,10 +477,14 @@ SOLVER_TEXTS = ("[document.getElementById('header_please_solve').textContent, do
 CASES = [
     ('cf-cookie', SITE + '/cf.html#e2itcf_sep_c=1', {},
      lambda out, err, page: '' if any('cf_clearance' in cookie_names(r) for r in token_results(err)) else 'no cf_clearance token'),
-    ('cf-cookie-with-plus-in-token', SITE + '/cf-plus.html#e2itcf_sep_c=3', {},
+    ('cf-cookie-with-plus-in-token', SITE + '/cf-plus.html#e2itcf_sep_c=1', {},
      lambda out, err, page: '' if any(c.get('value') == 'a~~~~~~b' for r in token_results(err) if isinstance(r, dict) for c in r.get('cookie', [])) else 'result with "+" in its base64 did not arrive intact'),
-    ('cf-error-page-not-solved', SITE + '/cf-error.html#e2itcf_sep_c=4', {'wait': 8},
+    ('cf-error-page-not-solved', SITE + '/cf-error.html#e2itcf_sep_c=1', {'wait': 8},
      lambda out, err, page: 'the cookies of a Cloudflare block page were sent as a result' if token_results(err) else ''),
+    ('cf-site-down-reported', SITE + '/cf-504.html#e2itcf_sep_c=1', {'wait': 12},
+     lambda out, err, page: '' if any(isinstance(r, dict) and r.get('site_error') == '504' and not r.get('cookie') for r in token_results(err)) else 'error code 504 not sent back, got %s' % token_results(err)),
+    ('cookies-site-down-reported', SITE + '/cf-504.html#e2itck_sep_c=1', {'wait': 12},
+     lambda out, err, page: '' if any(isinstance(r, dict) and r.get('site_error') == '504' and not r.get('cookie') for r in token_results(err)) else 'error code 504 not sent back, got %s' % token_results(err)),
     ('cookies-ddos-guard', SITE + '/gate#e2itck_sep_c=1', {'wait': 16},
      lambda out, err, page: '' if any({'__ddg1_', '__ddg2_'} <= set(cookie_names(r)) for r in token_results(err)) else 'expected __ddg1_ (script) and __ddg2_ (HttpOnly) cookies, got %s' % [cookie_names(r) for r in token_results(err)]),
     ('cookies-anubis', SITE + '/anubis#e2itck_sep_c=1', {'wait': 16},
@@ -785,7 +794,7 @@ def referer_checks(run):
             problem = 'site saw Referer %r, expected %r' % (SEEN_REFERERS, want)
         elif not any('cf_clearance' in cookie_names(r) for r in token_results(err)):
             problem = 'no cf_clearance token'
-        elif want and 'v1.23 OK' not in out:
+        elif want and 'v1.24 OK' not in out:
             problem = 'server did not accept the version/features: %s' % ' | '.join(line for line in out.splitlines() if 'version check' in line)
         results.append((name, problem))
     return results

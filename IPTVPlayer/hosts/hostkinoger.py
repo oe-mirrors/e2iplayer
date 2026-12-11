@@ -79,9 +79,24 @@ class KinoGer(CBaseHostClass):
         if not sts:
             return
         nextPage = self.cm.ph.getSearchGroups(data, '<a[^>]href="([^"]+)">vorw')[0]
-        data = re.compile('class="title".*?href="([^"]+)">([^<]+).*?src="([^"]+)(.*?)"footercontrol">', re.DOTALL).findall(data)
+        # one item per '"footercontrol">'-terminated block, read with flat searches: the former single
+        # 'class="title".*?href=...*?src=...(.*?)"footercontrol">' DOTALL regex backtracked for minutes on a
+        # page without the footer and froze the whole box (re holds the GIL)
+        items = []
+        for block in data.split('"footercontrol">')[:-1]:
+            start = block.find('class="title"')
+            if start < 0:
+                continue
+            link = re.search('href="([^"]+)">([^<]+)', block[start:])
+            if not link:
+                continue
+            start += link.end()
+            icon = re.search('src="([^"]+)', block[start:])
+            if not icon:
+                continue
+            items.append((link.group(1), link.group(2), icon.group(1), block[start + icon.end():]))
 
-        for url, title, icon, dummy in data:
+        for url, title, icon, dummy in items:
             if title.startswith("KinoGer"):
                 continue
             desc = re.compile('<div style="text-align:right;">(.*?)<div[^>]class', re.DOTALL).findall(dummy)

@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-LAST_MODIFIED = "28.11.2026"
+LAST_MODIFIED = "11.12.2026"
 ###################################################
 from Plugins.Extensions.IPTVPlayer.components.ihost import IHost, CDisplayListItem, RetHost, CUrlItem, CBaseHostClass, ArticleContent
 from Plugins.Extensions.IPTVPlayer.libs import ph
@@ -764,6 +764,17 @@ SITEDATA = {
 'BLENDPORN': ('https://www.blendporn.com', '', ''),
 'YOURAMATEURPORN': ('https://www.youramateurporn.com', '', ''),
 'HCBDSM': ('https://hcbdsm.com', '', ''),
+'DEVIANTS': ('https://www.deviants.com', '', ''),
+'EROTIC BEAUTIES': ('https://www.eroticbeauties.net/videos/', 'EROTICBEAUTIES', ''),
+'STIEFMUTTER': ('https://www.stiefmutter.com/categories/', '', ''),
+'BABESTUBE': ('https://www.babestube.com', '', ''),
+'INTERRACIAL': ('https://www.interracial.com', '', ''),
+'CARTOONPORN': ('https://www.cartoonporn.com', '', ''),
+'MOMVIDS': ('https://www.momvids.com', '', ''),
+'BRAVOTUBE': ('https://www.bravotube.net', '', ''),
+'DRPORNTUBE': ('https://www.drporntube.com', '', ''),
+'DATOPORN': ('https://datoporn.com', '', ''),
+'HOTSCOPE': ('https://hotscope.tv', '', ''),
 }
 
 # sites of the txxx network, they all share the same JSON API
@@ -842,6 +853,13 @@ KVS_NETWORK = {
 	'BOUNDHUB': {'url': 'https://www.boundhub.com', 'cloudflare': True, 'sorts': KVS_SORTS, 'search': '/search/%s/'},
 	'PERVERTIUM': {'url': 'https://www.pervertium.com', 'sorts': (('Latest', '/last-updates/'), ('Most popular', '/most-popular/'), ('Top rated', '/top-rated/')), 'search': '/search/%s/', 'numericCategories': True},
 	'THISVID': {'url': 'https://thisvid.com', 'sorts': KVS_SORTS, 'search': '/search/?q=%s'},
+	'DEVIANTS': {'url': 'https://www.deviants.com', 'sorts': KVS_SORTS, 'search': '/search/%s/'},
+	'BABESTUBE': {'url': 'https://www.babestube.com', 'sorts': KVS_SORTS, 'search': '/search/%s/'},
+	'INTERRACIAL': {'url': 'https://www.interracial.com', 'sorts': KVS_SORTS, 'search': '/search/%s/'},
+	'CARTOONPORN': {'url': 'https://www.cartoonporn.com', 'sorts': KVS_SORTS, 'search': '/search/%s/'},
+	'MOMVIDS': {'url': 'https://www.momvids.com', 'sorts': KVS_SORTS, 'search': '/search/%s/'},
+	# (bravotube.net 12.2026: /videos/<slug>/ redirects to the same video on bravoporn.com)
+	'BRAVOTUBE': {'url': 'https://www.bravotube.net', 'sorts': KVS_SORTS, 'search': '/search/?q=%s'},
 }
 
 # sites of one template (10-11.2026): list cards <article class="card"><a class="card-a" href><span class="thumb"><img>
@@ -902,6 +920,7 @@ CARD_NETWORK = {
 #   sorts       ((title, path), ...): the first menu entries (default: the start page)
 #   categories  (path, regex with the groups url and title) of the category list
 #   search      search path, %s = the term (default /page/1/?s=%s, None = no search)
+#   searchSpace what joins the words of the term in the search path (default: quoted, %20)
 #   region      (start, end) markers of the list on the page
 #   item        regex the list is split at, one part per entry (default <article)
 #   link, title, image, time   regexes for one entry, first group (defaults in movieEntries)
@@ -1097,6 +1116,28 @@ MOVIE_NETWORK = {
 		'time': r'bottom-2 right-2[^>]*>([0-9:]+)<',
 		'sorts': (('Latest', '/latest-updates/'), ('Most popular', '/most-popular/'), ('Top rated', '/top-rated/'), ('Trending', '/trending/')),
 		'categories': ('/categories/', r'<a class="group flex items-center justify-between[^"]*" href="(/categories/[^"]+)"><span class="truncate">([^<]+)<'), 'search': '/search/%s/'},
+	# trailers of erotic pay sites (12.2026): the video lists and categories carry ?videos (without it they are photo
+	# galleries), <source> 360p/480p MP4 with an expiring token; the categories: the overview's first page (30 of about 120)
+	'EROTICBEAUTIES': {'url': 'https://www.eroticbeauties.net', 'mirrors': False,
+		'item': r'<a target="_blank" href="(?=[^"]+/vids/[^"]+" data-id="[0-9]+" class="content_click" title=)', 'link': r'^([^"]+)"', 'title': r'title="([^"]+)"',
+		'sorts': (('Latest', '/videos/'), ('Most viewed', '/videos/most-viewed/'), ('Top rated', '/videos/top-rated/')),
+		'categories': ('/categories/?videos', r'(?s)href="(/category/[^"?]+/\?videos)"[^>]*>(?:(?!</a>).)*?<h2[^>]*>([^<]+)</h2>'), 'search': '/search?q=%s&videos'},
+	# the template of YOURAMATEURPORN (12.2026): /videos/<slug>-<id>.html redirects to /video/..., <source> MP4;
+	# the pager pageN.html, the search answers 403 to %20 (words joined by "-")
+	'DRPORNTUBE': {'url': 'https://www.drporntube.com', 'mirrors': False, 'item': r'<div class="item-col col -video">', 'link': r'<a[^>]+href="([^"]+)"', 'title': r'title="([^"]+)"',
+		'sorts': (('Latest', '/videos/'), ('Most viewed', '/most-viewed/'), ('Top rated', '/top-rated/'), ('Longest', '/longest/')),
+		'categories': ('/channels/', r'<div class="item-col col -channel">\s*<a href="([^"]+)" title="([^"]+)"'), 'search': '/search/videos/%s/', 'searchSpace': '-'},
+	# (12.2026) cards <a class="c" href="/movie/<id>/<slug>">, HLS in <source>; the start page mixes "Popular now" and
+	# "Fresh videos" (no plain latest list), ?page=N; the search only names categories and tags,
+	# so it opens the category (/tag/<term>), words joined by "-"
+	'DATOPORN': {'url': 'https://datoporn.com', 'mirrors': False, 'item': r'<a class="c" href="(?=/movie/)', 'link': r'^([^"]+)"', 'title': r'class="c-n">([^<]+)<', 'time': r'class="c-t">([0-9:]+)<',
+		'sorts': (('Videos', '/'),),
+		'categories': ('/categories/', r'(?s)<a class="c" href="(/tag/[^"]+)"(?:(?!</a>).)*?alt="([^"]+)"'), 'search': '/tag/%s', 'searchSpace': '-'},
+	# short vertical clips (Next.js, 12.2026): only the trending list and the categories page (?page=N); some cards have
+	# no title; the resolver reads the clip's own HLS from the page data (the page lists the related clips' too)
+	'HOTSCOPE': {'url': 'https://hotscope.tv', 'mirrors': False, 'item': r'class="flex grow" href="(?=/video/)', 'link': r'^([^"]+)"',
+		'sorts': (('Trending', '/trending'),),
+		'categories': ('/', r'<a href="(/category/[^"]+)"><div[^>]*><img[^>]+alt="([^"]+)"'), 'search': '/search?query=%s'},
 }
 # the resolver in xxxparser.py knows these sites by their address
 xxxparserModule.MOVIE_SITES = tuple(site['url'] for site in MOVIE_NETWORK.values())
@@ -1412,6 +1453,7 @@ SEARCH_URL = {
 	'SHOWCAMRIPS': ('https://www.showcamrips.com/model/en/{q}/', '_', 'SHOWCAMRIPS-clips'),
 	'sleazyneasy': ('https://www.sleazyneasy.com/search/?q={q}', '+'),
 	'SOMEPORN': ('https://some.porn/?search={q}', '-'),
+	'STIEFMUTTER': ('https://www.stiefmutter.com/search/?query={q}', '+'),
 	'streamporn': ('https://streamporn.li/?s={q}', '+'),
 	'sunporno': ('https://www.sunporno.com/s/{q}/', '+'),
 	'SUPERPORN': ('https://www.superporn.com/search/1?q={q}', '+'),
@@ -4290,7 +4332,7 @@ class _SelfTestSession(object):
 
 
 class Host(CBaseHostClass, XXXParser):
-	XXXversion = "2026.11.28.1"
+	XXXversion = "2026.12.11.1"
 	# a Host of a helper thread of the global search (newSearchWorker()): no retries, no "not found" menu
 	searchWorker = False
 	# while the site self-test runs: the time the current site's requests stop (SELFTEST_SITE_SECONDS), 0 otherwise
@@ -8006,7 +8048,9 @@ class Host(CBaseHostClass, XXXParser):
 			if not sts:
 				return
 			# the list ends at the pager: the widget blocks below it (New, Exclusive, 3D ...) are the same on every page
-			phMovies = re.findall('<div class="thumb">.*?title="(.*?)" href="(.*?)".*?<img src="(.*?)"', data.split('<div class="loop-nav', 1)[0], re.S)
+			# one block per card: a card without the fields cannot make the search run through the whole page
+			phMovies = [re.search(r'title="([^"]*)" href="([^"]*)".*?<img src="([^"]*)"', item, re.S) for item in data.split('<div class="loop-nav', 1)[0].split('<div class="thumb">')[1:]]
+			phMovies = [m.groups() for m in phMovies if m]
 			if phMovies:
 				for (phTitle, phUrl, phImage) in phMovies:
 					if 'hentaigasm.com/' not in phUrl:
@@ -8556,6 +8600,53 @@ class Host(CBaseHostClass, XXXParser):
 					next = 'https://www.youporn.com' + next
 				valTab.append(self.getNextItem(next, next, name))
 			self.MAIN_URL = ''
+			return valTab
+
+		# YouPorn white-label site (12.2026, German): category tiles <a href="/category/<slug>/" class="categoryBox">, the
+		# lists /<sort>/?page=N with <link rel="next">, cards <div data-video-id> -> /watch/<id>/ (resolver: the YouPorn one)
+		if 'STIEFMUTTER' == name:
+			self.MAIN_URL = 'https://www.stiefmutter.com'
+			self.HTTP_HEADER = self.cm.getDefaultHeader(browser='chrome')
+			self.HTTP_HEADER['Referer'] = self.MAIN_URL + '/'
+			self.defaultParams = {'header': self.HTTP_HEADER, 'return_data': True}
+			sts, data = self.cm.getPage(self.MAIN_URL + '/categories/', self.defaultParams)
+			if sts:
+				seen = set()
+				for m in re.finditer(r'(?s)<a href="(/category/[^"]+/)" class="categoryBox[^"]*">(?:(?!</a>).)*?data-src="([^"]+)" alt="([^"]+)"', data):
+					catTitle = decodeHtml(m.group(3)).strip()
+					if m.group(1) in seen or isBlockedContent(catTitle):
+						continue
+					seen.add(m.group(1))
+					valTab.append(CDisplayListItem(catTitle, catTitle, CDisplayListItem.TYPE_CATEGORY, [self.MAIN_URL + m.group(1) + 'time/'], name + '-clips', decodeHtml(m.group(2)), None))
+				valTab.sort(key=lambda poz: poz.name)
+			for title, path in reversed((('Latest', '/browse/time/'), ('Most viewed', '/most_viewed/'), ('Top rated', '/top_rated/'))):
+				valTab.insert(0, CDisplayListItem(menuHeader(_(title)), _(title), CDisplayListItem.TYPE_CATEGORY, [self.MAIN_URL + path], name + '-clips', siteLogo, None))
+			return searchItems(valTab, True)
+		if 'STIEFMUTTER-clips' == name:
+			self.MAIN_URL = 'https://www.stiefmutter.com'
+			self.HTTP_HEADER = self.cm.getDefaultHeader(browser='chrome')
+			self.HTTP_HEADER['Referer'] = self.MAIN_URL + '/'
+			self.defaultParams = {'header': self.HTTP_HEADER, 'return_data': True}
+			sts, data = self.cm.getPage(url, self.defaultParams)
+			if not sts:
+				return valTab
+			seen = set()
+			# (the page carries a card template too, data-video-id="{0}")
+			for item in re.split(r'data-video-id="(?=[0-9]+")', data)[1:]:
+				phUrl = self.cm.ph.getSearchGroups(item, r'''href="(/watch/[0-9]+/[^"]*)"''', 1, True)[0]
+				phTitle = decodeHtml(self.cm.ph.getSearchGroups(item, r'''aria-label="([^"]+)"''', 1, True)[0] or self.cm.ph.getSearchGroups(item, r'''alt="([^"]+)"''', 1, True)[0]).strip()
+				if not phUrl or phUrl in seen or not phTitle or isBlockedContent(phTitle):
+					continue
+				seen.add(phUrl)
+				phImage = decodeHtml(self.cm.ph.getSearchGroups(item, r'''data-(?:src|poster)="(https?://[^"]+)"''', 1, True)[0])
+				if phImage:
+					phImage = urlparser.decorateUrl(phImage, {'Referer': self.MAIN_URL + '/'})  # pix-cdn77 posters answer 403 without it
+				phTime = self.cm.ph.getSearchGroups(item, r'(?s)video-duration[^>]*>\s*<span>\s*([0-9]+:[0-9:]+)', 1, True)[0]
+				valTab.append(CDisplayListItem(phTitle, ('[' + phTime + '] ' if phTime else '') + phTitle, CDisplayListItem.TYPE_VIDEO, [CUrlItem('', self.MAIN_URL + phUrl, 1)], 0, phImage, None))
+			nextUrl = decodeHtml(self.cm.ph.getSearchGroups(data, r'''<link[^>]+rel="next"[^>]+href="([^"]+)"''', 1, True)[0])
+			if nextUrl and valTab:
+				nextUrl = urljoin(self.MAIN_URL + '/', nextUrl)
+				valTab.append(self.getNextItem(self.cm.ph.getSearchGroups(nextUrl, r'[?&]page=([0-9]+)', 1, True)[0] or '>', nextUrl, name))
 			return valTab
 
 		if 'redtube' == name:
@@ -21792,6 +21883,8 @@ class Host(CBaseHostClass, XXXParser):
 				return self.showNotFoundMessage(name)
 			next = self.cm.ph.getSearchGroups(data, r'href=["]([^"]+)["]\sclass="next"', 1, True)[0]
 			if next:
+				# (the search pager repeats the term with its spaces: /page/2/?s=big ass)
+				next = decodeHtml(next).replace(' ', '%20')
 				printDBG('FULL NEXT: ' + next)
 				next_number = next.split('/')[-2]
 				printDBG('NEXT NUMBER: ' + next_number)
@@ -21817,11 +21910,11 @@ class Host(CBaseHostClass, XXXParser):
 				phImage = self.cm.ph.getSearchGroups(item, 'url[(]([^"]+?jpg)[)]', 1, True)[0]
 				Time = self.cm.ph.getSearchGroups(item, r'>\s*([0-9]+(?::[0-9]+)+)\s*<', 1, True)[0]
 				valTab.append(CDisplayListItem(decodeHtml(phTitle), '[' + Time + ']  ' + decodeHtml(phTitle), CDisplayListItem.TYPE_VIDEO, [CUrlItem('', phUrl, 1)], '', phImage, str(max_page) if max_page else None))
-			if '/?s=' not in url:
-				if next_number:
-					valTab.append(self.getNextItem(next_number, next, name, catUrl))
-				if max_page and int(max_page) > 2:
-					valTab.append(self.getJumpItem(max_page, root, name))
+			# (the search pages /page/N/?s=<term> have the same pager, the jump only works on the plain lists)
+			if next_number:
+				valTab.append(self.getNextItem(next_number, next, name, catUrl))
+			if '/?s=' not in url and max_page and int(max_page) > 2:
+				valTab.append(self.getJumpItem(max_page, root, name))
 			return valTab
 
 		if name == 'BDSMTUBE':
@@ -23642,6 +23735,9 @@ class Host(CBaseHostClass, XXXParser):
 					continue
 				seen.add(phUrl)
 				phTime = self.cm.ph.getSearchGroups(item, r'(?s)class="[^"]*(?:duration|time)[^"]*"[^>]*>\s*(?:<[^>]+>\s*)*([0-9]+:[0-9:]+)', 1, True)[0]
+				if not phTime:
+					# (xxxvideo.sex: <div class="added"><em>12:38</em>)
+					phTime = self.cm.ph.getSearchGroups(item, r'class="added"><em>([0-9]+:[0-9:]+)</em>', 1, True)[0]
 				# amateurporn.me lists its thumbnails relative to the site (/contents/videos_screenshots/...)
 				valTab.append(CDisplayListItem(phTitle, ('[' + phTime + '] ' if phTime else '') + phTitle, CDisplayListItem.TYPE_VIDEO, [CUrlItem('', phUrl, 1)], 0, urljoin(self.MAIN_URL + '/', checkhttps(phImage)), None))
 			pager = kvsNextPage(data, url)
@@ -23815,7 +23911,8 @@ class Host(CBaseHostClass, XXXParser):
 			if 'search' in site and site['search'] is None:
 				# the site has no search (a bot check in front of it): nothing, not a request that cannot work
 				return []
-			return self.listsItems(-1, site['url'] + (site.get('search') or '/page/1/?s=%s') % URL_QUOTE(url.strip()), name[:-7] + '-clips')
+			term = re.sub(r'\s+', site['searchSpace'], url.strip()) if site.get('searchSpace') else url.strip()
+			return self.listsItems(-1, site['url'] + (site.get('search') or '/page/1/?s=%s') % URL_QUOTE(term), name[:-7] + '-clips')
 
 		if name.endswith('-clips') and name[:-6] in MOVIE_NETWORK:
 			key = name[:-6]
@@ -23950,11 +24047,15 @@ class Host(CBaseHostClass, XXXParser):
 			sts, data = self.cm.getPage(url, self.defaultParams)
 			if not sts:
 				return valTab
-			for m in re.finditer(r'''(?s)content">.+?href="([^"]+).+?title="([^"]+).+?src="([^"]+).+?time">(?:<b>)?([^<]+)''', data):
-				phTitle = decodeHtml(m.group(2)).strip()
+			# one block per card, each field a flat search: a card without a field cannot make one regex run through the page
+			for item in data.split('content">')[1:]:
+				phUrl, phTitle, phImage, phTime = [self.cm.ph.getSearchGroups(item, pattern, 1, True)[0] for pattern in (r'href="([^"]+)', r'title="([^"]+)', r'src="([^"]+)', r'time">(?:<b>)?([^<]+)')]
+				if not (phUrl and phTitle and phImage and phTime):
+					continue
+				phTitle = decodeHtml(phTitle).strip()
 				if isBlockedContent(phTitle):
 					continue
-				valTab.append(CDisplayListItem(phTitle, '[' + m.group(4).strip() + '] ' + phTitle, CDisplayListItem.TYPE_VIDEO, [CUrlItem('', m.group(1), 1)], 0, m.group(3).replace(' ', '%20'), None))
+				valTab.append(CDisplayListItem(phTitle, '[' + phTime.strip() + '] ' + phTitle, CDisplayListItem.TYPE_VIDEO, [CUrlItem('', phUrl, 1)], 0, phImage.replace(' ', '%20'), None))
 			nextUrl = self.cm.ph.getSearchGroups(data, r'''(?s)pagination["']>.+?href=['"]([^'"]+)["']>(?:Suivante|Next|Siguiente)''', 1, True)[0]
 			if nextUrl:
 				# the next link is relative to the list (page2.html)
@@ -24348,15 +24449,21 @@ class Host(CBaseHostClass, XXXParser):
 			sts, data = self.cm.getPage(url, self.defaultParams)
 			if not sts:
 				return valTab
-			for m in re.finditer(r'''(?s)class="well\s*well-sm.+?href="([^"]+).+?src="(.+?).\s*title[^>]+>(.+?)duration-new">\s*([^\s<]+).+?title-new.+?>([^<]+)''', data):
-				# private videos need an account
-				if '>PRIVATE<' in m.group(3):
+			# one block per card, the fields in short searches: a card without a field cannot make one regex run through the page
+			for item in re.split(r'class="well\s*well-sm', data)[1:]:
+				phUrl = self.cm.ph.getSearchGroups(item, r'href="([^"]+)', 1, True)[0]
+				m = re.search(r'src="(.+?).\s*title[^>]+>(.+?)duration-new">\s*([^\s<]+)', item, re.S)
+				phTitle = self.cm.ph.getSearchGroups(item, r'title-new[^>]*>([^<]+)', 1, True)[0]
+				if not (phUrl and m and phTitle):
 					continue
-				phTitle = decodeHtml(m.group(5)).strip()
+				# private videos need an account
+				if '>PRIVATE<' in m.group(2):
+					continue
+				phTitle = decodeHtml(phTitle).strip()
 				if isBlockedContent(phTitle):
 					continue
-				phImage = m.group(2).split('data-src="')[1] if 'data-src="' in m.group(2) else urljoin(self.MAIN_URL + '/', m.group(2))
-				valTab.append(CDisplayListItem(phTitle, '[' + m.group(4) + '] ' + phTitle, CDisplayListItem.TYPE_VIDEO, [CUrlItem('', urljoin(self.MAIN_URL + '/', m.group(1)), 1)], 0, phImage, None))
+				phImage = m.group(1).split('data-src="')[1] if 'data-src="' in m.group(1) else urljoin(self.MAIN_URL + '/', m.group(1))
+				valTab.append(CDisplayListItem(phTitle, '[' + m.group(3) + '] ' + phTitle, CDisplayListItem.TYPE_VIDEO, [CUrlItem('', urljoin(self.MAIN_URL + '/', phUrl), 1)], 0, phImage, None))
 			nextUrl = self.cm.ph.getSearchGroups(data, r'''<li><a\s*href="([^"]+)"\s*class="prevnext"''', 1, True)[0]
 			if nextUrl:
 				nextUrl = decodeHtml(nextUrl)
@@ -26264,8 +26371,15 @@ class Host(CBaseHostClass, XXXParser):
 			if not sts or data is None or data == '':
 				return self.showNotFoundMessage(name)
 			root = self.cm.ph.getSearchGroups(data, r'href=["]([^"]+?)["]\srel="canonical', 1, True)[0]
+			nextLink = ''
 			if 'search' in url:
 				root = url.split('?mode=')[0]
+			else:
+				# canonical holds the page number from page 2 on (/latest-updates/2/): the list root without it
+				root = re.sub(r'/[0-9]+/?$', '/', (root or url).split('?')[0])
+				nextLink = self.cm.ph.getSearchGroups(data, r'''<li class=["]next["]><a href=["]([^"#]+?)["]''', 1, True)[0]
+				if nextLink:
+					nextLink = urljoin(url, nextLink)
 			printDBG('ROOT: ' + root)
 			current = self.cm.ph.getSearchGroups(data, 'current"><span[>]([0-9]+?)[<]', 1, True)[0]
 			if not current:
@@ -26315,7 +26429,7 @@ class Host(CBaseHostClass, XXXParser):
 				if 'search' in url:
 					next = '%s?mode=async&function=get_block&block_id=list_videos_videos_list_search_result&q=%s&category_ids=&sort_by=&from_videos=%s&from_albums=%s' % (root, Quiery, str(next_number), str(next_number))
 				else:
-					next = '%s%s/' % (root, str(next_number))
+					next = nextLink or '%s%s/' % (root, str(next_number))
 				valTab.append(self.getNextItem(str(next_number), next, name, catUrl))
 			if max_number:
 				valTab.append(self.getJumpItem(max_number, root, name))
@@ -27116,10 +27230,16 @@ class Host(CBaseHostClass, XXXParser):
 			if not sts:
 				return valTab
 			found = 0
-			for m in re.finditer(r"(?s)broadcaster_id:([0-9]+).+?avatar_border.+?src=([^\s]+).+?:19px;'>([^<]+).+?<X>(.+?)<X>", data):
+			# one block per model (aList['<id>'] = "..."), each field a flat search: a block without a field cannot make
+			# one regex run through the page
+			for item in data.split("aList['")[1:]:
+				phId, phImage, phTitle = [self.cm.ph.getSearchGroups(item, pattern, 1, True)[0] for pattern in (r'broadcaster_id:([0-9]+)', r'avatar_border[^>]*?src=([^\s>]+)', r":19px;'>([^<]+)")]
+				phTopic = re.search(r'<X>(.+?)<X>', item, re.S)
+				if not (phId and phImage and phTitle and phTopic):
+					continue
 				found += 1
-				phTitle = decodeHtml(m.group(3)).strip()
-				valTab.append(CDisplayListItem(phTitle, decodeHtml(self._cleanHtmlStr(m.group(4))).strip(), CDisplayListItem.TYPE_VIDEO, [CUrlItem('', self.MAIN_URL + '/#' + phTitle, 1)], 0, m.group(2).replace('100x100', '300x300'), None))
+				phTitle = decodeHtml(phTitle).strip()
+				valTab.append(CDisplayListItem(phTitle, decodeHtml(self._cleanHtmlStr(phTopic.group(1))).strip(), CDisplayListItem.TYPE_VIDEO, [CUrlItem('', self.MAIN_URL + '/#' + phTitle, 1)], 0, phImage.replace('100x100', '300x300'), None))
 			if config.plugins.iptvplayer.xxxsortmfc.value:
 				valTab.sort(key=lambda poz: poz.name.lower())
 			if found >= 50:

@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-LAST_MODIFIED = "09.10.2026"
+LAST_MODIFIED = "11.12.2026"
 # Coding: BY MOHAMED_OS
 # 08.10.2026 - ported to the python3 framework / host standard
 #   - witanime.site (Arabic-subtitled anime, Laravel / Livewire site): latest episodes, seasonal anime,
@@ -17,6 +17,8 @@ LAST_MODIFIED = "09.10.2026"
 #   gate is called like the page's player iframe; HTTP 429 shows "Too many requests" instead of "No stream";
 #   watch servers only (the download servers are .zip archives or hosters without a resolver); the videas
 #   server (app.videas.fr) is played from its HLS master
+# 11.12.2026 - no stream (gate 404): the requests carry Chrome's fetch metadata, the API calls have no body,
+#   the gate goes without a Referer
 import re
 
 from Plugins.Extensions.IPTVPlayer.components.ihost import CBaseHostClass, CHostBase
@@ -57,6 +59,11 @@ INFO_KEYS = (("production", "الاستوديو"), ("country", "البلد"), ("
 UNSUPPORTED = ("mega", "4shared", "yonaplay")
 # the "videas" server (app.videas.fr embed) is played by the host itself
 VIDEAS_RE = re.compile(r"^https?://app\.videas\.fr/embed/")
+# the fetch metadata Chrome sends: a watch page loaded without the navigation set marks the session, whose
+# sources / gate calls then answer 404 (11.12.2026)
+NAVIGATE_HEADERS = {"Upgrade-Insecure-Requests": "1", "Sec-Fetch-Site": "none", "Sec-Fetch-Mode": "navigate", "Sec-Fetch-Dest": "document", "Sec-Fetch-User": "?1"}
+API_HEADERS = {"Sec-Fetch-Site": "same-origin", "Sec-Fetch-Mode": "cors", "Sec-Fetch-Dest": "empty"}
+GATE_HEADERS = {"Upgrade-Insecure-Requests": "1", "Sec-Fetch-Site": "same-origin", "Sec-Fetch-Mode": "navigate", "Sec-Fetch-Dest": "iframe"}
 
 
 def _clientHints(userAgent):
@@ -105,7 +112,8 @@ class WitAnime(GenericFolderWatchedScraperMixin, CBaseHostClass):
     ###################################################
     def getPage(self, baseUrl, addParams=None, post_data=None):
         if addParams is None:
-            addParams = dict(self.defaultParams)
+            # every page as a browser navigation (the session of the later sources / gate calls)
+            addParams = dict(self.defaultParams, header=dict(self._header(), **NAVIGATE_HEADERS))
         return self.cm.getPageCFProtection(self._canonUrl(baseUrl), addParams, post_data)
 
     def _canonUrl(self, url):
@@ -266,8 +274,9 @@ class WitAnime(GenericFolderWatchedScraperMixin, CBaseHostClass):
 
     def _apiParams(self, referer, csrf):
         params = dict(self.defaultParams)
-        params["header"] = dict(self._header(), Referer=referer, Origin=self.MAIN_URL.rstrip("/"))
-        params["header"].update({"Accept": "application/json", "Content-Type": "application/json", "X-CSRF-TOKEN": csrf})
+        # like the page's fetch(): POST without a body, Accept json + X-CSRF-TOKEN
+        params["header"] = dict(self._header(), Referer=referer, Origin=self.MAIN_URL.rstrip("/"), **API_HEADERS)
+        params["header"].update({"Accept": "application/json", "X-CSRF-TOKEN": csrf})
         params.update({"raw_post_data": True, "ignore_http_code_ranges": []})
         return params
 
@@ -283,11 +292,11 @@ class WitAnime(GenericFolderWatchedScraperMixin, CBaseHostClass):
         sts, data = self.getPage(watchUrl)
         if not sts:
             return {}
-        csrf = self.cm.ph.getSearchGroups(data, r'name="csrf-token" content="([^"]+)"')[0]
+        csrf =self.cm.ph.getSearchGroups(data, r'name="csrf-token" content="([^"]+)"')[0]
         sourcesUrl = self.cm.ph.getSearchGroups(data, r"sourcesUrl:\s*'([^']+)'")[0].replace("\\/", "/")
         if not csrf or not sourcesUrl:
             return {}
-        sts, data = self.cm.getPage(self._canonUrl(sourcesUrl), self._apiParams(watchUrl, csrf), "{}")
+        sts, data = self.cm.getPage(self._canonUrl(sourcesUrl), self._apiParams(watchUrl, csrf), "")
         try:
             manifest = json_loads(data) if sts else {}
         except Exception:
@@ -330,14 +339,12 @@ class WitAnime(GenericFolderWatchedScraperMixin, CBaseHostClass):
         if not token:
             return "", True
         kind = key.split(":")[0]
-        sts, _data = self.cm.getPage(self.getFullUrl("/watch/%s-source/%s" % (kind, token[0])), self._apiParams(watchUrl, sources["csrf"]), "{}")
+        sts, _data = self.cm.getPage(self.getFullUrl("/watch/%s-source/%s" % (kind, token[0])), self._apiParams(watchUrl, sources["csrf"]), "")
         if not sts:
             return "", self.cm.meta.get("status_code") in (404, 419)
         params = dict(self.defaultParams)
-        # the page loads the gate as its player iframe
-        header = dict(self._header(), Referer=self.MAIN_URL)
-        header.update({"Sec-Fetch-Dest": "iframe", "Sec-Fetch-Mode": "navigate", "Sec-Fetch-Site": "same-origin"})
-        params.update({"header": header, "no_redirection": True})
+        # the page loads the gate as its player iframe with referrerpolicy "no-referrer" - a Referer gets a 404
+        params.update({"header": dict(self._header(), **GATE_HEADERS), "no_redirection": True})
         sts, _data = self.cm.getPage(self.getFullUrl("/watch/%s-gate/%s" % (kind, token[0])), params)
         return (self.cm.meta.get("location", "") if sts else ""), False
 

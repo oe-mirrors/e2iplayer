@@ -1,8 +1,9 @@
 # -*- coding: utf-8 -*-
-LAST_MODIFIED = "21.11.2026"
+LAST_MODIFIED = "11.12.2026"
 # Coding: BY MOHAMED_OS
-# 21.11.2026 - the site's own players (<cdn>/Anime4up-S<n>/mal/<id>/<ep>/sub/): HLS stream + Arabic subtitle read
-#   from the player page; latest episodes from the new archive cards; page numbers with "1٬611"
+# 11.12.2026 - server rows carry an opaque id: POST <episode>?a4sl_media=1 names the player url
+# 21.11.2026 - the site's own players (<cdn>/Anime4up-S<n>/mal/<id>/<ep>/sub/, HLS + Arabic subtitle) go to
+#   urlparser parserANIME4UP (host_name "anime4up"); latest episodes from the new archive cards; page numbers with "1٬611"
 # 21.10.2026 - every hoster mirror of the Megamax server (share4max.com/iframe/<id>) as an own server row,
 #   resolved only when picked (urlparser getMegamaxMirrors); its "leech" player (/e/<id>) stays one row
 # 08.10.2026 - ported to the python3 framework / host standard
@@ -27,8 +28,7 @@ from Plugins.Extensions.IPTVPlayer.components.iptvconfigmenu import IsSidecarEna
 from Plugins.Extensions.IPTVPlayer.libs.botprotection import remembered_user_agent
 from Plugins.Extensions.IPTVPlayer.libs.e2ijson import loads as json_loads
 from Plugins.Extensions.IPTVPlayer.libs.moviemeta import LATIN_ONLY, getMeta, isLatinTitle
-from Plugins.Extensions.IPTVPlayer.libs.urlmetahelper import buildSidecarFromItem, applySidecarToLinks, decorateResolvedLinkItems, sidecarFromUrlMeta
-from Plugins.Extensions.IPTVPlayer.libs.urlparserhelper import getDirectM3U8Playlist, requireDownloaderForDisguisedHls
+from Plugins.Extensions.IPTVPlayer.libs.urlmetahelper import buildSidecarFromItem, applySidecarToLinks
 from Plugins.Extensions.IPTVPlayer.p2p3.UrlLib import urllib_quote, urllib_quote_plus, urllib_unquote
 from Plugins.Extensions.IPTVPlayer.tools.iptvnaming import formatSxxExx
 from Plugins.Extensions.IPTVPlayer.tools.iptvpaging import addPagingItems, isJumpItem, jumpTarget, stripPagerKeys
@@ -386,15 +386,33 @@ class Anime4up(GenericFolderWatchedScraperMixin, CBaseHostClass):
     ###################################################
     # links
     ###################################################
+    def _serverPlayUrl(self, pageUrl, episodeId, serverId):
+        url = pageUrl.split("#")[0]
+        url += ("&" if "?" in url else "?") + "a4sl_media=1"
+        params = dict(self.defaultParams, header=dict(self.HEADER, Referer=pageUrl, Accept="application/json"))
+        sts, ret = self.getPage(url, params, {"ep": episodeId, "kind": "watch", "id": serverId})
+        if not sts:
+            return ""
+        try:
+            return json_loads(ret).get("play", "") or ""
+        except Exception:
+            printExc()
+            return ""
+
     def _servers(self, data, pageUrl):
         # [(label, hoster url)] of an episode page
         servers = []
         nonce = self.cm.ph.getSearchGroups(data, r"""window\.TxPlayerNonce\s*=\s*['"]([^'"]+)['"]""")[0]
+        episodeId = self.cm.ph.getSearchGroups(data, r"const episodeId\s*=\s*(\d+)")[0]
         block = self.cm.ph.getDataBeetwenMarkers(data, 'id="episode-servers"', "</ul>", False)[1]
         for attrs, body in re.findall(r"(?s)<li([^>]*)>(.*?)</li>", block):
-            label = self.cleanHtmlStr(re.sub(r"(?s)<noscript>.*?</noscript>", "", body)).replace("بدون اعلانات", "").strip()
-            label = re.sub(r"\s+", " ", label)
+            label = self.cm.ph.getSearchGroups(body, r"""watch-server-name">([^<]+)<""")[0]
+            label = label or self.cleanHtmlStr(re.sub(r"(?s)<noscript>.*?</noscript>", "", body)).replace("بدون اعلانات", "").strip()
+            label = re.sub(r"\s+", " ", label).strip()
             link = self.cm.ph.getSearchGroups(attrs, r'data-watch="([^"]+)"')[0]
+            if re.match(r"^[a-f0-9]{64}$", link):
+                # 12.2026: data-watch is an opaque server id; POST <episode>?a4sl_media=1 -> {"play": player url}
+                link = self._serverPlayUrl(pageUrl, episodeId, link) if episodeId else ""
             if not link and nonce:
                 # theme AJAX player: data-type / data-i / data-id -> {"embed_url": ...}
                 post = {"post": self.cm.ph.getSearchGroups(body + attrs, r'data-id="([^"]+)"')[0], "nume": self.cm.ph.getSearchGroups(body + attrs, r'data-i="([^"]+)"')[0],
@@ -432,7 +450,8 @@ class Anime4up(GenericFolderWatchedScraperMixin, CBaseHostClass):
                 continue
             seen.add(link)
             if OWN_PLAYER_RE.match(link):
-                urltab.append({"name": label or "Anime4up", "url": strwithmeta(link, {"Referer": self.MAIN_URL}), "need_resolve": 1})
+                # resolved by urlparser parserANIME4UP (host_name: the player domain changes)
+                urltab.append({"name": label or "Anime4up", "url": strwithmeta(link, {"Referer": self.MAIN_URL, "host_name": "anime4up"}), "need_resolve": 1})
                 continue
             if self.up.checkHostSupport(link) != 1:
                 printDBG("Anime4up.getLinksForVideo unsupported hoster [%s]" % link)
@@ -446,41 +465,6 @@ class Anime4up(GenericFolderWatchedScraperMixin, CBaseHostClass):
         urltab = applySidecarToLinks(urltab, buildSidecarFromItem(cItem, IsSidecarEnabled()))
         self.cacheLinks[url] = urltab
         return urltab
-
-    def getVideoLinks(self, videoUrl):
-        if not OWN_PLAYER_RE.match(str(videoUrl)):
-            return CBaseHostClass.getVideoLinks(self, videoUrl)
-        # own player page: let streamUrl = "<HLS master on the site's CDN>?token=.."; const tracks = [{"file": .vtt, ..}]
-        printDBG("Anime4up.getVideoLinks own player [%s]" % videoUrl)
-        params = dict(self.defaultParams)
-        params["header"] = dict(self.HEADER, Referer=self.MAIN_URL)
-        sts, data = self.cm.getPage(str(videoUrl), params)
-        stream = self.cm.ph.getSearchGroups(data, r'streamUrl\s*=\s*"(https?://[^"]+)"')[0] if sts else ""
-        if not stream:
-            SetIPTVPlayerLastHostError(_("No stream available"))
-            return []
-        subs = []
-        try:
-            for track in json_loads(self.cm.ph.getSearchGroups(data, r"(?s)\btracks\s*=\s*(\[.*?\]);")[0] or "[]"):
-                if isinstance(track, dict) and self.cm.isValidUrl(track.get("file", "")):
-                    lang = track.get("srclang") or "ar"
-                    subs.append({"title": track.get("label") or lang, "url": track["file"], "lang": lang, "format": "vtt"})
-        except Exception:
-            printExc()
-        meta = {"User-Agent": self.HEADER.get("User-Agent"), "Accept": "application/vnd.apple.mpegurl, application/x-mpegURL, */*"}
-        if subs:
-            meta["external_sub_tracks"] = subs
-        stream = strwithmeta(stream, meta)
-        # the playlist has no .m3u8 name (/?token=..), its variants are tokens of their own
-        links = getDirectM3U8Playlist(stream, checkExt=False, checkContent=True, sortWithMaxBitrate=99999999)
-        if not links:
-            links = [{"name": "HLS", "url": strwithmeta(stream, dict(meta, iptv_proto="m3u8"))}]
-        for item in links:
-            # the variants are /?token=.. too - without this they count as plain https files
-            item["url"] = strwithmeta(item["url"], dict(getattr(item["url"], "meta", {}), iptv_proto="m3u8"))
-        # so are the segments: exteplayer3's ffmpeg refuses them ("Invalid data found", box log) - via hlsdl
-        links = requireDownloaderForDisguisedHls(links)
-        return decorateResolvedLinkItems(links, sidecarFromUrlMeta(videoUrl, IsSidecarEnabled()))
 
     def _expandMegamax(self, urltab):
         # every hoster mirror of a Megamax server as its own row like on the site (resolved only when picked);

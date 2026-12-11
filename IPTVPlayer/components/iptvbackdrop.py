@@ -76,6 +76,99 @@ def backdropUrl(cItem, hostItems=None):
         return ''
 
 
+def lcdImage169Wanted():
+    # the player's LCD shows the title's 16:9 picture instead of the portrait poster of the list: setting "Use 16:9
+    # pictures" (as the download sidecar .jpg) and the cover on the LCD
+    try:
+        return bool(config.plugins.iptvplayer.meta_images_169.value and config.plugins.iptvplayer.lcd_cover.value)
+    except Exception:
+        return False
+
+
+def image169Url(cItem, hostItems=None):
+    # blocking (network, like backdropUrl): the url of the title's 16:9 picture for the player's LCD, '' for none.
+    # The host's own backdrop, else the picture of the metadata services for the IMDb id the INFO page found - only
+    # with lcdImage169Wanted(), independent of the backdrop setting
+    if not lcdImage169Wanted():
+        return ''
+    for item in list(hostItems or []) + [cItem]:
+        url = _hostBackdrop(item)
+        if url:
+            return url
+    if not isinstance(cItem, dict):
+        return ''
+    try:
+        mediaType, imdbId = matchedTitle(cItem)
+        if mediaType not in ('movie', 'tv') or not imdbId:
+            return ''
+        from Plugins.Extensions.IPTVPlayer.libs.moviemeta import getImage169
+        return getImage169(mediaType, '', '', '', '', imdbId, 1280) or ''
+    except Exception:
+        printExc()
+        return ''
+
+
+# the LCD's 16:9 pictures in the cache folder (one per url)
+LCD_IMAGE_KEEP = 6
+LCD_IMAGE_WIDTH = 800
+
+
+def lcdImagePath(url):
+    return GetCacheSubDir(BACKDROP_DIR, 'lcd169_%s.jpg' % md5(url.encode('utf-8')).hexdigest()[:16])
+
+
+def makeLcdImageFile(url):
+    # blocking (worker thread): the picture of url as a JPEG of at most LCD_IMAGE_WIDTH pixels for the LCD (a WebP /
+    # PNG of the services converted, the LCD decodes JPEG fastest), '' when it can't be made
+    target = lcdImagePath(url)
+    if os.path.isfile(target):
+        try:
+            os.utime(target, None)
+        except Exception:
+            pass
+        return target
+    raw = target + '.src'
+    try:
+        from Plugins.Extensions.IPTVPlayer.libs.pCommon import common
+        from PIL import Image
+        cm = common()
+        params = {'header': {'User-Agent': cm.HOST, 'Accept': 'image/jpeg,image/png,image/*;q=0.8,*/*;q=0.5'}}
+        ret = cm.saveWebFile(raw, url, addParams=params)
+        if not ret.get('sts') or not os.path.isfile(raw) or 0 == os.path.getsize(raw):
+            printDBG("LCD 16:9 picture: download failed %s %s" % (url, ret.get('reason', '')))
+            return ''
+        with Image.open(raw) as img:
+            img = img.convert('RGB')
+            if img.size[0] > LCD_IMAGE_WIDTH:
+                img = img.resize((LCD_IMAGE_WIDTH, max(1, int(round(img.size[1] * LCD_IMAGE_WIDTH / float(img.size[0]))))), Image.BILINEAR)
+            img.save(target + '.part', format='JPEG', quality=85)
+        os.rename(target + '.part', target)
+        printDBG("LCD 16:9 picture: prepared %s" % target)
+        _pruneLcdImages()
+        return target
+    except Exception:
+        printExc()
+        return ''
+    finally:
+        for path in (raw, target + '.part'):
+            try:
+                if os.path.isfile(path):
+                    os.remove(path)
+            except Exception:
+                pass
+
+
+def _pruneLcdImages():
+    folder = GetCacheSubDir(BACKDROP_DIR)
+    try:
+        files = [os.path.join(folder, name) for name in os.listdir(folder) if name.startswith('lcd169_') and name.endswith('.jpg')]
+        files.sort(key=os.path.getmtime, reverse=True)
+        for path in files[LCD_IMAGE_KEEP:]:
+            os.remove(path)
+    except Exception:
+        printExc()
+
+
 def _isImdbId(value):
     return isinstance(value, str) and value.startswith('tt') and value[2:].isdigit()
 

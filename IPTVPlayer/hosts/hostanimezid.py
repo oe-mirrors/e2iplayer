@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-LAST_MODIFIED = "21.11.2026"
+LAST_MODIFIED = "11.12.2026"
 # Coding: BY MOHAMED_OS
 # 08.10.2026 - ported to the python3 framework / host standard
 #   - animezid.cam (animezid.net redirects there; Arabic anime, cartoons and animation films, subbed and
@@ -17,6 +17,7 @@ LAST_MODIFIED = "21.11.2026"
 #   mapped to it
 # 21.11.2026 - sealed playback token (data-pb-a XOR data-pb-b, SHA-256 proof per request) and the site's
 #   rotation switches (data-pb-v: own resolve routes, encoded answers, salted proof, warm-up, script cookie)
+# 11.12.2026 - the web-playback API refuses non-Chrome TLS (403): every request via curl-impersonate
 import base64
 import hashlib
 import re
@@ -56,9 +57,9 @@ SEASON_ORDINALS = [
 ]
 SEASON_RE = re.compile(r"الموسم\s*(\d+|%s)" % "|".join(o[0] for o in SEASON_ORDINALS))
 SEASON_URL_RE = re.compile(r"/season/(\d+)/?")
-# servers without a resolver in urlparser (TeleBox = lbx.to, KoramaUP, ClicknUpload, FreeDL, BowFile, 1CloudFile)
 # visitor.js playbackProofSalt (WebPlaybackRotation::PROOF_SALT, 11.2026) - read from the script when the salt card is on
 PB_PROOF_SALT = "a7c3e91f5d20b846"
+# servers without a resolver in urlparser (TeleBox = lbx.to, KoramaUP, ClicknUpload, FreeDL, BowFile, 1CloudFile)
 UNSUPPORTED_RE = re.compile(r"(?i)telebox|koramaup|clicknupload|freedl|bowfile|1cloudfile|^mega$")
 CARD_RE = re.compile(r'(?s)<article class="az-card[^"]*">(.*?)</article>')
 # watch page info rows: <small>السنة</small><a ...>2026</a>
@@ -110,7 +111,10 @@ class AnimeZid(GenericFolderWatchedScraperMixin, CBaseHostClass):
         CBaseHostClass.__init__(self, {"history": "animezid", "cookie": "animezid.cookie"})
         self.MAIN_URL = gettytul()
         self.HEADER = self.cm.getDefaultHeader(browser="chrome")
-        self.defaultParams = {"header": self.HEADER, "use_cookie": True, "load_cookie": True, "save_cookie": True, "cookiefile": self.COOKIE_FILE}
+        # the web-playback API answers 403 to every non-Chrome TLS fingerprint (12.2026): all requests go through
+        # curl-impersonate, the play page too (its PHPSESSID must be in the same cookie file as the API calls)
+        self.defaultParams = {"header": self.HEADER, "use_cookie": True, "load_cookie": True, "save_cookie": True, "cookiefile": self.COOKIE_FILE,
+                              "impersonate": True}
         self.MENU = [
             {"category": "list_items", "title": _("Latest added"), "url": self.getFullUrl("/newvideos.php")},
             {"category": "list_items", "title": _("Most viewed"), "url": self.getFullUrl("/topvideos.php")},
