@@ -467,10 +467,10 @@ class urlparser:
             "goodstream.vip": self.pp.parserSTREAMCASH,
             "goofy-banana.com": self.pp.parserVOESX,
             "google.com": self.pp.parserGOOGLE,
+            "goqbiqgfas.com": self.pp.parserSTREAMUP,  # add 111226
             "goubqq.com": self.pp.parserSTREAMUP,  # add 111226
             "govid.live": self.pp.parserGOVID,  # add 031026
             "govid.site": self.pp.parserJWPLAYER,
-            "goqbiqgfas.com": self.pp.parserSTREAMUP,  # add 111226
             "graceaddresscommunity.com": self.pp.parserVOESX,  # add 061026
             "gradehgplus.com": self.pp.parserJWPLAYER,  # add 061026
             "greaseball6eventual20.com": self.pp.parserVOESX,  # add 061026
