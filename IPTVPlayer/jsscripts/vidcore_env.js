@@ -192,6 +192,18 @@ G.Headers.prototype.forEach = function (f) { for (var k in this._h) f(this._h[k]
 G.structuredClone = function (v) { return JSON.parse(JSON.stringify(v)); };
 
 // ---------- fetch through the parent process ----------
+function b64bytes(s) {
+  var A = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/", map = {};
+  for (var i = 0; i < 64; i++) map[A.charAt(i)] = i;
+  s = s.replace(/[^A-Za-z0-9+\/]/g, "");
+  var out = new Uint8Array((s.length * 3) >> 2), o = 0, acc = 0, bits = 0;
+  for (var j = 0; j < s.length; j++) {
+    acc = (acc << 6) | map[s.charAt(j)];
+    bits += 6;
+    if (bits >= 8) { bits -= 8; out[o++] = (acc >> bits) & 255; }
+  }
+  return out;
+}
 var fetchId = 0;
 G.fetch = function (url, opt) {
   opt = opt || {};
@@ -211,7 +223,8 @@ G.fetch = function (url, opt) {
     headers: new G.Headers(ans.headers || {}),
     text: function () { return Promise.resolve(body); },
     json: function () { return Promise.resolve(JSON.parse(body)); },
-    arrayBuffer: function () { return Promise.resolve(new G.TextEncoder().encode(body).buffer); },
+    // binary answers (vidfast's .vfm/.vfs runtime sections) come as base64
+    arrayBuffer: function () { return Promise.resolve((ans.b64 != null ? b64bytes(ans.b64) : new G.TextEncoder().encode(body)).buffer); },
     clone: function () { return resp; },
   };
   return status ? Promise.resolve(resp) : Promise.reject(new TypeError("Failed to fetch"));

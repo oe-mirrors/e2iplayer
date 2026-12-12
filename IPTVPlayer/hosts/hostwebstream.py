@@ -1,5 +1,6 @@
 # -*- coding: utf-8 -*-
-LAST_MODIFIED = "17.11.2026"
+LAST_MODIFIED = "12.12.2026"
+# 12.12.2026 - meteo.pl: the UM forecast maps (the meteograms per locality were switched off)
 # 17.11.2026 - feeds: plain text files open as text, a note when the address is no feed
 # 16.11.2026 - RSS / Atom feeds from the user's own feedlist.txt
 # 16.11.2026 - lantech.com.pl: links again (players carry the playlist url); 40mediagroup.com: new site
@@ -18,7 +19,7 @@ from Plugins.Extensions.IPTVPlayer.libs.urlparser import urlparser
 from Plugins.Extensions.IPTVPlayer.libs.filmonapi import FilmOnComApi, GetConfigList as FilmOn_GetConfigList
 from Plugins.Extensions.IPTVPlayer.libs.webcamera import WebCameraApi
 from Plugins.Extensions.IPTVPlayer.libs.weebtv import WeebTvApi, GetConfigList as WeebTv_GetConfigList
-from Plugins.Extensions.IPTVPlayer.libs.meteopl import MeteoPLApi, GetConfigList as MeteoPL_GetConfigList
+from Plugins.Extensions.IPTVPlayer.libs.meteopl import MeteoPLApi
 from Plugins.Extensions.IPTVPlayer.libs.skylinewebcamscom import WkylinewebcamsComApi, GetConfigList as WkylinewebcamsCom_GetConfigList
 from Plugins.Extensions.IPTVPlayer.tools.iptvtypes import strwithmeta
 from Plugins.Extensions.IPTVPlayer.tools.iptvpaging import addPagingItems, isJumpItem, jumpTarget
@@ -60,12 +61,6 @@ _RMFON_CACHE = {'time': 0, 'stations': []}
 
 def GetConfigList():
     optionList = []
-
-    optionList.append(getConfigListEntry("------------------meteo.pl------------------", config.plugins.iptvplayer.fake_separator))
-    try:
-        optionList.extend(MeteoPL_GetConfigList())
-    except Exception:
-        printExc()
 
     optionList.append(getConfigListEntry("-------------------WeebTV-------------------", config.plugins.iptvplayer.fake_separator))
     try:

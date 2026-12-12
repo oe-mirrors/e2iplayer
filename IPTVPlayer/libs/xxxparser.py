@@ -7467,14 +7467,17 @@ class XXXParser:
 			self.HTTP_HEADER = self.cm.getDefaultHeader(browser='chrome')
 			self.HTTP_HEADER['Referer'] = parser + '/'
 			self.defaultParams = {'header': self.HTTP_HEADER, 'return_data': True}
-			sts, data = self.cm.getPage(url, self.defaultParams)
+			sts, data = self.cm.getPage(url, dict(self.defaultParams, with_metadata=True))
 			if not sts:
 				return ''
+			# the address the page came from after its redirects: the Referer of the file links (bravotube.net sends its
+			# videos to bravoporn.com, whose get_file answers a Referer of bravotube.net with a placeholder clip)
+			pageUrl = getattr(data, 'meta', {}).get('url') or url
 			if 'generate_mp4(' in data:
 				# (fulleroticmovies.net: an ok.ru video behind the KVS player)
 				return self._generateMp4Stream(url, data)
 			# a plain <source src="/contents/videos/...mp4"> (amateurporn.me since 10.2026) is relative to the page
-			candidates = [(c[0], urljoin(url, c[1])) for c in self._mediaCandidates(data)]
+			candidates = [(c[0], urljoin(pageUrl, c[1])) for c in self._mediaCandidates(data)]
 			candidates = [c for c in candidates if c[1].startswith('http')]
 			if not candidates and 'This is premium video' not in data and '/embed/' not in url:
 				# a duplicate entry only embeds another (free) video of the same site
@@ -7497,12 +7500,12 @@ class XXXParser:
 			# IPv6 for the player (or the other way round) it answers 403 (allmatureporn.tv, saintporn.com on the box) -
 			# the CDN address it redirects to plays from both. Not when that address names the IP itself
 			# (freepornvideos.xxx: .../key=...,ip=<address>,...): the get_file link stays
-			params = {'header': dict(self.HTTP_HEADER, Referer=url), 'return_data': False}
+			params = {'header': dict(self.HTTP_HEADER, Referer=pageUrl), 'return_data': False}
 			realUrl = self._redirectTarget(videoUrl, params)
 			if realUrl and not re.search(r'[?&,/]ip=', realUrl):
 				redirectOffers(videoUrl, realUrl, lambda link: self._redirectTarget(link, params))
 				videoUrl = realUrl
-			return urlparser.decorateUrl(videoUrl, {'Referer': url, 'User-Agent': self.HTTP_HEADER.get('User-Agent', '')})
+			return urlparser.decorateUrl(videoUrl, {'Referer': pageUrl, 'User-Agent': self.HTTP_HEADER.get('User-Agent', '')})
 
 		if parser in CAM_ARCHIVE_SITES:
 			return self._camArchiveStream(parser, url)

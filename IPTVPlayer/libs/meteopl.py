@@ -1,36 +1,36 @@
 # -*- coding: utf-8 -*-
+# meteo.pl (ICM): the UM 4 km forecast maps of Poland and central Europe, one picture per field and forecast hour.
+# The meteograms per locality (um/php/gpp/*.php, mgram_pict.php) went with the switch to app.meteo.pl - every
+# meteogram is now the same advert picture. The maps are still served as pictures under old.meteo.pl/um/pict/<run>/
+import time
 
-###################################################
-# LOCAL import
-###################################################
-from Plugins.Extensions.IPTVPlayer.components.iptvplayerinit import TranslateTXT as _
-from Plugins.Extensions.IPTVPlayer.tools.iptvtools import printDBG, printExc, GetCookieDir
 from Plugins.Extensions.IPTVPlayer.components.ihost import CBaseHostClass
-###################################################
+from Plugins.Extensions.IPTVPlayer.libs.e2ijson import loads as json_loads
+from Plugins.Extensions.IPTVPlayer.p2p3.manipulateStrings import ensure_str
+from Plugins.Extensions.IPTVPlayer.p2p3.UrlLib import urllib_quote
+from Plugins.Extensions.IPTVPlayer.tools.iptvtools import printDBG, printExc
 
-###################################################
-# FOREIGN import
-###################################################
-from Components.config import config, ConfigText, getConfigListEntry
-try:
-    import json
-except Exception:
-    import simplejson as json
-############################################
-
-
-###################################################
-# Config options for HOST
-###################################################
-config.plugins.iptvplayer.meteopl_locality = ConfigText(default="", fixed_size=False)
-
-
-def GetConfigList():
-    optionList = []
-    optionList.append(getConfigListEntry(_("Locality:"), config.plugins.iptvplayer.meteopl_locality))
-    return optionList
-
-###################################################
+# the fields of the app's "more maps" view (UM4 60h)
+FIELDS = [
+    ("SLPH", "Sea level pressure"),
+    ("T+WH", "Temperature + streamlines"),
+    ("GT_H", "Ground temperature"),
+    ("RS_H", "Precipitation"),
+    ("FLSH", "Thunderstorms"),
+    ("W__H", "Wind at 10 m"),
+    ("WGSH", "Wind gusts"),
+    ("CT_H", "Total cloud cover"),
+    ("CH_H", "High clouds"),
+    ("CM_H", "Medium clouds"),
+    ("CL_H", "Low clouds"),
+    ("CV_H", "Very low clouds"),
+    ("F__H", "Fog"),
+    ("RHwH", "Relative humidity (water)"),
+    ("RHiH", "Relative humidity (ice)"),
+    ("VISH", "Visibility"),
+]
+HOURS = 60  # the run's forecast hours: +1 .. +60
+RUN_STEP = 6 * 3600  # a new run every 6 hours
 
 
 class MeteoPLApi(CBaseHostClass):
@@ -38,85 +38,57 @@ class MeteoPLApi(CBaseHostClass):
     def __init__(self):
         CBaseHostClass.__init__(self)
         self.MAIN_URL = 'https://www.meteo.pl/'
-        self.USER_AGENT = 'Mozilla/5.0 (Windows NT 6.1; WOW64; rv:40.0) Gecko/20100101 Firefox/40.0'
-        self.HTTP_HEADER = {'User-Agent': self.USER_AGENT, 'Accept': 'text/html'}
-        self.defaultParams = {'header': self.HTTP_HEADER, 'with_metadata': True}
+        self.PICT_URL = 'https://old.meteo.pl/um/pict/'
+        self.RUNS_URL = 'https://devmgramapi.meteo.pl/meteorograms/available'
+        self.HTTP_HEADER = self.cm.getDefaultHeader()
+        self.defaultParams = {'header': self.HTTP_HEADER}
 
-    def getPage(self, url, params={}, post_data=None):
-        sts, data = self.cm.getPage(url, params, post_data)
+    def pictUrl(self, run, field, hour):
+        return '%s%s/%s_0000.0_0U_%s_%03d-00.png' % (self.PICT_URL, run, urllib_quote(field), run, hour)
+
+    def getRun(self):
+        # the start of the newest run in seconds: the app's meteogram API lists the runs it has
+        sts, data = self.cm.getPage(self.RUNS_URL, self.defaultParams)
         if sts:
-            enc = self.cm.ph.getSearchGroups(data, 'charset=([^"]+?)"')[0]
             try:
-                data = data.decode(enc).encode('utf-8')
+                runs = json_loads(data).get('um4_60') or []
+                if runs:
+                    return int(max(runs))
             except Exception:
-                pass
-        return sts, data
+                printExc()
+        # without it: the newest run whose first map is there (a run's maps come a few hours after its start)
+        start = int(time.time()) // RUN_STEP * RUN_STEP
+        for i in range(5):
+            run = start - i * RUN_STEP
+            sts, data = self.cm.getPage(self.pictUrl(time.strftime('%Y%m%d%H', time.gmtime(run)), 'SLPH', 1), self.defaultParams)
+            # a run that is not there yet answers an html 404 page
+            if sts and 'PNG' in ensure_str(data[:8], errors='replace'):
+                return run
+        return 0
 
     def getList(self, cItem):
-        printDBG("MeteoPLApi.getChannelsList")
-        channelsTab = []
-        initList = cItem.get('init_list', True)
-        if initList:
-            if '' != config.plugins.iptvplayer.meteopl_locality.value:
-                try:
-                    params = dict(cItem)
-                    params.update({'init_list': False, 'meteo_cat': 'name', 'meteo_name': config.plugins.iptvplayer.meteopl_locality.value.decode('utf-8').encode('iso-8859-2'), 'url': self.getFullUrl('um/php/gpp/next.php'), 'title': config.plugins.iptvplayer.meteopl_locality.value})
-                    channelsTab.append(params)
-                except Exception:
-                    printExc()
-
-            sts, data = self.getPage(self.getFullUrl('um/php/gpp/search.php'))
-            if not sts:
+        printDBG("MeteoPLApi.getList")
+        itemsTab = []
+        field = cItem.get('meteo_field')
+        if not field:
+            runTs = self.getRun()
+            if not runTs:
                 return []
-            data = self.cm.ph.getDataBeetwenMarkers(data, '<select name=woj', '</select>')[1]
-            data = self.cm.ph.getAllItemsBeetwenMarkers(data, 'option', '<', withMarkers=True)
-            for item in data:
-                cat = self.cm.ph.getSearchGroups(item, r'value=([^\s^>]+?)[\s>]')[0].replace('"', '').replace("'", "")
-                title = self.cleanHtmlStr(self.cm.ph.getSearchGroups(item, '>([^<]+?)<')[0]).strip()
+            runDesc = 'UM4 %s UTC' % time.strftime('%d.%m.%Y %H:%M', time.gmtime(runTs))
+            for code, title in FIELDS:
                 params = dict(cItem)
-                params.update({'init_list': False, 'meteo_cat': 'woj', 'meteo_woj': cat, 'url': self.getFullUrl('um/php/gpp/next.php'), 'title': title})
-                channelsTab.append(params)
+                params.update({'meteo_field': code, 'meteo_run': runTs, 'title': title, 'desc': runDesc})
+                itemsTab.append(params)
         else:
-            post_data = None
-            cat = cItem.get('meteo_cat', '')
-            if 'woj' == cat:
-                post_data = {'woj': cItem['meteo_woj'], 'litera': ''}
-            elif 'name' == cat:
-                post_data = {'name': cItem['meteo_name']}
-            if post_data is not None:
-                addParams = dict(self.defaultParams)
-                addParams['header']['Content-Type'] = 'application/x-www-form-urlencoded'
-                sts, data = self.getPage(cItem['url'], addParams, post_data)
-                if not sts:
-                    return []
-                data = self.cm.ph.getAllItemsBeetwenMarkers(data, '<tr', '</tr>', withMarkers=True, caseSensitive=False)
-                for item in data:
-                    mgram = self.cm.ph.getDataBeetwenMarkers(item, 'show_mgram(', ')', False)[1].strip()
-                    if mgram == '':
-                        continue
-                    title = self.cleanHtmlStr(item)
-                    params = dict(cItem)
-                    params.update({'type': 'picture', 'title': title, 'meteo_cat': True, 'url': self.getFullUrl('um/php/meteorogram_id_um.php?ntype=0u&id=' + mgram)})
-                    channelsTab.append(params)
-        return channelsTab
+            runTs = cItem.get('meteo_run', 0)
+            run = time.strftime('%Y%m%d%H', time.gmtime(runTs))
+            for hour in range(1, HOURS + 1):
+                title = '%s UTC (+%dh)' % (time.strftime('%d.%m. %H:%M', time.gmtime(runTs + hour * 3600)), hour)
+                params = dict(cItem)
+                params.update({'type': 'picture', 'title': title, 'url': self.pictUrl(run, field, hour), 'desc': '%s - %s' % (cItem.get('title', ''), cItem.get('desc', ''))})
+                itemsTab.append(params)
+        return itemsTab
 
     def getVideoLink(self, cItem):
         printDBG("MeteoPLApi.getVideoLink")
-        urlsTab = []
-
-        sts, data = self.getPage(cItem['url'])
-        if not sts:
-            return []
-        printDBG("===================================")
-        printDBG(data)
-        printDBG("===================================")
-
-        fcstdate = self.cm.ph.getSearchGroups(data, r'''var\s*fcstdate\s*=\s*['"]([^'^"]+?)['"]''')[0]
-        ntype = self.cm.ph.getSearchGroups(data, r'''var\s*ntype\s*=\s*['"]([^'^"]+?)['"]''')[0]
-        lang = self.cm.ph.getSearchGroups(data, r'''var\s*lang\s*=\s*['"]([^'^"]+?)['"]''')[0]
-        id = self.cm.ph.getSearchGroups(data, r'''var\s*id\s*=\s*['"]([^'^"]+?)['"]''')[0]
-        act_x = self.cm.ph.getSearchGroups(data, r'''var\s*act_x\s*=([^;]+?);''')[0].strip()
-        act_y = self.cm.ph.getSearchGroups(data, r'''var\s*act_y\s*=([^;]+?);''')[0].strip()
-        urlsTab.append({'name': 'mgram', 'url': self.getFullUrl('um/metco/mgram_pict.php?ntype=%s&fdate=%s&row=%s&col=%s&lang=%s' % (ntype, fcstdate, act_y, act_x, lang))})
-
-        return urlsTab
+        return [{'name': 'meteo.pl', 'url': cItem['url']}]

@@ -134,7 +134,8 @@
   "streamdb",
   "ask4movie",
   "tele5",
-  "maxvod"
+  "maxvod",
+  "onionplay"
  ],
  "cartoonsandanime": [
   "aniworld",
@@ -392,7 +393,8 @@
   "rakutentv",
   "euronews",
   "bbciplayer",
-  "bbcsport"
+  "bbcsport",
+  "onionplay"
  ],
  "german": [
   "youtube",

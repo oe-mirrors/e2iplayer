@@ -206,6 +206,7 @@ class urlparser:
             "anonmp4.help": self.pp.parserANONMP4,
             "anonstream.co": self.pp.parserJWPLAYER,  # add 211126 (3seq, moflixstream)
             "antecoxalbobbing1010.com": self.pp.parserVOESX,  # add 061026
+            "anthra.to": self.pp.parserANTHRA,  # add 121226 (player.anthra.to, onionplay "AnThra")
             "antiadtape.com": self.pp.parserSTREAMTAPE,
             "apinchcaseation.com": self.pp.parserVOESX,  # add 061026
             "arabveturk.com": self.pp.parserJWPLAYER,
@@ -8751,6 +8752,82 @@ class pageParser(CaptchaHelper):
                 return urltab
         return urltab
 
+    def parserANTHRA(self, baseUrl):  # add 121226 - player.anthra.to/movie/<tmdb> + /tv/<tmdb>/<s>/<e>
+        # the page carries a signed viewing grant (about 4 h); /api/playback with it as Bearer answers the
+        # stream urls. stage=bulk has every source (febbox 4K/1080p, moviebox mp4, xpass ...), stage=fast only
+        # the quick ones - asked for when bulk has nothing
+        printDBG("parserANTHRA baseUrl[%s]" % baseUrl)
+        m = re.search(r"/(movie|tv)/(\d+)(?:/(\d+)/(\d+))?", baseUrl)
+        if not m:
+            return []
+        mediaType, tmdbId, season, episode = m.group(1), m.group(2), m.group(3), m.group(4)
+        origin = "https://player.anthra.to"
+        query = [("kind", mediaType), ("tmdbId", tmdbId)]
+        if mediaType == "tv":
+            if not season or not episode:
+                return []
+            pageUrl = "%s/tv/%s/%s/%s" % (origin, tmdbId, season, episode)
+            query += [("season", season), ("episode", episode)]
+        else:
+            pageUrl = "%s/movie/%s" % (origin, tmdbId)
+        HTTP_HEADER = self.cm.getDefaultHeader()
+        sts, data = self.cm.getPage(pageUrl, {"header": HTTP_HEADER})
+        if not sts:
+            return []
+        grant = self.cm.ph.getSearchGroups(data, r'\\"grant\\":\\"([^\\"]+)')[0]
+        if not grant:
+            printDBG("parserANTHRA: no grant on the page")
+            return []
+        apiHdr = {"User-Agent": HTTP_HEADER["User-Agent"], "Referer": pageUrl, "Accept": "application/json", "Authorization": "Bearer %s" % grant}
+        servers, subTracks = [], []
+        for stage in ("bulk", "fast"):
+            sts, data = self.cm.getPage("%s/api/playback?%s" % (origin, urllib_urlencode(query + [("stage", stage)])), {"header": apiHdr, "ignore_http_code_ranges": [(400, 499)]})
+            try:
+                res = json_loads(data) if sts else {}
+            except Exception:
+                res = {}
+            if not isinstance(res, dict) or not res.get("ok"):
+                printDBG("parserANTHRA: stage %s -> %s %s" % (stage, res.get("code") if isinstance(res, dict) else "", res.get("message") if isinstance(res, dict) else ""))
+                continue
+            playback = res.get("playback") or {}
+            servers = [s for s in playback.get("servers") or [] if isinstance(s, dict) and (s.get("url") or "").startswith("http")]
+            # the tracks of this stage only (bulk without servers can still list them, fast lists them again)
+            subTracks = []
+            for t in playback.get("textTracks") or []:
+                if isinstance(t, dict) and (t.get("url") or t.get("file")):
+                    subTracks.append({"title": t.get("label", ""), "url": t.get("url") or t.get("file"), "lang": t.get("language", t.get("label", ""))})
+            if servers:
+                break
+        urltab, sources = [], set()
+        # many sources are dead at any time (502 / 503 / no answer): each playlist is tried with a short
+        # timeout first, a dead one is left out; after 15 s the remaining ones are listed unchecked
+        deadline = time.time() + 15
+        for s in servers:
+            # febbox comes as "AUTO" (the master with every quality and audio track) plus one entry per
+            # quality of the same source: the first one is enough
+            source = s.get("sourceIdentity")
+            if source:
+                if source in sources:
+                    continue
+                sources.add(source)
+            # "febbox · 4K · en": without the separator dots (bytes on py2, so no unicode literal here)
+            label = ("AnThra %s" % re.sub(r"\s+[^\w\s/.-]+\s+", " ", ensure_str(s.get("label", "")))).strip()
+            deco = {"User-Agent": HTTP_HEADER["User-Agent"]}
+            if subTracks:
+                deco["external_sub_tracks"] = subTracks
+            decoUrl = urlparser.decorateUrl(s["url"], deco)
+            if s.get("kind") == "hls" and time.time() < deadline:
+                sts, data = self.cm.getPage(s["url"], {"header": {"User-Agent": HTTP_HEADER["User-Agent"]}, "timeout": 5})
+                if not sts or "#EXTM3U" not in data[:512]:
+                    printDBG("parserANTHRA: %s is dead" % label)
+                    continue
+                for item in getDirectM3U8Playlist(decoUrl, checkExt=False, sortWithMaxBitrate=99999999):
+                    item["name"] = ("%s %s" % (label, item.get("name", ""))).strip()
+                    urltab.append(item)
+            else:
+                urltab.append({"name": label, "url": decoUrl})
+        return urltab
+
     def parserVIDLINK(self, baseUrl):  # add 060926 - vidlink.pro; /api/b returns the sources json directly (no 2nd decrypt)
         # upd 091026: the request token is built on the box (no enc-dec.app any more): the site's fu.wasm
         # (main.generateToken) does libsodium crypto_secretbox_easy(tmdbId + uint64_be(unix time), nonce = 24 zero
@@ -8960,6 +9037,23 @@ class pageParser(CaptchaHelper):
         if not token or not chunks:
             printDBG("_vidcoreLocal: no player token[%s] / chunks[%d] on the page" % (bool(token), len(chunks)))
             return None
+        # the player's page props (vidfast since 12.12.2026: "material" = the key of its bytecode string tables)
+        props = {}
+        flight = ""
+        for part in re.findall(r'self\.__next_f\.push\((\[1,"(?:[^"\\]|\\.)*"\])\)', data):
+            try:
+                flight += json_loads(part)[1]
+            except Exception:
+                pass
+        for m in re.finditer(r'\["\$","\$L\w+",null,\{', flight):
+            try:
+                obj = JSONDecoder().raw_decode(flight, m.end() - 1)[0]
+            except Exception:
+                continue
+            if isinstance(obj, dict) and "en" in obj:
+                props = dict((k, v) for k, v in obj.items() if v != "$undefined")
+                break
+        printDBG("_vidcoreLocal: page props %s" % ", ".join(sorted(props)))
         origin = "https://%s" % urlparser.getDomain(pageUrl)
         files = []
         for chunk in chunks:
@@ -8987,8 +9081,8 @@ class pageParser(CaptchaHelper):
         mid, season, episode = (mm.group(1), mm.group(2) or "", mm.group(3) or "") if mm else ("", "", "")
         params = os.path.join(GetTmpDir(), "vidcore_params_%s.js" % threading.current_thread().ident)
         with open(params, "wb") as f:
-            f.write(ensure_binary("var G=globalThis;G.__UA=%s;G.__PAGE=%s;G.__EN=%s;G.__TMDB=%s;G.__SEASON=%s;G.__EPISODE=%s;G.__MAXSRV=%d;\n" % (
-                json_dumps(userAgent), json_dumps(pageUrl), json_dumps(token), json_dumps(mid), json_dumps(season), json_dumps(episode), maxServers)))
+            f.write(ensure_binary("var G=globalThis;G.__UA=%s;G.__PAGE=%s;G.__EN=%s;G.__TMDB=%s;G.__SEASON=%s;G.__EPISODE=%s;G.__MAXSRV=%d;G.__PROPS=%s;\n" % (
+                json_dumps(userAgent), json_dumps(pageUrl), json_dumps(token), json_dumps(mid), json_dumps(season), json_dumps(episode), maxServers, json_dumps(props))))
         cmd = [QJS_PATH, "--std", "-C", "--memory-limit", "96m", "-I", params, "-I", GetJSScriptFile("vidcore_env.js")]
         for path in files:
             cmd += ["-I", path]
@@ -9017,21 +9111,39 @@ class pageParser(CaptchaHelper):
                     except Exception:
                         req = {}
                     reqUrl = req.get("url", "")
+                    b64 = None
                     # code of a website: no local files or other machines through our request function
                     if reqUrl.startswith(origin + "/"):
                         hdr = {"User-Agent": userAgent, "Referer": pageUrl, "Origin": origin, "Accept": "*/*"}
                         hdr.update(req.get("headers") or {})
                         params2 = {"header": hdr, "timeout": 10, "ignore_http_code_ranges": [(300, 599)]}
-                        if req.get("method") == "POST":
-                            params2["raw_post_data"] = True
-                            sts, body = self.cm.getPage(reqUrl, params2, req.get("body") or "")
+                        if req.get("method") != "POST" and "/_protection/" in reqUrl:
+                            # the player's binary runtime sections (.vfm/.vfs): unchanged bytes, as base64
+                            binPath = params + ".bin"
+                            ret = self.cm.saveWebFile(binPath, reqUrl, params2)
+                            body, status = "", 0
+                            if ret.get("sts"):
+                                try:
+                                    with open(binPath, "rb") as f:
+                                        b64 = ensure_str(base64.b64encode(f.read()))
+                                    status = 200
+                                except Exception:
+                                    printExc()
+                            rm(binPath)
                         else:
-                            sts, body = self.cm.getPage(reqUrl, params2)
-                        status = (self.cm.meta.get("status_code") or 200) if sts else 0
+                            if req.get("method") == "POST":
+                                params2["raw_post_data"] = True
+                                sts, body = self.cm.getPage(reqUrl, params2, req.get("body") or "")
+                            else:
+                                sts, body = self.cm.getPage(reqUrl, params2)
+                            status = (self.cm.meta.get("status_code") or 200) if sts else 0
                     else:
                         status, body = 0, ""
-                    printDBG("_vidcoreLocal: %s %s -> %s (%d) after %.1fs" % (req.get("method"), reqUrl[:90], status, len(body or ""), time.time() - t0))
-                    proc.stdin.write(ensure_binary(json_dumps({"status": status, "body": ensure_str(body or "")}) + "\n"))
+                    printDBG("_vidcoreLocal: %s %s -> %s (%d) after %.1fs" % (req.get("method"), reqUrl[:90], status, len(b64 or body or ""), time.time() - t0))
+                    answer = {"status": status, "body": ensure_str(body or "")}
+                    if b64 is not None:
+                        answer["b64"] = b64
+                    proc.stdin.write(ensure_binary(json_dumps(answer) + "\n"))
                     proc.stdin.flush()
                 elif line.startswith("@@S "):
                     printDBG("_vidcoreLocal: servers %s" % line[4:])
