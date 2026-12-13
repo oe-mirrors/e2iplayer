@@ -9094,7 +9094,10 @@ class pageParser(CaptchaHelper):
         cmd.append(GetJSScriptFile("vidcore_run.js"))
         streams = []
         try:
-            proc = subprocess.Popen(cmd, stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL)
+            # os.devnull, not subprocess.DEVNULL: Python 2 has no DEVNULL (AttributeError, VidFast/VidUp gave no
+            # link on Python 2 boxes); the child keeps its own copy of the handle
+            with open(os.devnull, "wb") as devnull:
+                proc = subprocess.Popen(cmd, stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=devnull)
         except Exception:
             printExc()
             rm(params)
