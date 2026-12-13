@@ -3,7 +3,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: IPTVPlayer\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-06 17:29+0000\n"
+"POT-Creation-Date: 2026-12-13 14:31+0000\n"
 "PO-Revision-Date: 2026-10-24 23:30+0000\n"
 "Last-Translator: Automatically generated\n"
 "Language-Team: Finnish\n"
@@ -154,8 +154,20 @@ msgid "%s followers"
 msgstr "%s seuraajaa"
 
 #, python-format
+msgid "%s is not installed on the receiver - please install it from the feed."
+msgstr ""
+
+#, python-format
+msgid "%s is not installed. It comes with the package e2iplayer-deps - please install it from the feed."
+msgstr ""
+
+#, python-format
 msgid "%s needs a free account. Enter login and password in the host configuration."
 msgstr "%s vaatii ilmaisen tilin. Anna käyttäjätunnus ja salasana palvelun asetuksissa."
+
+#, python-format
+msgid "%s needs an account (a 3-day free trial, then a paid plan). Enter e-mail and password in the host configuration."
+msgstr ""
 
 #, python-format
 msgid "%s not found in %s"
@@ -370,6 +382,9 @@ msgstr "3. Ratkaise se. Tulos palautuu vastaanottimeen itsestään ja captcha-ik
 
 msgid "30 seconds"
 msgstr "30 sekuntia"
+
+msgid "4. The page stays white or at \"Just a moment\"? An ad blocker or privacy filter in the browser blocks Cloudflare - switch it off for that site and reload the page."
+msgstr ""
 
 msgid "5 seconds"
 msgstr "5 sekuntia"
@@ -1226,6 +1241,10 @@ msgstr "Sulkee verkkokäyttöliittymässä avatun palvelun, tyhjentää hakutulo
 
 msgid "Closing. Please wait..."
 msgstr "Suljetaan. Odota..."
+
+#, python-format
+msgid "Cloudflare blocks access to the website (error %s)."
+msgstr ""
 
 msgid "Clubs and athletes"
 msgstr "Seurat ja urheilijat"
@@ -2778,6 +2797,9 @@ msgstr ""
 msgid "Hide the menu (live TV visible)"
 msgstr "Piilota valikko (suora TV näkyvissä)"
 
+msgid "Hide the poster and description next to a video (Film.jpg, Film.txt)"
+msgstr ""
+
 msgid "Hide titles only available in Sweden"
 msgstr "Piilota vain Ruotsissa saatavilla olevat nimikkeet"
 
@@ -3469,9 +3491,6 @@ msgstr "Paikallinen media"
 msgid "Locale ID mismatched! %s <> %s"
 msgstr "Kielialueen tunnus ei täsmää! %s <> %s"
 
-msgid "Locality:"
-msgstr "Paikkakunta:"
-
 msgid "Localization"
 msgstr "Lokalisointi"
 
@@ -3653,6 +3672,12 @@ msgstr "Jäikö ohjelma näkemättä?"
 
 msgid "Missing API key - set it in Settings, Web streams, Windy Webcams"
 msgstr "API-avain puuttuu - aseta se kohdassa Asetukset, Verkkolähetykset, Windy Webcams"
+
+#, python-format
+msgid ""
+"Missing parts of the package e2iplayer-deps: %s.\n"
+"Some streams, downloads or the folder browser will not work - please install e2iplayer-deps from the feed (details: INFO - System)."
+msgstr ""
 
 msgid "Mix"
 msgstr "Miksaus"
@@ -3929,6 +3954,12 @@ msgstr "Uusimmat videot (kaikki YouTube-kanavat)"
 msgid "Newest videos of a YouTube channel in a group"
 msgstr "YouTube-kanavan uusimmat videot ryhmässä"
 
+msgid "Newest videos: hide Shorts"
+msgstr ""
+
+msgid "Newest videos: show Shorts"
+msgstr ""
+
 msgid "News"
 msgstr "Uutiset"
 
@@ -3955,6 +3986,9 @@ msgstr "Tälle kappaleelle ei löytynyt YouTube-videota."
 
 msgid "No channels with an archive on this portal."
 msgstr "Tässä portaalissa ei ole arkistollisia kanavia."
+
+msgid "No check visible after 15 seconds? An ad blocker or privacy filter in this browser probably blocks Cloudflare (challenges.cloudflare.com) - switch it off for this site and reload the page."
+msgstr ""
 
 msgid "No description available."
 msgstr "Kuvausta ei ole saatavilla."
@@ -4620,6 +4654,9 @@ msgid "Poster grid off"
 msgstr ""
 
 msgid "Poster grid on"
+msgstr ""
+
+msgid "Poster while the video starts"
 msgstr ""
 
 msgid "Powerpoint Presentation"
@@ -6269,6 +6306,10 @@ msgid "The settings are protected by a PIN, change them on the receiver."
 msgstr "Asetukset on suojattu PIN-koodilla, muuta niitä vastaanottimella."
 
 #, python-format
+msgid "The site blocks this receiver's network or country (%s) - a browser check does not help here, a VPN may."
+msgstr ""
+
+#, python-format
 msgid "The site did not answer with data (HTTP %s). It may be down or have moved."
 msgstr "Sivusto ei vastannut tiedoilla (HTTP %s). Se voi olla poissa käytöstä tai siirtynyt."
 
@@ -6289,6 +6330,10 @@ msgstr "Sivuston selaintarkistuksen läpäiseminen ei onnistunut."
 
 msgid "The site's catalogue could not be loaded."
 msgstr "Sivuston luetteloa ei voitu ladata."
+
+#, python-format
+msgid "The site's server does not answer right now (%s) - please try again later."
+msgstr ""
 
 msgid "The site's web player key could not be read - please try again later."
 msgstr ""
@@ -6323,6 +6368,10 @@ msgstr "Video on poistettu."
 
 msgid "The video player of this site (hdvbua.pro) does not offer this title in your country (licence area, mainly Ukraine)."
 msgstr "Tämän sivuston videosoitin (hdvbua.pro) ei tarjoa tätä nimikettä maassasi (lisenssialue, pääasiassa Ukraina)."
+
+#, python-format
+msgid "The website did not answer (Cloudflare error %s) - it is probably down. Please try again later."
+msgstr ""
 
 msgid "There are no other favorite groups"
 msgstr "Muita suosikkiryhmiä ei ole"

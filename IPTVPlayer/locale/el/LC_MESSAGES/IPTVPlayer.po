@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: IPTVPlayer\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-06 17:29+0000\n"
+"POT-Creation-Date: 2026-12-13 14:31+0000\n"
 "PO-Revision-Date: 2026-12-07 00:57+0200\n"
 "Last-Translator: \n"
 "Language-Team: giorbak\n"
@@ -160,8 +160,20 @@ msgid "%s followers"
 msgstr "%s ακόλουθοι"
 
 #, python-format
+msgid "%s is not installed on the receiver - please install it from the feed."
+msgstr ""
+
+#, python-format
+msgid "%s is not installed. It comes with the package e2iplayer-deps - please install it from the feed."
+msgstr ""
+
+#, python-format
 msgid "%s needs a free account. Enter login and password in the host configuration."
 msgstr "Το %s απαιτεί δωρεάν λογαριασμό. Εισάγετε όνομα χρήστη και κωδικό πρόσβασης στις ρυθμίσεις του host."
+
+#, python-format
+msgid "%s needs an account (a 3-day free trial, then a paid plan). Enter e-mail and password in the host configuration."
+msgstr ""
 
 #, python-format
 msgid "%s not found in %s"
@@ -376,6 +388,9 @@ msgstr "3. Επιλύστε το. Το αποτέλεσμα επιστρέφει
 
 msgid "30 seconds"
 msgstr "30 δευτερόλεπτα"
+
+msgid "4. The page stays white or at \"Just a moment\"? An ad blocker or privacy filter in the browser blocks Cloudflare - switch it off for that site and reload the page."
+msgstr ""
 
 msgid "5 seconds"
 msgstr "5 δευτερόλεπτα"
@@ -1232,6 +1247,10 @@ msgstr "Κλείνει τον host που έχει ανοίξει στο περ�
 
 msgid "Closing. Please wait..."
 msgstr "Κλείσιμο. Παρακαλώ περιμένετε..."
+
+#, python-format
+msgid "Cloudflare blocks access to the website (error %s)."
+msgstr ""
 
 msgid "Clubs and athletes"
 msgstr "Σύλλογοι και αθλητές"
@@ -2784,6 +2803,9 @@ msgstr "Απόκρυψη κατηγοριών που περιέχουν (δια�
 msgid "Hide the menu (live TV visible)"
 msgstr "Απόκρυψη του μενού (ορατή η ζωντανή TV)"
 
+msgid "Hide the poster and description next to a video (Film.jpg, Film.txt)"
+msgstr ""
+
 msgid "Hide titles only available in Sweden"
 msgstr "Απόκρυψη τίτλων που είναι διαθέσιμοι μόνο στη Σουηδία"
 
@@ -3475,9 +3497,6 @@ msgstr "Τοπικά μέσα"
 msgid "Locale ID mismatched! %s <> %s"
 msgstr "Αναντιστοιχία ID τοπικής ρύθμισης! %s <> %s"
 
-msgid "Locality:"
-msgstr "Τοπικότητα:"
-
 msgid "Localization"
 msgstr "Μετάφραση"
 
@@ -3659,6 +3678,12 @@ msgstr "Χάσατε την εκπομπή;"
 
 msgid "Missing API key - set it in Settings, Web streams, Windy Webcams"
 msgstr "Λείπει το κλειδί API - Ορίστε το στις Ρυθμίσεις, Ροές ιστού, Windy Webcams"
+
+#, python-format
+msgid ""
+"Missing parts of the package e2iplayer-deps: %s.\n"
+"Some streams, downloads or the folder browser will not work - please install e2iplayer-deps from the feed (details: INFO - System)."
+msgstr ""
 
 msgid "Mix"
 msgstr "Μείξη"
@@ -3935,6 +3960,12 @@ msgstr "Νεότερα βίντεο (όλα τα κανάλια YouTube)"
 msgid "Newest videos of a YouTube channel in a group"
 msgstr "Νεότερα βίντεο ενός καναλιού YouTube σε μια ομάδα"
 
+msgid "Newest videos: hide Shorts"
+msgstr ""
+
+msgid "Newest videos: show Shorts"
+msgstr ""
+
 msgid "News"
 msgstr "Ειδήσεις"
 
@@ -3961,6 +3992,9 @@ msgstr "Δεν βρέθηκε βίντεο στο YouTube για αυτό το �
 
 msgid "No channels with an archive on this portal."
 msgstr "Δεν υπάρχουν κανάλια με αρχείο σε αυτή την πύλη."
+
+msgid "No check visible after 15 seconds? An ad blocker or privacy filter in this browser probably blocks Cloudflare (challenges.cloudflare.com) - switch it off for this site and reload the page."
+msgstr ""
 
 msgid "No description available."
 msgstr "Δεν υπάρχει διαθέσιμη περιγραφή."
@@ -4627,6 +4661,9 @@ msgstr "Απενεργοποίηση πλέγματος αφισών"
 
 msgid "Poster grid on"
 msgstr "Ενεργοποίηση πλέγματος αφισών"
+
+msgid "Poster while the video starts"
+msgstr ""
 
 msgid "Powerpoint Presentation"
 msgstr "Παρουσίαση PowerPoint"
@@ -6280,6 +6317,10 @@ msgid "The settings are protected by a PIN, change them on the receiver."
 msgstr "Οι ρυθμίσεις προστατεύονται με PIN, αλλάξτε τις στον δέκτη."
 
 #, python-format
+msgid "The site blocks this receiver's network or country (%s) - a browser check does not help here, a VPN may."
+msgstr ""
+
+#, python-format
 msgid "The site did not answer with data (HTTP %s). It may be down or have moved."
 msgstr "Ο ιστότοπος δεν απάντησε με δεδομένα (HTTP %s). Ενδέχεται να είναι εκτός λειτουργίας ή να έχει μεταφερθεί."
 
@@ -6300,6 +6341,10 @@ msgstr "Δεν ήταν δυνατή η παράκαμψη του ελέγχου
 
 msgid "The site's catalogue could not be loaded."
 msgstr "Δεν ήταν δυνατή η φόρτωση του καταλόγου του ιστότοπου."
+
+#, python-format
+msgid "The site's server does not answer right now (%s) - please try again later."
+msgstr ""
 
 msgid "The site's web player key could not be read - please try again later."
 msgstr "Δεν ήταν δυνατή η ανάγνωση του κλειδιού του προγράμματος αναπαραγωγής του ιστότοπου - Παρακαλώ δοκιμάστε ξανά αργότερα."
@@ -6334,6 +6379,10 @@ msgstr "Το βίντεο έχει αφαιρεθεί."
 
 msgid "The video player of this site (hdvbua.pro) does not offer this title in your country (licence area, mainly Ukraine)."
 msgstr "Το πρόγραμμα αναπαραγωγής αυτού του ιστότοπου (hdvbua.pro) δεν προσφέρει αυτόν τον τίτλο στη χώρα σας (περιοχή αδειοδότησης, κυρίως Ουκρανία)."
+
+#, python-format
+msgid "The website did not answer (Cloudflare error %s) - it is probably down. Please try again later."
+msgstr ""
 
 msgid "There are no other favorite groups"
 msgstr "Δεν υπάρχουν άλλες αγαπημένες ομάδες"

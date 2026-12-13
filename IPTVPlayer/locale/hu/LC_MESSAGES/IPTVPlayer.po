@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: \n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-06 17:29+0000\n"
+"POT-Creation-Date: 2026-12-13 14:31+0000\n"
 "PO-Revision-Date: 2026-07-27 16:49+0200\n"
 "Last-Translator: Warder <ciksa@seznam.cz>\n"
 "Language-Team: \n"
@@ -159,8 +159,20 @@ msgid "%s followers"
 msgstr "%s követő"
 
 #, python-format
+msgid "%s is not installed on the receiver - please install it from the feed."
+msgstr ""
+
+#, python-format
+msgid "%s is not installed. It comes with the package e2iplayer-deps - please install it from the feed."
+msgstr ""
+
+#, python-format
 msgid "%s needs a free account. Enter login and password in the host configuration."
 msgstr "A(z) %s ingyenes fiókot igényel. Adja meg a felhasználónevet és a jelszót a host konfigurációjában."
+
+#, python-format
+msgid "%s needs an account (a 3-day free trial, then a paid plan). Enter e-mail and password in the host configuration."
+msgstr ""
 
 #, python-format
 msgid "%s not found in %s"
@@ -375,6 +387,9 @@ msgstr "3. Oldja meg. Az eredmény magától visszakerül a vevőkészülékre, 
 
 msgid "30 seconds"
 msgstr "30 másodperc"
+
+msgid "4. The page stays white or at \"Just a moment\"? An ad blocker or privacy filter in the browser blocks Cloudflare - switch it off for that site and reload the page."
+msgstr ""
 
 msgid "5 seconds"
 msgstr "5 másodperc"
@@ -1233,6 +1248,10 @@ msgstr "Bezárja a webes felületen megnyitott hostot, törli a keresési talál
 
 msgid "Closing. Please wait..."
 msgstr "Zárás. Kérjük, várjon..."
+
+#, python-format
+msgid "Cloudflare blocks access to the website (error %s)."
+msgstr ""
 
 msgid "Clubs and athletes"
 msgstr "Klubok és sportolók"
@@ -2786,6 +2805,9 @@ msgstr ""
 msgid "Hide the menu (live TV visible)"
 msgstr "Menü elrejtése (élő TV látható)"
 
+msgid "Hide the poster and description next to a video (Film.jpg, Film.txt)"
+msgstr ""
+
 msgid "Hide titles only available in Sweden"
 msgstr "Csak Svédországban elérhető címek elrejtése"
 
@@ -3477,9 +3499,6 @@ msgstr "Helyi média"
 msgid "Locale ID mismatched! %s <> %s"
 msgstr "A területi azonosító nem egyezik! %s <> %s"
 
-msgid "Locality:"
-msgstr "Település:"
-
 msgid "Localization"
 msgstr "Lokalizáció"
 
@@ -3661,6 +3680,12 @@ msgstr "Lemaradtál a műsorról?"
 
 msgid "Missing API key - set it in Settings, Web streams, Windy Webcams"
 msgstr "Hiányzó API-kulcs - állítsa be itt: Beállítások, Webes streamek, Windy Webcams"
+
+#, python-format
+msgid ""
+"Missing parts of the package e2iplayer-deps: %s.\n"
+"Some streams, downloads or the folder browser will not work - please install e2iplayer-deps from the feed (details: INFO - System)."
+msgstr ""
 
 msgid "Mix"
 msgstr "Mix"
@@ -3937,6 +3962,12 @@ msgstr "Legújabb videók (összes YouTube-csatorna)"
 msgid "Newest videos of a YouTube channel in a group"
 msgstr "Legújabb videók YouTube-csatornánként egy csoportban"
 
+msgid "Newest videos: hide Shorts"
+msgstr ""
+
+msgid "Newest videos: show Shorts"
+msgstr ""
+
 msgid "News"
 msgstr "Hírek"
 
@@ -3963,6 +3994,9 @@ msgstr "Nem található YouTube-videó ehhez a számhoz."
 
 msgid "No channels with an archive on this portal."
 msgstr "Ezen a portálon nincsenek archívummal rendelkező csatornák."
+
+msgid "No check visible after 15 seconds? An ad blocker or privacy filter in this browser probably blocks Cloudflare (challenges.cloudflare.com) - switch it off for this site and reload the page."
+msgstr ""
 
 msgid "No description available."
 msgstr "Nincs elérhető leírás."
@@ -4628,6 +4662,9 @@ msgid "Poster grid off"
 msgstr ""
 
 msgid "Poster grid on"
+msgstr ""
+
+msgid "Poster while the video starts"
 msgstr ""
 
 msgid "Powerpoint Presentation"
@@ -6278,6 +6315,10 @@ msgid "The settings are protected by a PIN, change them on the receiver."
 msgstr "A beállításokat PIN-kód védi, módosítsa őket a vevőkészüléken."
 
 #, python-format
+msgid "The site blocks this receiver's network or country (%s) - a browser check does not help here, a VPN may."
+msgstr ""
+
+#, python-format
 msgid "The site did not answer with data (HTTP %s). It may be down or have moved."
 msgstr "Az oldal nem válaszolt adatokkal (HTTP %s). Lehet, hogy nem működik, vagy elköltözött."
 
@@ -6298,6 +6339,10 @@ msgstr "Az oldal böngészőellenőrzésén nem sikerült átjutni."
 
 msgid "The site's catalogue could not be loaded."
 msgstr "Az oldal katalógusa nem tölthető be."
+
+#, python-format
+msgid "The site's server does not answer right now (%s) - please try again later."
+msgstr ""
 
 msgid "The site's web player key could not be read - please try again later."
 msgstr ""
@@ -6332,6 +6377,10 @@ msgstr "A videót eltávolították."
 
 msgid "The video player of this site (hdvbua.pro) does not offer this title in your country (licence area, mainly Ukraine)."
 msgstr "Az oldal videolejátszója (hdvbua.pro) nem kínálja ezt a címet az Ön országában (licencterület, főleg Ukrajna)."
+
+#, python-format
+msgid "The website did not answer (Cloudflare error %s) - it is probably down. Please try again later."
+msgstr ""
 
 msgid "There are no other favorite groups"
 msgstr "Nincsenek más kedvenc csoportok"
