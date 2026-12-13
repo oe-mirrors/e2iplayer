@@ -454,7 +454,8 @@ if (document.location.hash.startsWith("#e2itco")) {
 // language) and mye2iserver.py hands the translated ones over in the address
 // fragment (parameter "l", a JSON object), so this extension carries no
 // translations of its own: a text that did not come along stays English.
-window.e2i_texts = {};
+// (kept when set already: the CF / cookie mode runs from the dispatch above, before this line, and reads its "l")
+window.e2i_texts = window.e2i_texts || {};
 
 function e2iText(id, english) {
     var text = window.e2i_texts[id];
@@ -690,6 +691,7 @@ function e2iLooksLikeAnyChallenge() {
 function main_e2itck() {
     e2ilog(Date.now() + " | cookie mode started on " + document.location.href);
     window.e2i_cookie_names = [];   // no name filter, take everything
+    e2i_readTexts(new ParamsExt(document.location.hash).get("l"));
 
     var startTs = Date.now();
     var lastChange = Date.now();
@@ -736,6 +738,7 @@ function main_e2itck() {
         e2iWipeDocument();
         e2i_checkCookiesPre({cookies: [], idx: 0});
     }, 500);
+    e2iWatchCheckStall(function () { return done; });
 }
 
 // The targets of the links that hold a button (<a href=...><button>CONTINUE</button></a>), at most 20.
@@ -753,8 +756,76 @@ function e2iButtonLinks() {
     return links;
 }
 
+// v1.25: a Cloudflare check that never starts. An ad blocker or privacy filter that blocks Cloudflare's check frame
+// (challenges.cloudflare.com) leaves "Just a moment..." white for good: the job waited until the box gave up, the
+// forum read it as "solved, but the lists stay empty". After 15 s on such a page without a sign of the check (its
+// frame or its flow request) a note on the page names the likely cause. The job keeps waiting - a reload after
+// switching the filter off solves it as usual.
+var E2I_STALL_HINT_MS = 15000;
+
+// Cloudflare's check page: its inline options or its orchestrate script ("/challenge-platform/h/..."); not the
+// "/challenge-platform/scripts/jsd/" beacon that normal pages behind Cloudflare load too
+function e2iIsCloudflareCheckPage() {
+    try {
+        if (document.querySelector('script[src*="/cdn-cgi/challenge-platform/h/"]')) return true;
+        for (const script of document.getElementsByTagName('script')) {
+            if (script.text && script.text.includes('_cf_chl_opt')) return true;
+        }
+    } catch (e) {
+        // not readable: no check page
+    }
+    return false;
+}
+
+function e2iCloudflareCheckStarted() {
+    try {
+        if (document.querySelector('iframe[src*="challenges.cloudflare.com"]')) return true;
+        var entries = performance.getEntriesByType('resource');
+        for (var i = 0; i < entries.length; i++) {
+            var name = entries[i].name || '';
+            if (name.indexOf('https://challenges.cloudflare.com/') === 0 && entries[i].initiatorType !== 'script') return true;
+            if (/\/cdn-cgi\/challenge-platform\/.*\/flow\//.test(name)) return true;
+        }
+    } catch (e) {
+        // not readable: counts as started, no note
+        return true;
+    }
+    return false;
+}
+
+function e2iShowCheckStalledNote() {
+    if (document.getElementById('mye2i-check-stalled')) return;
+    var note = document.createElement('div');
+    note.id = 'mye2i-check-stalled';
+    note.setAttribute('style', 'position:fixed;top:0;left:0;right:0;z-index:2147483647;padding:12px 16px;background:#ffd54f;' +
+        'color:#000;font:16px/1.4 sans-serif;text-align:center;box-shadow:0 2px 6px rgba(0,0,0,.4)');
+    note.textContent = 'MyE2i: ' + e2iText('x_check_stalled', 'No check visible after 15 seconds? An ad blocker or privacy filter in this browser probably blocks Cloudflare (challenges.cloudflare.com) - switch it off for this site and reload the page.');
+    (document.body || document.documentElement).appendChild(note);
+}
+
+// isDone(): the job of this tab ended (result sent) - no note any more
+function e2iWatchCheckStall(isDone) {
+    var startTs = Date.now();
+    var timer = setInterval(function () {
+        if (isDone()) {
+            clearInterval(timer);
+            return;
+        }
+        if (Date.now() - startTs < E2I_STALL_HINT_MS || document.readyState !== 'complete' || !e2iIsCloudflareCheckPage()) {
+            return;
+        }
+        clearInterval(timer);
+        if (e2iCloudflareCheckStarted()) {
+            return;
+        }
+        e2ilog(Date.now() + ' | the Cloudflare check did not start within ' + (E2I_STALL_HINT_MS / 1000) + ' s (no check frame, no flow request) - showing the ad blocker note');
+        e2iShowCheckStalledNote();
+    }, 1000);
+}
+
 function main_e2itcf(){
     window.e2i_cookie_names = ['cf_clearance'];
+    e2i_readTexts(new ParamsExt(document.location.hash).get("l"));
 
     // FIX (2026-09-15): the previous implementation decided "challenge is
     // done" on the very first readystatechange event where #challenge-form
@@ -854,6 +925,7 @@ function main_e2itcf(){
     // covers the case where this script runs after the document already
     // finished loading (readystatechange for "complete" already fired)
     e2i_reportChallengeDoneIfReady();
+    e2iWatchCheckStall(function () { return e2i_cfDone; });
 }
 
 function HandleStatusCode(data)

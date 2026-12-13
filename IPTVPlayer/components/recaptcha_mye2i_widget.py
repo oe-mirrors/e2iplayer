@@ -67,7 +67,7 @@ class MyE2iHelpScreen(Screen):
     # Small help window of the MyE2i captcha screen (YELLOW / INFO / HELP): what to do,
     # and a QR code that leads to the wiki page.
     WIDTH = 860
-    HEIGHT = 440
+    HEIGHT = 520
     QR_SIZE = 220
 
     def __init__(self, session):
@@ -104,6 +104,7 @@ class MyE2iHelpScreen(Screen):
             _("1. On a phone or PC in the same network, open the address shown in the captcha window (or scan its QR code) in a browser with the MyE2i extension installed. If it asks for a code, you find it in the title of the captcha window."),
             _("2. Click the big green button on that page. A new tab opens with the captcha or the website's browser check."),
             _("3. Solve it. The result goes back to the receiver by itself and the captcha window closes."),
+            _("4. The page stays white or at \"Just a moment\"? An ad blocker or privacy filter in the browser blocks Cloudflare - switch it off for that site and reload the page."),
             _("The QR code leads to the wiki page with pictures and the extension download."),
         ))
 
@@ -215,6 +216,7 @@ class UnCaptchaReCaptchaMyE2iWidget(CaptchaScriptWidgetBase):
             'button_i_am_no_robot': _("I am no robot"),
             'button_please_wait': _("Please wait..."),
             'captcha_error': _("Captcha error:"),
+            'x_check_stalled': _("No check visible after 15 seconds? An ad blocker or privacy filter in this browser probably blocks Cloudflare (challenges.cloudflare.com) - switch it off for this site and reload the page."),
         }
 
     def _scriptFinishedMsg(self):

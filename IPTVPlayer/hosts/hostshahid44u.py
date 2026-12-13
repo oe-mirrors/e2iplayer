@@ -1,6 +1,7 @@
 # -*- coding: utf-8 -*-
-LAST_MODIFIED = "13.11.2026"
+LAST_MODIFIED = "13.12.2026"
 # Based on the preparatory work of odem2014
+# 13.12.2026 - domain shhed4u.com: shahid4us.com runs into a redirect chain of more than 10 hops that never ends
 # 01.11.2026 - domain shahid4us.com (shaahidd4u.net -> shah4u.name -> shahid4us.com); /m/<hash> answers a page with the
 #   hoster iframe instead of a 302; several rows of one server id are different files: each row keeps its own token;
 #   a 403 of /watch/resolve is the site's JSON answer, no Cloudflare challenge
@@ -42,7 +43,7 @@ def GetConfigList():
 
 
 def gettytul():
-    return "https://shahid4us.com/"
+    return "https://shhed4u.com/"
 
 
 # Arabic ordinals used in "الموسم الثاني"

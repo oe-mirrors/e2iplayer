@@ -62,6 +62,12 @@ CF_PAGE = "<html><head><title>CF test</title></head><body><h1>normal page</h1><s
 CF_ERROR_PAGE = ("<html><head><title>Attention Required! | Cloudflare</title></head><body><div id='cf-error-details'>Sorry, you have been blocked</div>"
                  "<script>document.cookie='cf_clearance=notsolved; path=/';</script></body></html>")
 # v1.24: Cloudflare's error page of a site that is down (504) - its code goes back instead of a wait without end
+# a Cloudflare check page whose check never starts (an ad blocker blocks challenges.cloudflare.com): its options and
+# orchestrate script, nothing else; and one whose check starts (the orchestrate script's flow request)
+CF_STALL_PAGE = ("<html><head><title>Just a moment...</title></head><body><div id='challenge-stage'></div>"
+                 "<script>window._cf_chl_opt={cType:'managed'};</script>"
+                 "<script src='/cdn-cgi/challenge-platform/h/b/orchestrate/chl_page/v1'></script></body></html>")
+CF_STARTED_PAGE = CF_STALL_PAGE.replace("</body>", "<script>fetch('/cdn-cgi/challenge-platform/h/b/flow/ov1/0:123', {method: 'POST'});</script></body>")
 CF_504_PAGE = ("<html><head><title>example.test | 504: Gateway time-out</title></head><body><div id='cf-error-details'>"
                "<h1>Gateway time-out <span class='cf-error-type'>Error code</span> <span class='cf-error-code'>504</span></h1></div></body></html>")
 # a cookie value whose base64 form contains "+" (three "~" in a row always put one at the third byte of a group)
@@ -127,6 +133,12 @@ class Site(BaseHTTPRequestHandler):
             self._send(403, CF_ERROR_PAGE)
         elif path == '/cf-504.html':
             self._send(504, CF_504_PAGE)
+        elif path == '/cf-stall.html':
+            self._send(403, CF_STALL_PAGE, [('cf-mitigated', 'challenge')])
+        elif path == '/cf-started.html':
+            self._send(403, CF_STARTED_PAGE, [('cf-mitigated', 'challenge')])
+        elif path.startswith('/cdn-cgi/challenge-platform/'):
+            self._send(200, '')
         elif path == '/ref.html':
             SEEN_REFERERS.append(self.headers.get('Referer', ''))
             self._send(200, CF_PAGE)
@@ -468,7 +480,9 @@ GERMAN = {  # what the plugin sends for the language "de" (some keys left out on
     'header_please_solve': 'Bitte lösen, um fortzufahren mit:',
     'help_whats_happening_header': 'Was passiert hier?',
     'button_i_am_no_robot': 'Ich bin kein Roboter',
+    'x_check_stalled': 'Keine Prüfung zu sehen? Werbeblocker für diese Seite ausschalten.',
 }
+STALL_NOTE = "(document.getElementById('mye2i-check-stalled') || {textContent: 'none'}).textContent"
 
 
 SOLVER_TEXTS = ("[document.getElementById('header_please_solve').textContent, document.getElementById('help_whats_happening_header').textContent, "
@@ -483,6 +497,14 @@ CASES = [
      lambda out, err, page: 'the cookies of a Cloudflare block page were sent as a result' if token_results(err) else ''),
     ('cf-site-down-reported', SITE + '/cf-504.html#e2itcf_sep_c=1', {'wait': 12},
      lambda out, err, page: '' if any(isinstance(r, dict) and r.get('site_error') == '504' and not r.get('cookie') for r in token_results(err)) else 'error code 504 not sent back, got %s' % token_results(err)),
+    ('cf-stalled-check-note', SITE + '/cf-stall.html#e2itcf_sep_c=1', {'wait': 20, 'expr': STALL_NOTE},
+     lambda out, err, page: '' if str(page).startswith('MyE2i: No check visible after 15 seconds?') and not token_results(err) else 'no ad blocker note on a check that never starts: %r' % (page,)),
+    ('cf-stalled-check-note-translated', SITE + '/cf-stall.html#e2itcf_sep_c=1&l=' + urllib.parse.quote(json.dumps({'x_check_stalled': GERMAN['x_check_stalled']}), safe=''), {'wait': 20, 'expr': STALL_NOTE},
+     lambda out, err, page: '' if page == 'MyE2i: ' + GERMAN['x_check_stalled'] else 'translated note not shown: %r' % (page,)),
+    ('cf-check-started-no-note', SITE + '/cf-started.html#e2itcf_sep_c=1', {'wait': 20, 'expr': STALL_NOTE},
+     lambda out, err, page: '' if page == 'none' else 'note shown although the check started: %r' % (page,)),
+    ('cookies-stalled-check-note', SITE + '/cf-stall.html#e2itck_sep_c=1', {'wait': 20, 'expr': STALL_NOTE},
+     lambda out, err, page: '' if str(page).startswith('MyE2i: No check visible') else 'no note in the cookie mode: %r' % (page,)),
     ('cookies-site-down-reported', SITE + '/cf-504.html#e2itck_sep_c=1', {'wait': 12},
      lambda out, err, page: '' if any(isinstance(r, dict) and r.get('site_error') == '504' and not r.get('cookie') for r in token_results(err)) else 'error code 504 not sent back, got %s' % token_results(err)),
     ('cookies-ddos-guard', SITE + '/gate#e2itck_sep_c=1', {'wait': 16},
@@ -686,6 +708,25 @@ def translation_checks():
         proc.kill()
         time.sleep(1)
 
+    # CF / COOKIES jobs: the translated ad blocker note before "ref=", none without a translation
+    for captcha_type, prefix in (('CF', '#e2itcf_sep_c='), ('COOKIES', '#e2itck_sep_c=')):
+        for i18n, expect in ((GERMAN, True), (None, False)):
+            proc = start_server(i18n, captcha_type, extra={'pageReferer': EMBED_REFERER})
+            try:
+                request(base + '/?t=' + TOKEN)
+                status, body, _loc = request(base + '/e2it.html')
+                href = re.search(r'<button type="button" id="mye2i-solve" data-url="([^"]*)"', body)
+                url = href.group(1).replace('&amp;', '&') if href else ''
+                fragment = url.split('#', 1)[1] if '#' in url else ''
+                params = [p.split('=', 1) for p in fragment.split('&') if '=' in p]
+                names = [p[0] for p in params]
+                got = (json.loads(urllib.parse.unquote(dict(params)['l'])) if 'l' in names else None, names[-1:] == ['ref'], prefix in url)
+                want = ({'x_check_stalled': GERMAN['x_check_stalled']} if expect else None, True, True)
+                checks.append(('%s job address %s the translated note (ref= last)' % (captcha_type, 'carries' if expect else 'has no'), got, want))
+            finally:
+                proc.kill()
+                time.sleep(1)
+
     # captcha types: the solver page address carries the translated solver texts
     for i18n, expect in ((GERMAN, True), (None, False)):
         proc = start_server(i18n, 'v2')
@@ -794,7 +835,7 @@ def referer_checks(run):
             problem = 'site saw Referer %r, expected %r' % (SEEN_REFERERS, want)
         elif not any('cf_clearance' in cookie_names(r) for r in token_results(err)):
             problem = 'no cf_clearance token'
-        elif want and 'v1.24 OK' not in out:
+        elif want and 'v1.25 OK' not in out:
             problem = 'server did not accept the version/features: %s' % ' | '.join(line for line in out.splitlines() if 'version check' in line)
         results.append((name, problem))
     return results

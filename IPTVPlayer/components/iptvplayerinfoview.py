@@ -977,6 +977,31 @@ def LogSystemInfoAtStartup(force=False):
         _STARTUP_KEEPALIVE = None
 
 
+# the parts of e2iplayer-deps without which whole features fail (HLS buffering / downloads, ffmpeg downloads,
+# local media); the others only cost one feature each and stay on the System page
+_DEPS_CORE_TOOLS = (("hlsdl", "/usr/bin/hlsdl"), ("cmdwrap", "/usr/bin/cmdwrap"), ("lsdir", "/usr/bin/lsdir"))
+
+
+def HintMissingDepsAtStartup():
+    """Called from plugin start: once per plugin version a note when core tools of e2iplayer-deps are missing
+    (forum: many "not working" reports were a missing hlsdl / an image without the package)"""
+    try:
+        from Plugins.Extensions.IPTVPlayer.components.iptvplayerinit import GetIPTVNotify
+        from Plugins.Extensions.IPTVPlayer.tools.iptvtools import GetIPTVPlayerVersion
+        missing = [name for name, path in _DEPS_CORE_TOOLS if not os.access(path, os.X_OK)]
+        if not missing:
+            return
+        version = GetIPTVPlayerVersion()
+        printDBG("HintMissingDepsAtStartup: missing %s" % ", ".join(missing))
+        if config.plugins.iptvplayer.deps_hint_version.value == version:
+            return
+        config.plugins.iptvplayer.deps_hint_version.value = version
+        config.plugins.iptvplayer.deps_hint_version.save()
+        GetIPTVNotify().push(_("Missing parts of the package e2iplayer-deps: %s.\nSome streams, downloads or the folder browser will not work - please install e2iplayer-deps from the feed (details: INFO - System).") % ", ".join(missing), "error", 20)
+    except Exception:
+        printExc()
+
+
 def OpenInfoView(session, aboutText=""):
     """Entry point used by playerselector / the settings INFO key."""
     try:

@@ -1,5 +1,7 @@
 # -*- coding: utf-8 -*-
-LAST_MODIFIED = "21.10.2026"
+LAST_MODIFIED = "13.12.2026"
+# 13.12.2026 - sections / series / seasons page with /page/n/ like the site's new pager (no more "load more"
+#   code there, the list stopped after 20 rows); the "load more" API stays for lists that still have it
 # 21.10.2026 - ViD LO back: the embed plays with the page's signed token "?st=..&e=.." (PageData.TokenVidlo);
 #   "Megamx": every hoster mirror of its page as an own server row, resolved only when picked
 # 03.10.2026 - brought to the current host standard
@@ -53,6 +55,11 @@ DOMAIN_RE = re.compile(r"^https?://(?:www\.)?lodynet\.[a-z]+/", re.I)
 COLOR_CODE_RE = re.compile(r"\\c[0-9A-Fa-f]{8}")
 EXPANSION_RE = re.compile(r"GetExpansion\(\s*(\d+)\s*,\s*'([^']+)'\s*,\s*'([^']+)'\s*\)")
 ITEM_RE = re.compile(r'(?s)<div class="ItemNewly">\s*<a title="([^"]*)" href="([^"]+)"[^>]*>(.*?)</a>')
+# the numbered pager of a listing (<nav class="LodynetPagination">): "next" link, the page numbers and the list
+# the pages belong to (a menu landing page like /korean-series-b/ pages through /category/<name>/page/n/)
+PAGER_NEXT_RE = re.compile(r'<a[^>]+rel="next"[^>]*href="[^"]*/page/(\d+)/?')
+PAGER_NUM_RE = re.compile(r'href="[^"]*/page/(\d+)/?["?]')
+PAGER_LIST_RE = re.compile(r'href="([^"]+?)/page/\d+/?"')
 
 # Arabic ordinals used in season labels ("الموسم الثاني"), compound ones first
 SEASON_ORDINALS = [
@@ -401,7 +408,9 @@ class Lodynet(GenericFolderWatchedScraperMixin, CBaseHostClass):
         return count, bool(js.get("Recall")) and count > 0
 
     def listItems(self, cItem):
+        # the pager rows carry the url of their page (?page=n / /page/n/) - back to the list's own
         url = re.sub(r"[?&]page=\d+$", "", cItem.get("url", "") or self.MAIN_URL)
+        url = re.sub(r"/page/\d+/?(?=$|\?)", "/", url)
         page = int(cItem.get("page", 1) or 1)
         printDBG("Lodynet.listItems [%s] page %d" % (url, page))
         cItem = dict(cItem, url=url, category="list_items")
@@ -416,22 +425,41 @@ class Lodynet(GenericFolderWatchedScraperMixin, CBaseHostClass):
                 count += 1 if self._addEntryFromHtml(title, href, body) else 0
             addPagingItems(self, cItem, page, count > 0 and "NextPaginationNewly" in data, 0, tpl)
             return
-        tpl = url + ("&" if "?" in url else "?") + "page={page}"
-        if page > 1:
+        if page > 1 and cItem.get("exp_type"):
+            # a list whose page 1 had the "load more" code (actors)
+            tpl = url + ("&" if "?" in url else "?") + "page={page}"
             hasNext = self._expansionPage(cItem, page)[1]
             addPagingItems(self, cItem, page, hasNext, 0 if hasNext else page, tpl)
             return
-        sts, data = self.getPage(url)
-        if not sts:
-            return
-        self._readApiBase(data)
+        # sections, series, seasons, tags: numbered pages <list>/page/n/ (a query stays behind it)
+        base, query = (url.split("?", 1) + [""])[:2]
+        tpl = base.rstrip("/") + "/page/{page}/" + ("?" + query if query else "")
+        sts, data = self.getPage(tpl.format(page=page) if page > 1 else url)
         count = 0
-        for title, href, body in ITEM_RE.findall(data):
-            count += 1 if self._addEntryFromHtml(title, href, body) else 0
-        m = EXPANSION_RE.search(data)
-        if m and count:
+        if sts:
+            self._readApiBase(data)
+            for title, href, body in ITEM_RE.findall(data):
+                count += 1 if self._addEntryFromHtml(title, href, body) else 0
+        if not count:
+            if page > 1:
+                # a jump / favourite of a "load more" list (no /page/n/ there): page 1 tells the API data
+                hasNext = self._expansionPage(cItem, page)[1]
+                addPagingItems(self, cItem, page, hasNext, 0 if hasNext else page, url + ("&" if "?" in url else "?") + "page={page}")
+            return
+        pager = self.cm.ph.getDataBeetwenMarkers(data, 'class="LodynetPagination"', "</nav>", False)[1]
+        if pager:
+            nums = [int(n) for n in PAGER_NUM_RE.findall(pager)]
+            hasNext = bool(PAGER_NEXT_RE.search(pager))
+            m = PAGER_LIST_RE.search(pager)
+            if m and not query:
+                tpl = self._canonUrl(m.group(1)).rstrip("/") + "/page/{page}/"
+            addPagingItems(self, cItem, page, hasNext, max(nums + [page]) if hasNext else page, tpl)
+            return
+        m = EXPANSION_RE.search(data) if page == 1 else None
+        if m:
             cItem.update({"exp_first": int(m.group(1)), "exp_type": m.group(2), "exp_id": m.group(3)})
-        addPagingItems(self, cItem, 1, bool(m) and count > 0, 0, tpl)
+            tpl = url + ("&" if "?" in url else "?") + "page={page}"
+        addPagingItems(self, cItem, page, bool(m), 0, tpl)
 
     def _addEntryFromHtml(self, title, href, body):
         if "CategoryItem" in href or "CategoryItem" in title:

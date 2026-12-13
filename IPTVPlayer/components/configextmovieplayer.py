@@ -356,6 +356,7 @@ class ConfigExtMoviePlayer(ConfigBaseWidget, ConfigExtMoviePlayerBase):
         if config.plugins.iptvplayer.show_iframe.value or config.plugins.iptvplayer.use_clear_iframe.value:
             list.append(getConfigListEntry("    " + _("Black iframe file"), config.plugins.iptvplayer.clear_iframe_file))
         list.append(getConfigListEntry(_("Poster during audio playback"), config.plugins.iptvplayer.audio_cover))
+        list.append(getConfigListEntry(_("Poster while the video starts"), config.plugins.iptvplayer.start_cover))
         self.list = list
         ConfigBaseWidget.runSetup(self)
 

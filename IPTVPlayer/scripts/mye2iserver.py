@@ -100,10 +100,20 @@ DEFAULT_TEXTS = {
     'button_i_am_no_robot': 'I am no robot',
     'button_please_wait': 'Please wait...',
     'captcha_error': 'Captcha error:',
+    # shown by the extension (1.25+) on a Cloudflare check page that does not start (passed in the address
+    # fragment of CF / COOKIES jobs)
+    'x_check_stalled': 'No check visible after 15 seconds? An ad blocker or privacy filter in this browser probably blocks Cloudflare (challenges.cloudflare.com) - switch it off for this site and reload the page.',
 }
 TEXTS = {}
 SOLVER_TEXT_KEYS = ('header_please_solve', 'help_whats_happening_header', 'help_whats_happening_description',
                     'help_whats_happening_link', 'button_i_am_no_robot', 'button_please_wait', 'captcha_error')
+CHECK_TEXT_KEYS = ('x_check_stalled',)
+
+
+def check_texts_param():
+    """'&l=<JSON>' with the translated texts of a CF / COOKIES job's page, '' when none is translated"""
+    texts = {k: TEXTS[k] for k in CHECK_TEXT_KEYS if TEXTS.get(k) and isinstance(TEXTS[k], str) and TEXTS[k] != DEFAULT_TEXTS[k]}
+    return ('&l=' + quote(json.dumps(texts, ensure_ascii=False), safe='')) if texts else ''
 
 
 def T(key, *args):
@@ -612,10 +622,11 @@ if __name__ == "__main__":
 
         socketserver.TCPServer.allow_reuse_address = True
         if captchaType == 'CF':
-            httpd = ThreadedServer((IP, PORT), redirect_handler_factory('%s#e2itcf_sep_c=%s%s' % (siteUrl, siteKey, refParam), sessionToken, sessionPin, **startPageOptions))
+            # "l=": the translated note for a check that does not start (extension 1.25+), before "ref=" (the last one)
+            httpd = ThreadedServer((IP, PORT), redirect_handler_factory('%s#e2itcf_sep_c=%s%s%s' % (siteUrl, siteKey, check_texts_param(), refParam), sessionToken, sessionPin, **startPageOptions))
         elif captchaType == 'COOKIES':
             # generic browser check (DDoS-Guard, Sucuri, Imperva, Anubis, ...): every cookie comes back
-            httpd = ThreadedServer((IP, PORT), redirect_handler_factory('%s#e2itck_sep_c=%s%s' % (siteUrl, siteKey, refParam), sessionToken, sessionPin, **startPageOptions))
+            httpd = ThreadedServer((IP, PORT), redirect_handler_factory('%s#e2itck_sep_c=%s%s%s' % (siteUrl, siteKey, check_texts_param(), refParam), sessionToken, sessionPin, **startPageOptions))
         elif captchaType == 'NAV':
             # follow the tab across the site's own redirects until a link matching the pattern shows up (an ad
             # gateway's countdown page and the like); captchaData: JSON {"selector", "attr", "pattern"}

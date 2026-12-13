@@ -4733,6 +4733,9 @@ class pageParser(CaptchaHelper):
             url = data.get(key)
             if not url:
                 continue
+            if not url.startswith("http"):
+                # the API now also answers with a path relative to the player host
+                url = urljoin(host, url)
             meta = {"User-Agent": HTTP_HEADER["User-Agent"], "Referer": host, "Origin": host[:-1]}
             if ".m3u8" in url:
                 # the CDN sends the (100+ KB) playlist chunked; exteplayer3 (oe-alliance, HLS with
@@ -4741,7 +4744,9 @@ class pageParser(CaptchaHelper):
                 meta.update({"iptv_proto": "m3u8", "iptv_buffering": "required", "iptv_buffering_reason": "chunkedpl"})
             url = urlparser.decorateUrl(url, meta)
             if ".m3u8" in url:
-                urltab.extend(getDirectM3U8Playlist(url))
+                # the variants are /playback/<id>/resource/<token> without ".m3u8": without variantCheck=False they lost
+                # iptv_proto m3u8 and a buffered playback fetched the playlist with wget (exit 8)
+                urltab.extend(getDirectM3U8Playlist(url, variantCheck=False))
             else:
                 urltab.append({"name": name, "url": url})
         return urltab

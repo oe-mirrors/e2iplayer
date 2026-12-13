@@ -1,4 +1,4 @@
-# MyE2iV3 - browser extension for E2iPlayer (v1.24)
+# MyE2iV3 - browser extension for E2iPlayer (v1.25)
 
 MyE2iV3 lets a real browser solve what the receiver cannot: Cloudflare challenges, other
 browser checks (DDoS-Guard, Anubis, ...) and captchas (reCAPTCHA, hCaptcha, Turnstile). The
@@ -35,6 +35,12 @@ server stays at 1.17; older versions get a hint on the receiver screen and in th
   COOKIES job after 5 s with that code (`"site_error"` in the result, no cookies) instead of waiting
   until the box gives up without a word. The box names the reason in the captcha window, in the
   host's list and in its debug log (browser tests `cf-site-down-reported`, `cookies-site-down-reported`).
+  Since v1.25 (feature `stallnote`) a Cloudflare check page that shows no sign of its check after 15 s
+  (no frame of `challenges.cloudflare.com`, no `/flow/` request - an ad blocker or privacy filter blocks
+  it, the page stays white at "Just a moment...") gets a yellow note naming that cause; the job keeps
+  waiting, a reload after switching the filter off solves it. The note text comes translated from the box
+  (`x_check_stalled`, parameter `l=` of the CF / COOKIES fragment; browser tests `cf-stalled-check-note`,
+  `cf-stalled-check-note-translated`, `cf-normal-page-no-note`).
 - **`ParamsExt`.** It crashed when a redirect after a passed challenge dropped the URL fragment
   (`document.location.hash` empty). It now falls back to empty parameters; the callers already
   have working fallbacks (e.g. the domain from the page URL).
