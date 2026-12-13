@@ -4,7 +4,7 @@ msgstr ""
 "Project-Id-Version: IPTVPlayer\n"
 "Report-Msgid-Bugs-To: \n"
 "POT-Creation-Date: 2026-12-13 14:31+0000\n"
-"PO-Revision-Date: 2026-12-06 19:21+0100\n"
+"PO-Revision-Date: 2026-12-13 15:39+0100\n"
 "Last-Translator: Masta2002\n"
 "Language-Team: oATV Team\n"
 "Language: de_DE\n"
@@ -158,11 +158,11 @@ msgstr "%s Follower"
 
 #, python-format
 msgid "%s is not installed on the receiver - please install it from the feed."
-msgstr ""
+msgstr "%s ist auf dem Receiver nicht installiert - bitte installieren Sie es aus dem Feed."
 
 #, python-format
 msgid "%s is not installed. It comes with the package e2iplayer-deps - please install it from the feed."
-msgstr ""
+msgstr "%s ist nicht installiert. Es ist im Paket e2iplayer-deps enthalten - bitte installieren Sie es aus dem Feed."
 
 #, python-format
 msgid "%s needs a free account. Enter login and password in the host configuration."
@@ -170,7 +170,7 @@ msgstr "%s benötigt ein kostenloses Konto. Tragen Sie Benutzername und Passwort
 
 #, python-format
 msgid "%s needs an account (a 3-day free trial, then a paid plan). Enter e-mail and password in the host configuration."
-msgstr ""
+msgstr "%s benötigt ein Konto (3 Tage kostenlos testen, danach ein kostenpflichtiges Abo). Geben Sie E-Mail und Passwort in der Host-Konfiguration ein."
 
 #, python-format
 msgid "%s not found in %s"
@@ -387,7 +387,7 @@ msgid "30 seconds"
 msgstr "30 Sekunden"
 
 msgid "4. The page stays white or at \"Just a moment\"? An ad blocker or privacy filter in the browser blocks Cloudflare - switch it off for that site and reload the page."
-msgstr ""
+msgstr "4. Die Seite bleibt weiß oder bei \"Just a moment\" stehen? Ein Werbeblocker oder Datenschutzfilter im Browser blockiert Cloudflare - schalten Sie ihn für diese Seite aus und laden Sie die Seite neu."
 
 msgid "5 seconds"
 msgstr "5 Sekunden"
@@ -1247,7 +1247,7 @@ msgstr "Wird geschlossen. Bitte warten..."
 
 #, python-format
 msgid "Cloudflare blocks access to the website (error %s)."
-msgstr ""
+msgstr "Cloudflare blockiert den Zugriff auf die Website (Fehler %s)."
 
 msgid "Clubs and athletes"
 msgstr "Vereine und Sportler"
@@ -2801,7 +2801,7 @@ msgid "Hide the menu (live TV visible)"
 msgstr "Menü ausblenden (Live-TV sichtbar)"
 
 msgid "Hide the poster and description next to a video (Film.jpg, Film.txt)"
-msgstr ""
+msgstr "Poster und Beschreibung neben einem Video ausblenden (Film.jpg, Film.txt)"
 
 msgid "Hide titles only available in Sweden"
 msgstr "Nur in Schweden verfügbare Titel ausblenden"
@@ -3681,6 +3681,8 @@ msgid ""
 "Missing parts of the package e2iplayer-deps: %s.\n"
 "Some streams, downloads or the folder browser will not work - please install e2iplayer-deps from the feed (details: INFO - System)."
 msgstr ""
+"Teile des Pakets e2iplayer-deps fehlen: %s.\n"
+"Einige Streams, Downloads oder der Ordner-Browser funktionieren nicht - bitte installieren Sie e2iplayer-deps aus dem Feed (Details: INFO - System)."
 
 msgid "Mix"
 msgstr "Mix"
@@ -3958,10 +3960,10 @@ msgid "Newest videos of a YouTube channel in a group"
 msgstr "Neueste Videos pro YouTube-Kanal in einer Gruppe"
 
 msgid "Newest videos: hide Shorts"
-msgstr ""
+msgstr "Neueste Videos: Shorts ausblenden"
 
 msgid "Newest videos: show Shorts"
-msgstr ""
+msgstr "Neueste Videos: Shorts anzeigen"
 
 msgid "News"
 msgstr "Nachrichten"
@@ -3991,7 +3993,7 @@ msgid "No channels with an archive on this portal."
 msgstr "Keine Kanäle mit Archiv auf diesem Portal."
 
 msgid "No check visible after 15 seconds? An ad blocker or privacy filter in this browser probably blocks Cloudflare (challenges.cloudflare.com) - switch it off for this site and reload the page."
-msgstr ""
+msgstr "Nach 15 Sekunden keine Prüfung sichtbar? Vermutlich blockiert ein Werbeblocker oder Datenschutzfilter in diesem Browser Cloudflare (challenges.cloudflare.com) - schalten Sie ihn für diese Seite aus und laden Sie die Seite neu."
 
 msgid "No description available."
 msgstr "Keine Beschreibung verfügbar."
@@ -4660,7 +4662,7 @@ msgid "Poster grid on"
 msgstr "Poster-Ansicht an"
 
 msgid "Poster while the video starts"
-msgstr ""
+msgstr "Poster beim Videostart"
 
 msgid "Powerpoint Presentation"
 msgstr "PowerPoint Präsentation"
@@ -6315,7 +6317,7 @@ msgstr "Die Einstellungen sind durch eine PIN geschützt, ändern Sie sie auf de
 
 #, python-format
 msgid "The site blocks this receiver's network or country (%s) - a browser check does not help here, a VPN may."
-msgstr ""
+msgstr "Die Seite blockiert das Netz oder Land dieses Receivers (%s) - eine Browser-Prüfung hilft hier nicht, ein VPN eventuell schon."
 
 #, python-format
 msgid "The site did not answer with data (HTTP %s). It may be down or have moved."
@@ -6341,7 +6343,7 @@ msgstr "Der Katalog der Seite konnte nicht geladen werden."
 
 #, python-format
 msgid "The site's server does not answer right now (%s) - please try again later."
-msgstr ""
+msgstr "Der Server der Seite antwortet gerade nicht (%s) - bitte versuchen Sie es später erneut."
 
 msgid "The site's web player key could not be read - please try again later."
 msgstr "Der Schlüssel des Web-Players der Seite konnte nicht gelesen werden - bitte versuchen Sie es später erneut."
@@ -6379,7 +6381,7 @@ msgstr "Der Videoplayer dieser Seite (hdvbua.pro) bietet diesen Titel in Ihrem L
 
 #, python-format
 msgid "The website did not answer (Cloudflare error %s) - it is probably down. Please try again later."
-msgstr ""
+msgstr "Die Website hat nicht geantwortet (Cloudflare-Fehler %s) - sie ist wahrscheinlich nicht erreichbar. Bitte versuchen Sie es später erneut."
 
 msgid "There are no other favorite groups"
 msgstr "Keine weiteren Favoriten-Gruppen vorhanden"
