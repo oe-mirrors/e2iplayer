@@ -14,7 +14,7 @@ from Plugins.Extensions.IPTVPlayer.tools.iptvtools import printDBG, printExc, fo
 from Plugins.Extensions.IPTVPlayer.components.iptvplayer import IPTVStandardMoviePlayer, IPTVMiniMoviePlayer
 from Plugins.Extensions.IPTVPlayer.components.iptvextmovieplayer import IPTVExtMoviePlayer
 from Plugins.Extensions.IPTVPlayer.components.iptvlcd import addLcdSources, colorSummaryIfWanted
-from Plugins.Extensions.IPTVPlayer.iptvdm.iptvdh import DMHelper
+from Plugins.Extensions.IPTVPlayer.iptvdm.iptvdh import DMHelper, MissingToolMessage
 from Plugins.Extensions.IPTVPlayer.iptvdm.iptvdownloadercreator import DownloaderCreator
 from Plugins.Extensions.IPTVPlayer.iptvdm.bufferstats import BufferStats
 from Plugins.Extensions.IPTVPlayer.components.iptvplayerinit import TranslateTXT as _
@@ -323,7 +323,7 @@ class E2iPlayerBufferingWidget(Screen):
             self.setMainTimerSts(True)
             self.canRunMoviePlayer = True
         else:
-            self.session.openWithCallback(self.iptvDoClose, MessageBox, _("Downloading can not be started.\n Downloader %s does not work properly.\nStatus[%s]") % (self.downloader.getName(), reason.strip()), type=MessageBox.TYPE_ERROR, timeout=10)
+            self.session.openWithCallback(self.iptvDoClose, MessageBox, MissingToolMessage(self.downloader.getName(), reason), type=MessageBox.TYPE_ERROR, timeout=10)
 
     def _isInLiveMode(self):
         if isinstance(self.url, strwithmeta):

@@ -67,7 +67,8 @@ function e2iStatus(text) {
 // 1.23: "navhold" - the NAV job's tab does not load the found link itself; "navload" - with l=1 it loads it and
 // sends back the answer of one of that page's requests (x=)
 // 1.24: "siteerror" - Cloudflare's own error page (site down, visitor blocked) ends a CF / COOKIES job with its code
-var E2I_FEATURES = ['nav', 'referer', 'navhold', 'navload', 'siteerror'];
+// 1.25: "stallnote" - a note on a Cloudflare check page whose check never starts (ad blocker), text from "l="
+var E2I_FEATURES = ['nav', 'referer', 'navhold', 'navload', 'siteerror', 'stallnote'];
 try {
     document.documentElement.setAttribute('data-mye2i-features', E2I_FEATURES.join(' '));
 } catch (e) {

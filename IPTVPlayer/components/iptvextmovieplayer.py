@@ -3964,6 +3964,9 @@ class IPTVExtMoviePlayer(Screen):
         if cover.instance is None:
             return
         cover.hide()
+        if not config.plugins.iptvplayer.start_cover.value:
+            self.startCoverPath = ''  # setting "Poster while the video starts" off
+            return
         if not self.startCoverPath or not os_path.isfile(self.startCoverPath):
             return
         try:

@@ -1,5 +1,6 @@
 # -*- coding: utf-8 -*-
-LAST_MODIFIED = "15.11.2026"
+LAST_MODIFIED = "13.12.2026"
+# 13.12.2026 - domain www.faselhd.cc (www.fasel-hd.co answers 301 to it)
 # 15.11.2026 - server #2: hls.js player page (no jwplayer) gave no link
 # 26.10.2026 - links on boxes with duktape only (no QuickJS): the player scripts hung in the obfuscator's self check
 # 24.10.2026 - fix show menu item
@@ -48,7 +49,7 @@ def GetConfigList():
 
 
 def gettytul():
-    return "https://www.fasel-hd.co/"
+    return "https://www.faselhd.cc/"
 
 
 LOCAL_PAGE_SIZE = 100

@@ -537,6 +537,10 @@ config.plugins.iptvplayer.iframe_file = ConfigIPTVFileSelection(fileMatch=r"^.*\
 config.plugins.iptvplayer.clear_iframe_file = ConfigIPTVFileSelection(fileMatch=r"^.*\.mvi$", default="/usr/share/enigma2/black.mvi")
 # audio playback in the external player: the title's picture (else the host logo) stays on the screen, over the iframe
 config.plugins.iptvplayer.audio_cover = ConfigSelection(default="small", choices=[("off", _("Off")), ("small", _("Small, in the middle")), ("full", _("Full screen"))])
+# the title's poster in the middle of the screen while the external player opens the stream (startCover)
+config.plugins.iptvplayer.start_cover = ConfigYesNo(default=True)
+# the plugin version that last showed the "missing parts of e2iplayer-deps" note (once per version)
+config.plugins.iptvplayer.deps_hint_version = ConfigText(default="", fixed_size=False)
 # screensaver (iptvscreensaver.py: moving logo/cover, title and clock on black) after this many seconds without a key:
 # audio = audio-only playback in the external player; menu = every E2iPlayer screen except the players, where
 # "hide" only hides the E2iPlayer windows while live TV runs behind them (the black screensaver without live TV)

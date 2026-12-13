@@ -25,6 +25,22 @@ import os
 import re
 ###################################################
 
+# the tools of the package e2iplayer-deps (ffmpeg, wget, curl, rtmpdump come with the image)
+DEPS_PACKAGE_TOOLS = ('hlsdl', 'f4mdump', 'cmdwrap', 'lsdir', 'e2ipow')
+
+
+def MissingToolMessage(downloaderName, reason):
+    """the message when a downloader cannot start: a missing tool is named with the package to install
+    (the forum got "Downloader hlsdl m3u8 does not work properly. Status[/usr/bin/hlsdl: not found]")"""
+    from Plugins.Extensions.IPTVPlayer.components.iptvplayerinit import TranslateTXT as _
+    reason = (reason or '').strip()
+    tool = (downloaderName or '').split(' ')[0]
+    if re.search(r'not found|no such file', reason, re.I):
+        if tool.lower() in DEPS_PACKAGE_TOOLS:
+            return _("%s is not installed. It comes with the package e2iplayer-deps - please install it from the feed.") % tool
+        return _("%s is not installed on the receiver - please install it from the feed.") % tool
+    return _("Downloading can not be started.\n Downloader %s does not work properly.\nStatus[%s]") % (downloaderName, reason)
+
 
 class DMItemBase:
     def __init__(self, url, fileName):

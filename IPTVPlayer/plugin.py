@@ -156,8 +156,9 @@ def runMain(session, nextFunction=doRunMain):
     # fire the binary probe once and drop the full system snapshot near
     # the top of the (now fresh) debug log
     try:
-        from Plugins.Extensions.IPTVPlayer.components.iptvplayerinfoview import LogSystemInfoAtStartup
+        from Plugins.Extensions.IPTVPlayer.components.iptvplayerinfoview import LogSystemInfoAtStartup, HintMissingDepsAtStartup
         LogSystemInfoAtStartup(force=cleared)
+        HintMissingDepsAtStartup()
     except Exception:
         pass
     nextFunction(session)

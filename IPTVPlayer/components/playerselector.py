@@ -418,6 +418,23 @@ def _moveListElement(lst, from_index, to_index):
     return lst
 
 
+def _gridRenderer(source):
+    # the Listbox that draws a "grid" List source (source -> TemplatedMultiContent -> Listbox), or None:
+    # when the skin's grid widget fails to build, openATV logs "[Skin] Error" for it and leaves it out -
+    # the screen still opens, so the marker/repaint calls must not crash on the missing widget
+    renderer = getattr(getattr(source, "master", None), "master", None)
+    if renderer is None or getattr(renderer, "instance", None) is None:
+        printDBG("PlayerSelector: the grid widget was not built - see the '[Skin] Error' line in the enigma2 log")
+        return None
+    return renderer
+
+
+def _invalidateGridRenderer(source):
+    renderer = _gridRenderer(source)
+    if renderer is not None:
+        renderer.instance.invalidate()
+
+
 def _setSelectionPixmap(instance, path, renderer=None):
 	# External skins can supply their own gradient or selection image.
 	skinAttributes = dict(getattr(renderer, "skinAttributes", None) or ())
@@ -718,15 +735,18 @@ class _PlayerSelectorListMode:
         # GRIDSUPPORT's own icon-grid mode only - same two independent
         # states as list mode's setReorderingHighlight() above
         file = resolveFilename(SCOPE_PLUGINS, f'Extensions/IPTVPlayer/icons/PlayerSelector/marker/marker{"Sel" if self.reorderingMode else ""}{self.iconSize + 45}.png')
-        _setSelectionPixmap(self["grid"].master.master.instance, file, self["grid"].master.master)
-        self["grid"].master.master.instance.setBackgroundColorSelected(parseColor("#ffcc00") if move == "Sel" else _getSkinSelectedColor(self["grid"].master.master))
+        renderer = _gridRenderer(self["grid"])
+        if renderer is None:
+            return
+        _setSelectionPixmap(renderer.instance, file, renderer)
+        renderer.instance.setBackgroundColorSelected(parseColor("#ffcc00") if move == "Sel" else _getSkinSelectedColor(renderer))
 
     def keySelect(self):
         if self.reorderingMode:
             if self.moveIndex == -1:
                 self.setSelectionImage("Sel")
                 if not self.listMode:
-                    self["grid"].master.master.instance.invalidate()
+                    _invalidateGridRenderer(self["grid"])
                 self.moveIndex = self["grid"].getSelectedIndex()
             else:
                 self.moveIndex = -1
@@ -1526,8 +1546,10 @@ if GRIDSUPPORT:
             # setReorderingHighlight()/setSelectionImage() already work
             # around elsewhere in this file by calling .invalidate() right
             # after changing selection-related state
-            instance = self["grid"].instance if self.listMode else self["grid"].master.master.instance
-            instance.invalidate()
+            if self.listMode:
+                self["grid"].instance.invalidate()
+            else:
+                _invalidateGridRenderer(self["grid"])
 
         def selectMenuCallback(self, ret):
             # ret is an IPTVChoiceBoxItem (not a plain (label, id) tuple) -
@@ -1601,7 +1623,7 @@ if GRIDSUPPORT:
                         self.reorderingMode = True
                         self.setSelectionImage("Sel")
                         if not self.listMode:
-                            self["grid"].master.master.instance.invalidate()
+                            _invalidateGridRenderer(self["grid"])
                         self.moveIndex = self["grid"].getSelectedIndex()
                     else:
                         return
@@ -1614,7 +1636,7 @@ if GRIDSUPPORT:
                     # (yellow/moving) look
                     self.setSelectionImage("")
                     if not self.listMode:
-                        self["grid"].master.master.instance.invalidate()
+                        _invalidateGridRenderer(self["grid"])
                 self["key_red"].setText(_("Disable reordering") if self.reorderingMode else _("Enable reordering"))
                 self.selectionChanged()
 
@@ -1734,7 +1756,9 @@ if GRIDSUPPORT:
             # visible) - no reordering here, so only ever the "not picked
             # up" variant, never markerSel...
             file = resolveFilename(SCOPE_PLUGINS, 'Extensions/IPTVPlayer/icons/PlayerSelector/marker/marker%i.png' % (self.iconSize + 45))
-            _setSelectionPixmap(self["grid"].master.master.instance, file, self["grid"].master.master)
+            renderer = _gridRenderer(self["grid"])
+            if renderer is not None:
+                _setSelectionPixmap(renderer.instance, file, renderer)
             if self.options:
                 self["grid"].setCurrentIndex(0)
             else:

@@ -1,6 +1,7 @@
 # -*- coding: utf-8 -*-
 import base64
 from binascii import hexlify
+import copy
 import gzip
 from http.client import HTTPMessage, IncompleteRead
 import http.cookiejar
@@ -11,6 +12,7 @@ import re
 from shutil import move
 import shutil
 import tempfile
+import threading
 import time
 import unicodedata
 import zlib
@@ -67,6 +69,43 @@ _clearanceImpersonate = {}
 # CF mode only brings cf_clearance back, their check needs every cookie of the site. Found by getPageCFProtection
 # (Cloudflare solved, then the WAF page); their next challenge starts the cookie mode straight away
 _cookieGateDomains = set()
+
+# add 131226: sites that moved to another domain, found by getPageCFProtection - the MyE2i browser followed the
+# old domain's redirect and its release (cf_clearance) belongs to the new one (FaselHD fasel-hd.co -> faselhd.cc:
+# the host kept asking the old domain, 403 after every solve). Old host -> (scheme, new host) for this session;
+# every later getPageCFProtection() to the old host goes to the new one
+_movedHosts = {}
+
+
+def _movedUrl(url, browserUrl):
+    """url on the host the browser ended on (browserUrl), '' when it stayed on url's host"""
+    try:
+        own, landed = urlparse(url), urlparse(browserUrl or '')
+    except Exception:
+        return ''
+    if landed.scheme not in ('http', 'https') or not landed.netloc or not own.netloc:
+        return ''
+    if _impersonateDomain(url) == _impersonateDomain(browserUrl):
+        return ''
+    return urlunparse(own._replace(scheme=landed.scheme, netloc=landed.netloc))
+
+
+def _applyMovedHost(url):
+    try:
+        moved = _movedHosts.get(urlparse(url).netloc.lower())
+    except Exception:
+        return url
+    if not moved:
+        return url
+    newUrl = urlunparse(urlparse(url)._replace(scheme=moved[0], netloc=moved[1]))
+    return strwithmeta(newUrl, url.meta) if isinstance(url, strwithmeta) else newUrl
+
+
+def _givenUp(params):
+    '''a request common._getURLRequestDataDeadline gave up: it must not save its cookie jar any more, the next
+    try (curl-impersonate) may have written newer cookies to the same file meanwhile'''
+    givenUp = params.get('given_up_event')
+    return givenUp is not None and givenUp.is_set()
 
 
 def _impersonateDomain(url):
@@ -1641,8 +1680,45 @@ class common:
             printExc()
         return None
 
+    def _getURLRequestDataDeadline(self, params, post_data=None):
+        '''getURLRequestData with a total deadline (getPageCFProtection's urllib requests). Its timeout only bounds
+        each socket step: name resolution has none, and a server that keeps sending a few bytes restarts it every
+        time - after a MyE2i release FaselHD hung 8 minutes. The request runs in a helper thread on a copy of this
+        object (the self.meta of a request given up must not overwrite a later one); after 2 x timeout it is given
+        up and None returned, the caller's next step (curl-impersonate) can run. Errors (HTTPError ...) are raised
+        here as before.'''
+        deadline = 2 * float(params['timeout'])
+        worker = copy.copy(self)
+        result = {}
+        givenUp = threading.Event()
+        params = dict(params, given_up_event=givenUp)
+
+        def run():
+            try:
+                result['data'] = worker.getURLRequestData(params, post_data)
+            except BaseException as e:  # handed to the caller below
+                result['error'] = e
+
+        thread = threading.Thread(target=run, name='pCommon-urllib')
+        thread.daemon = True
+        start = time.time()
+        thread.start()
+        thread.join(deadline)
+        if thread.is_alive():
+            givenUp.set()
+            printDBG('pCommon - getPage() -> no complete answer within %d s, given up [%s]' % (deadline, maskSecrets(params.get('url', ''))))
+            return None
+        self.meta = worker.meta
+        if 'error' in result:
+            raise result['error']
+        printDBG('pCommon - getPage() -> answer in %.1f s (urllib)' % (time.time() - start))
+        return result['data']
+
     def getPage(self, url, addParams={}, post_data=None):
         ''' wraps getURLRequestData '''
+
+        if _movedHosts:
+            url = _applyMovedHost(url)  # a site found on its new domain this session (getPageCFProtection)
 
         # impersonate: Chrome's TLS/HTTP2 fingerprint through curl-impersonate (True from the host, or a
         # registered domain, see _impersonateDomains; False keeps the normal path). Without the binary or
@@ -1660,7 +1736,12 @@ class common:
             addParams['url'] = url
             if 'return_data' not in addParams:
                 addParams['return_data'] = True
-            response = self.getURLRequestData(addParams, post_data)
+            if addParams.get('CFProtection', False) and addParams['return_data'] and addParams.get('timeout'):
+                response = self._getURLRequestDataDeadline(addParams, post_data)
+                if response is None:
+                    return (False, None)  # no complete answer in time - like a timeout
+            else:
+                response = self.getURLRequestData(addParams, post_data)
             status = True
         except HTTPError as e:
             try:
@@ -1736,6 +1817,11 @@ class common:
         # own copy: callers pass their self.defaultParams, and the header (with this page's Referer),
         # CFProtection and cookie_items written below must not stick to it for their next request
         params = dict(params) if params else {}
+        movedUrl = _applyMovedHost(baseUrl)
+        if movedUrl != baseUrl:
+            printDBG('PROTECTION: %s moved to %s this session - asking there' % (urlparse(baseUrl).netloc, urlparse(movedUrl).netloc))
+            baseUrl = movedUrl
+        movedFrom = ''
         cf_user = params.get('header', {}).get('User-Agent', '')
         # the User-Agent that solved an earlier browser check for this cookie jar (see botprotection.py)
         from Plugins.Extensions.IPTVPlayer.libs.botprotection import remembered_user_agent, remember_user_agent
@@ -1790,6 +1876,12 @@ class common:
                     printDBG('PROTECTION: %s' % found.describe())
                     if found.kind == KIND_BLOCK:
                         printDBG('PROTECTION: hard block - a browser check would not help, MyE2i not started')
+                        # the reason for the host's empty list (else only "nothing found" - the forum asks why)
+                        from Plugins.Extensions.IPTVPlayer.components.iptvplayerinit import SetIPTVPlayerLastHostError
+                        if 'server down' in found.name:
+                            SetIPTVPlayerLastHostError(_("The site's server does not answer right now (%s) - please try again later.") % found.evidence)
+                        else:
+                            SetIPTVPlayerLastHostError(_("The site blocks this receiver's network or country (%s) - a browser check does not help here, a VPN may.") % found.name)
                         blockMeta = dict(failMeta)
                         blockMeta['cf_user'] = cf_user
                         return sts, strwithmeta(data, blockMeta)
@@ -1848,6 +1940,17 @@ class common:
                 sts, data = self.getPage(baseUrl, params, post_data)
                 if sts and self._gatePageOnSuccess(data, baseUrl):
                     sts = False
+                landedUrl = '' if sts else _movedUrl(baseUrl, r.get('url', '') if isinstance(r, dict) else '')
+                if landedUrl:
+                    # the old domain redirected the browser to the site's new one, the release belongs there
+                    printDBG('PROTECTION: the browser ended on %s - asking there' % urlparse(landedUrl).netloc)
+                    movedFrom, baseUrl = movedFrom or baseUrl, landedUrl
+                    clearanceDomain = _impersonateDomain(baseUrl)
+                    if params['header'].get('Referer') == movedFrom:
+                        params['header']['Referer'] = baseUrl
+                    sts, data = self.getPage(baseUrl, params, post_data)
+                    if sts and self._gatePageOnSuccess(data, baseUrl):
+                        sts = False
                 # also after a timeout (no answer at all): the stalled request may be the fingerprint check
                 if not sts and params.get('cookie_items') and not params.get('impersonate_keep_ua') \
                         and params.get('impersonate', None) is not False and curlimpersonate.getImpersonateBinary():
@@ -1868,6 +1971,10 @@ class common:
             if token == '' or solveMode != 'CF':
                 break  # no answer from the browser, or the cookie mode already brought every cookie back
 
+        if sts and movedFrom:
+            moved = urlparse(baseUrl)
+            _movedHosts[urlparse(movedFrom).netloc.lower()] = (moved.scheme, moved.netloc)
+            printDBG('PROTECTION: %s moved to %s - its next pages go there (the host should take the new domain)' % (urlparse(movedFrom).netloc, moved.netloc))
         data = strwithmeta(data, {'cf_user': cf_user})
 
         return sts, data
@@ -1901,6 +2008,8 @@ class common:
 
     def saveWebFile(self, file_path, url, addParams={}, post_data=None):
         addParams = dict(addParams)
+        if _movedHosts:
+            url = _applyMovedHost(url)  # covers of a site found on its new domain this session
 
         outParams, postData = self.getParamsFromUrlWithMeta(url)
         addParams.update(outParams)
@@ -2223,8 +2332,18 @@ class common:
             out_data = urlOpen(req, customOpeners, timeout)
         else:
             gzip_encoding = False
+            # getPageCFProtection's requests: where the time goes (a hang after a release showed nothing)
+            stageLog = params.get('CFProtection', False)
+            stageStart = time.time()
             try:
-                response = urlOpen(req, customOpeners, timeout)
+                try:
+                    response = urlOpen(req, customOpeners, timeout)
+                except HTTPError as e:
+                    if stageLog:
+                        printDBG('pCommon - urllib: HTTP %s after %.1f s' % (e.code, time.time() - stageStart))
+                    raise
+                if stageLog:
+                    printDBG('pCommon - urllib: HTTP %s headers after %.1f s' % (response.getcode(), time.time() - stageStart))
                 if response.info().get('Content-Encoding') == 'gzip':
                     gzip_encoding = True
                 try:
@@ -2237,6 +2356,8 @@ class common:
                 max = params.get('max_data_size', -1)
                 data = self._readHttpResponse(response, max)
                 response.close()
+                if stageLog:
+                    printDBG('pCommon - urllib: %d bytes read after %.1f s' % (len(data or b''), time.time() - stageStart))
             except HTTPError as e:
                 ignoreCodeRanges = params.get('ignore_http_code_ranges', [(404, 404), (500, 500)])
                 ignoreCode = False
@@ -2260,13 +2381,13 @@ class common:
                     # e.msg
                     # e.headers
                 elif e.code == 503:
-                    if params.get('use_cookie', False):
+                    if params.get('use_cookie', False) and not _givenUp(params):
                         new_cookie = e.fp.info().get('Set-Cookie', '')
                         printDBG("> new_cookie[%s]" % new_cookie)
                         cj.save(params['cookiefile'], ignore_discard=True)
                     raise e
                 else:
-                    if e.code in [300, 302, 303, 307] and params.get('use_cookie', False) and params.get('save_cookie', False):
+                    if e.code in [300, 302, 303, 307] and params.get('use_cookie', False) and params.get('save_cookie', False) and not _givenUp(params):
                         new_cookie = e.fp.info().get('Set-Cookie', '')
                         printDBG("> new_cookie[%s]" % new_cookie)
                         # for cookieKey in params.get('cookie_items', {}).keys():
@@ -2287,7 +2408,7 @@ class common:
                     GetIPTVNotify().push('%s\n\n%s' % (msg1, msg2), 'error', 20)
                 out_data = data
 
-        if params.get('use_cookie', False) and params.get('save_cookie', False):
+        if params.get('use_cookie', False) and params.get('save_cookie', False) and not _givenUp(params):
             try:
                 cj.save(params['cookiefile'], ignore_discard=True)
             except Exception as e:
