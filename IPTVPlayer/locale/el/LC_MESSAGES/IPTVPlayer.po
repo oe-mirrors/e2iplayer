@@ -9,7 +9,7 @@ msgstr ""
 "Project-Id-Version: IPTVPlayer\n"
 "Report-Msgid-Bugs-To: \n"
 "POT-Creation-Date: 2026-12-13 14:31+0000\n"
-"PO-Revision-Date: 2026-12-07 00:57+0200\n"
+"PO-Revision-Date: 2026-12-13 23:13+0200\n"
 "Last-Translator: \n"
 "Language-Team: giorbak\n"
 "Language: el\n"
@@ -161,11 +161,11 @@ msgstr "%s ακόλουθοι"
 
 #, python-format
 msgid "%s is not installed on the receiver - please install it from the feed."
-msgstr ""
+msgstr "Το %s δεν είναι εγκατεστημένο στον δέκτη - Παρακαλώ εγκαταστήστε το από την τροφοδοσία."
 
 #, python-format
 msgid "%s is not installed. It comes with the package e2iplayer-deps - please install it from the feed."
-msgstr ""
+msgstr "Το %s δεν είναι εγκατεστημένο. Περιλαμβάνεται στο πακέτο e2iplayer-deps - Παρακαλώ εγκαταστήστε το από την τροφοδοσία."
 
 #, python-format
 msgid "%s needs a free account. Enter login and password in the host configuration."
@@ -173,7 +173,7 @@ msgstr "Το %s απαιτεί δωρεάν λογαριασμό. Εισάγετ
 
 #, python-format
 msgid "%s needs an account (a 3-day free trial, then a paid plan). Enter e-mail and password in the host configuration."
-msgstr ""
+msgstr "Το %s απαιτεί λογαριασμό (δωρεάν δοκιμαστική περίοδο 3 ημερών, ακολούθως συνδρομή επί πληρωμή). Εισάγετε το e-mail και τον κωδικό πρόσβασης στις ρυθμίσεις του host."
 
 #, python-format
 msgid "%s not found in %s"
@@ -390,7 +390,7 @@ msgid "30 seconds"
 msgstr "30 δευτερόλεπτα"
 
 msgid "4. The page stays white or at \"Just a moment\"? An ad blocker or privacy filter in the browser blocks Cloudflare - switch it off for that site and reload the page."
-msgstr ""
+msgstr "4. Η σελίδα παραμένει λευκή ή εμφανίζει \"Just a moment\"; Ένα πρόγραμμα αποκλεισμού διαφημίσεων ή φίλτρο απορρήτου του περιηγητή αποκλείει το Cloudflare - Απενεργοποιήστε το για αυτόν τον ιστότοπο και φορτώστε ξανά τη σελίδα."
 
 msgid "5 seconds"
 msgstr "5 δευτερόλεπτα"
@@ -1250,7 +1250,7 @@ msgstr "Κλείσιμο. Παρακαλώ περιμένετε..."
 
 #, python-format
 msgid "Cloudflare blocks access to the website (error %s)."
-msgstr ""
+msgstr "Το Cloudflare αποκλείει την πρόσβαση στον ιστότοπο (σφάλμα %s)."
 
 msgid "Clubs and athletes"
 msgstr "Σύλλογοι και αθλητές"
@@ -2560,7 +2560,7 @@ msgid "Football Live"
 msgstr "Ποδόσφαιρο ζωντανά"
 
 msgid "For continuous playing, please press 8!"
-msgstr "Για συνεχή αναπαραγωγή, πατήστε το 8!"
+msgstr "Για συνεχή αναπαραγωγή, παρακαλώ πατήστε το 8!"
 
 msgid "For developers"
 msgstr "Για προγραμματιστές"
@@ -2804,7 +2804,7 @@ msgid "Hide the menu (live TV visible)"
 msgstr "Απόκρυψη του μενού (ορατή η ζωντανή TV)"
 
 msgid "Hide the poster and description next to a video (Film.jpg, Film.txt)"
-msgstr ""
+msgstr "Απόκρυψη της αφίσας και της περιγραφής δίπλα στο βίντεο (Film.jpg, Film.txt)"
 
 msgid "Hide titles only available in Sweden"
 msgstr "Απόκρυψη τίτλων που είναι διαθέσιμοι μόνο στη Σουηδία"
@@ -3684,6 +3684,8 @@ msgid ""
 "Missing parts of the package e2iplayer-deps: %s.\n"
 "Some streams, downloads or the folder browser will not work - please install e2iplayer-deps from the feed (details: INFO - System)."
 msgstr ""
+"Λείπουν ορισμένα στοιχεία του πακέτου e2iplayer-deps: %s.\n"
+"Ορισμένες ροές, λήψεις ή η περιήγηση στους φακέλους δεν θα λειτουργούν - Παρακαλώ εγκαταστήστε το e2iplayer-deps από την τροφοδοσία (λεπτομέρειες: INFO - Σύστημα)."
 
 msgid "Mix"
 msgstr "Μείξη"
@@ -3961,10 +3963,10 @@ msgid "Newest videos of a YouTube channel in a group"
 msgstr "Νεότερα βίντεο ενός καναλιού YouTube σε μια ομάδα"
 
 msgid "Newest videos: hide Shorts"
-msgstr ""
+msgstr "Νεότερα βίντεο: Απόκρυψη Shorts"
 
 msgid "Newest videos: show Shorts"
-msgstr ""
+msgstr "Νεότερα βίντεο: Εμφάνιση Shorts"
 
 msgid "News"
 msgstr "Ειδήσεις"
@@ -3994,7 +3996,7 @@ msgid "No channels with an archive on this portal."
 msgstr "Δεν υπάρχουν κανάλια με αρχείο σε αυτή την πύλη."
 
 msgid "No check visible after 15 seconds? An ad blocker or privacy filter in this browser probably blocks Cloudflare (challenges.cloudflare.com) - switch it off for this site and reload the page."
-msgstr ""
+msgstr "Δεν εμφανίζεται έλεγχος μετά από 15 δευτερόλεπτα; Ένα πρόγραμμα αποκλεισμού διαφημίσεων ή φίλτρο απορρήτου σε αυτόν τον περιηγητή πιθανότατα αποκλείει το Cloudflare (challenges.cloudflare.com) - Απενεργοποιήστε το για αυτόν τον ιστότοπο και φορτώστε ξανά τη σελίδα."
 
 msgid "No description available."
 msgstr "Δεν υπάρχει διαθέσιμη περιγραφή."
@@ -4518,7 +4520,7 @@ msgstr "Παρακαλώ ρυθμίστε την πύλη Stalker (μπλε πλ
 
 #, python-format
 msgid "Please consider restart your Engima2 and agree to install the %s utlity when the %s will propose this."
-msgstr "Σκεφτείτε να κάνετε επανεκκίνηση του Enigma2 και να συμφωνήσετε στην εγκατάσταση του εργαλείου %s όταν το %s το προτείνει."
+msgstr "Παρακαλώ σκεφτείτε να κάνετε επανεκκίνηση του Enigma2 και να συμφωνήσετε στην εγκατάσταση του εργαλείου %s όταν το %s το προτείνει."
 
 msgid "Please enter a search text."
 msgstr "Παρακαλώ εισάγετε κείμενο αναζήτησης."
@@ -4528,7 +4530,7 @@ msgstr "Παρακαλώ εισάγετε έναν έγκυρο σύνδεσμο
 
 #, python-format
 msgid "Please enter the %s login and password in the E2iPlayer settings (Captcha)."
-msgstr "Εισάγετε το όνομα χρήστη και τον κωδικό πρόσβασης του %s στις ρυθμίσεις του E2iPlayer (Captcha)."
+msgstr "Παρακαλώ εισάγετε το όνομα χρήστη και τον κωδικό πρόσβασης του %s στις ρυθμίσεις του E2iPlayer (Captcha)."
 
 msgid "Please make sure that the folder for cache data (set in the configuration) is writable."
 msgstr "Παρακαλώ βεβαιωθείτε ότι ο φάκελος για τα δεδομένα προσωρινής μνήμης (που έχει οριστεί στις ρυθμίσεις) είναι εγγράψιμος."
@@ -4663,7 +4665,7 @@ msgid "Poster grid on"
 msgstr "Ενεργοποίηση πλέγματος αφισών"
 
 msgid "Poster while the video starts"
-msgstr ""
+msgstr "Αφίσα κατά την έναρξη του βίντεο"
 
 msgid "Powerpoint Presentation"
 msgstr "Παρουσίαση PowerPoint"
@@ -6318,7 +6320,7 @@ msgstr "Οι ρυθμίσεις προστατεύονται με PIN, αλλά�
 
 #, python-format
 msgid "The site blocks this receiver's network or country (%s) - a browser check does not help here, a VPN may."
-msgstr ""
+msgstr "Ο ιστότοπος αποκλείει το δίκτυο ή τη χώρα του δέκτη (%s) - Ο έλεγχος μέσω περιηγητή δεν βοηθά εδώ, ίσως χρειαστεί VPN."
 
 #, python-format
 msgid "The site did not answer with data (HTTP %s). It may be down or have moved."
@@ -6344,7 +6346,7 @@ msgstr "Δεν ήταν δυνατή η φόρτωση του καταλόγου
 
 #, python-format
 msgid "The site's server does not answer right now (%s) - please try again later."
-msgstr ""
+msgstr "Ο διακομιστής του ιστότοπου δεν ανταποκρίνεται αυτή τη στιγμή (%s) - Παρακαλώ δοκιμάστε ξανά αργότερα."
 
 msgid "The site's web player key could not be read - please try again later."
 msgstr "Δεν ήταν δυνατή η ανάγνωση του κλειδιού του προγράμματος αναπαραγωγής του ιστότοπου - Παρακαλώ δοκιμάστε ξανά αργότερα."
@@ -6382,7 +6384,7 @@ msgstr "Το πρόγραμμα αναπαραγωγής αυτού του ισ�
 
 #, python-format
 msgid "The website did not answer (Cloudflare error %s) - it is probably down. Please try again later."
-msgstr ""
+msgstr "Ο ιστότοπος δεν ανταποκρίθηκε (σφάλμα Cloudflare %s) - Πιθανότατα δεν λειτουργεί αυτή τη στιγμή. Παρακαλώ δοκιμάστε ξανά αργότερα."
 
 msgid "There are no other favorite groups"
 msgstr "Δεν υπάρχουν άλλες αγαπημένες ομάδες"
@@ -6697,7 +6699,7 @@ msgid "TorrServer port"
 msgstr "Θύρα TorrServer"
 
 msgid "TorrServer was not found on the receiver. It is not part of E2iPlayer and not in the image feeds - install it yourself:"
-msgstr "Το TorrServer δεν βρέθηκε στον δέκτη. Δεν αποτελεί μέρος του E2iPlayer και δεν περιλαμβάνεται στα αποθετήρια του image - Πρέπει να το εγκαταστήσετε μόνοι σας:"
+msgstr "Το TorrServer δεν βρέθηκε στον δέκτη. Δεν αποτελεί μέρος του E2iPlayer και δεν περιλαμβάνεται στις τροφοδοσίες του image - Εγκαταστήστε το μόνοι σας:"
 
 msgid "TorrServer web interface in the home network"
 msgstr "Διαδικτυακό περιβάλλον του TorrServer στο τοπικό δίκτυο"
@@ -7305,7 +7307,7 @@ msgid "You can enable PyCurl in the E2iPlayer configuration to fix this problem.
 msgstr "Μπορείτε να ενεργοποιήσετε το PyCurl στις ρυθμίσεις του E2iPlayer για να διορθώσετε αυτό το πρόβλημα."
 
 msgid "You can install PyCurl package with TLS 1.3 support from the feed to fix this problem."
-msgstr "Μπορείτε να εγκαταστήσετε το πακέτο PyCurl με υποστήριξη TLS 1.3 από το feed για να διορθώσετε αυτό το πρόβλημα."
+msgstr "Μπορείτε να εγκαταστήσετε το πακέτο PyCurl με υποστήριξη TLS 1.3 από την τροφοδοσία για να διορθώσετε αυτό το πρόβλημα."
 
 #, python-format
 msgid "You can use \"%s\" or \"%s\" services for automatic solution."
