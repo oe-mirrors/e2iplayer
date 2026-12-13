@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: \n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-06 17:29+0000\n"
+"POT-Creation-Date: 2026-12-13 14:31+0000\n"
 "PO-Revision-Date: 2026-07-27 16:28+0200\n"
 "Last-Translator: Warder <ciksa@seznam.cz>\n"
 "Language-Team: \n"
@@ -159,8 +159,20 @@ msgid "%s followers"
 msgstr "%s sledujúcich"
 
 #, python-format
+msgid "%s is not installed on the receiver - please install it from the feed."
+msgstr ""
+
+#, python-format
+msgid "%s is not installed. It comes with the package e2iplayer-deps - please install it from the feed."
+msgstr ""
+
+#, python-format
 msgid "%s needs a free account. Enter login and password in the host configuration."
 msgstr "%s potrebuje bezplatný účet. Zadajte prihlasovacie meno a heslo v konfigurácii hostiteľa."
+
+#, python-format
+msgid "%s needs an account (a 3-day free trial, then a paid plan). Enter e-mail and password in the host configuration."
+msgstr ""
 
 #, python-format
 msgid "%s not found in %s"
@@ -375,6 +387,9 @@ msgstr "3. Vyriešte ju. Výsledok sa sám odošle späť do prijímača a okno 
 
 msgid "30 seconds"
 msgstr "30 sekúnd"
+
+msgid "4. The page stays white or at \"Just a moment\"? An ad blocker or privacy filter in the browser blocks Cloudflare - switch it off for that site and reload the page."
+msgstr ""
 
 msgid "5 seconds"
 msgstr "5 sekúnd"
@@ -1231,6 +1246,10 @@ msgstr "Zatvorí hostiteľa otvoreného vo webovom rozhraní, vymaže výsledky 
 
 msgid "Closing. Please wait..."
 msgstr "Zatvára sa. Prosím počkajte..."
+
+#, python-format
+msgid "Cloudflare blocks access to the website (error %s)."
+msgstr ""
 
 msgid "Clubs and athletes"
 msgstr "Kluby a športovci"
@@ -2783,6 +2802,9 @@ msgstr ""
 msgid "Hide the menu (live TV visible)"
 msgstr "Skryť menu (živé TV viditeľné)"
 
+msgid "Hide the poster and description next to a video (Film.jpg, Film.txt)"
+msgstr ""
+
 msgid "Hide titles only available in Sweden"
 msgstr "Skryť tituly dostupné iba vo Švédsku"
 
@@ -3475,9 +3497,6 @@ msgstr "Miestne médiá"
 msgid "Locale ID mismatched! %s <> %s"
 msgstr "Identifikátor miestneho nastavenia sa nezhoduje! %s <> %s"
 
-msgid "Locality:"
-msgstr "Lokalita:"
-
 msgid "Localization"
 msgstr "Lokalizácia"
 
@@ -3659,6 +3678,12 @@ msgstr "Zmeškali ste reláciu?"
 
 msgid "Missing API key - set it in Settings, Web streams, Windy Webcams"
 msgstr "Chýba kľúč API - nastavte ho v Nastavenia, Webové streamy, Windy Webcams"
+
+#, python-format
+msgid ""
+"Missing parts of the package e2iplayer-deps: %s.\n"
+"Some streams, downloads or the folder browser will not work - please install e2iplayer-deps from the feed (details: INFO - System)."
+msgstr ""
 
 msgid "Mix"
 msgstr "Mix"
@@ -3938,6 +3963,12 @@ msgstr "Najnovšie videá (všetky kanály YouTube)"
 msgid "Newest videos of a YouTube channel in a group"
 msgstr "Najnovšie videá kanála YouTube v skupine"
 
+msgid "Newest videos: hide Shorts"
+msgstr ""
+
+msgid "Newest videos: show Shorts"
+msgstr ""
+
 msgid "News"
 msgstr "Aktuality"
 
@@ -3964,6 +3995,9 @@ msgstr "Pre túto skladbu sa nenašlo žiadne video YouTube."
 
 msgid "No channels with an archive on this portal."
 msgstr "Na tomto portáli nie sú žiadne kanály s archívom."
+
+msgid "No check visible after 15 seconds? An ad blocker or privacy filter in this browser probably blocks Cloudflare (challenges.cloudflare.com) - switch it off for this site and reload the page."
+msgstr ""
 
 msgid "No description available."
 msgstr "Popis nie je k dispozícii."
@@ -4630,6 +4664,9 @@ msgid "Poster grid off"
 msgstr ""
 
 msgid "Poster grid on"
+msgstr ""
+
+msgid "Poster while the video starts"
 msgstr ""
 
 msgid "Powerpoint Presentation"
@@ -6279,6 +6316,10 @@ msgid "The settings are protected by a PIN, change them on the receiver."
 msgstr "Nastavenia sú chránené PIN-om, zmeňte ich na prijímači."
 
 #, python-format
+msgid "The site blocks this receiver's network or country (%s) - a browser check does not help here, a VPN may."
+msgstr ""
+
+#, python-format
 msgid "The site did not answer with data (HTTP %s). It may be down or have moved."
 msgstr "Stránka neodpovedala údajmi (HTTP %s). Môže byť nedostupná alebo presťahovaná."
 
@@ -6299,6 +6340,10 @@ msgstr "Kontrolu prehliadača stránky sa nepodarilo prejsť."
 
 msgid "The site's catalogue could not be loaded."
 msgstr "Katalóg stránky sa nepodarilo načítať."
+
+#, python-format
+msgid "The site's server does not answer right now (%s) - please try again later."
+msgstr ""
 
 msgid "The site's web player key could not be read - please try again later."
 msgstr ""
@@ -6333,6 +6378,10 @@ msgstr "Video bolo odstránené."
 
 msgid "The video player of this site (hdvbua.pro) does not offer this title in your country (licence area, mainly Ukraine)."
 msgstr "Videoprehrávač tejto stránky (hdvbua.pro) neponúka tento titul vo vašej krajine (licenčná oblasť, hlavne Ukrajina)."
+
+#, python-format
+msgid "The website did not answer (Cloudflare error %s) - it is probably down. Please try again later."
+msgstr ""
 
 msgid "There are no other favorite groups"
 msgstr "Neexistujú žiadne iné obľúbené skupiny"

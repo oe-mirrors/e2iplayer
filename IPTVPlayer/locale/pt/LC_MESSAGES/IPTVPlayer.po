@@ -3,7 +3,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: IPTVPlayer\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-06 17:29+0000\n"
+"POT-Creation-Date: 2026-12-13 14:31+0000\n"
 "PO-Revision-Date: 2018-03-25 18:50+100\n"
 "Last-Translator: nunigaia\n"
 "Language-Team: BH team\n"
@@ -158,8 +158,20 @@ msgid "%s followers"
 msgstr "%s seguidores"
 
 #, python-format
+msgid "%s is not installed on the receiver - please install it from the feed."
+msgstr ""
+
+#, python-format
+msgid "%s is not installed. It comes with the package e2iplayer-deps - please install it from the feed."
+msgstr ""
+
+#, python-format
 msgid "%s needs a free account. Enter login and password in the host configuration."
 msgstr "%s requer uma conta gratuita. Introduza o nome de utilizador e a palavra-passe na configuração do host."
+
+#, python-format
+msgid "%s needs an account (a 3-day free trial, then a paid plan). Enter e-mail and password in the host configuration."
+msgstr ""
 
 #, python-format
 msgid "%s not found in %s"
@@ -374,6 +386,9 @@ msgstr "3. Resolva-o. O resultado é enviado automaticamente para o recetor e a 
 
 msgid "30 seconds"
 msgstr "30 segundos"
+
+msgid "4. The page stays white or at \"Just a moment\"? An ad blocker or privacy filter in the browser blocks Cloudflare - switch it off for that site and reload the page."
+msgstr ""
 
 msgid "5 seconds"
 msgstr "5 segundos"
@@ -1230,6 +1245,10 @@ msgstr "Fecha o host aberto na interface web, limpa os resultados da pesquisa e 
 
 msgid "Closing. Please wait..."
 msgstr "A fechar. Aguarde..."
+
+#, python-format
+msgid "Cloudflare blocks access to the website (error %s)."
+msgstr ""
 
 msgid "Clubs and athletes"
 msgstr "Clubes e atletas"
@@ -2782,6 +2801,9 @@ msgstr ""
 msgid "Hide the menu (live TV visible)"
 msgstr "Ocultar o menu (TV em direto visível)"
 
+msgid "Hide the poster and description next to a video (Film.jpg, Film.txt)"
+msgstr ""
+
 msgid "Hide titles only available in Sweden"
 msgstr "Ocultar títulos disponíveis apenas na Suécia"
 
@@ -3473,9 +3495,6 @@ msgstr "LocalMedia"
 msgid "Locale ID mismatched! %s <> %s"
 msgstr "ID de localização não corresponde! %s <> %s"
 
-msgid "Locality:"
-msgstr "Localidade:"
-
 msgid "Localization"
 msgstr "Localização"
 
@@ -3657,6 +3676,12 @@ msgstr "Perdeu o programa?"
 
 msgid "Missing API key - set it in Settings, Web streams, Windy Webcams"
 msgstr "Chave API em falta - defina-a em Definições, Web streams, Windy Webcams"
+
+#, python-format
+msgid ""
+"Missing parts of the package e2iplayer-deps: %s.\n"
+"Some streams, downloads or the folder browser will not work - please install e2iplayer-deps from the feed (details: INFO - System)."
+msgstr ""
 
 msgid "Mix"
 msgstr "Mistura"
@@ -3933,6 +3958,12 @@ msgstr "Vídeos mais recentes (todos os canais YouTube)"
 msgid "Newest videos of a YouTube channel in a group"
 msgstr "Vídeos mais recentes de um canal YouTube num grupo"
 
+msgid "Newest videos: hide Shorts"
+msgstr ""
+
+msgid "Newest videos: show Shorts"
+msgstr ""
+
 msgid "News"
 msgstr "Notícias"
 
@@ -3959,6 +3990,9 @@ msgstr "Nenhum vídeo YouTube encontrado para esta faixa."
 
 msgid "No channels with an archive on this portal."
 msgstr "Não há canais com arquivo neste portal."
+
+msgid "No check visible after 15 seconds? An ad blocker or privacy filter in this browser probably blocks Cloudflare (challenges.cloudflare.com) - switch it off for this site and reload the page."
+msgstr ""
 
 msgid "No description available."
 msgstr "Sem descrição disponível."
@@ -4624,6 +4658,9 @@ msgid "Poster grid off"
 msgstr ""
 
 msgid "Poster grid on"
+msgstr ""
+
+msgid "Poster while the video starts"
 msgstr ""
 
 msgid "Powerpoint Presentation"
@@ -6273,6 +6310,10 @@ msgid "The settings are protected by a PIN, change them on the receiver."
 msgstr "As definições estão protegidas por PIN; altere-as no recetor."
 
 #, python-format
+msgid "The site blocks this receiver's network or country (%s) - a browser check does not help here, a VPN may."
+msgstr ""
+
+#, python-format
 msgid "The site did not answer with data (HTTP %s). It may be down or have moved."
 msgstr "O site não respondeu com dados (HTTP %s). Pode estar em baixo ou ter mudado de endereço."
 
@@ -6293,6 +6334,10 @@ msgstr "Não foi possível passar a verificação de navegador do site."
 
 msgid "The site's catalogue could not be loaded."
 msgstr "Não foi possível carregar o catálogo do site."
+
+#, python-format
+msgid "The site's server does not answer right now (%s) - please try again later."
+msgstr ""
 
 msgid "The site's web player key could not be read - please try again later."
 msgstr ""
@@ -6327,6 +6372,10 @@ msgstr "O vídeo foi removido."
 
 msgid "The video player of this site (hdvbua.pro) does not offer this title in your country (licence area, mainly Ukraine)."
 msgstr "O leitor de vídeo deste site (hdvbua.pro) não disponibiliza este título no seu país (área de licença, principalmente Ucrânia)."
+
+#, python-format
+msgid "The website did not answer (Cloudflare error %s) - it is probably down. Please try again later."
+msgstr ""
 
 msgid "There are no other favorite groups"
 msgstr "Não existem outros grupos de favoritos"
