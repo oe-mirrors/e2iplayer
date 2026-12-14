@@ -5931,10 +5931,10 @@ class pageParser(CaptchaHelper):
             if not baseUrl.meta.get("Referer"):
                 HTTP_HEADER["Referer"] = "https://%s/" % LULU_LIVE_HOST
         if "savefiles.com/" in baseUrl or "streamhls.to/" in baseUrl:
-            # add 041026: streamhls.to is savefiles too - its /e/ page is only a click-to-play form;
-            # download links /d/<id>_n play as /<id> (only the quality suffix right after the id goes)
-            baseUrl = baseUrl.replace("/v/", "/").replace("/e/", "/")
-            baseUrl = re.sub(r"/d/([0-9a-zA-Z]+)(?:_n)?", r"/\1", baseUrl, count=1)
+            # fix 141226: streamhls.to is savefiles too - the watch page /<id> no longer carries the player and /v/<id>
+            # answers 404, so every link (/<id>, /v/, /e/, download /d/<id>_n) goes to /e/<id>, the click-to-play
+            # form that is posted below (op=embed -> /dl gives the jwplayer)
+            baseUrl = strwithmeta(re.sub(r"^(https?://[^/]+)/(?:[evd]/)?([0-9a-zA-Z]+).*", r"\1/e/\2", baseUrl, count=1), baseUrl.meta)
         if "savefiles.com/" in baseUrl or "streamhls.to/" in baseUrl or "abstream.to/" in baseUrl:
             # add 041026: these pages bind the stream token to the client IP and their CDNs (s*.savefiles.com,
             # *.streambucket.xyz) are IPv4 only - a page fetched over IPv6 gives a playlist that answers 403
