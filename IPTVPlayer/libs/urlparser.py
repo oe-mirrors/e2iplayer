@@ -188,6 +188,7 @@ class urlparser:
             "alions.pro": self.pp.parserJWPLAYER,  # add 061026
             "all3do.com": self.pp.parserDOOD,
             "alleneconomicmatter.com": self.pp.parserVOESX,  # add 061026
+            "allisonargueworker.com": self.pp.parserVOESX,  # add 151226
             "anafast.cyou": self.pp.parserJWPLAYER,
             "anafast.online": self.pp.parserJWPLAYER,  # add 061026
             "anafast.org": self.pp.parserJWPLAYER,  # add 061026
