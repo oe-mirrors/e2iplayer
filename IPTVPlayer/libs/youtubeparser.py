@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-# Last Modified: 07.12.2026 - Change: live HLS labels like 1080p60 accepted (#906)
+# Last Modified: 16.12.2026 - Change: TV tiles: channel = first item of the first line (views / age follow in it)
 # LOCAL import
 from Plugins.Extensions.IPTVPlayer.libs.youtube_dl.extractor.youtube import YoutubeIE, YT_TV_CLIENT_VERSION
 from Plugins.Extensions.IPTVPlayer.libs.youtube_oauth import YouTubeOAuth
@@ -1108,15 +1108,21 @@ class YouTubeParser:
         md = tile.get("metadata", {}).get("tileMetadataRenderer", {})
         title = self._getSimpleText(md.get("title", {}))
         lines = []
+        owner = ""
         for line in md.get("lines", []):
             parts = [self._getSimpleText(it.get("lineItemRenderer", {}).get("text", {}))
                      for it in line.get("lineRenderer", {}).get("items", [])]
-            parts = [p for p in parts if p]
+            # separator items (no-break spaces, "•") are no part of their own
+            parts = [p.replace("\xa0", " ").strip() for p in parts if p]
+            parts = [p for p in parts if p.strip(" •·|")]
             if parts:
-                lines.append(" ".join(parts))
-        # first line is the channel name, the rest are views / age / etc.
-        owner = ensure_str(lines[0]) if lines else ""
-        descLines = lines[1:] if len(lines) > 1 else []
+                if not owner:
+                    # the first line is the channel name, on newer tiles followed by views and age in the same line
+                    owner = ensure_str(parts[0]).strip()
+                    parts = parts[1:]
+                if parts:
+                    lines.append(" ".join(parts))
+        descLines = lines
         # duration overlay ("15:14"); a live tile shows its live label there instead
         for overlay in tile.get("header", {}).get("tileHeaderRenderer", {}).get("thumbnailOverlays", []):
             status = overlay.get("thumbnailOverlayTimeStatusRenderer")

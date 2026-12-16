@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-LAST_MODIFIED = "09.10.2026"
+LAST_MODIFIED = "16.12.2026"
 # Coding: BY MOHAMED_OS
 # 08.10.2026 - ported to the python3 framework / host standard
 #   - LiveWatch (livewatch.top, live TV in many countries, React app on a JSON API): countries
@@ -16,6 +16,8 @@ LAST_MODIFIED = "09.10.2026"
 # 09.10.2026 - the site moved to livewatch.icu (livewatch.top answers every path with a 301 to the bare new
 #     domain, i.e. the HTML start page instead of JSON): new domain; a redirect to another domain is
 #     followed once (API path kept), any other non-JSON answer gives a clear message instead of a traceback
+# 16.12.2026 - moved to livewatch.surf (livewatch.icu is gone); a domain without any answer is asked once through
+#     livewatch.top, whose 301 keeps the path; the message instead of the traceback also when nothing answers
 import re
 import time
 
@@ -36,7 +38,11 @@ def GetConfigList():
 
 
 def gettytul():
-    return "https://livewatch.icu/"
+    return "https://livewatch.surf/"
+
+
+# the first domain: it has redirected to every new one so far (301, path kept)
+REDIRECT_URL = "https://livewatch.top/"
 
 
 PAGE_SIZE = 100
@@ -74,30 +80,46 @@ class LiveWatch(CBaseHostClass):
             params["raw_post_data"] = True
             params["header"]["Content-Type"] = "application/json"
             post = json_dumps(post)
+        startUrl = self.MAIN_URL
         for _try in range(2):
             data = self.cm.getPage(self.getFullUrl("/api/" + path), params, post)[1]
             code = self.cm.meta.get("status_code", 0)
             data = (data or "").strip()
+            finalUrl = self.cm.meta.get("url", "") or ""
+            newDomain = self.cm.getBaseUrl(finalUrl) if finalUrl.startswith("http") else ""
             if data[:1] in ("{", "["):
                 try:
-                    return code, json_loads(data)
+                    data = json_loads(data)
                 except Exception:
                     printExc()
                     break
-            # domain move: the old domain redirects every path to the bare new domain (HTML start page)
-            finalUrl = self.cm.meta.get("url", "") or ""
-            newDomain = self.cm.getBaseUrl(finalUrl) if finalUrl.startswith("http") else ""
-            if _try or not newDomain or self.cm.getBaseUrl(self.MAIN_URL) == newDomain:
+                if newDomain and "/api/" in finalUrl and self.cm.getBaseUrl(self.MAIN_URL) != newDomain:
+                    # reached through a redirect that kept the API path (the old domain): the new domain from now on
+                    printDBG("LiveWatch: site moved to %s" % newDomain)
+                    self.MAIN_URL = newDomain
+                return code, data
+            if _try:
                 break
-            printDBG("LiveWatch: site moved to %s" % newDomain)
-            self.MAIN_URL = newDomain
+            if not data and not code:
+                # no answer at all (the domain is gone): once through the old domain, which redirects to the current one
+                if self.cm.getBaseUrl(self.MAIN_URL) == REDIRECT_URL:
+                    break
+                printDBG("LiveWatch: %s does not answer, asking %s" % (self.MAIN_URL, REDIRECT_URL))
+                self.MAIN_URL = REDIRECT_URL
+            else:
+                # domain move: the old domain redirects every path to the bare new domain (HTML start page)
+                if not newDomain or self.cm.getBaseUrl(self.MAIN_URL) == newDomain:
+                    break
+                printDBG("LiveWatch: site moved to %s" % newDomain)
+                self.MAIN_URL = newDomain
             params = self._params(**header)
             if post is not None:
                 params["raw_post_data"] = True
                 params["header"]["Content-Type"] = "application/json"
-        if data or code:
-            printDBG("LiveWatch: no JSON from /api/%s (HTTP %s): %s" % (path, code, data[:200]))
-            SetIPTVPlayerLastHostError(_("The site did not answer with data (HTTP %s). It may be down or have moved.") % code)
+        if self.MAIN_URL == REDIRECT_URL and startUrl != REDIRECT_URL:
+            self.MAIN_URL = startUrl  # the old domain did not help either
+        printDBG("LiveWatch: no JSON from /api/%s (HTTP %s): %s" % (path, code, data[:200]))
+        SetIPTVPlayerLastHostError(_("The site did not answer with data (HTTP %s). It may be down or have moved.") % (code or _("no answer")))
         return code, {}
 
     def _getGrant(self):

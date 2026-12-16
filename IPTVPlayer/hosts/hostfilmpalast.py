@@ -1,10 +1,11 @@
 # -*- coding: utf-8 -*-
-LAST_MODIFIED = "20.10.2026"
+LAST_MODIFIED = "16.12.2026"
 # 23.08.2026 - getSuggestionsProvider() added (forces Google search suggestions) - Kamikaze24
 # 10.10.2026 - links are no longer renamed to "*name*" after use - that broke the link list's own used mark (tick + colour)
 # 11.10.2026 - moviemeta: meta_type / meta_title / meta_year on the items, INFO merged with libs/moviemeta (the site's
 #              fields stay), sidecar = the site's plot + poster + the moviemeta query (no extra INFO request any more)
 # 20.10.2026 - sidecar: the release name of the title page ("release_text") as "Quality:" line
+# 16.12.2026 - films: meta_year from the list's "Jahr:"
 ###################################################
 # LOCAL import
 ###################################################
@@ -269,6 +270,9 @@ class FilmPalastTo(CBaseHostClass):
             params = dict(cItem)
             params.update({"good_for_fav": True, "category": nextCategory, "title": title, "url": url, "icon": icon, "desc": desc})
             params.update(self._metaParams(title))
+            if params["meta_type"] == "movie" and not params["meta_year"]:
+                # the list's "Jahr: 2025" (the release name's year can be another one): the LCD's 16:9 picture needs it
+                params["meta_year"] = self.cm.ph.getSearchGroups(desc, r"Jahr:\s*((?:19|20)\d{2})")[0]
             self.watchedHelper.updateHostItemFlag(self, params, self._getWatchedKeyForItem)
             self.addDir(params)
 

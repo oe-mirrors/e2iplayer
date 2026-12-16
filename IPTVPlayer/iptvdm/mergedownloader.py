@@ -306,12 +306,13 @@ class MergeDownloader(BaseDownloader, SidecarMixin):
     def _ffmpegReportedCleanFinish(self):
         # eConsoleAppContainer can report a spurious non-zero exit code for a short-lived second
         # ffmpeg pass (e.g. remuxing with -map_metadata from a tiny .ffmeta file) even though
-        # ffmpeg itself completed normally. ffmpeg only prints the final "Lsize=...muxing overhead:"
-        # summary line after a clean successful write, so treat its presence as authoritative
-        # success, overriding a bogus non-zero exit code from the console container.
+        # ffmpeg itself completed normally. ffmpeg only prints the final "Lsize=" progress line and
+        # the "muxing overhead" summary after a clean successful write (up to 5.x in this order on one
+        # line, since 6.0 the summary comes first on a line of its own), so treat their presence as
+        # authoritative success, overriding a bogus non-zero exit code from the console container.
         try:
             tail = ensureText(self.ffmpegErrData)
-            return bool(re.search(r'Lsize=\s*\S+.*muxing overhead', tail, re.DOTALL))
+            return bool(re.search(r'Lsize=\s*\S+', tail)) and 'muxing overhead' in tail
         except Exception:
             printExc()
         return False
@@ -747,6 +748,8 @@ class MergeDownloader(BaseDownloader, SidecarMixin):
 
                 self._logFfmpegFailure("chapters")
                 printDBG("MergeDownloader chapter mux failed -> fallback to original target name")
+                if fsPath(mkvPath) != fsPath(self.filePath):
+                    self._safeRm(mkvPath)  # no half-written .mkv next to the .mp4
                 if self._finalizeMp4Fallback():
                     return
                 self.status = DMHelper.STS.INTERRUPTED
