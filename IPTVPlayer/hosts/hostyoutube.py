@@ -1,5 +1,6 @@
 # -*- coding: utf-8 -*-
-LAST_MODIFIED = "08.12.2026"
+LAST_MODIFIED = "16.12.2026"
+# 16.12.2026 - download cover in 16:9 (maxresdefault / hq720, else mqdefault) instead of hqdefault with black bars
 # 08.12.2026 - option "Audio Opus (WebM)": stereo as Opus 251 instead of AAC 140 for DASH (default off)
 # 07.12.2026 - option "Audio track" (original / box language), audio language switchable in the player, live 720p60 / 1080p60
 # 29.11.2026 - option "Audio 5.1 (AC-3 / E-AC-3)": the 5.1 track for DASH when the video has one (default off)
@@ -609,7 +610,24 @@ class Youtube(CBaseHostClass):
         if not sidecarImg:
             sidecarImg = cItem.get("icon", "")
 
-        return sidecarTxt, sidecarImg
+        return sidecarTxt, self._wideThumbnail(sidecarImg)
+
+    def _wideThumbnail(self, url):
+        # the download's cover in 16:9: hqdefault / sddefault are 4:3 with black bars above and below the picture.
+        # maxresdefault / hq720 (1280x720) exist for HD videos only and a few hours after the upload; mqdefault
+        # (320x180) is always there
+        match = re.match(r"https?://i\d?\.ytimg\.com/vi(?:_webp)?/([A-Za-z0-9_-]{11})/(?:hq|sd)?default\.(?:jpg|webp)", url or "")
+        if not match:
+            return url
+        base = "https://i.ytimg.com/vi/%s/" % match.group(1)
+        for name in ("maxresdefault.jpg", "hq720.jpg"):
+            try:
+                sts = self.cm.getPage(base + name, {"header": {"User-Agent": self.cm.getDefaultHeader()["User-Agent"]}, "max_data_size": 0})[0]
+                if sts and self.cm.meta.get("status_code", 0) == 200:
+                    return base + name
+            except Exception:
+                printExc()
+        return base + "mqdefault.jpg"
 
     def _applySidecarMetaToUrl(self, url, sidecarTxt, sidecarImg, sidecarEnabled, mkvChaptersEnabled=False, cutsChaptersEnabled=False, channelName=""):
         try:
