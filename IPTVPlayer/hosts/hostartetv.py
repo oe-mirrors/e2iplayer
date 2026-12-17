@@ -1,5 +1,6 @@
 # -*- coding: utf-8 -*-
-LAST_MODIFIED = "08.12.2026"
+LAST_MODIFIED = "17.12.2026"
+# 17.12.2026 - "Program" (the TV guide by day), age tag [16+] / [18+] behind the title in the lists
 # ARTE
 # Rewritten for the api-cdn.arte.tv "emac v4" JSON API + player v2 config
 ###################################################
@@ -25,7 +26,10 @@ from Plugins.Extensions.IPTVPlayer.p2p3.UrlLib import urllib_quote
 ###################################################
 from Components.config import config, ConfigYesNo, ConfigSelection, getConfigListEntry
 from datetime import timedelta
+import calendar
+import datetime
 import re
+import time
 ###################################################
 
 ###################################################
@@ -59,6 +63,9 @@ class ArteTV(GenericFolderWatchedScraperMixin, CBaseHostClass):
     YOUTH_SLOTS = ((18, '23:00', '05:59'), (16, '22:00', '05:59'))
     # pages of the films zone the youth protection folder reads (11 x 10 films on 08.12.2026)
     YOUTH_MAX_PAGES = 20
+    # days of the programme list (the site's TV guide: 7 back, 3 weeks ahead)
+    GUIDE_DAYS_BACK = 7
+    GUIDE_DAYS_AHEAD = 21
 
     MENU = [
         ('ACT', _('News') + ' & ' + _('Society')),
@@ -101,7 +108,7 @@ class ArteTV(GenericFolderWatchedScraperMixin, CBaseHostClass):
             if cItem.get('search_item') or cItem.get('name') == 'history':
                 return ''
             category = cItem.get('category', '')
-            if category in ('list_menu', 'list_live', 'search', 'search_next_page', 'search_history'):
+            if category in ('list_menu', 'list_live', 'list_guide', 'list_guide_day', 'search', 'search_next_page', 'search_history'):
                 return ''
             colId = str(cItem.get('col_id', '') or '').strip()
             seasonCode = str(cItem.get('season_code', '') or '').strip()
@@ -175,6 +182,24 @@ class ArteTV(GenericFolderWatchedScraperMixin, CBaseHostClass):
     @staticmethod
     def _youthText(slot):
         return _('Youth protection: only available between %s and %s.') % slot
+
+    @staticmethod
+    def _ageBadge(item):
+        # "[16+]" / "[18+]" behind the title in the list only (title_badge), from the list's ageRating
+        try:
+            age = int(item.get('ageRating') or 0)
+        except (TypeError, ValueError):
+            return ''
+        return '[%d+]' % age if age >= 16 else ''
+
+    @staticmethod
+    def _localTime(isoTime):
+        # "2026-12-17T19:15:00Z" -> "20:15" in the box's time zone, '' when it does not parse
+        try:
+            stamp = calendar.timegm(time.strptime(isoTime[:19], '%Y-%m-%dT%H:%M:%S'))
+            return time.strftime('%H:%M', time.localtime(stamp))
+        except Exception:
+            return ''
 
     def _desc(self, item):
         parts = []
@@ -260,7 +285,7 @@ class ArteTV(GenericFolderWatchedScraperMixin, CBaseHostClass):
         data = content.get('data')
         return (data if isinstance(data, list) else []), (content.get('pagination') or {})
 
-    def _addItem(self, cItem, item):
+    def _addItem(self, cItem, item, titlePrefix=''):
         try:
             if not isinstance(item, dict):
                 return
@@ -272,9 +297,13 @@ class ArteTV(GenericFolderWatchedScraperMixin, CBaseHostClass):
                 return
             if code in ('EXTERNAL', 'PAGE') or not pid:
                 return
-            params = stripPagerKeys(dict(cItem), ('zone_url', 'zone_items', 'zone_next', 'season_code',
-                                                  'meta_type', 'meta_title', 'live', 'program_id', 'f_url'))
+            params = stripPagerKeys(dict(cItem), ('zone_url', 'zone_items', 'zone_next', 'season_code', 'meta_type', 'meta_title',
+                                                  'live', 'program_id', 'f_url', 'guide_day', 'title_prefix', 'title_badge'))
             params.update({'title': title, 'icon': self._img(item), 'desc': self._desc(item), 'good_for_fav': True})
+            # list only: the broadcast time of the programme list in front, the age tag behind
+            for key, value in (('title_prefix', titlePrefix), ('title_badge', self._ageBadge(item))):
+                if value:
+                    params[key] = value
             if kind.get('isCollection') or code in ('TV_SERIES', 'TOPIC', 'COLLECTION') or str(pid).startswith('RC-'):
                 if pid == cItem.get('col_id'):
                     return  # a collection lists itself in its "collection_content" zone
@@ -343,6 +372,30 @@ class ArteTV(GenericFolderWatchedScraperMixin, CBaseHostClass):
             params = dict(cItem)
             params.update({'category': 'list_zone_inline', 'title': title, 'zone_items': items, 'good_for_fav': False, 'icon': ''})
             self.addDir(params)
+
+    def listGuide(self, cItem):
+        # the programme: one folder per day, today first, then the days ahead, then the days before
+        today = datetime.date.today()
+        names = {0: _('Today'), 1: _('Tomorrow'), -1: _('Yesterday')}
+        days = list(range(0, self.GUIDE_DAYS_AHEAD + 1)) + [-d for d in range(1, self.GUIDE_DAYS_BACK + 1)]
+        for delta in days:
+            day = today + datetime.timedelta(days=delta)
+            title = day.strftime('%d.%m.%Y')
+            if delta in names:
+                title = '%s - %s' % (names[delta], title)
+            params = stripPagerKeys(dict(cItem))
+            params.update({'category': 'list_guide_day', 'title': title, 'guide_day': day.strftime('%Y-%m-%d'), 'good_for_fav': False, 'icon': ''})
+            self.addDir(params)
+
+    def listGuideDay(self, cItem):
+        # the programmes of a day (the site's TV_GUIDE page: what is in the media library, by broadcast time)
+        data = self._json(self._api('pages/TV_GUIDE?day=%s' % cItem.get('guide_day', '')))
+        for z in ((data or {}).get('zones') or []):
+            for it in self._zoneData(z)[0]:
+                if isinstance(it, dict):
+                    self._addItem(cItem, it, self._localTime((it.get('availability') or {}).get('upcomingDate') or ''))
+        if not self.currList:
+            SetIPTVPlayerLastHostError(_('No items found'))
 
     def listMenu(self, cItem):
         for code, title in self.MENU:
@@ -734,6 +787,7 @@ class ArteTV(GenericFolderWatchedScraperMixin, CBaseHostClass):
                 {'category': 'list_page', 'title': _('Home page'), 'url': self._api('pages/HOME')},
                 {'category': 'list_menu', 'title': _('Categories')},
                 {'category': 'list_live', 'title': _('Live')},
+                {'category': 'list_guide', 'title': _('Program')},
             ] + self.searchItems()
             self.listsTab(tab, {'name': 'category'})
         elif category == 'list_menu':
@@ -742,6 +796,10 @@ class ArteTV(GenericFolderWatchedScraperMixin, CBaseHostClass):
             self.listYouth(self.currItem)
         elif category == 'list_live':
             self.listLive(self.currItem)
+        elif category == 'list_guide':
+            self.listGuide(self.currItem)
+        elif category == 'list_guide_day':
+            self.listGuideDay(self.currItem)
         elif category == 'list_page':
             self.listPage(self.currItem)
         elif category == 'list_zone':
