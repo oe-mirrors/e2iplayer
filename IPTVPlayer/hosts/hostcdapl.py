@@ -1,5 +1,6 @@
 # -*- coding: utf-8 -*-
-LAST_MODIFIED = "10.10.2026"
+LAST_MODIFIED = "17.12.2026"
+# 17.12.2026 - no "Next page" after a page that repeats the page before; channel lists "Recently added" / "Top rated"
 # 10.10.2026 - host standard: video categories, "najnowsze" and "top" lists read from the site (the old kat* ids
 #   are gone), CDA Premium with the site's access / category / sort filters and its json "load more" paging,
 #   channel categories from the site's json (the old parser broke on "&oacute;"), channel folders with the
@@ -95,6 +96,15 @@ class cda(GenericFolderWatchedScraperMixin, CBaseHostClass, CaptchaHelper):
         m = VIDEO_ID_RE.search(url or "")
         return "%svideo/%s" % (self.MAIN_URL, m.group(1)) if m else url
 
+    def _pageGuard(self, cItem, hasNext):
+        # a next page that repeats the page before (the site serves the same page past the end) offers no further page
+        urls = [x.get("url", "") for x in self.currList if x.get("type") == "video"]
+        sig = "%d|%s|%s" % (len(urls), urls[0], urls[-1]) if urls else ""
+        if hasNext and sig and sig == cItem.get("f_page_sig"):
+            printDBG("cda: page %s repeats the page before - no next page" % cItem.get("page", 1))
+            hasNext = False
+        return hasNext, {"f_page_sig": sig}
+
     def _parseFilmTitle(self, title):
         # "Przeklęty Szpital (2026) Lektor PL" -> ("Przeklęty Szpital", "2026", "Lektor PL")
         m = FILM_TITLE_RE.match(title or "")
@@ -112,9 +122,11 @@ class cda(GenericFolderWatchedScraperMixin, CBaseHostClass, CaptchaHelper):
             if cItem.get("type") == "video":
                 m = VIDEO_ID_RE.search(cItem.get("url", ""))
                 return "video:%s" % m.group(1) if m else ""
-            if cItem.get("category") in ("list_folders", "list_folder_sort", "list_folder_items"):
+            if cItem.get("category") in ("list_folders", "list_folder_sort", "list_folder_items", "list_channel_box"):
                 url = re.sub(r"^https?://(?:www\.)?cda\.pl", "", cItem.get("url", "")).split("?")[0]
                 url = re.sub(r"/vfilm(?:/\d+)?/?$", "", url)
+                if url and cItem.get("category") == "list_channel_box":
+                    return "box:%s:%s" % (url, cItem.get("f_box", ""))
                 return "folder:%s" % url if url else ""
         except Exception:
             printExc()
@@ -223,7 +235,7 @@ class cda(GenericFolderWatchedScraperMixin, CBaseHostClass, CaptchaHelper):
             return
         nextUrl = self.cm.ph.getSearchGroups(data, r'''class=['"]sbmBigNext[^'"]*['"][^>]+href=['"]([^'"]+)['"]''')[0]
         nextUrl = self.getFullUrl(nextUrl) if nextUrl else ""
-        params = stripPagerKeys(dict(cItem))
+        params = stripPagerKeys(dict(cItem), ("f_page_sig",))
         count = self._parseClips(data)
         if cItem.get("f_first_url"):
             # search: page 1 is the "/info/<pattern>" page, the next pages are the site's "/video/show/..." links
@@ -231,7 +243,10 @@ class cda(GenericFolderWatchedScraperMixin, CBaseHostClass, CaptchaHelper):
             tpl = ""
         else:
             tpl = self._pageTemplate(nextUrl, page + 1)
-        addPagingItems(self, params, page, bool(count) and bool(nextUrl), 0, tpl, None if tpl else {"url": nextUrl})
+        hasNext, nextParams = self._pageGuard(cItem, bool(count) and bool(nextUrl))
+        if not tpl:
+            nextParams["url"] = nextUrl
+        addPagingItems(self, params, page, hasNext, 0, tpl, nextParams)
         if cItem.get("category") == "search_next_page" and not count and page == 1:
             SetIPTVPlayerLastHostError(_("No matching entries found."))
 
@@ -339,8 +354,10 @@ class cda(GenericFolderWatchedScraperMixin, CBaseHostClass, CaptchaHelper):
                 printExc()
                 return
         count = self._addPremiumItems(data)
-        params = stripPagerKeys(dict(cItem))
-        addPagingItems(self, params, page, bool(count) and hasNext, 0, "", nextParams or None)
+        params = stripPagerKeys(dict(cItem), ("f_page_sig",))
+        hasNext, guardParams = self._pageGuard(cItem, bool(count) and hasNext)
+        nextParams.update(guardParams)
+        addPagingItems(self, params, page, hasNext, 0, "", nextParams)
 
     ###################################################
     # channels
@@ -385,6 +402,10 @@ class cda(GenericFolderWatchedScraperMixin, CBaseHostClass, CaptchaHelper):
         sts, data = self.getPage(cItem["url"])
         if not sts:
             return
+        # the channel's own lists of all its clips: newest first and best rated (boxes of the channel page)
+        for box, title in (("nowe", _("Recently added")), ("najlepsze", _("Top rated"))):
+            if 'class="panel panel-default box-%s-filmy"' % box in data:
+                self.addDir(MergeDicts(cItem, {"good_for_fav": True, "category": "list_channel_box", "title": title, "f_box": box, "url": cItem["url"].split("?")[0]}))
         data = self.cm.ph.getDataBeetwenNodes(data, ("<ul", ">", "navigation_foldery"), ("<div", ">", "panel-footer"))[1]
         for item in self.cm.ph.getAllItemsBeetwenMarkers(data, "<a", "</a>"):
             url = self.getFullUrl(self.cm.ph.getSearchGroups(item, r'''href=['"]([^'"]+)['"]''')[0])
@@ -411,6 +432,44 @@ class cda(GenericFolderWatchedScraperMixin, CBaseHostClass, CaptchaHelper):
         if not sts:
             return
         nextUrl = ph.getattr(ph.find(data, ("<a", ">", "btn-primary block"))[1], "href")
+        count = self._addFolderClips(data)
+        params = stripPagerKeys(dict(cItem), ("f_page_sig",))
+        params["url"] = base
+        hasNext, nextParams = self._pageGuard(cItem, bool(count) and "/%d?" % (page + 1) in nextUrl)
+        addPagingItems(self, params, page, hasNext, 0, "", nextParams)
+
+    def listChannelBox(self, cItem):
+        # a box of the channel page: "nowe" pages through the path (/vfilm/2), "najlepsze" through ?naj=2
+        printDBG("cda.listChannelBox [%s] [%s]" % (cItem["url"], cItem.get("f_box", "")))
+        try:
+            page = max(1, int(cItem.get("page", 1) or 1))
+        except (TypeError, ValueError):
+            page = 1
+        box = cItem.get("f_box", "nowe")
+        base = re.sub(r"/\d+$", "", cItem["url"].split("?")[0].rstrip("/"))
+        if box == "nowe":
+            url = base + ("/%d" % page if page > 1 else "")
+        else:
+            url = base + ("?naj=%d" % page if page > 1 else "")
+        sts, data = self.getPage(url)
+        if not sts:
+            return
+        # the box up to the end of its own pager (the other box and the channel's sliders follow)
+        start = data.find('class="panel panel-default box-%s-filmy"' % box)
+        data = data[start:] if start >= 0 else ""
+        footer = data.find("panel-footer")
+        if footer >= 0:
+            end = data.find("</ul>", footer)
+            data = data[:end if end >= 0 else len(data)]
+        count = self._addFolderClips(data)
+        params = stripPagerKeys(dict(cItem), ("f_page_sig",))
+        params["url"] = base
+        paginator = "%sFilmyPaginator.page(%d)" % (box, page + 1)
+        hasNext, nextParams = self._pageGuard(cItem, bool(count) and paginator in data)
+        tpl = base.replace("{", "%7B").replace("}", "%7D") + ("/{page}" if box == "nowe" else "?naj={page}")
+        addPagingItems(self, params, page, hasNext, 0, tpl, nextParams)
+
+    def _addFolderClips(self, data):
         count = 0
         for item in self.cm.ph.getAllItemsBeetwenNodes(data, ("<div", ">", "list-when-small"), ("</div", ">")):
             tmp = self.cm.ph.getDataBeetwenNodes(item, ("<a", ">", "link-title"), ("</a", ">"))[1]
@@ -422,9 +481,7 @@ class cda(GenericFolderWatchedScraperMixin, CBaseHostClass, CaptchaHelper):
             icon = self.cm.ph.getSearchGroups(item, r'''\ssrc=['"]([^'"]+)['"]''')[0]
             if self._addClip(vurl, title, icon, [" | ".join([x for x in (duration, quality) if x]), desc]):
                 count += 1
-        params = stripPagerKeys(dict(cItem))
-        params["url"] = base
-        addPagingItems(self, params, page, bool(count) and "/%d?" % (page + 1) in nextUrl, 0, "")
+        return count
 
     ###################################################
     # links / INFO
@@ -577,6 +634,8 @@ class cda(GenericFolderWatchedScraperMixin, CBaseHostClass, CaptchaHelper):
                 self.listChannels(self.currItem)
         elif category == "list_folders":
             self.listFolders(self.currItem)
+        elif category == "list_channel_box":
+            self.listChannelBox(self.currItem)
         elif category == "list_folder_sort":
             self.listFolderSort(self.currItem)
         elif category == "list_folder_items":

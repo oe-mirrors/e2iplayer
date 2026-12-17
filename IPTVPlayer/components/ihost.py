@@ -155,6 +155,10 @@ class CDisplayListItem:
         # already in the favourites / download state ('' | 'active' | 'done', tools/iptvdownloaded.py)
         self.isFavourite = False
         self.downloadState = ''
+        # shown in front of / behind the name in the list only (a broadcast time, an age tag "[16+]"): favourites,
+        # downloads and the player keep the plain name (host item keys 'title_prefix' / 'title_badge')
+        self.titlePrefix = ''
+        self.titleBadge = ''
 
         # used only for TYPE_VIDEO item
         self.urlItems = urlItems  # url to VIDEO
@@ -168,6 +172,9 @@ class CDisplayListItem:
     def getDisplayTitle(self):
         # watched/started state is shown via the icon overlay badge
         # (see components/iptvlist.py), not a title prefix
+        prefix, badge = getattr(self, 'titlePrefix', ''), getattr(self, 'titleBadge', '')
+        if prefix or badge:
+            return ' '.join(x for x in (prefix, self.name, badge) if x)
         return self.name
 
     def getTextColor(self):
@@ -858,6 +865,8 @@ class CHostBase(IHost):
                                     textColor=textColor,
                                     pinCode=pinCode, imageType=imageType)
         hostItem.pinHost = cItem.get('pin_host', '')
+        hostItem.titlePrefix = str(cItem.get('title_prefix', '') or '')
+        hostItem.titleBadge = str(cItem.get('title_badge', '') or '')
         # a pager entry's 'page' is the page it leads to: the header path takes the list's page from it, also after a
         # jump, where counting the steps cannot know the page
         if type == CDisplayListItem.TYPE_NEXT or imageType in (CDisplayListItem.TYPE_NEXT, CDisplayListItem.TYPE_FIRST,

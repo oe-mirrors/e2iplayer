@@ -33,7 +33,7 @@ def GetConfigList():
 
 
 def gettytul():
-    return "https://altadefinizionex.vip/"
+    return "https://altadefinizionex.press/"
 
 
 VIXSRC_URL = "https://vixsrc.to/"
