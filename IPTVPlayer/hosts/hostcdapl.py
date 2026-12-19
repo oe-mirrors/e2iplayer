@@ -1,5 +1,6 @@
 # -*- coding: utf-8 -*-
-LAST_MODIFIED = "17.12.2026"
+LAST_MODIFIED = "19.12.2026"
+# 19.12.2026 - search "Next page" past page 2 (it always opened page 2 again)
 # 17.12.2026 - no "Next page" after a page that repeats the page before; channel lists "Recently added" / "Top rated"
 # 10.10.2026 - host standard: video categories, "najnowsze" and "top" lists read from the site (the old kat* ids
 #   are gone), CDA Premium with the site's access / category / sort filters and its json "load more" paging,
@@ -233,7 +234,11 @@ class cda(GenericFolderWatchedScraperMixin, CBaseHostClass, CaptchaHelper):
         sts, data = self.getPage(cItem["url"])
         if not sts:
             return
-        nextUrl = self.cm.ph.getSearchGroups(data, r'''class=['"]sbmBigNext[^'"]*['"][^>]+href=['"]([^'"]+)['"]''')[0]
+        # the search pages 2+ also carry a block footer "Więcej >" that always links page 2 - the real "Następna strona"
+        # sits in "next-wrapper"; the "/info/<pattern>" page 1 has only the footer button
+        nextUrl = self.cm.ph.getSearchGroups(data, r'''class=['"]next-wrapper['"][^>]*>\s*<a[^>]+href=['"]([^'"]+)['"]''')[0]
+        if not nextUrl:
+            nextUrl = self.cm.ph.getSearchGroups(data, r'''class=['"]sbmBigNext[^'"]*['"][^>]+href=['"]([^'"]+)['"]''')[0]
         nextUrl = self.getFullUrl(nextUrl) if nextUrl else ""
         params = stripPagerKeys(dict(cItem), ("f_page_sig",))
         count = self._parseClips(data)
