@@ -2686,7 +2686,11 @@ class pageParser(CaptchaHelper):
             tmp = self.cm.ph.getSearchGroups(data, """STREAM_PLAYER_CONFIG[^}]+?['"]video_src['"]:['"]([^"^']+?)['"]""")[0].replace(r"\/", "/")
         if tmp != "":
             tmp = codecs.decode(tmp, "rot13")
-            return getDirectM3U8Playlist(tmp, checkContent=True)
+            links = getDirectM3U8Playlist(tmp, checkContent=True)
+            if not links:
+                # the site keeps cameras listed whose stream server answers 404 (camera switched off)
+                SetIPTVPlayerLastHostError(_("The live stream is not available at the moment."))
+            return links
         return False
 
     def parserTVP(self, baseUrl):
