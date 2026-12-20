@@ -1,6 +1,7 @@
 # -*- coding: utf-8 -*-
-LAST_MODIFIED = "15.11.2026"
+LAST_MODIFIED = "20.12.2026"
 # 15.11.2026 - adapted to the new site theme (article cards, ?pg=N / /page/N paging, server buttons, cv-eps episode json)
+# 20.12.2026 - 60 s timeout: the site answers after 25-45 s
 import re
 
 from Plugins.Extensions.IPTVPlayer.components.ihost import CBaseHostClass, CHostBase
@@ -40,7 +41,7 @@ class Filmoviplex(GenericFolderWatchedScraperMixin, CBaseHostClass):
     def __init__(self):
         CBaseHostClass.__init__(self, {"history": "filmoviplex", "cookie": "filmoviplex.cookie"})
         self.HEADER = self.cm.getDefaultHeader()
-        self.defaultParams = {"header": self.HEADER, "use_cookie": True, "load_cookie": True, "save_cookie": True, "cookiefile": self.COOKIE_FILE}
+        self.defaultParams = {"header": self.HEADER, "use_cookie": True, "load_cookie": True, "save_cookie": True, "cookiefile": self.COOKIE_FILE, "timeout": 60}
         self.MAIN_URL = gettytul()
         self.DEFAULT_ICON_URL = self.getFullUrl("wp-content/uploads/logo__nf.png")
         self.MENU = [

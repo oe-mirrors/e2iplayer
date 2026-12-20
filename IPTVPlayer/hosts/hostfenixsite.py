@@ -1,11 +1,12 @@
 # -*- coding: utf-8 -*-
-LAST_MODIFIED = "04.10.2026"
+LAST_MODIFIED = "20.12.2026"
 # 03.10.2026 - rewrite for the current fenixsite.net (uCoz "movie-box" grids with
 #   "?pageN" / "<cat>-N" pages (First page / Jump / Next page) and "?sort=N", POST /load/ search, title page player tabs:
 #   voe / byse / vidara / vidsonic / streamcash folders / netu-hqq (incl. hex-coded player div)
 #   + vsembed "Player CC" by IMDb id)
 #   + watched flag / downloaded flag / name normalisation / sidecar / moviemeta INFO /
 #   favourites. Shows are the series categories (/load/strane_serije/<show>/<id>).
+# 20.12.2026 - new domain fenixsite.online, embedmaster "Player CC" of episodes
 import re
 
 from Plugins.Extensions.IPTVPlayer.components.ihost import CBaseHostClass, CHostBase
@@ -26,7 +27,11 @@ def GetConfigList():
 
 
 def gettytul():
-    return "https://www.fenixsite.net/"
+    return "https://www.fenixsite.online/"
+
+
+# every spelling of the site, the earlier domains too (favourites / watched rows still carry them)
+SITE_DOMAIN_RE = re.compile(r"^https?://(?:www\.)?fenixsite\.(?:net|com|online)/")
 
 
 # episode page of a show category: /load/strane_serije/<show>/<episode slug>/<cat id>-1-0-<entry id>
@@ -42,6 +47,9 @@ DEAD_HOSTS = ("openload",)
 NETU_HOSTS = ("hqq.", "waaw.", "netu.")
 # old Netu player: <div id="07b022...07d"> = the JSON {"v":"<video id>"}, three hex digits per character
 NETU_DIV_RE = re.compile(r'<div id="(07b(?:[0-9a-f]{3})+07d)"')
+# "Player CC" of an episode: a script builds embedmaster.link/<key>/tv/<tmdb>/<season>/<episode> from this div
+EMBEDMASTER_DIV_RE = re.compile(r'<div id="embedmaster-player"([^>]*)>')
+EMBEDMASTER_BASE_RE = re.compile(r"(https://embedmaster\.link/[A-Za-z0-9]+/)tv/")
 # list / paging state that must not reach the rows listed in it
 LIST_STATE_KEYS = ("search_pattern", "mode", "cat_kind", "base_url", "page_tpl")
 
@@ -76,11 +84,11 @@ class Fenixsite(GenericFolderWatchedScraperMixin, CBaseHostClass):
         try:
             if not isinstance(cItem, dict):
                 return ""
-            url = str(cItem.get("url", "") or "").strip()
+            url = SITE_DOMAIN_RE.sub(self.MAIN_URL, str(cItem.get("url", "") or "").strip())
             if cItem.get("type", "") in ("video", "audio"):
                 return "video:%s" % url if url else ""
             if cItem.get("category", "") == "fx_show":
-                showUrl = str(cItem.get("show_url", "") or "").strip()
+                showUrl = SITE_DOMAIN_RE.sub(self.MAIN_URL, str(cItem.get("show_url", "") or "").strip())
                 return "series:%s" % showUrl if showUrl else ""
             return ""
         except Exception:
@@ -93,6 +101,8 @@ class Fenixsite(GenericFolderWatchedScraperMixin, CBaseHostClass):
     def getPage(self, baseUrl, addParams=None, post_data=None):
         if addParams is None:
             addParams = dict(self.defaultParams)
+        # a favourite of an earlier domain opens on the current one (fenixsite.net only says "new address")
+        baseUrl = SITE_DOMAIN_RE.sub(self.MAIN_URL, baseUrl)
         sts, data = self.cm.getPage(baseUrl, addParams, post_data)
         if not sts and post_data is None:
             # the origin answers with Cloudflare 522 every few requests - one more try
@@ -101,9 +111,9 @@ class Fenixsite(GenericFolderWatchedScraperMixin, CBaseHostClass):
         return sts, data
 
     def _siteUrl(self, url, currUrl=None):
-        # one spelling per page (the site mixes fenixsite.net and www.fenixsite.net)
+        # one spelling per page (the site mixes fenixsite.online and www.fenixsite.online)
         url = self.getFullUrl(url.replace("&amp;", "&"), currUrl)
-        return re.sub(r"^https?://(?:www\.)?fenixsite\.(?:net|com)/", self.MAIN_URL, url)
+        return SITE_DOMAIN_RE.sub(self.MAIN_URL, url)
 
     def _showUrl(self, url):
         match = SHOW_EPISODE_RE.search(url)
@@ -343,6 +353,21 @@ class Fenixsite(GenericFolderWatchedScraperMixin, CBaseHostClass):
         videoId = re.search(r'"v"\s*:\s*"([A-Za-z0-9_-]+)"', decoded)
         return "https://hqq.to/e/%s" % videoId.group(1) if videoId else ""
 
+    def _embedmasterUrl(self, body, players):
+        # the episode's "Player CC": the iframe url the page script builds (season/episode like the script reads them)
+        div = EMBEDMASTER_DIV_RE.search(body)
+        base = EMBEDMASTER_BASE_RE.search(players)
+        if not div or not base:
+            return ""
+        attrs = div.group(1)
+        tmdbId = self.cm.ph.getSearchGroups(attrs, r'data-tmdb="\s*(\d+)\s*"')[0]
+        sxe = re.search(r"(?:s\s*)?0*(\d+)\s*[e/\-:;,|\s]+\s*0*(\d+)", self.cm.ph.getSearchGroups(attrs, r'data-other11="([^"]*)"')[0], re.I)
+        if not sxe:
+            sxe = re.search(r"s\s*0*(\d+)\s*e\s*0*(\d+)", self.cm.ph.getSearchGroups(attrs, r'data-title="([^"]*)"')[0], re.I)
+        if not tmdbId or not sxe or int(sxe.group(1)) < 1:
+            return ""
+        return "%stv/%s/%d/%d" % (base.group(1), tmdbId, int(sxe.group(1)), int(sxe.group(2)))
+
     def getLinksForVideo(self, cItem):
         printDBG("Fenixsite.getLinksForVideo [%s]" % cItem.get("url", ""))
         pageUrl = cItem.get("url", "")
@@ -370,7 +395,7 @@ class Fenixsite(GenericFolderWatchedScraperMixin, CBaseHostClass):
         for tabId, body in re.findall(r'<div class="film-content[^"]*" id="([^"]+)">(.*?)</div>', players, re.DOTALL):
             frame = self.cm.ph.getSearchGroups(body, r'<iframe[^>]+src="([^"]+)"')[0].replace("&amp;", "&").strip()
             if not frame:
-                frame = self._netuDivUrl(body)
+                frame = self._netuDivUrl(body) or self._embedmasterUrl(body, players)
             if frame.startswith("//"):
                 frame = "https:" + frame
             if not self.cm.isValidUrl(frame):

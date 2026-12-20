@@ -21,6 +21,12 @@
 #                the previous pot and stops before the po files are touched; exit 1
 #                when msgfmt -c fails for a po; shell hygiene (quoting, "--",
 #                language list from a glob instead of ls, find options as array)
+#          1.5 - xgettext reads a file list (one run, its exit status counts); a
+#                failed msgmerge counts as failure and skips that po; a failed first
+#                run leaves no partial pot; xgettext older than 0.23 does not read
+#                _() inside f-strings (the strings would vanish and msgmerge drop
+#                their translations): with such f-strings in the code the script
+#                stops on an old xgettext (Ubuntu 24.04 has 0.21)
 #
 # The languages are the folders of this locale folder: a new language needs its
 # folder <lang>/LC_MESSAGES/, the script then creates its po.
@@ -42,6 +48,17 @@ for tool in "$localgsed" xgettext msguniq msgmerge msgattrib msgfmt msginit; do
 		exit 1
 	fi
 done
+
+# xgettext reads _() inside f-strings from 0.23 on; an older one silently loses those strings
+xgettext_version=$(xgettext --version | head -n 1 | "$localgsed" -E 's/.* ([0-9]+(\.[0-9]+)+).*/\1/')
+if [[ "$(printf '%s\n' 0.23 "$xgettext_version" | sort -V | head -n 1)" != "0.23" ]]; then
+	fstrings=$(grep -rIlE --include="*.py" "\bf(\"|')[^\"']*\{[^}]*\b_(ngettext)?\(" .. | head -n 5)
+	if [[ -n "$fstrings" ]]; then
+		printf "Error: xgettext %s does not read _() inside f-strings (needs 0.23 or newer), used in:\n%s\n" "$xgettext_version" "$fstrings" >&2
+		exit 1
+	fi
+	printf "Note: xgettext %s is older than 0.23 (no f-strings with _() found, so it is fine here).\n" "$xgettext_version"
+fi
 
 Plugin=IPTVPlayer
 FilePath=/LC_MESSAGES/
@@ -66,23 +83,27 @@ fi
 
 printf "Creating temporary file %s-py.pot\n" "$Plugin"
 rm -f -- "$Plugin-py.pot"
-find "${findoptions[@]}" .. -name "*.py" -exec xgettext --no-wrap -L Python --from-code=UTF-8 -kpgettext:1c,2 -k_ngettext:1,2 --add-comments="TRANSLATORS:" -d "$Plugin" -s -o "$Plugin-py.pot" {} \+
+# one xgettext run over a file list: "find -exec ... +" may split a long list into
+# several runs, each overwriting the output, and hides the exit status
+find "${findoptions[@]}" .. -name "*.py" > "$Plugin-py.files"
 potok=""
-if [[ -s "$Plugin-py.pot" ]]; then
+if xgettext --no-wrap -L Python --from-code=UTF-8 -kpgettext:1c,2 -k_ngettext:1,2 --add-comments="TRANSLATORS:" -d "$Plugin" -s -f "$Plugin-py.files" -o "$Plugin-py.pot" && [[ -s "$Plugin-py.pot" ]]; then
 	printf "Merging to create: %s.pot\n" "$Plugin"
 	if msguniq --no-wrap --no-location -s -o "$Plugin.pot" "$Plugin-py.pot"; then
 		"$localgsed" --in-place "$Plugin.pot" --expression=s/CHARSET/UTF-8/
 		potok=1
 	fi
 fi
-rm -f -- "$Plugin-py.pot"
+rm -f -- "$Plugin-py.pot" "$Plugin-py.files"
 
 # a failed xgettext / msguniq leaves the old pot or one without strings: stop
 # before the po files are merged with it (an empty pot drops every translation)
 if [[ -z "$potok" ]] || ! grep -q '^msgid "..*"' "$Plugin.pot" 2> /dev/null; then
-	printf "Error: no new %s.pot (xgettext or msguniq failed) - nothing changed.\n" "$Plugin" >&2
+	printf "Error: no new %s.pot (xgettext or msguniq failed) - the po files are not touched.\n" "$Plugin" >&2
 	if [[ -f "$Plugin.pot.bak" ]]; then
 		mv -- "$Plugin.pot.bak" "$Plugin.pot"
+	else
+		rm -f -- "$Plugin.pot"  # First run: no partial pot.
 	fi
 	exit 1
 fi
@@ -107,7 +128,12 @@ for lang in "${languages[@]}"; do
 	mo="./$lang$FilePath$Plugin.mo"
 	if [[ -f "$po" ]]; then
 		printf "Updating existing translation file %s.po\n" "$lang"
-		msgmerge --backup=none --no-wrap --no-fuzzy-matching -s -U "$po" "$Plugin.pot" && touch -- "$po"
+		if ! msgmerge --backup=none --no-wrap --no-fuzzy-matching -s -U "$po" "$Plugin.pot"; then
+			printf "Error: msgmerge failed for %s\n" "$po" >&2
+			failed=1
+			continue
+		fi
+		touch -- "$po"
 		msgattrib --no-wrap --no-obsolete "$po" -o "$po"
 	else
 		mkdir -p -- "./$lang$FilePath"

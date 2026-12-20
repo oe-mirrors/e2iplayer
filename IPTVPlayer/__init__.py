@@ -2,7 +2,7 @@
 
 from Components.Language import language
 from Tools.Directories import resolveFilename, SCOPE_PLUGINS, SCOPE_CONFIG
-from gettext import bindtextdomain, dgettext, gettext
+from gettext import bindtextdomain, dgettext, gettext, translation
 
 try:
     from enigma import eListbox
@@ -42,11 +42,17 @@ def localeInit():
     bindtextdomain(PluginLanguageDomain, resolveFilename(SCOPE_PLUGINS, PluginLanguagePath))
 
 
+def pluginCatalog():
+    # the plugin's own catalogue for the current language ({} without one), gettext caches the file
+    return getattr(translation(PluginLanguageDomain, resolveFilename(SCOPE_PLUGINS, PluginLanguagePath), fallback=True), "_catalog", {})
+
+
 def _(txt):
-    if (t := dgettext(PluginLanguageDomain, txt)) != txt:
+    # enigma2's catalogue only for strings the plugin does not translate: a translation equal to the
+    # English text (German "Action", "Top") must not become enigma2's own one ("Aktion", "Oben")
+    if (t := dgettext(PluginLanguageDomain, txt)) != txt or txt in pluginCatalog():
         return t
-    else:
-        return gettext(txt)
+    return gettext(txt)
 
 
 localeInit()
