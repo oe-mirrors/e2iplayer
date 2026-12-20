@@ -410,6 +410,7 @@ class urlparser:
             "fastvid.cam": self.pp.parserJWPLAYER,  # add 041026
             "fastvip.space": self.pp.parserJWPLAYER,  # add 081026
             "fdewsdc.sbs": self.pp.parserJWPLAYER,
+            "fenixsite.rpmvid.com": self.pp.parserRPMSHARE,  # add 201226 (fenixsite, rpmshare panel)
             "fhjabs.com": self.pp.parserSTREAMUP,  # add 261126
             "figeterpiazine.com": self.pp.parserVOESX,  # add 061026
             "file-upload.com": self.pp.parserJWPLAYER,  # add 061026
@@ -434,6 +435,7 @@ class urlparser:
             "filemoon.to": self.pp.parserBYSE,
             "filemoon.wf": self.pp.parserBYSE,
             "fileone.tv": self.pp.parserFILEONETV,
+            "filesunny-play.com": self.pp.parserFILESUNNY,  # add 201226 (fenixsite)
             "filewatch.space": self.pp.parserJWPLAYER,  # add 081026
             "film77.xyz": self.pp.parserJWPLAYER,  # add 131126 (packed jwplayer, brstej)
             "filma365.strp2p.site": self.pp.parserSBS,
@@ -797,6 +799,7 @@ class urlparser:
             "securecdn.shop": self.pp.parserSBS,  # add 061026
             "secvideo1.online": self.pp.parserSST,  # add 061026
             "seekplayer.vip": self.pp.parserSBS,
+            "seen.st": self.pp.parserSEENST,  # add 201226 (fenixsite)
             "sendvid.com": self.pp.parserSENDVID,  # fix 071026
             "sethniceletter.com": self.pp.parserVOESX,  # add 061026
             "setplay": self.pp.parserSETPLAY,  # add 111226 (hostsetfilmizle sets host_name - the bridge domain changes)
@@ -1129,6 +1132,7 @@ class urlparser:
             "wavehd.com": self.pp.parserJWPLAYER,
             "webcamera.mobi": self.pp.parserWEBCAMERAPL,
             "webcamera.pl": self.pp.parserWEBCAMERAPL,
+            "wexiostream.com": self.pp.parserWEXIOSTREAM,  # add 201226 (fenixsite)
             "wishembed.pro": self.pp.parserJWPLAYER,
             "wishfast.top": self.pp.parserJWPLAYER,  # add 061026
             "wishonly.site": self.pp.parserJWPLAYER,
@@ -4150,19 +4154,23 @@ class pageParser(CaptchaHelper):
         # rpmshare.rpmstream.live/#<id> (hdmozi): the page asks api/public/resolve?file1=<id> for the player
         # url it then opens; {"ok": false, "error": "not found"} for a dead or not yet published file
         baseUrl = strwithmeta(baseUrl)
-        videoId = baseUrl.split("#", 1)[1].split("&", 1)[0] if "#" in baseUrl else ""
+        # upd 201226: the page sends the whole hash ("<id>&folder=<x>", fenixsite.rpmvid.com) and its host name
+        videoId = baseUrl.split("#", 1)[1].strip() if "#" in baseUrl else ""
         if not videoId:
             return []
         domain = urlparser.getDomain(baseUrl, False)
+        host = urlparser.getDomain(baseUrl)
         HTTP_HEADER = self.cm.getDefaultHeader()
-        HTTP_HEADER["Referer"] = domain
-        HTTP_HEADER["Accept"] = "application/json"
-        sts, data = self.cm.getPage(domain + "api/public/resolve?file1=" + videoId, {"header": HTTP_HEADER, "ignore_http_code_ranges": [(400, 599)]})
+        HTTP_HEADER.update({"Referer": domain, "Accept": "application/json", "X-Forwarded-Host": host})
+        query = urllib_urlencode({"file1": videoId, "host": host})
+        sts, data = self.cm.getPage(domain + "api/public/resolve?" + query, {"header": HTTP_HEADER, "ignore_http_code_ranges": [(400, 599)]})
         if not sts:
             return []
         url = self.cm.ph.getSearchGroups(data, r'"url"\s*:\s*"([^"]+)"')[0].replace("\\/", "/")
         if not self.cm.isValidUrl(url) or urlparser.getDomain(url) == urlparser.getDomain(baseUrl):
             printDBG("parserRPMSHARE answer [%s]" % data[:120])
+            if '"not found"' in data:
+                SetIPTVPlayerLastHostError(_("File Not Found."))
             return []
         return urlparser().getVideoLinkExt(strwithmeta(url, {"Referer": domain}))
 
@@ -4929,6 +4937,148 @@ class pageParser(CaptchaHelper):
         meta = {"User-Agent": HTTP_HEADER["User-Agent"], "Referer": domain}
         links = getDirectM3U8Playlist(strwithmeta(src, meta), checkExt=False, checkContent=True, sortWithMaxBitrate=99999999)
         return links or [{"name": "HLS", "url": strwithmeta(src, dict(meta, iptv_proto="m3u8"))}]
+
+    def parserSEENST(self, baseUrl):  # add 201226 (fenixsite)
+        printDBG("parserSEENST baseUrl[%s]" % baseUrl)
+        # seen.st/e/<id>: <script type="application/json" id="pl-cfg"> with "src" (signed cdn.seen.st HLS, valid 1 h,
+        # no headers needed) and "subs" [{lang, label, src}]; a set "check" (Turnstile sitekey) locks the source
+        baseUrl = strwithmeta(baseUrl)
+        fileId = ph.search(baseUrl, r"/(?:e|d|v)/([0-9a-zA-Z]+)")[0]
+        if not fileId:
+            return []
+        domain = urlparser.getDomain(baseUrl, False)
+        HTTP_HEADER = self.cm.getDefaultHeader(browser="chrome")
+        HTTP_HEADER["Referer"] = baseUrl.meta.get("Referer", domain)
+        sts, data = self.cm.getPage("%se/%s" % (domain, fileId), {"header": HTTP_HEADER})
+        if not sts:
+            return []
+        try:
+            cfg = json_loads(self.cm.ph.getSearchGroups(data, r'(?s)<script[^>]+id="pl-cfg"[^>]*>(.*?)</script>')[0] or "{}")
+        except Exception:
+            printExc()
+            cfg = {}
+        src = cfg.get("src") or ""
+        if not self.cm.isValidUrl(src):
+            SetIPTVPlayerLastHostError(_("%s cannot solve this type of captcha.") % "E2iPlayer" if cfg.get("check") else _("Video link not found."))
+            return []
+        subTracks = []
+        for sub in cfg.get("subs") or []:
+            if isinstance(sub, dict) and self.cm.isValidUrl(sub.get("src", "")):
+                lang = sub.get("lang") or langCode(sub.get("label", "")) or "und"
+                subTracks.append({"title": sub.get("label") or lang, "url": sub["src"], "lang": lang, "format": "vtt"})
+        meta = {"User-Agent": HTTP_HEADER["User-Agent"]}
+        if subTracks:
+            meta["external_sub_tracks"] = subTracks
+        links = getDirectM3U8Playlist(strwithmeta(src, meta), checkExt=False, checkContent=True, sortWithMaxBitrate=99999999)
+        return links or [{"name": "HLS", "url": strwithmeta(src, dict(meta, iptv_proto="m3u8"))}]
+
+    FILESUNNY_KEY_CHARS = (0x1D54A, 0x1D53C, 0x1D56E, 0x1D681, 0x1D53C, 0x1D683, 0x1D4DA, 0x1D4D4, 0x1D4E8, 0x1D7D9, 0x1D7DA, 0x1D7DB)
+    FILESUNNY_IV_CHARS = (0x1F510, 0x1F5DD, 0x1F511, 0x1F6AA, 0x1F6E1, 0x26A1)
+
+    def parserFILESUNNY(self, baseUrl):  # add 201226 (fenixsite)
+        printDBG("parserFILESUNNY baseUrl[%s]" % baseUrl)
+        # filesunny-play.com/<slug> (player app /assets/index-*.js): AES-128-CBC with a fixed key (hex of the code points of
+        # 12 characters, cut to 32 digits) and an iv from the hex code points of 6 characters + the hex of the host name;
+        # GET /api/stream/tracking?c=<hex(AES(slug))>&transport=body -> x-tracking / {"tracking": <hex>}, decrypted: {"stream":
+        # {"hls": master.txt (fMP4 with .woff segments), "tiktok"/"tiktok_alt": TS behind a BMP head, "direct"}}
+        baseUrl = strwithmeta(baseUrl)
+        host = urlparser.getDomain(baseUrl)
+        slug = ph.search(baseUrl, r"https?://[^/]+/(?:e/|v/)?([0-9a-zA-Z]+)/?(?:[?#]|$)")[0]
+        if not slug:
+            return []
+        key = unhexlify("".join("%x" % c for c in self.FILESUNNY_KEY_CHARS)[:32])
+        iv = unhexlify(("".join("%x" % c for c in self.FILESUNNY_IV_CHARS) + ensure_str(hexlify(ensure_binary(host))))[:32].ljust(32, "0"))
+        encrypter = pyaes.Encrypter(pyaes.AESModeOfOperationCBC(key, iv))
+        token = ensure_str(hexlify(encrypter.feed(ensure_binary(slug)) + encrypter.feed()))
+        HTTP_HEADER = self.cm.getDefaultHeader(browser="chrome")
+        HTTP_HEADER.update({"Referer": "https://%s/%s" % (host, slug), "Accept": "application/json, text/plain, */*"})
+        # the answer: 204 with the header x-tracking (20.12.), or a JSON body {"tracking": ...}
+        params = {"header": HTTP_HEADER, "collect_all_headers": True, "ignore_http_code_ranges": [(204, 204)]}
+        sts, data = self.cm.getPage("https://%s/api/stream/tracking?c=%s&transport=body" % (host, token), params)
+        if not sts:
+            return []
+        try:
+            decrypter = pyaes.Decrypter(pyaes.AESModeOfOperationCBC(key, iv))
+            tracking = (getattr(data, "meta", None) or self.cm.meta or {}).get("x-tracking") or json_loads(data)["tracking"]
+            tracking = unhexlify(tracking)
+            stream = json_loads(ensure_str(decrypter.feed(tracking) + decrypter.feed())).get("stream") or {}
+        except Exception:
+            printExc()
+            stream = {}
+        meta = {"User-Agent": HTTP_HEADER["User-Agent"], "Referer": "https://%s/" % host}
+        # the player's own order is tiktok first; "hls" has plain fMP4 data (only the names are disguised)
+        for kind in ("hls", "tiktok", "tiktok_alt"):
+            url = stream.get(kind) or ""
+            if not self.cm.isValidUrl(url):
+                continue
+            links = requireDownloaderForDisguisedHls(getDirectM3U8Playlist(strwithmeta(url, meta), checkExt=False, checkContent=True, sortWithMaxBitrate=99999999))
+            if links:
+                return links
+        direct = stream.get("direct")
+        for url in direct if isinstance(direct, list) else [direct]:
+            if isinstance(url, dict):
+                url = url.get("url") or url.get("file") or ""
+            if self.cm.isValidUrl(url or ""):
+                return [{"name": "MP4", "url": strwithmeta(url, meta)}]
+        SetIPTVPlayerLastHostError(_("Video link not found."))
+        return []
+
+    def parserWEXIOSTREAM(self, baseUrl):  # add 201226 (fenixsite)
+        printDBG("parserWEXIOSTREAM baseUrl[%s]" % baseUrl)
+        # wexiostream.com/e/<id> (Next.js player): the page (Referer = the embedding site) has "source": {"origin", "token"};
+        # POST api/media/<id>/watch-sessions -> session_id, page_view_id, embed_context_token; POST .../<session>/playback-grant
+        # (X-Embed-Context) -> hls_url. Its token runs out after 10 minutes (403 for every later segment, the web player
+        # asks a new grant): buffered, the downloader fetches the whole video at full speed before that
+        import uuid
+        baseUrl = strwithmeta(baseUrl)
+        mediaId = ph.search(baseUrl, r"/(?:e|v|embed)/([0-9a-zA-Z_-]+)")[0]
+        if not mediaId:
+            return []
+        domain = urlparser.getDomain(baseUrl, False)
+        embedUrl = "%se/%s" % (domain, mediaId)
+        referer = baseUrl.meta.get("Referer", "")
+        HTTP_HEADER = self.cm.getDefaultHeader(browser="chrome")
+        if referer:
+            HTTP_HEADER["Referer"] = referer
+        sts, data = self.cm.getPage(embedUrl, {"header": HTTP_HEADER})
+        if not sts:
+            return []
+        origin, token = ph.search(data, r'\\"source\\":\{\\"origin\\":\\"([^\\"]*)\\",\\"token\\":\\"([^\\"]+)\\"')[:2]
+        if not origin:
+            origin = referer.rstrip("/")
+        apiHeader = {"User-Agent": HTTP_HEADER["User-Agent"], "Referer": embedUrl, "Origin": domain[:-1], "Accept": "application/json",
+                     "Content-Type": "application/json", "Idempotency-Key": str(uuid.uuid4())}
+        post = {"schema_version": 1, "page_view_id": str(uuid.uuid4()), "surface": "embed", "source_origin": origin,
+                "source_kind": "entry_referrer" if token else "unknown", "entry_source_token": token}
+        sts, data = self.cm.getPage("%sapi/media/%s/watch-sessions" % (domain, mediaId), {"header": apiHeader, "raw_post_data": True}, json_dumps(post))
+        try:
+            session = json_loads(data) if sts else {}
+        except Exception:
+            printExc()
+            session = {}
+        if not session.get("playback_grant_available") or not session.get("session_id"):
+            printDBG("parserWEXIOSTREAM no grant: state[%s] reason[%s]" % (session.get("state"), session.get("reason_code")))
+            SetIPTVPlayerLastHostError(_("Video link not found."))
+            return []
+        apiHeader.update({"X-Embed-Context": session.get("embed_context_token", ""), "Idempotency-Key": str(uuid.uuid4())})
+        post = {"schema_version": 1, "page_view_id": session.get("page_view_id") or post["page_view_id"], "surface": "embed"}
+        sts, data = self.cm.getPage("%sapi/media/%s/watch-sessions/%s/playback-grant" % (domain, mediaId, session["session_id"]), {"header": apiHeader, "raw_post_data": True}, json_dumps(post))
+        try:
+            hlsUrl = json_loads(data).get("hls_url", "") if sts else ""
+        except Exception:
+            printExc()
+            hlsUrl = ""
+        if not self.cm.isValidUrl(hlsUrl):
+            SetIPTVPlayerLastHostError(_("Video link not found."))
+            return []
+        meta = {"User-Agent": HTTP_HEADER["User-Agent"]}
+        links = getDirectM3U8Playlist(strwithmeta(hlsUrl, meta), checkExt=False, checkContent=True, sortWithMaxBitrate=99999999) or \
+            [{"name": "HLS", "url": strwithmeta(hlsUrl, dict(meta, iptv_proto="m3u8"))}]
+        # its H.264 says level 6.0 (720p50): the box decoders keep the last picture, the buffering copy by ffmpeg
+        # (also without a second audio track) marks it 4.2
+        for item in links:
+            item["url"] = strwithmeta(item["url"], dict(getattr(item["url"], "meta", {}), iptv_buffering="required", iptv_use_ffmpeg=True, iptv_h264_level="4.2"))
+        return links
 
     def parserANIME4UP(self, baseUrl):  # add 111226 (anime4up's own player, host_name "anime4up" - its domain changes)
         # <player>/Anime4up-S<n>/mal/<mal id>/<episode>/sub/ (Referer: the anime site): let streamUrl = "<HLS master>?token=..";
@@ -9324,6 +9474,47 @@ class pageParser(CaptchaHelper):
             urltab.append({"name": "vids.st", "url": url, "need_resolve": 0})
         return urltab
 
+    def _peestreamKeyExchange(self, page, msgId, userAgent):
+        # the AES key of the PeeStream player (add 201226): POST {m, k: KART, p: our P-256 public key} to /kx (peestream.com,
+        # then the player's own domain), the answer {s: server key, i: iv, c: wrapped key}; ECDH -> HKDF-SHA256 (salt =
+        # NONCE, info "pp-kx-v1|<msg>") -> AES-256-GCM, which unwraps the 16 byte AES-128 key. Pure Python: one
+        # point multiplication, no "cryptography" needed
+        import hmac
+        from Plugins.Extensions.IPTVPlayer.libs.ecdsa.ecdh import ECDH
+        card = self.cm.ph.getSearchGroups(page, r'''KART\s*=\s*["']([^"']+)["']''')[0]
+        nonce = self.cm.ph.getSearchGroups(page, r'''NONCE\s*=\s*["']([0-9a-fA-F]+)["']''')[0]
+        if not card or not nonce:
+            printDBG("parserPEESTREAM no key exchange card on the page")
+            return b""
+        try:
+            ecdh = ECDH(curve=ECDSA_NIST256p)
+            ecdh.generate_private_key()
+            pub = base64.b64encode(ecdh.get_public_key().to_string("uncompressed"))
+        except Exception:
+            printExc()
+            return b""
+        info = ensure_binary("pp-kx-v1|%s" % msgId)
+        header = {"User-Agent": userAgent, "Accept": "*/*", "Content-Type": "text/plain", "Origin": "https://peeplayer.com", "Referer": "https://peeplayer.com/"}
+        for host in ("https://peestream.com", "https://peeplayer.com"):
+            sts, data = self.cm.getPage(host + "/kx", {"header": header, "raw_post_data": True}, json_dumps({"m": str(msgId), "k": card, "p": ensure_str(pub)}))
+            if not sts:
+                continue
+            try:
+                ret = json_loads(data)
+                ecdh.load_received_public_key_bytes(base64.b64decode(ret["s"]))
+                secret = ecdh.generate_sharedsecret_bytes()
+                prk = hmac.new(unhexlify(nonce), secret, sha256).digest()
+                wrapKey = hmac.new(prk, info + b"\x01", sha256).digest()
+                key = python_aesgcm.new(wrapKey).open(base64.b64decode(ret["i"]), base64.b64decode(ret["c"]), info)
+            except Exception:
+                printExc()
+                continue
+            if key and len(key) == 16:
+                printDBG("parserPEESTREAM key by key exchange [%s]" % host)
+                return bytes(key)
+            printDBG("parserPEESTREAM key exchange [%s]: no key" % host)
+        return b""
+
     def parserPEESTREAM(self, baseUrl):  # add 161126 - peeplayer.com / peestream.com (premiumsmart.eu "PeeStream" mirror)
         printDBG("parserPEESTREAM baseUrl[%s]" % baseUrl)
         # fix 281126: the Chromecast master (/m/<MSG_ID>/master.m3u8) answers "forbidden" for every client. The
@@ -9334,12 +9525,17 @@ class pageParser(CaptchaHelper):
         # are written here as local files, the key too (ffmpeg's user agent gets 403 for it). Video (6 s
         # segments) and audio (64 s segments) are joined by ffmpeg (merge://): hlsdl pairs one audio segment
         # with each video segment, the sound ran minutes ahead of the picture.
-        mediaId = self.cm.ph.getSearchGroups(baseUrl, r"(?://|\.)(?:peestream|peeplayer)\.com/(?:v|e)/([0-9a-zA-Z]+)")[0]
-        if not mediaId:
-            return []
         mainUrl = "https://peeplayer.com"
         HTTP_HEADER = self.cm.getDefaultHeader(browser="chrome")
         HTTP_HEADER["Referer"] = mainUrl + "/"
+        mediaId = self.cm.ph.getSearchGroups(baseUrl, r"(?://|\.)(?:peestream|peeplayer)\.com/(?:v|e)/([0-9a-zA-Z]+)")[0]
+        listId = self.cm.ph.getSearchGroups(baseUrl, r"(?://|\.)(?:peestream|peeplayer)\.com/ef/([0-9a-zA-Z]+)")[0]
+        if not mediaId and listId:
+            # fix 201226: /ef/<list> (fenixsite) redirects to the first video, /e/<id>?list=<list>
+            sts, data = self.cm.getPage("%s/ef/%s" % (mainUrl, listId), {"header": HTTP_HEADER, "max_data_size": 0})
+            mediaId = self.cm.ph.getSearchGroups(self.cm.meta.get("url", ""), r"/(?:v|e)/([0-9a-zA-Z]+)")[0]
+        if not mediaId:
+            return []
         sts, data = self.cm.getPage("%s/e/%s" % (mainUrl, mediaId), {"header": HTTP_HEADER})
         if not sts:
             return []
@@ -9374,15 +9570,17 @@ class pageParser(CaptchaHelper):
         strimBase = pageBase(pageVar("STRIM_BASE")) or mainUrl
         keyHeader = {"User-Agent": HTTP_HEADER["User-Agent"], "Accept": "*/*", "Referer": "%s/e/%s" % (mainUrl, mediaId),
                      "Origin": mainUrl, "X-XS-P": "1", "X-Strim-Token": token}
-        sts, resp = self.cm.getPage("%s/k/%s?t=%s" % (mainUrl, msgId, urllib_quote(token, safe="")), {"header": keyHeader, "return_data": False})
-        key = b""
-        if sts and hasattr(resp, "read"):
-            try:
-                key = resp.read()
-            finally:
-                resp.close()
-        elif sts and isinstance(resp, bytes):
-            key = resp
+        # fix 201226: the plain key (/k/) answers 403 now, the player takes it by ECDH from /kx; /k/ is its fallback
+        key = self._peestreamKeyExchange(data, msgId, HTTP_HEADER["User-Agent"])
+        if not key:
+            sts, resp = self.cm.getPage("%s/k/%s?t=%s" % (mainUrl, msgId, urllib_quote(token, safe="")), {"header": keyHeader, "return_data": False})
+            if sts and hasattr(resp, "read"):
+                try:
+                    key = resp.read()
+                finally:
+                    resp.close()
+            elif sts and isinstance(resp, bytes):
+                key = resp
         if len(key) != 16:
             printDBG("parserPEESTREAM no AES key (%d bytes)" % len(key))
             return []

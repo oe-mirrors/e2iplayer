@@ -43,6 +43,8 @@ def enum(**enums):
 #                           getMPDLinksWithMeta lists the DRM tracks then (only played directly)
 #   "iptv_buffering_space": bytes the stream needs in the buffering/downloads folder, when the
 #                           host knows it (short clip); only lowers the default 1.5 GB check
+#   "iptv_h264_level":      "4.2": the H.264 SPS says a level the box decoders refuse (6.0 - no picture, the last one
+#                           stays); the ffmpeg downloader (buffering, merge://, downloads) writes this level instead
 
 #   "Host": http header field
 #   "User-Agent": http header field

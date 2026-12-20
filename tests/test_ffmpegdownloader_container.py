@@ -80,6 +80,7 @@ def ff():
     _stubModule("Plugins.Extensions.IPTVPlayer.iptvdm.iptvdh", DMHelper=helper)
     _stubModule("Plugins.Extensions.IPTVPlayer.iptvdm.downloaderhelpers", SidecarMixin=_Sidecar, shellQuote=lambda s: s,
                 H264_FIX_OPTS=("-bsf:v", "h264_metadata=zero_new_constraint_set_flags=1"),
+                h264FixOpts=lambda level="": ("-bsf:v", "h264_metadata=zero_new_constraint_set_flags=1" + (":level=%s" % level if level else "")),
                 h264FixRefused=lambda t: "bitstream filter" in t or "zero_new_constraint_set_flags" in t,
                 fixMkvH264Header=lambda p: False, fixMkvH264HeaderWhenDone=lambda p: None, MKV_LANG_CODES={"de": "ger"})
     _stubModule("Plugins.Extensions.IPTVPlayer.components.iptvplayerinit", TranslateTXT=lambda t: t)
@@ -537,6 +538,22 @@ def test_download_fixes_constrained_high_h264(ff):
     dl = _dl(ff, "https://cdn/x/live.m3u8", {"iptv_proto": "m3u8"})
     dl.start(dl.url, "/hdd/rec/New.mkv")
     assert _hasH264Fix(ff.written["/hdd/rec/New.mkv.iptv.cmd"].split("|"))
+    ff.FFMPEGDownloader.FFMPEG_VERSION = (0, 0)
+
+
+def test_link_h264_level_is_rewritten_also_when_buffered(ff):
+    # wexiostream: 720p50 marked level 6.0 - the box decoders keep the last picture; the link asks for level 4.2
+    ff.FFMPEGDownloader.FFMPEG_VERSION = (9, 0)
+    level = ["-bsf:v", "h264_metadata=zero_new_constraint_set_flags=1:level=4.2"]
+    dl = _dl(ff, "https://cdn/x/master.m3u8", {"iptv_proto": "m3u8", "iptv_h264_level": "4.2"}, download=False)
+    dl.start(dl.url, "/tmp/.iptv_buffering.flv")
+    cmd = ff.written["/tmp/.iptv_buffering.flv.iptv.cmd"].split("|")
+    assert any(cmd[i:i + 2] == level for i in range(len(cmd))) and cmd.index("-bsf:v") < cmd.index("-f")
+    # ffmpeg before 5.0: without it
+    ff.FFMPEGDownloader.FFMPEG_VERSION = (4, 4)
+    dl = _dl(ff, "https://cdn/x/master.m3u8", {"iptv_proto": "m3u8", "iptv_h264_level": "4.2"}, download=False)
+    dl.start(dl.url, "/tmp/.iptv_buffering.flv")
+    assert "-bsf:v" not in ff.written["/tmp/.iptv_buffering.flv.iptv.cmd"].split("|")
     ff.FFMPEGDownloader.FFMPEG_VERSION = (0, 0)
 
 

@@ -4,7 +4,9 @@
 #
 #  $Id$
 #
-#  Last Modified: 06.12.2026
+#  Last Modified: 20.12.2026
+#   - a link's iptv_h264_level rewrites the SPS level (also buffered playback): the box decoders refuse level 6.0
+#  06.12.2026
 #   - progress lines without "frame=" ("size= time=", VTi ffmpeg 7.0.2 with -c copy, audio only) count as progress:
 #     a complete download was INTERRUPTED
 #   - a download of a merge:// link with iptv_extra_audios (the other audio renditions of the HLS master) muxes them as further
@@ -77,7 +79,7 @@ from Plugins.Extensions.IPTVPlayer.tools.iptvtools import printDBG, printExc, ip
 from Plugins.Extensions.IPTVPlayer.tools.iptvtypes import strwithmeta
 from Plugins.Extensions.IPTVPlayer.iptvdm.basedownloader import BaseDownloader
 from Plugins.Extensions.IPTVPlayer.iptvdm.iptvdh import DMHelper
-from Plugins.Extensions.IPTVPlayer.iptvdm.downloaderhelpers import SidecarMixin, shellQuote, H264_FIX_OPTS, h264FixRefused, fixMkvH264Header, fixMkvH264HeaderWhenDone, MKV_LANG_CODES
+from Plugins.Extensions.IPTVPlayer.iptvdm.downloaderhelpers import SidecarMixin, shellQuote, h264FixOpts, h264FixRefused, fixMkvH264Header, fixMkvH264HeaderWhenDone, MKV_LANG_CODES
 from Plugins.Extensions.IPTVPlayer.components.iptvplayerinit import TranslateTXT as _
 from Plugins.Extensions.IPTVPlayer.libs import dashmpd
 ###################################################
@@ -401,9 +403,10 @@ class FFMPEGDownloader(BaseDownloader, SidecarMixin):
         cmdTab.extend(mapOpts)
         outContainer = self._outContainer()
         cmdTab.extend(['-c:v', 'copy', '-c:a', 'copy'])
-        self.h264FixUsed = self._useH264Fix()
+        level = str(strwithmeta(self.url).meta.get('iptv_h264_level', '') or '')
+        self.h264FixUsed = self._useH264Fix() or (bool(level) and self.h264Fix and self._ffmpegHasH264Fix())
         if self.h264FixUsed:
-            cmdTab.extend(H264_FIX_OPTS)
+            cmdTab.extend(h264FixOpts(level))
         if outContainer in ('mp4', 'mov'):
             # index at the start of the finished file, so players can seek in it right away
             cmdTab.extend(['-movflags', '+faststart'])
@@ -456,6 +459,11 @@ class FFMPEGDownloader(BaseDownloader, SidecarMixin):
         # itself (and must not wait for a second run). ffmpeg before 5.0 has no such option (a git build reads 0.0)
         if not self.allowFinalRename or not self.h264Fix:
             return False
+        return self._ffmpegHasH264Fix()
+
+    def _ffmpegHasH264Fix(self):
+        # ffmpeg before 5.0 has no such option (a git build reads 0.0). A link's iptv_h264_level (an SPS level the
+        # decoders refuse) also applies to buffered playback: exteplayer3 does not change the level
         return self.FFMPEG_VERSION == (0, 0) or self.FFMPEG_VERSION >= (5, 0)
 
     def _execute(self, cmdTab):

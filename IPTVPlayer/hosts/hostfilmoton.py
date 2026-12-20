@@ -1,6 +1,7 @@
 # -*- coding: utf-8 -*-
-LAST_MODIFIED = "15.11.2026"
+LAST_MODIFIED = "20.12.2026"
 # 15.11.2026 - new host: filmoton.ba (Bosnian/Croatian/Serbian subtitles; WordPress Vodi/MasVideos theme)
+# 20.12.2026 - new domain filmoton.vip
 import re
 
 from Plugins.Extensions.IPTVPlayer.components.ihost import CBaseHostClass, CHostBase
@@ -25,7 +26,11 @@ def GetConfigList():
 
 
 def gettytul():
-    return "https://filmoton.ba/"
+    return "https://filmoton.vip/"
+
+
+# earlier domains (favourites / watched rows still carry them)
+OLD_DOMAIN_RE = re.compile(r"^https?://(?:www\.)?filmoton\.(?:ba|me)/")
 
 
 class Filmoton(GenericFolderWatchedScraperMixin, CBaseHostClass):
@@ -58,7 +63,7 @@ class Filmoton(GenericFolderWatchedScraperMixin, CBaseHostClass):
         try:
             if not isinstance(cItem, dict):
                 return ""
-            url = cItem.get("url", "")
+            url = OLD_DOMAIN_RE.sub(self.MAIN_URL, cItem.get("url", ""))
             if not re.search(r'/(?:gledaj-film|serije-online|epizoda-online)/[^/]+/?$', url):
                 return ""
             if cItem.get("type", "") in ("video", "audio"):
@@ -75,6 +80,10 @@ class Filmoton(GenericFolderWatchedScraperMixin, CBaseHostClass):
     ###################################################
     # helpers
     ###################################################
+    def getPage(self, url, addParams=None, post_data=None):
+        # a favourite of an earlier domain opens on the current one (filmoton.me only says "we moved")
+        return CBaseHostClass.getPage(self, OLD_DOMAIN_RE.sub(self.MAIN_URL, url), addParams, post_data)
+
     def _getCachedPage(self, url):
         data = self.pageCache.get(url)
         if data is not None:

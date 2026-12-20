@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-LAST_MODIFIED = "10.10.2026"
+LAST_MODIFIED = "20.12.2026"
 # 07.12.2025 - Mr.X
 # 09.10.2026 - host standard, filmaon.bz -> filmaon.live (new "film24" card theme on DooPlay):
 #   - cards parsed from the film24 grid (title, year, quality, genre), First / Jump / Next page with the last page
@@ -15,6 +15,7 @@ LAST_MODIFIED = "10.10.2026"
 #   - links: doo_player_ajax "embed_url" (vk / byse / abyss / dood / turbovid), default user agent
 # 10.10.2026 - "Annem (2019) aKa My Mother": year no longer doubled; links of unsupported hosters are skipped;
 #   the old "Year" favourite opens the year list; the year list asks the API for the newest years first
+# 20.12.2026 - links from the players' data-source (admin-ajax answers 400)
 import datetime
 import re
 
@@ -340,11 +341,19 @@ class Filmaon(GenericFolderWatchedScraperMixin, CBaseHostClass):
         params = dict(self.defaultParams)
         params["header"] = dict(self.HEADER, Referer=url, Origin=self.MAIN_URL.rstrip("/"), Accept="*/*")
         params["header"]["X-Requested-With"] = "XMLHttpRequest"
-        for dtype, post, nume in re.findall(r"data-type='([^']+)'\s*data-post='(\d+)'\s*data-nume='(\d+)'", data):
-            sts, answer = self.getPage(self.getFullUrl("wp-admin/admin-ajax.php"), dict(params), {"action": "doo_player_ajax", "post": post, "nume": nume, "type": dtype})
-            if not sts:
-                continue
-            link = self.cm.ph.getSearchGroups(answer, r'"embed_url"\s*:\s*"([^"]+)"')[0].replace("\\/", "/")
+        for option in re.findall(r"<li[^>]+dooplay_player_option[^>]*>", data):
+            nume = self.cm.ph.getSearchGroups(option, r"data-nume='([^']+)'")[0]
+            if not nume.isdigit():
+                continue  # the trailer
+            # the hoster url sits in data-source now; admin-ajax answers 400 without the page's nonce
+            link = self.cm.ph.getSearchGroups(option, r"data-source='([^']+)'")[0].replace("&amp;", "&")
+            if not link:
+                dtype = self.cm.ph.getSearchGroups(option, r"data-type='([^']+)'")[0]
+                post = self.cm.ph.getSearchGroups(option, r"data-post='(\d+)'")[0]
+                sts, answer = self.getPage(self.getFullUrl("wp-admin/admin-ajax.php"), dict(params), {"action": "doo_player_ajax", "post": post, "nume": nume, "type": dtype})
+                if not sts:
+                    continue
+                link = self.cm.ph.getSearchGroups(answer, r'"embed_url"\s*:\s*"([^"]+)"')[0].replace("\\/", "/")
             if link.startswith("//"):
                 link = "https:" + link
             if not self.cm.isValidUrl(link) or "youtube." in link or link in [str(x["url"]) for x in urltab]:

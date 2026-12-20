@@ -142,6 +142,7 @@ def _setUp():
     _stubModule(PKG + ".iptvdm.iptvdh", DMHelper=_DMHelper)
     _stubModule(PKG + ".iptvdm.downloaderhelpers", SidecarMixin=_Sidecar, shellQuote=lambda s: s,
                 H264_FIX_OPTS=("-bsf:v", "h264_metadata=zero_new_constraint_set_flags=1"),
+                h264FixOpts=lambda level="": ("-bsf:v", "h264_metadata=zero_new_constraint_set_flags=1" + (":level=%s" % level if level else "")),
                 h264FixRefused=lambda t: "bitstream filter" in t or "zero_new_constraint_set_flags" in t,
                 fixMkvH264Header=lambda p: False, fixMkvH264HeaderWhenDone=lambda p: None,
                 MKV_LANG_CODES={"de": "ger", "en": "eng"}, subtitleLangCode=lambda lang: (lang or "")[:2].lower(),

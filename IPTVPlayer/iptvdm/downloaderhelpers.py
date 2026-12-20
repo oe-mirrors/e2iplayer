@@ -1,6 +1,7 @@
 # -*- coding: utf-8 -*-
 # IPTV download manager API
 # # added: 07.08.2026 - Shared helpers for Downloader: Py2/Py3 safe text & path handling, shell quoting, and the sidecar, (.txt description + .jpg poster). - Kamikaze24
+# 20.12.2026 - h264FixOpts(): H264_FIX_OPTS with a lower SPS level (iptv_h264_level of a link).
 # 09.12.2026 - a download's subtitles are fetched without the video's Origin, with it only when that fails (VOE: 404).
 # 07.12.2026 - the subtitles put into an MKV: a forced track gets the "forced" flag.
 # 06.12.2026 - the subtitles put into an MKV: the full track in the box language is the default one.
@@ -43,6 +44,14 @@ except NameError:
 # in the copy - a rewrite of the stream headers, no re-encoding. ffmpeg stops at once on other video codecs (HEVC ...)
 # and older builds do not know the option: the run goes again without it (h264FixRefused)
 H264_FIX_OPTS = ('-bsf:v', 'h264_metadata=zero_new_constraint_set_flags=1')
+
+
+def h264FixOpts(level=''):
+    # H264_FIX_OPTS, with level also the SPS level: the decoders of the boxes refuse a level above 5.2 and keep the
+    # last picture (wexiostream: 720p50 marked level 6.0); "4.2" covers 1080p60
+    if not level:
+        return H264_FIX_OPTS
+    return ('-bsf:v', 'h264_metadata=zero_new_constraint_set_flags=1:level=%s' % level)
 
 
 def h264FixRefused(text):
