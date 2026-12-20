@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-LAST_MODIFIED = "12.12.2026"
+LAST_MODIFIED = "20.12.2026"
 ###################################################
 from Plugins.Extensions.IPTVPlayer.components.ihost import IHost, CDisplayListItem, RetHost, CUrlItem, CBaseHostClass, ArticleContent
 from Plugins.Extensions.IPTVPlayer.libs import ph
@@ -690,6 +690,7 @@ SITEDATA = {
 'WATCHXXXFREE': ('https://xxxfree.watch', '', ''),
 # 'XSHARINGS': ('https://xsharings.com', '', ''),  # DISABLED - the domain is parked (domain sale lander over http, no TLS on https), no site left (28.11.2026)
 'EUROXXX': ('https://euroxxx.net', '', ''),
+'CREAMPIEONLY': ('https://www.creampieonly.com', '', ''),
 'WHEREISMYPORN': ('https://whereismyporn.com', '', ''),
 'PORNEEC': ('https://porneec.com', '', ''),
 'BRAVOPORNOS': ('https://www.bravopornos.com', '', ''),
@@ -1011,6 +1012,7 @@ MOVIE_NETWORK = {
 	'WATCHXXXFREE': {'url': 'https://xxxfree.watch', 'sorts': RT_SORTS[:3], 'region': RT_REGION, 'categories': RT_CATEGORIES},
 	# DISABLED 28.11.2026, see SITEDATA: 'XSHARINGS': {'url': 'https://xsharings.com', 'sorts': RT_SORTS, 'region': RT_REGION, 'categories': RT_CATEGORIES},
 	'EUROXXX': {'url': 'https://euroxxx.net', 'sorts': RT_SORTS, 'region': RT_REGION, 'categories': RT_CATEGORIES, 'image': r'''data-main-thumb=["']([^"']+)["']'''},
+	'CREAMPIEONLY': {'url': 'https://www.creampieonly.com', 'sorts': RT_SORTS, 'region': RT_REGION, 'categories': RT_CATEGORIES, 'image': r'''data-main-thumb=["']([^"']+)["']'''},
 	# (latestpornvideo.com is the same site) its <link rel="next"> keeps ?filter=
 	'WHEREISMYPORN': {'url': 'https://whereismyporn.com', 'sorts': tuple((t, p.replace('?s=&', '?')) for t, p in RT_SORTS), 'region': RT_REGION},
 	# own file in <meta itemprop="contentUrl">
@@ -4332,7 +4334,7 @@ class _SelfTestSession(object):
 
 
 class Host(CBaseHostClass, XXXParser):
-	XXXversion = "2026.12.12.1"
+	XXXversion = "2026.12.20.1"
 	# a Host of a helper thread of the global search (newSearchWorker()): no retries, no "not found" menu
 	searchWorker = False
 	# while the site self-test runs: the time the current site's requests stop (SELFTEST_SITE_SECONDS), 0 otherwise
