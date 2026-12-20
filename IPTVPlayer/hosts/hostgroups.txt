@@ -233,7 +233,8 @@
   "francetv",
   "rtpplay",
   "bbciplayer",
-  "m3upt"
+  "m3upt",
+  "bxtv"
  ],
  "news": [
   "euronews",
