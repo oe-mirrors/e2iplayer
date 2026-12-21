@@ -98,3 +98,16 @@ def test_popup_rows_follow_the_option(chrome):
     assert chrome.choiceBoxHeight(5) == int(5 * 56 / 1.5) + 176 > normal
     # a long list is still capped
     assert chrome.choiceBoxHeight(40) == 660
+
+
+def test_small_shrinks_font_and_rows(chrome):
+    chrome._option.list_font_size.value = 'small'
+    assert chrome.listFontScale() == 0.85
+    assert chrome.listFont(1280) == ("Regular", 15, 30, 0)
+    assert chrome.listFont(1920) == ("Regular", 24, 34, 0)
+    assert chrome.listFont(2560) == ("Regular", 38, 47, 0)
+    # settings rows: smaller font, still whole rows in the list height
+    rowH, font = chrome.configListRow(530)
+    assert font == 17 and rowH < 32 and 530 % rowH < 530 // rowH
+    # pickers get lower with the smaller rows
+    assert chrome.choiceBoxHeight(5) == int(5 * 34 / 1.5) + 176

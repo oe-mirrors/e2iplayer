@@ -183,7 +183,7 @@ def tierRowHeight(hd, fhd, wqhd, screenwidth=None):
 
 
 # "List font size" (config.plugins.iptvplayer.list_font_size): factor on font and row height of the lists
-LIST_FONT_SCALE = {'normal': 1.0, 'large': 1.2, 'xlarge': 1.4}
+LIST_FONT_SCALE = {'small': 0.85, 'normal': 1.0, 'large': 1.2, 'xlarge': 1.4}
 LIST_FONT_SIZES = {35: 18, 40: 28, 55: 45}  # tier row height -> font size
 
 

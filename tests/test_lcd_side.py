@@ -225,3 +225,72 @@ def test_skin_cover_xml(lcd):
     lines = [e for e in root.findall('eLabel') if e.get('text') is None]
     assert len(lines) == 4
     ET.fromstring(summary.skinPlain)
+
+
+def _pngPixels(data):
+    # (width, height, rows of (r, g, b)) of an RGB PNG without filters, as lcdGradientPng writes it
+    import struct
+    import zlib
+    assert data[:8] == b'\x89PNG\r\n\x1a\n'
+    pos, idat, size = 8, b'', None
+    while pos < len(data):
+        length, tag = struct.unpack('>I4s', data[pos:pos + 8])
+        body = data[pos + 8:pos + 8 + length]
+        assert struct.unpack('>I', data[pos + 8 + length:pos + 12 + length])[0] == zlib.crc32(tag + body) & 0xffffffff
+        if tag == b'IHDR':
+            size = struct.unpack('>II', body[:8])
+            assert body[8:] == b'\x08\x02\x00\x00\x00'
+        elif tag == b'IDAT':
+            idat += body
+        pos += 12 + length
+    w, h = size
+    raw = zlib.decompress(idat)
+    stride = 1 + 3 * w
+    assert len(raw) == stride * h
+    return w, h, [[tuple(raw[y * stride + 1 + 3 * x:y * stride + 4 + 3 * x]) for x in range(w)] for y in range(h)]
+
+
+def test_gradient_png(lcd):
+    w, h, rows = _pngPixels(lcd.lcdGradientPng(101, 4, lcd.LCD_BAR_GRADIENT, border=0))
+    assert (w, h) == (101, 4)
+    assert rows[0][0] == (0x00, 0xc0, 0x00) and rows[0][50] == (0xff, 0xd8, 0x00) and rows[0][100] == (0xff, 0x00, 0x00)
+    assert all(row == rows[0] for row in rows)
+    # with a frame the gradient spans the inside: first and last inner pixel are green and red
+    w, h, rows = _pngPixels(lcd.lcdGradientPng(24, 6, lcd.LCD_BAR_GRADIENT, border=2))
+    assert rows[3][2] == rows[3][0] == (0x00, 0xc0, 0x00) and rows[3][21] == rows[3][23] == (0xff, 0x00, 0x00)
+
+
+def _bar(root):
+    return next(e for e in root.findall('widget') if e.get('render') == 'Progress')
+
+
+def test_gradient_bar_in_the_skin(lcd, tmp_path):
+    lcd.GetTmpDir = lambda *a: str(tmp_path)
+    _set(lcd, lcd_cover=False, lcd_long_titles='pages', lcd_bar_color='gradient', lcd_bar_frame='same')
+    summary = _summary(lcd, 400, 240)
+    summary.computeLayout(True)
+    bar = _bar(ET.fromstring(summary.skinPlain))
+    path = bar.get('pixmap')
+    assert path and os.path.isfile(path)
+    # the picture has the size of the whole bar, the frame 'same' is white with the gradient
+    w, h, rows = _pngPixels(open(path, 'rb').read())
+    assert (w, h) == (int(bar.get('size').split(',')[0]), int(bar.get('size').split(',')[1]))
+    assert bar.get('borderColor') == '#ffffff' and bar.get('foregroundColor') == '#00c000'
+    # written once, a second layout of the same size reuses it
+    mtime = os.path.getmtime(path)
+    summary.computeLayout(True)
+    assert _bar(ET.fromstring(summary.skinPlain)).get('pixmap') == path and os.path.getmtime(path) == mtime
+
+
+def test_gradient_falls_back_to_a_plain_bar(lcd, tmp_path):
+    lcd.GetTmpDir = lambda *a: str(tmp_path / 'missing')   # cannot be written
+    _set(lcd, lcd_cover=False, lcd_long_titles='pages', lcd_bar_color='gradient', lcd_bar_frame='white')
+    summary = _summary(lcd, 400, 240)
+    summary.computeLayout(True)
+    bar = _bar(ET.fromstring(summary.skinPlain))
+    assert bar.get('pixmap') is None and bar.get('foregroundColor') == '#00c000'
+    # a plain colour has no picture
+    _set(lcd, lcd_bar_color='blue', lcd_bar_frame='same')
+    summary.computeLayout(True)
+    bar = _bar(ET.fromstring(summary.skinPlain))
+    assert bar.get('pixmap') is None and bar.get('foregroundColor') == bar.get('borderColor') == '#2a6bff'

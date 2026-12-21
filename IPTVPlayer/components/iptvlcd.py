@@ -24,7 +24,9 @@ from Tools.LoadPixmap import LoadPixmap
 from Components.config import config
 from Components.Sources.StaticText import StaticText
 from Components.Sources.Progress import Progress
+import struct
 import time
+import zlib
 from datetime import timedelta
 from hashlib import md5
 from os import path as os_path, listdir as os_listdir, remove as os_remove, rename as os_rename
@@ -51,6 +53,9 @@ LCD_BAR_BORDER = '#ffffff'
 LCD_BAR_COLORS = {'red': '#ff0000', 'green': '#00c000', 'blue': '#2a6bff', 'yellow': '#ffd800', 'orange': '#ff8000',
                   'cyan': '#00d0ff', 'magenta': '#ff40ff', 'white': '#ffffff'}
 LCD_BAR_FRAMES = {'white': '#ffffff', 'grey': '#a0a0a0'}   # 'same' = the colour of the fill, 'none' = no frame
+# lcd_bar_color 'gradient': a picture of the whole bar from green over yellow to red (lcdBarGradientPath); the
+# progress reveals it from the left, so the end of the film is red. Frame 'same' is white then
+LCD_BAR_GRADIENT = ('#00c000', '#ffd800', '#ff0000')
 # border that the housing of a receiver hides, per display size: {(width, height): (left, right, top, bottom)}
 # example: {(800, 480): (20, 20, 10, 10)}; sizes that are not listed use IPTVExtMoviePlayerColorSummary.LCD_MARGIN_*
 LCD_MARGINS = {}
@@ -377,14 +382,50 @@ def lcdDecodeCover(cover, path, callBackFun, ident):
 
 
 def lcdBarColors():
-    # (fill, frame, frame width factor) of the progress bar from the settings lcd_bar_color and lcd_bar_frame
-    fill = LCD_BAR_COLORS.get(lcdSetting('lcd_bar_color', ''), LCD_BAR_FILL)
+    # (fill, frame, frame width factor) of the progress bar from the settings lcd_bar_color and lcd_bar_frame; with
+    # the gradient the fill is its first colour (used when its picture cannot be written)
+    gradient = lcdSetting('lcd_bar_color', '') == 'gradient'
+    fill = LCD_BAR_GRADIENT[0] if gradient else LCD_BAR_COLORS.get(lcdSetting('lcd_bar_color', ''), LCD_BAR_FILL)
     frame = lcdSetting('lcd_bar_frame', 'white')
     if frame == 'none':
         return fill, LCD_BAR_BORDER, 0
     if frame == 'same':
-        return fill, fill, 1
+        return fill, LCD_BAR_BORDER if gradient else fill, 1
     return fill, LCD_BAR_FRAMES.get(frame, LCD_BAR_BORDER), 1
+
+
+def lcdGradientPng(width, height, stops, border=0):
+    # a PNG (RGB, 8 bit) of a horizontal gradient through the colours stops ('#rrggbb'), written without Pillow; the
+    # gradient spans the inside of the frame (border px on each side keep the colour of the nearest end)
+    cols = [tuple(int(c[i:i + 2], 16) for i in (1, 3, 5)) for c in stops]
+    inner = max(1, width - 2 * border)
+    row = bytearray()
+    for x in range(width):
+        t = min(max(x - border, 0), inner - 1) / float(max(1, inner - 1)) * (len(cols) - 1)
+        i = min(int(t), len(cols) - 2)
+        a, b = cols[i], cols[i + 1]
+        row += bytearray(int(round(a[k] + (b[k] - a[k]) * (t - i))) for k in range(3))
+    raw = b''.join(b'\x00' + bytes(row) for _ in range(height))
+
+    def chunk(tag, data):
+        return struct.pack('>I', len(data)) + tag + data + struct.pack('>I', zlib.crc32(tag + data) & 0xffffffff)
+    return (b'\x89PNG\r\n\x1a\n' + chunk(b'IHDR', struct.pack('>IIBBBBB', width, height, 8, 2, 0, 0, 0))
+            + chunk(b'IDAT', zlib.compress(raw, 9)) + chunk(b'IEND', b''))
+
+
+def lcdBarGradientPath(width, height, border):
+    # the gradient picture of a bar of this size in the temporary folder, written once (the progress renderer cuts
+    # it to the filled part); None when it cannot be written - the bar is plain then
+    try:
+        path = os_path.join(GetTmpDir(), 'lcd_bar_%dx%d_%d.png' % (width, height, border))
+        if not os_path.isfile(path):
+            with open(path + '.part', 'wb') as f:
+                f.write(lcdGradientPng(width, height, LCD_BAR_GRADIENT, border))
+            os_rename(path + '.part', path)
+        return path
+    except Exception:
+        printExc()
+        return None
 
 
 def lcdDisplaySize(default):
@@ -758,6 +799,12 @@ class IPTVExtMoviePlayerColorSummary(Screen):
         self.fTitleMin, self.fTitle, self.fTitleCover, self.fTitleMinBeside = L['fTitleMin'], L['fTitle'], L['fTitleCover'], L['fTitleMinBeside']
         self.rectFull, self.rectBeside, self.besideAlign, self.besideOneLine = L['rectFull'], L['rectBeside'], L['besideAlign'], L['besideOneLine']
         barFill, barBorderColor, barFrame = lcdBarColors()
+        barPixmap = ''
+        if lcdSetting('lcd_bar_color', '') == 'gradient':
+            gradientPath = lcdBarGradientPath(L['cw'], L['barH'], L['barBorder'] * barFrame)
+            if gradientPath:
+                barPixmap = ' pixmap="%s"' % gradientPath
+            printDBG("IPTVExtMoviePlayerColorSummary.computeLayout bar gradient[%s]" % gradientPath)
         printDBG("IPTVExtMoviePlayerColorSummary.computeLayout display[%dx%d] mode[%s] cover[%s] fit[%s] side[%s] side options%r runs[%d] renderer[%s] font[%s] fTime[%d] title[%d] pct time[%d] title[%d] bar[%s/%s/%d h%d y%d] full%r beside%r cover%r right%r line%r" % (
             self.w, self.h, mode, coverMode, lcdSetting('lcd_cover_fit', 'auto'), self.sideMode, sideOpts if self.sideMode else None, self.titleRuns, RUNNING_TEXT_RENDERER, LCD_FONT,
             L['fTime'], L['fTitleMinBeside'], timePct, titlePct, barFill, barBorderColor, barFrame, L['barH'], L['barY'],
@@ -779,12 +826,12 @@ class IPTVExtMoviePlayerColorSummary(Screen):
         self.skinPlain = """
         <screen position="0,0" size="%(w)d,%(h)d" backgroundColor="#000000">
             %(titleWidget)s
-            <widget source="parent.lcdProgress" render="Progress" position="%(x)d,%(barY)d" size="%(cw)d,%(barH)d" foregroundColor="%(barFill)s" backgroundColor="%(barBack)s" borderWidth="%(barBorder)d" borderColor="%(barBorderColor)s" />
+            <widget source="parent.lcdProgress" render="Progress" position="%(x)d,%(barY)d" size="%(cw)d,%(barH)d" foregroundColor="%(barFill)s" backgroundColor="%(barBack)s" borderWidth="%(barBorder)d" borderColor="%(barBorderColor)s"%(barPixmap)s />
             %(timeWidgets)s
         </screen>""" % {'w': L['w'], 'h': L['h'], 'x': L['x0'] + L['pad'], 'cw': L['cw'],
                         'titleWidget': self.titleWidgetXml(self.rectFull, L['fTitleMin'], 'center'),
                         'barY': L['barY'], 'barH': L['barH'], 'barBorder': L['barBorder'] * barFrame, 'barFill': barFill, 'barBack': LCD_BAR_BACK,
-                        'barBorderColor': barBorderColor, 'timeWidgets': timeWidgets}
+                        'barBorderColor': barBorderColor, 'barPixmap': barPixmap, 'timeWidgets': timeWidgets}
         # the scrolling title is a renderer that cannot be moved like a label: one per place, the unused one is suspended
         besideTitle = ''
         if self.titleScroll:
