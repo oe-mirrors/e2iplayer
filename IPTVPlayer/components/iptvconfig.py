@@ -267,7 +267,7 @@ config.plugins.iptvplayer.use_colors = ConfigYesNo(default=True)
 # the video PLAYER's on-screen info banner during playback
 config.plugins.iptvplayer.show_header_clock = ConfigYesNo(default=True)
 # font and row height of the item lists and their choice boxes (skinchrome.listFont)
-config.plugins.iptvplayer.list_font_size = ConfigSelection(default="normal", choices=[('normal', _('Normal')), ('large', _('Large')), ('xlarge', _('Very large'))])
+config.plugins.iptvplayer.list_font_size = ConfigSelection(default="normal", choices=[('small', _('Small')), ('normal', _('Normal')), ('large', _('Large')), ('xlarge', _('Very large'))])
 # MiniTV: the settings, the host selection and the INFO screen fill the screen and show the
 # running TV picture in a TV frame (skinchrome.build_minitv), like the MiniTV skins' main list
 config.plugins.iptvplayer.minitv_menus = ConfigYesNo(default=False)
@@ -529,7 +529,7 @@ config.plugins.iptvplayer.lcd_side_title = ConfigSelection(default="full", choic
 config.plugins.iptvplayer.lcd_side_labels = ConfigYesNo(default=False)
 config.plugins.iptvplayer.lcd_side_align = ConfigSelection(default="right", choices=[('right', _('Right')), ('center', _('Centered'))])
 config.plugins.iptvplayer.lcd_side_lines = ConfigYesNo(default=True)
-config.plugins.iptvplayer.lcd_bar_color = ConfigSelection(default="red", choices=[('red', _('Red')), ('green', _('Green')), ('blue', _('Blue')), ('yellow', _('Yellow')), ('orange', _('Orange')), ('cyan', _('Cyan')), ('magenta', _('Magenta')), ('white', _('White'))])
+config.plugins.iptvplayer.lcd_bar_color = ConfigSelection(default="red", choices=[('red', _('Red')), ('green', _('Green')), ('blue', _('Blue')), ('yellow', _('Yellow')), ('orange', _('Orange')), ('cyan', _('Cyan')), ('magenta', _('Magenta')), ('white', _('White')), ('gradient', _('Gradient: green, yellow, red'))])
 config.plugins.iptvplayer.lcd_bar_frame = ConfigSelection(default="white", choices=[('white', _('White')), ('grey', _('Grey')), ('same', _('Same as the bar')), ('none', _('No frame'))])
 config.plugins.iptvplayer.use_clear_iframe = ConfigYesNo(default=False)
 config.plugins.iptvplayer.show_iframe = ConfigYesNo(default=True)
