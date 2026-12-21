@@ -9,7 +9,8 @@ import stat
 import sys
 
 ROOT = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "IPTVPlayer")
-PROBE_FUNCS = ("GetExtePlayer3Info", "ExtePlayer3Version", "ExtePlayer3Cap", "ExtePlayer3CoversBufferingReason")
+PROBE_FUNCS = ("_probePlayerInfo", "GetExtePlayer3Info", "ExtePlayer3Version", "ExtePlayer3Cap", "ExtePlayer3CoversBufferingReason",
+               "GetGstPlayer2Info", "GstPlayer2Cap")
 
 
 def _functions(relPath, names, namespace):
@@ -37,7 +38,8 @@ def _fakePlayer(tmp_path, stderrText):
 def _probe(tmp_path, stderrText):
     ns = {"os": os, "threading": None, "printDBG": lambda *a: None, "printExc": lambda *a: None,
           "ensure_str": lambda b, errors="strict": b.decode("utf-8", errors) if isinstance(b, bytes) else b,
-          "EXTEPLAYER3_PATH": _fakePlayer(tmp_path, stderrText), "_extePlayer3Info": [(None, {})]}
+          "EXTEPLAYER3_PATH": _fakePlayer(tmp_path, stderrText), "_extePlayer3Info": [(None, {})],
+          "GSTPLAYER2_PATH": str(tmp_path / "missing-gstplayer2"), "_gstPlayer2Info": [(None, {})]}
     return _functions("tools/iptvtools.py", PROBE_FUNCS, ns)
 
 
@@ -72,6 +74,19 @@ def test_probe_without_the_line_or_player(tmp_path):
     assert ns["GetExtePlayer3Info"]() == {} and ns["ExtePlayer3Version"]() == 0
     ns["EXTEPLAYER3_PATH"] = str(tmp_path / "missing")
     assert ns["GetExtePlayer3Info"]() == {}
+
+
+def test_gstplayer2_probe(tmp_path):
+    # gstplayer2 writes GSTPLAYER_EXTENDED the same way; the 2017 gstplayer / no gstplayer2: no feature
+    ns = _probe(tmp_path, '{"GSTPLAYER_EXTENDED":{"version":10046,"gst_ver_major":1,"start":1,"seekms":1,"xaudio":1}}\n')
+    assert ns["GstPlayer2Cap"]("xaudio") == 0 and ns["GetGstPlayer2Info"]() == {}
+    ns["GSTPLAYER2_PATH"] = ns["EXTEPLAYER3_PATH"]
+    assert ns["GstPlayer2Cap"]("version") == 10046 and ns["GstPlayer2Cap"]("xaudio") == 1 and ns["GstPlayer2Cap"]("gsub") == 0
+    # exteplayer3's line is not gstplayer2's
+    assert ns["GetExtePlayer3Info"]() == {}
+    ns = _probe(tmp_path, '{"GSTPLAYER_EXTENDED":{"version":10022,"gst_ver_major":1}}\n')
+    ns["GSTPLAYER2_PATH"] = ns["EXTEPLAYER3_PATH"]
+    assert ns["GstPlayer2Cap"]("version") == 10022 and ns["GstPlayer2Cap"]("start") == 0
 
 
 def _clearKeys():

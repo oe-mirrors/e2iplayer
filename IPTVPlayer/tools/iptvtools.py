@@ -939,23 +939,23 @@ EXTEPLAYER3_PATH = '/usr/bin/exteplayer3'
 _extePlayer3Info = [(None, {})]
 
 
-def GetExtePlayer3Info():
-    # the EPLAYER3_EXTENDED line of the installed exteplayer3 ({"version": 188, "hlsseg": 3, "start": 1, ...}), {} when
-    # there is none or the player does not send it. exteplayer3 writes it to stderr before it parses its arguments,
-    # started without any it then prints the usage and ends. Cached until the binary changes (a feed update).
+def _probePlayerInfo(path, name, cache):
+    # the <name> line ({"<name>": {"version": ..., <feature>: 1, ...}}) a player writes to stderr before it parses its
+    # arguments; started without any it then prints the usage and ends. {} when there is none. Cached in cache[0]
+    # until the binary changes (a feed update).
     try:
-        st = os.stat(EXTEPLAYER3_PATH)
+        st = os.stat(path)
     except Exception:
         return {}
-    key = (st.st_mtime, st.st_size)
-    cachedKey, cachedInfo = _extePlayer3Info[0]
+    key = (path, st.st_mtime, st.st_size)
+    cachedKey, cachedInfo = cache[0]
     if cachedKey == key:
         return cachedInfo
     info = {}
     try:
         import json
         import subprocess
-        proc = subprocess.Popen([EXTEPLAYER3_PATH], stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.PIPE)
+        proc = subprocess.Popen([path], stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.PIPE)
         try:
             err = proc.communicate(timeout=5)[1]
         except subprocess.TimeoutExpired:
@@ -963,23 +963,29 @@ def GetExtePlayer3Info():
             err = proc.communicate()[1]
         for line in ensure_str(err or b'', errors='ignore').splitlines():
             line = line.strip()
-            if line.startswith('{') and '"EPLAYER3_EXTENDED"' in line:
-                info = json.loads(line).get('EPLAYER3_EXTENDED') or {}
+            if line.startswith('{') and ('"%s"' % name) in line:
+                info = json.loads(line).get(name) or {}
                 break
     except Exception:
         printExc()
-    printDBG('GetExtePlayer3Info %r' % info)
-    _extePlayer3Info[0] = (key, info)
+    printDBG('%s %s %r' % (path, name, info))
+    cache[0] = (key, info)
     return info
+
+
+def GetExtePlayer3Info():
+    # the EPLAYER3_EXTENDED line of the installed exteplayer3 ({"version": 188, "hlsseg": 3, "start": 1, ...})
+    return _probePlayerInfo(EXTEPLAYER3_PATH, 'EPLAYER3_EXTENDED', _extePlayer3Info)
 
 
 def WarmExtePlayer3Info():
     # the first probe in the background (plugin start): playVideo, the player and its settings find it cached and
-    # do not wait for exteplayer3 on the GUI thread
-    try:
-        threading.Thread(target=GetExtePlayer3Info, name='E2iExtePlayer3Probe').start()
-    except Exception:
-        printExc()
+    # do not wait for exteplayer3 / gstplayer2 on the GUI thread
+    for target, name in ((GetExtePlayer3Info, 'E2iExtePlayer3Probe'), (GetGstPlayer2Info, 'E2iGstPlayer2Probe')):
+        try:
+            threading.Thread(target=target, name=name).start()
+        except Exception:
+            printExc()
 
 
 def ExtePlayer3Version():
@@ -1011,13 +1017,33 @@ def ExtePlayer3CoversBufferingReason(reason):
     return False
 
 
+GSTPLAYER2_PATH = '/usr/bin/gstplayer2'
+# (stat key of the binary, its GSTPLAYER_EXTENDED dict), as _extePlayer3Info
+_gstPlayer2Info = [(None, {})]
+
+
 def GetGstPlayerPath():
-    # gstplayer2 (oe-mirrors/iptvplayer-bin-components, also used by
-    # ServiceApp) has all of mx3L's fixes but a getopt command line;
-    # /usr/bin/gstplayer is the 2017 build with positional arguments
-    if IsExecutable('/usr/bin/gstplayer2'):
-        return '/usr/bin/gstplayer2'
+    # gstplayer2 (oe-mirrors/gstplayer2, also used by ServiceApp) has a getopt
+    # command line; /usr/bin/gstplayer is the 2017 build with positional arguments
+    if IsExecutable(GSTPLAYER2_PATH):
+        return GSTPLAYER2_PATH
     return '/usr/bin/gstplayer'
+
+
+def GetGstPlayer2Info():
+    # the GSTPLAYER_EXTENDED line of the installed gstplayer2: "version" (10000 + n) and one key per feature of
+    # oe-mirrors/gstplayer2 ("start", "c_l", "seekms", "playbin3", "drmkey", "gsub", "xaudio"); an older gstplayer2
+    # sends only the version, the 2017 gstplayer nothing. gstplayer2 stops with its usage at an option it does not
+    # know: a feature option only when the player reports the key
+    return _probePlayerInfo(GSTPLAYER2_PATH, 'GSTPLAYER_EXTENDED', _gstPlayer2Info)
+
+
+def GstPlayer2Cap(name):
+    # a feature of GSTPLAYER_EXTENDED as a number, 0 when missing or without gstplayer2
+    try:
+        return int(GetGstPlayer2Info().get(name, 0))
+    except (TypeError, ValueError):
+        return 0
 
 
 # gstplayer opens a file that is still downloading via ifd:// when it gets a
