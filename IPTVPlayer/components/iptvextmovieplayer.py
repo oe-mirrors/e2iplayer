@@ -36,7 +36,7 @@ from Plugins.Extensions.IPTVPlayer.tools.iptvtools import printDBG, printExc, Ge
                                                           GetE2VideoPolicy, SetE2VideoPolicy, GetDefaultLang, GetPolishSubEncoding, iptv_system, \
                                                           GetE2AudioCodecMixOption, SetE2AudioCodecMixOption, CreateTmpFile, GetTmpDir, IsExecutable, GetGstIfdSrc, GetGstPlayerPath, MapUcharEncoding, \
                                                           GetE2VideoModeChoices, GetE2VideoMode, SetE2VideoMode, GetPlayerSkinDir, GetNice, E2PrioFix, \
-                                                          StripColorCodes, mkdirs, ExtePlayer3Cap, ExtePlayer3Version, EXTEPLAYER3_PATH
+                                                          StripColorCodes, mkdirs, ExtePlayer3Cap, ExtePlayer3Version, EXTEPLAYER3_PATH, GstPlayer2Cap
 from Plugins.Extensions.IPTVPlayer.tools.iptvsubtitles import IPTVSubtitlesHandler, IPTVEmbeddedSubtitlesHandler, IPTVGraphicSubtitlesHandler
 from Plugins.Extensions.IPTVPlayer.tools.iptvmoviemetadata import IPTVMovieMetaDataHandler
 from Plugins.Extensions.IPTVPlayer.components.iptvplayerinit import TranslateTXT as _
@@ -927,6 +927,10 @@ class IPTVExtMoviePlayer(Screen):
 
         self.isClosing = False
         self.responseData = ""
+        # gstplayer2's {"log": ...} lines on stdout (HTTP errors of GStreamer): the rest of a line, the last lines
+        self.stdoutData = ""
+        self.playerLogLines = []
+        self.readPlayerStdout = False
 
         # playback info
         # GUI
@@ -1033,7 +1037,7 @@ class IPTVExtMoviePlayer(Screen):
         self.subHandler['marker'] = None
         self.subHandler['synchro'] = {'visible': False, 'guiElemNames': ['subSynchroLabel', 'subSynchroIcon'], 'icon': None}
         self.subHandler['pos_y_offset'] = 0
-        # image subtitles, 'enabled' when exteplayer3 runs with -G
+        # image subtitles, 'enabled' when exteplayer3 or gstplayer2 runs with -G
         graphicDir = GetTmpDir('e2i_graphic_subs')
         self.graphicSubs = {'enabled': False, 'dir': graphicDir, 'handler': IPTVGraphicSubtitlesHandler(graphicDir), 'marker': None}
         for idx in range(self.GRAPHIC_SUB_RECTS):
@@ -3124,6 +3128,25 @@ class IPTVExtMoviePlayer(Screen):
             self.console.sendCtrlC()
         self.onLeavePlayer()
 
+    def gstPlayerStdoutAvailable(self, data):
+        # gstplayer2 writes the HTTP errors of GStreamer (a segment, a key, the stream) as {"log":"gst: ..."} to stdout,
+        # once in 5 s per text; kept for the error message, which only has GStreamer's general text
+        if None is data or self.isClosing:
+            return
+        lines = (self.stdoutData + ensure_str(data)).split('\n')
+        self.stdoutData = lines.pop()[-4096:]
+        for line in lines:
+            line = line.strip()
+            if not line.startswith('{"log"'):
+                continue
+            try:
+                text = ensure_str(json.loads(line).get('log', '')).strip()
+            except Exception:
+                continue
+            if text:
+                printDBG('gstplayer2 %s' % text)
+                self.playerLogLines = (self.playerLogLines + [text])[-5:]
+
     def eplayer3DataAvailable2(self, data):
         if None is data or self.isClosing:
             return
@@ -3163,9 +3186,10 @@ class IPTVExtMoviePlayer(Screen):
                 params['height'] = int(obj['h'])
                 params['progressive'] = None
                 try:
-                    if int(obj['p']):
+                    # gstplayer2 sends -1 while the scan type is not known
+                    if int(obj['p']) > 0:
                         params['progressive'] = True
-                    else:
+                    elif int(obj['p']) == 0:
                         params['progressive'] = False
 
                 except Exception:
@@ -3287,6 +3311,14 @@ class IPTVExtMoviePlayer(Screen):
                         else:
                             subAtom = _mapSubAtom(obj)
                             self.subHandler['embedded_handler'].addSubAtom(subAtom)
+                elif "PLAYBACK_SUBTITLE" == key:
+                    # gstplayer2 -e: a text cue of the chosen embedded track (closed captions in pieces with "cc")
+                    if self.subHandler['enabled']:
+                        start = int(obj['start'])
+                        duration = int(obj.get('duration') or 0)
+                        self.subHandler['embedded_handler'].addSubAtom({'id': (self.playback.get('SubtitleTrack') or {}).get('id', -1), 'start': start,
+                                                                        'end': start + (duration if duration > 0 else 3000),
+                                                                        'text': ensure_str(obj.get('text', ''))})
                 elif "s_f" == key:
                     self.subHandler['embedded_handler'].flushSubtitles()
                     self.flushGraphicSubtitles()
@@ -3315,6 +3347,8 @@ class IPTVExtMoviePlayer(Screen):
                             printDBG('eplayer3DataAvailable PLAYBACK_INFO not handled')
                 elif "GSTPLAYER_EXTENDED" == key:
                     self.playerBinaryInfo['version'] = obj['version']
+                    # gstplayer2 with "seekms": "gf" with a fraction of a second (chapter starts)
+                    self.playerBinaryInfo['seekms'] = bool(obj.get('seekms'))
                 elif "EPLAYER3_EXTENDED" == key:
                     self.playerBinaryInfo['version'] = obj['version']
                     # newer exteplayer3: "c_l" chapter list at the start, "seekms" seeks with decimals
@@ -3333,10 +3367,17 @@ class IPTVExtMoviePlayer(Screen):
                 elif "DRM_KEY_DROP" == key:
                     # no key for a track of the stream (--key): an audio track is switched over, others dropped
                     printDBG("exteplayer3 DRM_KEY_DROP %s" % obj)
+                elif "GST_ERROR" == key and 0 == obj.get('fatal', 1):
+                    # gstplayer2: an error the playback goes on after (the audio sink cannot play the codec while the
+                    # picture runs) - no error box, and no quiet end of a start with the next link
+                    printDBG('GST_ERROR (not fatal): %s, code %s, src %s' % (ensure_str(obj['msg']), obj['code'], obj.get('src')))
                 elif "GST_ERROR" == key:
                     printDBG('GST_ERROR: %s, code %s\n' % (ensure_str(obj['msg']), obj['code']))
                     msgType = MessageBox.TYPE_ERROR
                     msgText += self._playerErrorText(key, obj, 'GST_ERROR: %s (code %s)\n' % (ensure_str(obj['msg']), obj['code']))
+                    if self.playerLogLines:
+                        # gstplayer2: the HTTP error behind it ("gst: error: Not Found (404), URL: ...")
+                        msgText += self.playerLogLines[-1] + '\n'
                     # 'ifd' from the replace() above for gstplayer builds that do not escape
                     # their JSON, "ifd" from builds that do
                     if ensure_str(obj['msg']) in ("No URI handler implemented for 'ifd'.", 'No URI handler implemented for "ifd".'):
@@ -3673,9 +3714,18 @@ class IPTVExtMoviePlayer(Screen):
             self.downloader.subscribeFor_Finish(self.onDownloadFinished)
 
         if 'gstplayer' == self.player:
+            gstplayerPath = GetGstPlayerPath()
+            # separate video and audio (merge://): gstplayer2 with "xaudio" takes the sound with -x (playbin's suburi)
+            gstAudioUri = ''
+            gstVideoUri = self.fileSRC
             if self.fileSRC.startswith('merge://'):
-                msg = _("Link is not supported by the gstplayer. Please use the extelayer3 if available.")
-                self.showMessage(msg, MessageBox.TYPE_ERROR)
+                tmpUri = strwithmeta(self.fileSRC)
+                if gstplayerPath.endswith('gstplayer2') and GstPlayer2Cap('xaudio') and tmpUri.meta.get('audio_url') and tmpUri.meta.get('video_url'):
+                    gstAudioUri = tmpUri.meta['audio_url']
+                    gstVideoUri = tmpUri.meta['video_url']
+                else:
+                    msg = _("Link is not supported by the gstplayer. Please use the extelayer3 if available.")
+                    self.showMessage(msg, MessageBox.TYPE_ERROR)
 
             # active audio track
             audioTrackIdx = self.metaHandler.getAudioTrackIdx()
@@ -3709,9 +3759,8 @@ class IPTVExtMoviePlayer(Screen):
                         else:
                             httpFields.append(('proxy', tmp))
 
-            gstplayerPath = GetGstPlayerPath()
             # a DASH link: the MPD with only the chosen video / audio representation
-            playSrc = dashmpd.localManifestUrl(self.fileSRC) or self.fileSRC
+            playSrc = dashmpd.localManifestUrl(self.fileSRC) or gstVideoUri
             # 'export GST_DEBUG="*:6" &&' +
             cmd = gstplayerPath + ' "%s"' % shellQuote(playSrc)
             if gstplayerPath.endswith('gstplayer2'):
@@ -3719,6 +3768,30 @@ class IPTVExtMoviePlayer(Screen):
                 # gstplayer2 treats 0 as "turned off" and takes the ring buffer in KB
                 if audioTrackIdx >= 0:
                     cmd += ' -i %d' % audioTrackIdx
+                if gstAudioUri:
+                    cmd += ' -x "%s"' % shellQuote(gstAudioUri)
+                # resume: the position before the first packet, as exteplayer3 --start (not while buffering, not live)
+                if self.lastPosition > 10 and self.downloader is None and not strwithmeta(self.fileSRC).meta.get('iptv_livestream') and GstPlayer2Cap('start'):
+                    cmd += ' --start %d' % (self.lastPosition - 5)
+                    printDBG("IPTVExtMoviePlayer: gstplayer2 resume with --start %d" % (self.lastPosition - 5))
+                    self.lastPosition = 0
+                    self.showInfoBarAtLength = True
+                # CENC (ClearKey) keys of the host, "kid:key" each, as exteplayer3 --key
+                keys = strwithmeta(self.fileSRC).meta.get('iptv_drm_keys', '')
+                if keys and GstPlayer2Cap('drmkey'):
+                    for pair in keys.split(','):
+                        if pair.strip():
+                            cmd += ' --key "%s"' % shellQuote(pair.strip())
+                # embedded text subtitles and closed captions as PLAYBACK_SUBTITLE (every gstplayer2 knows -e)
+                cmd += ' -e'
+                # picture subtitles (PGS, DVB, VobSub) as exteplayer3 -G: PNG files and s_a, scaled to the screen;
+                # gstplayer2 takes only an absolute directory of letters, digits and "/ . _ - +"
+                if GstPlayer2Cap('gsub') and re.match(r'^/[A-Za-z0-9/._+-]*$', self.graphicSubs['dir']) and '..' not in self.graphicSubs['dir'] \
+                        and mkdirs(self.graphicSubs['dir']):
+                    self.graphicSubs['enabled'] = True
+                    self.clearGraphicSubtitlesDir()
+                    desktopSize = getDesktop(0).size()
+                    cmd += ' -G "%s" -W %dx%d' % (shellQuote(self.graphicSubs['dir']), desktopSize.width(), desktopSize.height())
                 if timeout > 0:
                     cmd += ' -t %d -l %d' % (timeout, isLive)
                 if "://" in self.fileSRC:
@@ -3745,7 +3818,11 @@ class IPTVExtMoviePlayer(Screen):
                     cmd += ' "%s" "%s"  "%s"  "%s" ' % (shellQuote(self.gstAdditionalParams['download-buffer-path']), shellQuote(self.gstAdditionalParams['ring-buffer-max-size']), shellQuote(self.gstAdditionalParams['buffer-duration']), shellQuote(self.gstAdditionalParams['buffer-size']))
                     for key, value in httpFields:
                         cmd += (' "%s=%s" ' % (key, shellQuote(value)))
-            cmd += " > /dev/null"
+            if gstplayerPath.endswith('gstplayer2'):
+                # stdout carries the {"log": ...} lines (gstPlayerStdoutAvailable)
+                self.readPlayerStdout = True
+            else:
+                cmd += " > /dev/null"
         else:
             exteplayer3path = EXTEPLAYER3_PATH
             cmd = exteplayer3path
@@ -3865,6 +3942,8 @@ class IPTVExtMoviePlayer(Screen):
         self.console = eConsoleAppContainer()
         self.console_appClosed_conn = eConnectCallback(self.console.appClosed, self.eplayer3Finished)
         self.console_stderrAvail_conn = eConnectCallback(self.console.stderrAvail, self.eplayer3DataAvailable)
+        if self.readPlayerStdout:
+            self.console_stdoutAvail_conn = eConnectCallback(self.console.stdoutAvail, self.gstPlayerStdoutAvailable)
         # if 'gstplayer' == self.player:
         #    self.console_stdoutAvail_conn = eConnectCallback(self.console.stdoutAvail, self.eplayer3DataAvailable2 ) # work around to catch EOF event after seeking, pause .etc
         printDBG("->||||||| onStart cmd[%s]" % cmd)

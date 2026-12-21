@@ -64,7 +64,7 @@ from Plugins.Extensions.IPTVPlayer.tools.iptvtools import FreeSpace as iptvtools
                                                           IsSameDir as iptvtools_IsSameDir, IsSameOrSubDir as iptvtools_IsSameOrSubDir, \
                                                           CleanOldFilesInDir as iptvtools_CleanOldFilesInDir, StartStorageMigrations as iptvtools_StartStorageMigrations, \
                                                           GetIPTVPlayerVersion, GetShortSystemInfo, StripColorCodes, GetHostListTitle, \
-                                                          ExtePlayer3Version, ExtePlayer3CoversBufferingReason, WarmExtePlayer3Info, IsExecutable, \
+                                                          ExtePlayer3Version, ExtePlayer3CoversBufferingReason, WarmExtePlayer3Info, IsExecutable, GstPlayer2Cap, \
                                                           printDBG, printExc, GetHostsList, IsHostEnabled, GetHostTitle, \
                                                           eConnectCallback, GetSkinsDir, GetIconDir, GetPluginDir, \
                                                           SortHostsList, GetHostsOrderList, CSearchHistoryHelper, \
@@ -2875,11 +2875,11 @@ class E2iPlayerWidget(Screen):
 
     def playTrailer(self, urls, title, coverPath=''):
         # like playVideo() without buffering, the watched / started marks, the playlist and CH+/CH- zapping.
-        # urls: the links of the resolver, best first; only exteplayer3 plays YouTube's separate audio / video
-        # (merge://) directly, the other players get the first link with both in one stream
+        # urls: the resolver's links, best first; only exteplayer3 and gstplayer2 ("xaudio") play YouTube's separate
+        # audio / video (merge://) directly, the other players get the first link with both in one stream
         player = self.getMoviePlayer(False, self.useAlternativePlayer)
         url = urls[0]
-        if player.value != 'exteplayer':
+        if player.value != 'exteplayer' and not (player.value == 'extgstplayer' and self._playsMergeDirectly(player.value, urlparser.decorateUrl(url))):
             url = next((u for u in urls if not u.startswith('merge://')), url)
         url = urlparser.decorateUrl(url)
         self.prevVideoMode = GetE2VideoMode()
@@ -3793,8 +3793,8 @@ class E2iPlayerWidget(Screen):
                 return True
         if "|" in url:
             # header-pipe urls and the merge:// link of separate video / audio; exteplayer3 plays merge:// with -x,
-            # before version 188 (186) it froze on a live HLS master with an audio switch
-            if not (url.startswith('merge://') and self._directPlayerValue() == 'exteplayer' and ExtePlayer3Version() >= 188):
+            # before version 188 (186) it froze on a live HLS master with an audio switch; gstplayer2 with "xaudio"
+            if not (url.startswith('merge://') and self._playsMergeDirectly(self._directPlayerValue(), url)):
                 return True
 
         # check based on protocol
@@ -3807,6 +3807,23 @@ class E2iPlayerWidget(Screen):
             return config.plugins.iptvplayer.buforowanie_rtmp.value
         elif protocol in ['m3u8', 'em3u8']:
             return config.plugins.iptvplayer.buforowanie_m3u8.value
+
+    def _playsMergeDirectly(self, playerValue, url):
+        # the player ('exteplayer', 'extgstplayer', ...) plays merge:// (separate video / audio) itself with -x.
+        # gstplayer2 ("xaudio", playbin's suburi) only two files (YouTube's video-only + audio-only formats): HLS / DASH
+        # parts stay with the ffmpeg buffering
+        if 'exteplayer' == playerValue:
+            return ExtePlayer3Version() >= 188
+        if 'extgstplayer' == playerValue and GstPlayer2Cap('xaudio'):
+            parts = [str(url.meta.get(key, '')).lower().split('?', 1)[0] for key in ('video_url', 'audio_url')]
+            return all(parts) and not any(part.endswith(('.m3u8', '.mpd')) for part in parts)
+        return False
+
+    def _decryptsWithKeys(self, playerValue):
+        # the player takes the host's CENC keys (iptv_drm_keys) as --key
+        if 'exteplayer' == playerValue:
+            return True
+        return 'extgstplayer' == playerValue and bool(GstPlayer2Cap('drmkey'))
 
     def _directPlayerValue(self):
         # the player a stream without buffering goes to ('exteplayer', 'extgstplayer', 'mini', 'standard')
@@ -3939,8 +3956,9 @@ class E2iPlayerWidget(Screen):
             if not recorderMode:
                 url = self._dropBufferingFixedByPlayer(url)
                 url = self._mergeToHlsMasterWithoutFFmpeg(url)
-                if url.meta.get('iptv_drm_keys') and self._directPlayerValue() != 'exteplayer':
-                    # ClearKey (CENC): only exteplayer3 decrypts with the keys - another player would stop without a word
+                if url.meta.get('iptv_drm_keys') and not self._decryptsWithKeys(self._directPlayerValue()):
+                    # ClearKey (CENC): only exteplayer3 and gstplayer2 ("drmkey") decrypt with the keys - another player
+                    # would stop without a word
                     self.stopAutoPlaySequencer()
                     self.session.open(MessageBox, _("Video with DRM protection."), type=MessageBox.TYPE_INFO, timeout=10)
                     return
@@ -3953,6 +3971,10 @@ class E2iPlayerWidget(Screen):
                 isBufferingMode = self.activePlayer.get('buffering', self.checkBuffering(url))
                 if not isBufferingMode and "remux" == url.meta.get('iptv_buffering', ''):
                     # a player chosen "without buffering" for this host could not play it at all
+                    isBufferingMode = True
+                elif not isBufferingMode and url.startswith('merge://') and not self._playsMergeDirectly(self._directPlayerValue(), url):
+                    # the same for separate video / audio the player cannot join itself: it got the literal
+                    # "merge://audio_url|video_url" (gstplayer, an older exteplayer3)
                     isBufferingMode = True
             bufferingPath = config.plugins.iptvplayer.bufferingPath.value
             downloadingPath = config.plugins.iptvplayer.DownloadsDir.value
