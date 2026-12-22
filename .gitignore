@@ -2,12 +2,15 @@
 .DS_Store
 __pycache__/
 .pytest_cache/
+.ruff_cache/
 .vscode/
 
 # transient files from IPTVPlayer/locale/updateallpo.sh
 *.pot.bak
 *.pot.old
 *.pot.new
+*-py.pot
+*-py.files
 
 # output of mye2i-extension/build_release.py
 mye2i-extension/dist/
