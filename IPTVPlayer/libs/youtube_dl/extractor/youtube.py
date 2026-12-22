@@ -30,6 +30,10 @@ from Plugins.Extensions.IPTVPlayer.p2p3.manipulateStrings import ensure_str
 YT_ANDROID_CLIENT_VERSION = "20.32.35"
 YT_ANDROID_SDK_VERSION = 35
 YT_ANDROID_OS_VERSION = "15"
+# VISIONOS player client: asked only when YouTube refuses the ANDROID one. Plain, un-ciphered URLs as well, and the
+# HLS manifest of a live stream. Without the visitorData of a youtube.com page it mostly gets the bot wall.
+YT_VISIONOS_CLIENT_VERSION = "1.02"
+YT_VISIONOS_USER_AGENT = "Mozilla/5.0 (Macintosh; Intel Mac OS X 15_7_3) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/26.0 Safari/605.1.15"
 # TVHTML5 = the only client that honours the OAuth bearer token; shared with
 # the signed-in feeds in youtubeparser.py so player and browse stay in step
 YT_TV_CLIENT_VERSION = "7.20250312.16.00"
@@ -489,17 +493,18 @@ class YoutubeIE(object):
         # manually authored / community caption tracks
         return self._caption_tracks_to_subs(self._extract_caption_tracks(video_id, source), want_asr=False)
 
-    def _real_extract(self, url, allowVP9=False, authHeader=None):
+    def _real_extract(self, url, allowVP9=False, authHeader=None, getVisitorData=None):
         # authHeader: {"Authorization": "Bearer ..."} when the user is signed
         # in - lets the player request reach members-only / age-restricted
-        # content. Broken into named steps below (was one 250+ line function);
+        # content. getVisitorData: function returning YouTube's visitorData,
+        # only called for the VISIONOS client. Broken into named steps below (was one 250+ line function);
         # each step's inputs/outputs are just what's in its signature/return.
         authHeader = authHeader or {}
         url = self._followNextUrlRedirect(url)
         video_id = self._extract_id(url)
 
         isGoogleDoc, video_id, sts, video_webpage, player_response, cookieFile = \
-            self._resolvePlayerResponse(url, video_id, authHeader)
+            self._resolvePlayerResponse(url, video_id, authHeader, getVisitorData)
 
         if isGoogleDoc and not sts:
             reportExtractorError("Unable to download video webpage")
@@ -529,7 +534,7 @@ class YoutubeIE(object):
             return "https://www.youtube.com/" + _unquote(mobj.group(1)).lstrip("/")
         return url
 
-    def _resolvePlayerResponse(self, url, video_id, authHeader):
+    def _resolvePlayerResponse(self, url, video_id, authHeader, getVisitorData=None):
         # Resolves the player response for a video, or for a legacy embedded
         # Google Doc ("yt-video-id" placeholder). Returns (isGoogleDoc,
         # video_id, sts, video_webpage, player_response, cookieFile) -
@@ -546,13 +551,15 @@ class YoutubeIE(object):
         cookieFile = None
         playerRequestUrl = "https://www.youtube.com/youtubei/v1/player?prettyPrint=false"
         lang = GetDefaultLang()
-        # Anonymous: ANDROID only, one request per video - the same
-        # footprint the plain python3 host runs at without ever tripping
-        # the bot wall. No IOS second request (also a yt-dlp fingerprint).
+        # Normally one request per video (ANDROID) - a footprint that rarely
+        # trips the bot wall. VISIONOS only follows when ANDROID brought no
+        # streams.
         it_clients = [
             ("3", YT_ANDROID_CLIENT_VERSION, False,
              "com.google.android.youtube/%s(Linux; U; Android %s) gzip" % (YT_ANDROID_CLIENT_VERSION, YT_ANDROID_OS_VERSION),
              "'clientVersion': '%s', 'clientName': 'ANDROID', 'androidSdkVersion': %s, 'osName': 'Android', 'osVersion': '%s'" % (YT_ANDROID_CLIENT_VERSION, YT_ANDROID_SDK_VERSION, YT_ANDROID_OS_VERSION)),
+            ("101", YT_VISIONOS_CLIENT_VERSION, False, YT_VISIONOS_USER_AGENT,
+             "'clientVersion': '%s', 'clientName': 'VISIONOS', 'deviceMake': 'Apple', 'deviceModel': 'RealityDevice17,1', 'osName': 'visionOS', 'osVersion': '26.5.23O471'" % YT_VISIONOS_CLIENT_VERSION),
         ]
         video_webpage = ""
         ageReason = ""
@@ -572,6 +579,11 @@ class YoutubeIE(object):
             header = {"User-Agent": ua, "Content-Type": "application/json", "Origin": "https://www.youtube.com", "X-YouTube-Client-Name": cname, "X-YouTube-Client-Version": cver}
             if cname == "7":
                 header.update(authHeader)
+            elif cname == "101":
+                visitorData = getVisitorData() if getVisitorData else ""
+                if visitorData:
+                    header["X-Goog-Visitor-Id"] = visitorData
+                    client_ctx += ", 'visitorData': '%s'" % visitorData
             http_params = {"header": header, "raw_post_data": True}
             # contentCheckOk/racyCheckOk only on the authenticated client -
             # sending them anonymously is part of the yt-dlp fingerprint
@@ -591,18 +603,16 @@ class YoutubeIE(object):
                 break
             if status in ("LOGIN_REQUIRED", "ERROR", "UNPLAYABLE", "AGE_VERIFICATION_REQUIRED"):
                 player_response = pr
-                ageReason = pr.get("playabilityStatus", {}).get("reason", "") or ageReason
+                # the first refusal is the real one: the TV client answers "The page needs to be reloaded" whatever the cause
+                ageReason = ageReason or pr.get("playabilityStatus", {}).get("reason", "")
+                printDBG("_real_extract: player client %s reason: %s" % (cname, pr.get("playabilityStatus", {}).get("reason", "")))
                 reason = (pr.get("playabilityStatus", {}).get("reason", "") or "").lower()
                 if status == "LOGIN_REQUIRED" and ("bot" in reason or "sign in to confirm" in reason):
                     # YouTube's "sign in to confirm you're not a bot" wall.
-                    # Every anonymous client and the watch page is gated the
-                    # same way from the same IP, so hammering the rest just
-                    # piles more flagged requests on and deepens the block.
-                    # Anonymous -> stop now. Signed in -> keep going so the
-                    # authenticated TVHTML5 client (7) still gets its try.
+                    # It can hit one client and spare the other, so the rest
+                    # of the short list still gets its one try each; the
+                    # watch page is gated the same way and is skipped.
                     botWalled = True
-                    if not authHeader:
-                        break
 
         # last resort: the watch page's ytInitialPlayerResponse (its URLs
         # need sig + nsig descrambling, so worse quality, but sometimes the

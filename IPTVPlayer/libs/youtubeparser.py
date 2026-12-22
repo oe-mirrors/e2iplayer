@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-# Last Modified: 16.12.2026 - Change: TV tiles: channel = first item of the first line (views / age follow in it)
+# Last Modified: 21.12.2026 - Change: ytInitialData read by the JSON decoder (braces in titles)
 # LOCAL import
 from Plugins.Extensions.IPTVPlayer.libs.youtube_dl.extractor.youtube import YoutubeIE, YT_TV_CLIENT_VERSION
 from Plugins.Extensions.IPTVPlayer.libs.youtube_oauth import YouTubeOAuth
@@ -17,6 +17,7 @@ from Plugins.Extensions.IPTVPlayer.p2p3.UrlLib import urllib_urlencode
 from Plugins.Extensions.IPTVPlayer.p2p3.UrlParse import urlparse, urlunparse, parse_qsl
 
 # FOREIGN import
+import json
 import re
 import time
 from datetime import timedelta
@@ -68,6 +69,19 @@ _YT_LANG_DEFAULT_REGION = {
     "ja": "JP", "ko": "KR", "zh": "CN", "ar": "SA", "sr": "RS", "he": "IL",
     "hi": "IN", "no": "NO", "nb": "NO", "sl": "SI", "et": "EE",
 }
+
+
+_YT_INITIAL_DATA_RE = re.compile(r'''(?:window\s*\[\s*["']ytInitialData["']\s*\]|var\s+ytInitialData)\s*=\s*(?=\{)''')
+
+
+def getInitialData(data):
+    # The ytInitialData object of a YouTube page, None when the page has none. The JSON decoder finds the end of the
+    # object itself: "};" or a single brace can also be part of a title or of the search words.
+    match = _YT_INITIAL_DATA_RE.search(data)
+    if not match:
+        printDBG("YouTubeParser.getInitialData: no ytInitialData in the page")
+        return None
+    return json.JSONDecoder().raw_decode(data, match.end())[0]
 
 
 class YouTubeParser:
@@ -131,6 +145,19 @@ class YouTubeParser:
             "api_key": cfg.get("api_key") or YT_INNERTUBE_API_KEY,
             "visitor_data": cfg.get("visitor_data") or "",
         }
+
+    def _getVisitorData(self):
+        # collected from every YouTube page; a video opened without one before (favourites, own links) fetches the home page
+        if not (YouTubeParser._ytConfig or {}).get("visitor_data"):
+            try:
+                header = dict(self.HTTP_HEADER)
+                header["Cookie"] = "SOCS=CAI"  # EU: else consent.youtube.com answers
+                sts, data = self.cm.getPage("https://www.youtube.com/", {"header": header, "return_data": True})
+                if sts and data:
+                    self._absorbPageConfig(data)
+            except Exception:
+                printExc()
+        return (YouTubeParser._ytConfig or {}).get("visitor_data") or ""
 
     @staticmethod
     def isDashAllowed():
@@ -201,7 +228,7 @@ class YouTubeParser:
                         videoId = self.cm.ph.getSearchGroups(data, r"""['"]REDIRECT_TO_VIDEO['"]\s*\,\s*['"]([^'^"]+?)['"]""")[0]
                     if videoId != "":
                         url = "https://www.youtube.com/watch?v=" + videoId
-            return YoutubeIE()._real_extract(url, allowVP9=allowVP9, authHeader=self._getAuthHeader())
+            return YoutubeIE()._real_extract(url, allowVP9=allowVP9, authHeader=self._getAuthHeader(), getVisitorData=self._getVisitorData)
         except Exception:
             printExc()
             return None
@@ -550,12 +577,8 @@ class YouTubeParser:
                 printExc()
             if not fullDesc:
                 try:
-                    data2 = self.cm.ph.getDataBeetwenMarkers(data, "var ytInitialData =", "};", False)[1]
-                    if len(data2) == 0:
-                        data2 = self.cm.ph.getDataBeetwenMarkers(data, 'window["ytInitialData"] =', "};", False)[1]
-                    data2 = ensure_str(data2.strip())
-                    if data2:
-                        response = json_loads(data2)
+                    response = getInitialData(data)
+                    if response:
                         candidates = list(self.findKeys(response, "description"))
                         for item in candidates:
                             txt = self._getSimpleText(item)
@@ -761,11 +784,10 @@ class YouTubeParser:
             sts, data = self.cm.getPage(url, self.http_params)
             if sts:
                 self.checkSessionToken(data)
-                data2 = self.cm.ph.getDataBeetwenMarkers(data, 'window["ytInitialData"] =', "};", False)[1]
-                if len(data2) == 0:
-                    data2 = self.cm.ph.getDataBeetwenMarkers(data, "var ytInitialData =", "};", False)[1]
                 try:
-                    response = json_loads(data2 + "}")
+                    response = getInitialData(data)
+                    if response is None:
+                        return currList
                     submenu = response["contents"]["twoColumnBrowseResultsRenderer"]["tabs"][0]["tabRenderer"]["content"]["sectionListRenderer"]["subMenu"]
                     for item in submenu["channelListSubMenuRenderer"]["contents"]:
                         menuJson = item.get("channelListSubMenuAvatarRenderer", "")
@@ -1229,13 +1251,8 @@ class YouTubeParser:
         if self.isContinuationUrl(url):
             return json_loads(data)
         self.checkSessionToken(data)
-        data2 = self.cm.ph.getDataBeetwenMarkers(data, 'window["ytInitialData"] =', "};", False)[1]
-        if len(data2) == 0:
-            data2 = self.cm.ph.getDataBeetwenMarkers(data, "var ytInitialData =", "};", False)[1]
-        if len(data2) == 0:
-            # no such channel or playlist
-            return None
-        return json_loads(data2 + "}")
+        # None: no such channel or playlist
+        return getInitialData(data)
 
     def _getContinuationEntries(self, response):
         for key in ("onResponseReceivedActions", "onResponseReceivedEndpoints"):
@@ -1455,18 +1472,7 @@ class YouTubeParser:
         if not sts:
             return None, url
         self.checkSessionToken(data)
-        data2 = self.cm.ph.getDataBeetwenMarkers(data, 'window["ytInitialData"] =', "};", False)[1]
-        if len(data2) == 0:
-            data2 = self.cm.ph.getDataBeetwenMarkers(data, "var ytInitialData =", "};", False)[1]
-        data2 = ensure_str(data2.strip())
-        # json simple schema verification and correction
-        jsonStarts = data2.count("{")
-        jsonEnds = data2.count("}")
-        printDBG('YouTubeParser.getSearchResult correcting json string by adding "}" %s time(s) at the end' % (jsonStarts - jsonEnds))
-        while jsonEnds < jsonStarts:
-            data2 = data2 + "}"
-            jsonEnds += 1
-        return json_loads(data2), url
+        return getInitialData(data), url
 
     def _parseSearchRenderers(self, response, currList):
         # search videos

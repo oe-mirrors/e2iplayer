@@ -210,7 +210,7 @@ NOTE: ⚠️ The E2iPlayer is ONLY a specialized browser. It does NOT host any o
 
 Thanks to SamSamSam for the original version of this program! The original public version from SamSamSam is Closedsource now and only available for acquaintances and family
 
-** Special Thanks **
+**Special Thanks**
 - All contributors and testers
 - Open source community
 - Enigma2 developers

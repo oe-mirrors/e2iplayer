@@ -1,0 +1,64 @@
+# -*- coding: utf-8 -*-
+# Offline test for YoutubeIE._resolvePlayerResponse (issue #938): one request (ANDROID) for a normal video, VISIONOS only
+# when ANDROID is refused, the TV client only when signed in, and the first refusal is the message the user sees.
+import json
+import sys
+
+from test_hls_subtitles import PKG, env  # noqa: F401 - env is the fixture
+from test_youtube_live_hls import _youtube
+
+STREAMS = {"playabilityStatus": {"status": "OK"}, "streamingData": {"adaptiveFormats": [{"itag": 140, "url": "https://x/"}]}}
+BOT = {"playabilityStatus": {"status": "LOGIN_REQUIRED", "reason": "Sign in to confirm you're not a bot"}}
+GONE = {"playabilityStatus": {"status": "ERROR", "reason": "Video unavailable"}}
+RELOAD = {"playabilityStatus": {"status": "UNPLAYABLE", "reason": "The page needs to be reloaded."}}
+AUTH = {"Authorization": "Bearer t"}
+
+
+def _resolve(env, answers, auth=None):  # noqa: F811 - the fixture of test_hls_subtitles
+    ie = _youtube(env)
+    yt = sys.modules[PKG + ".libs.youtube_dl.extractor.youtube"]
+    yt.json_loads = json.loads
+    asked = []
+
+    def getPage(url, params=None, post_data=None):
+        if "/watch?" in url:
+            asked.append("watch")
+            return False, ""
+        header = params["header"]
+        asked.append(header["X-YouTube-Client-Name"])
+        assert ("Authorization" in header) == (asked[-1] == "7")
+        # the visitorData belongs to VISIONOS only, in the header and in the context
+        assert header.get("X-Goog-Visitor-Id") == ("VISITOR" if asked[-1] == "101" else None)
+        assert ("'visitorData': 'VISITOR'" in post_data) == (asked[-1] == "101")
+        answer = answers.get(asked[-1])
+        return (True, json.dumps(answer)) if answer else (False, "")
+
+    ie.cm.getPage = getPage
+    response = ie._resolvePlayerResponse("https://www.youtube.com/watch?v=abc", "abc", auth or {}, lambda: "VISITOR")[4]
+    return asked, response, env.hostErrors
+
+
+def test_normal_video_is_one_request(env):  # noqa: F811
+    asked, response, errors = _resolve(env, {"3": STREAMS, "101": STREAMS}, AUTH)
+    assert asked == ["3"] and response == STREAMS and not errors
+
+
+def test_visionos_when_android_is_refused(env):  # noqa: F811
+    for refusal in (BOT, GONE, RELOAD, None):
+        asked, response, errors = _resolve(env, {"3": refusal, "101": STREAMS})
+        assert asked == ["3", "101"] and response == STREAMS and not errors
+
+
+def test_bot_wall_anonymous_stops_without_the_watch_page(env):  # noqa: F811
+    asked, response, errors = _resolve(env, {"3": BOT, "101": BOT})
+    assert asked == ["3", "101"] and errors == [BOT["playabilityStatus"]["reason"]]
+
+
+def test_first_refusal_is_shown_when_signed_in(env):  # noqa: F811
+    asked, response, errors = _resolve(env, {"3": BOT, "101": BOT, "7": RELOAD}, AUTH)
+    assert asked == ["3", "101", "7"] and errors == [BOT["playabilityStatus"]["reason"]]
+
+
+def test_watch_page_stays_the_last_resort(env):  # noqa: F811
+    asked, response, errors = _resolve(env, {"3": GONE, "101": GONE})
+    assert asked == ["3", "101", "watch"] and errors == ["Video unavailable"]
