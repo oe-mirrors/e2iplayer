@@ -54,3 +54,11 @@ def test_ordinary_values_unchanged(maskSecrets):
     assert maskSecrets(url) == url
     assert maskSecrets(None) is None
     assert maskSecrets(42) == 42
+
+
+def test_oauth_tokens(maskSecrets):
+    # the token request of the YouTube sign-in: the refresh token alone opens the account
+    masked = maskSecrets("client_id=ID&client_secret=SEC&refresh_token=1%2F%2F0abc-DEF_g&grant_type=refresh_token")
+    assert masked == "client_id=***&client_secret=***&refresh_token=***&grant_type=refresh_token"
+    assert maskSecrets({"access_token": "ya29.x", "expires_in": 3599}) == {"access_token": "***", "expires_in": 3599}
+    assert maskSecrets('{"refresh_token": "1//0abc", "device_code": "AH-1"}') == '{"refresh_token": "***", "device_code": "***"}'

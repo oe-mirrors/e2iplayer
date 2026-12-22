@@ -45,7 +45,9 @@ except Exception:
 # opensubtitles.com). Their values never go into the debug log - users post it.
 _SECRET_FIELDS = ('key', 'apikey', 'api_key', 'api-key', 'password', 'passwd', 'authorization', 'client_id', 'client_secret', 'pwd', 'pass', 'login_password', '_password',
                   # Stalker / MAG portals (hoststalker.py): the box identity in the query and the "mac=" cookie
-                  'mac', 'sn', 'device_id', 'device_id2', 'signature', 'metrics')
+                  'mac', 'sn', 'device_id', 'device_id2', 'signature', 'metrics',
+                  # OAuth sign-in (youtube_oauth.py)
+                  'refresh_token', 'access_token', 'device_code')
 _SECRET_FIELD_RE = re.compile(r'(?<![A-Za-z0-9_])(%s)=[^&;\s\'"]+' % '|'.join(_SECRET_FIELDS), re.IGNORECASE)
 # the same fields in a JSON body ('{"username": "me", "password": "x"}' sent as raw_post_data)
 _SECRET_JSON_RE = re.compile(r'("(?:%s)"\s*:\s*)"(?:[^"\\]|\\.)*"' % '|'.join(_SECRET_FIELDS), re.IGNORECASE)
