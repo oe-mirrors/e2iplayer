@@ -3819,6 +3819,15 @@ class E2iPlayerWidget(Screen):
             return all(parts) and not any(part.endswith(('.m3u8', '.mpd')) for part in parts)
         return False
 
+    def _chosenPlayerCannotMerge(self, url):
+        # merge:// with a player chosen "without buffering": gstplayer without "xaudio" and the Enigma2 players would get
+        # the literal "merge://audio_url|video_url". Every exteplayer3 takes the two links with -x: below version 188
+        # (OpenPLi) it is only not the default (_playsMergeDirectly), the user's choice stands
+        if not url.startswith('merge://'):
+            return False
+        playerValue = self._directPlayerValue()
+        return 'exteplayer' != playerValue and not self._playsMergeDirectly(playerValue, url)
+
     def _decryptsWithKeys(self, playerValue):
         # the player takes the host's CENC keys (iptv_drm_keys) as --key
         if 'exteplayer' == playerValue:
@@ -3972,9 +3981,8 @@ class E2iPlayerWidget(Screen):
                 if not isBufferingMode and "remux" == url.meta.get('iptv_buffering', ''):
                     # a player chosen "without buffering" for this host could not play it at all
                     isBufferingMode = True
-                elif not isBufferingMode and url.startswith('merge://') and not self._playsMergeDirectly(self._directPlayerValue(), url):
-                    # the same for separate video / audio the player cannot join itself: it got the literal
-                    # "merge://audio_url|video_url" (gstplayer, an older exteplayer3)
+                elif not isBufferingMode and self._chosenPlayerCannotMerge(url):
+                    # the same for separate video / audio the player cannot join itself
                     isBufferingMode = True
             bufferingPath = config.plugins.iptvplayer.bufferingPath.value
             downloadingPath = config.plugins.iptvplayer.DownloadsDir.value

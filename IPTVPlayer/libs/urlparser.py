@@ -6652,6 +6652,8 @@ class pageParser(CaptchaHelper):
             return url if not tk or re.search(r"[?&]token=", url) else url + ("&" if "?" in url else "?") + "token=" + tk
 
         def getTokenHLS(url, params):
+            # update 221226: /plp/<id> is the same playlist, its segments have a JPEG of 35-300 KB in front of the TS
+            # data, cut off by hlsdl 0.44
             # fix 201126: <cdn>/pl/<id>?token= (no .m3u8) is an HLS master playlist whose variant playlists and
             # segments (/content/.../page-N.html, TS) are relative links without the token; the CDN answers every
             # request without ?token= or without the player host's Referer / Origin with a Cloudflare 403 page
@@ -6767,7 +6769,7 @@ class pageParser(CaptchaHelper):
                     if sts:
                         urltab.extend(links)
                         break  # the urls are mirrors of the same file; one working master is enough
-                elif re.search(r"https?://[^/]+/pl/", surl):
+                elif re.search(r"https?://[^/]+/plp?/", surl):
                     sts, links = getPage6(surl, {"token": tk, "meta": meta}, getTokenHLS)
                     if sts:
                         urltab.extend(links)
