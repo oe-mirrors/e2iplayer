@@ -1,5 +1,6 @@
 # -*- coding: utf-8 -*-
-LAST_MODIFIED = "11.12.2026"
+LAST_MODIFIED = "23.12.2026"
+# 23.12.2026 - stored YouTube videos / Shorts keep their stored text, no request per video (bot wall)
 # 11.12.2026 - "Newest videos": MENU option to hide/show YouTube Shorts (this visit only)
 # 24.11.2026 - stored YouTube videos too (not only Shorts): channel, date, length and views
 # 23.11.2026 - stored YouTube Shorts: channel, date, length and views like "Newest videos"
@@ -129,11 +130,8 @@ class Favourites(CBaseHostClass):
                 params['image_type'] = 'CHANNEL'
             elif item.hostName == 'youtube' and isinstance(favItem, dict) and favItem.get('image_type') == 'SHORT':
                 params['image_type'] = 'SHORT'
-                params['yt_video_id'] = self._getYtVideoId(favItem)
             elif isinstance(favItem, dict) and (favItem.get('live') or favItem.get('is_live')):
                 params['live'] = True  # a stored live stream / live radio: the live icon (ihost.converItem)
-            elif item.hostName == 'youtube' and item.type == CDisplayListItem.TYPE_VIDEO and isinstance(favItem, dict):
-                params['yt_video_id'] = self._getYtVideoId(favItem)
             if None is not addFun:
                 rows.append((params, addFun))
 
@@ -145,11 +143,6 @@ class Favourites(CBaseHostClass):
                 self._annotateYtChannels(rows)
             except Exception:
                 printExc()
-        # a stored YouTube video / Short keeps the short text of the list it came from: the current channel, date, length and views
-        try:
-            ytchannelfeed.describeVideos([params for params, addFun in rows if params.get('yt_video_id')], 'yt_video_id')
-        except Exception:
-            printExc()
         for params, addFun in rows:
             # the favourite's own title in yellow, one line under the host line of _addHostLine -
             # not when the stored description already starts with it (hosts that put it there themselves)
@@ -196,14 +189,6 @@ class Favourites(CBaseHostClass):
     @staticmethod
     def _isYtChannel(hostName, favItem):
         return hostName == 'youtube' and isinstance(favItem, dict) and favItem.get('category', '') == 'channel' and bool(favItem.get('url', ''))
-
-    @staticmethod
-    def _getYtVideoId(favItem):
-        videoId = str(favItem.get('video_id', '') or '')
-        if re.match(r'^[A-Za-z0-9_-]{11}$', videoId):
-            return videoId
-        m = re.search(r'(?:[?&]v=|/shorts/|youtu\.be/)([A-Za-z0-9_-]{11})', str(favItem.get('url', '') or ''))
-        return m.group(1) if m else ''
 
     def _isYtChannelParams(self, params):
         return self._isYtChannel(params.get('host', ''), params.get('fav_item'))

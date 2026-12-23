@@ -1,5 +1,6 @@
 # -*- coding: utf-8 -*-
-LAST_MODIFIED = "16.12.2026"
+LAST_MODIFIED = "23.12.2026"
+# 23.12.2026 - short info from the list page itself, one request per video only for Shorts (bot wall)
 # 16.12.2026 - download cover in 16:9 (maxresdefault / hq720, else mqdefault) instead of hqdefault with black bars
 # 08.12.2026 - option "Audio Opus (WebM)": stereo as Opus 251 instead of AAC 140 for DASH (default off)
 # 07.12.2026 - option "Audio track" (original / box language), audio language switchable in the player, live 720p60 / 1080p60
@@ -923,11 +924,11 @@ class Youtube(CBaseHostClass):
             self.addDir(params)
 
     def _describeVideos(self, items):
-        # one short info for every video / Short row, as the favourites "Newest videos" list shows it:
-        # channel / upload date (age) / length | Short | views - the list pages only carry parts of it,
-        # in a different order per page type (one cached player request per video)
+        # the short info of the favourites "Newest videos" list for the rows whose page says too little: Shorts and
+        # rows without any text. It costs one player request per video, and many of them bring YouTube's bot wall;
+        # a normal video has length, views and age from the list page
         try:
-            ytchannelfeed.describeVideos([item for item in items if item.get("type", "") == "video"])
+            ytchannelfeed.describeVideos([item for item in items if item.get("type", "") == "video" and (item.get("image_type", "") == "SHORT" or not item.get("desc", ""))])
         except Exception:
             printExc()
 

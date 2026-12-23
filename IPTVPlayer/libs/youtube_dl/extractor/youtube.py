@@ -34,6 +34,14 @@ YT_ANDROID_OS_VERSION = "15"
 # HLS manifest of a live stream. Without the visitorData of a youtube.com page it mostly gets the bot wall.
 YT_VISIONOS_CLIENT_VERSION = "1.02"
 YT_VISIONOS_USER_AGENT = "Mozilla/5.0 (Macintosh; Intel Mac OS X 15_7_3) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/26.0 Safari/605.1.15"
+# Asked only when YouTube refuses the two above with LOGIN_REQUIRED (the bot wall). IOS_PRODUCER has H.264 / AAC only.
+YT_IOS_PRODUCER_CLIENT_VERSION = "0.147.945"
+YT_IOS_CLIENT_VERSION = "21.26.4"
+# the same API at the host the mobile apps use: ANDROID gets one more try there when every client met the wall
+YT_PLAYER_URL = "https://www.youtube.com/youtubei/v1/player?prettyPrint=false"
+YT_APPS_PLAYER_URL = "https://youtubei.googleapis.com/youtubei/v1/player?prettyPrint=false"
+# TVHTML5 player request: this old version still lists formats (with a signatureCipher), newer ones only SABR
+YT_TV_PLAYER_VERSION = "5.20260707"
 # TVHTML5 = the only client that honours the OAuth bearer token; shared with
 # the signed-in feeds in youtubeparser.py so player and browse stay in step
 YT_TV_CLIENT_VERSION = "7.20250312.16.00"
@@ -493,18 +501,20 @@ class YoutubeIE(object):
         # manually authored / community caption tracks
         return self._caption_tracks_to_subs(self._extract_caption_tracks(video_id, source), want_asr=False)
 
-    def _real_extract(self, url, allowVP9=False, authHeader=None, getVisitorData=None):
+    def _real_extract(self, url, allowVP9=False, authHeader=None, getVisitorData=None, getSignatureTimestamp=None):
         # authHeader: {"Authorization": "Bearer ..."} when the user is signed
         # in - lets the player request reach members-only / age-restricted
         # content. getVisitorData: function returning YouTube's visitorData,
-        # only called for the VISIONOS client. Broken into named steps below (was one 250+ line function);
+        # only called for the VISIONOS and TV clients. getSignatureTimestamp:
+        # the same for the "STS" of the player JS, TV client only.
+        # Broken into named steps below (was one 250+ line function);
         # each step's inputs/outputs are just what's in its signature/return.
         authHeader = authHeader or {}
         url = self._followNextUrlRedirect(url)
         video_id = self._extract_id(url)
 
         isGoogleDoc, video_id, sts, video_webpage, player_response, cookieFile = \
-            self._resolvePlayerResponse(url, video_id, authHeader, getVisitorData)
+            self._resolvePlayerResponse(url, video_id, authHeader, getVisitorData, getSignatureTimestamp)
 
         if isGoogleDoc and not sts:
             reportExtractorError("Unable to download video webpage")
@@ -534,7 +544,15 @@ class YoutubeIE(object):
             return "https://www.youtube.com/" + _unquote(mobj.group(1)).lstrip("/")
         return url
 
-    def _resolvePlayerResponse(self, url, video_id, authHeader, getVisitorData=None):
+    @staticmethod
+    def _describeStreams(streamingData):
+        # what a player answer offers, for the debug log
+        formats = (streamingData.get("formats") or []) + (streamingData.get("adaptiveFormats") or [])
+        return "direct[%d] cipher[%d] hls[%s] sabr[%s]" % (len([f for f in formats if f.get("url")]),
+                                                          len([f for f in formats if f.get("signatureCipher") or f.get("cipher")]),
+                                                          bool(streamingData.get("hlsManifestUrl")), bool(streamingData.get("serverAbrStreamingUrl")))
+
+    def _resolvePlayerResponse(self, url, video_id, authHeader, getVisitorData=None, getSignatureTimestamp=None):
         # Resolves the player response for a video, or for a legacy embedded
         # Google Doc ("yt-video-id" placeholder). Returns (isGoogleDoc,
         # video_id, sts, video_webpage, player_response, cookieFile) -
@@ -549,18 +567,26 @@ class YoutubeIE(object):
 
         isGoogleDoc = False
         cookieFile = None
-        playerRequestUrl = "https://www.youtube.com/youtubei/v1/player?prettyPrint=false"
         lang = GetDefaultLang()
         # Normally one request per video (ANDROID) - a footprint that rarely
         # trips the bot wall. VISIONOS only follows when ANDROID brought no
-        # streams.
+        # streams, the rest (wallOnly) only after a LOGIN_REQUIRED.
+        android = ("3", YT_ANDROID_CLIENT_VERSION, False,
+                   "com.google.android.youtube/%s(Linux; U; Android %s) gzip" % (YT_ANDROID_CLIENT_VERSION, YT_ANDROID_OS_VERSION),
+                   "'clientVersion': '%s', 'clientName': 'ANDROID', 'androidSdkVersion': %s, 'osName': 'Android', 'osVersion': '%s'" % (YT_ANDROID_CLIENT_VERSION, YT_ANDROID_SDK_VERSION, YT_ANDROID_OS_VERSION))
+        iosDevice = "'deviceMake': 'Apple', 'deviceModel': 'iPhone16,2', 'osName': 'iPhone', 'osVersion': '18.3.2.22D82'"
+        iosAgent = "%s/%s (iPhone16,2; U; CPU iOS 18_3_2 like Mac OS X;)"
         it_clients = [
-            ("3", YT_ANDROID_CLIENT_VERSION, False,
-             "com.google.android.youtube/%s(Linux; U; Android %s) gzip" % (YT_ANDROID_CLIENT_VERSION, YT_ANDROID_OS_VERSION),
-             "'clientVersion': '%s', 'clientName': 'ANDROID', 'androidSdkVersion': %s, 'osName': 'Android', 'osVersion': '%s'" % (YT_ANDROID_CLIENT_VERSION, YT_ANDROID_SDK_VERSION, YT_ANDROID_OS_VERSION)),
+            android,
             ("101", YT_VISIONOS_CLIENT_VERSION, False, YT_VISIONOS_USER_AGENT,
              "'clientVersion': '%s', 'clientName': 'VISIONOS', 'deviceMake': 'Apple', 'deviceModel': 'RealityDevice17,1', 'osName': 'visionOS', 'osVersion': '26.5.23O471'" % YT_VISIONOS_CLIENT_VERSION),
+            ("92", YT_IOS_PRODUCER_CLIENT_VERSION, False, iosAgent % ("com.google.ios.youtubeproducer", YT_IOS_PRODUCER_CLIENT_VERSION),
+             "'clientVersion': '%s', 'clientName': 'IOS_PRODUCER', %s" % (YT_IOS_PRODUCER_CLIENT_VERSION, iosDevice)),
+            ("5", YT_IOS_CLIENT_VERSION, False, iosAgent % ("com.google.ios.youtube", YT_IOS_CLIENT_VERSION),
+             "'clientVersion': '%s', 'clientName': 'IOS', %s" % (YT_IOS_CLIENT_VERSION, iosDevice)),
         ]
+        it_clients = [(YT_PLAYER_URL, client[0] in ("92", "5"), client) for client in it_clients]
+        it_clients.append((YT_APPS_PLAYER_URL, True, android))
         video_webpage = ""
         ageReason = ""
         if authHeader:
@@ -570,16 +596,25 @@ class YoutubeIE(object):
             # token is attached to. It honours the token for age-restricted
             # / members content and gets past the bot wall (authenticated),
             # so it is tried even after an anonymous LOGIN_REQUIRED.
-            it_clients.append(("7", YT_TV_CLIENT_VERSION, True,
-                               "Mozilla/5.0 (ChromiumStylePlatform) Cobalt/Version",
-                               "'clientName': 'TVHTML5', 'clientVersion': '%s'" % YT_TV_CLIENT_VERSION))
+            it_clients.append((YT_PLAYER_URL, False, ("7", YT_TV_PLAYER_VERSION, True,
+                                                      "Mozilla/5.0 (ChromiumStylePlatform) Cobalt/Version",
+                                                      "'clientName': 'TVHTML5', 'clientVersion': '%s'" % YT_TV_PLAYER_VERSION)))
         botWalled = False
+        loginRequired = False
         sts = False
-        for cname, cver, extraChecks, ua, client_ctx in it_clients:
+        for playerRequestUrl, wallOnly, (cname, cver, extraChecks, ua, client_ctx) in it_clients:
+            if wallOnly and not loginRequired:
+                continue
+            clientLabel = "%s @%s" % (cname, playerRequestUrl.split("/")[2])
+            playbackContext = ""
             header = {"User-Agent": ua, "Content-Type": "application/json", "Origin": "https://www.youtube.com", "X-YouTube-Client-Name": cname, "X-YouTube-Client-Version": cver}
             if cname == "7":
                 header.update(authHeader)
-            elif cname == "101":
+                # without it the TV client answers "The page needs to be reloaded"
+                timestamp = getSignatureTimestamp() if getSignatureTimestamp else ""
+                if timestamp:
+                    playbackContext = " 'playbackContext': {'contentPlaybackContext': {'signatureTimestamp': %s}}," % timestamp
+            if cname in ("101", "7"):
                 visitorData = getVisitorData() if getVisitorData else ""
                 if visitorData:
                     header["X-Goog-Visitor-Id"] = visitorData
@@ -588,25 +623,32 @@ class YoutubeIE(object):
             # contentCheckOk/racyCheckOk only on the authenticated client -
             # sending them anonymously is part of the yt-dlp fingerprint
             checks = " 'contentCheckOk': true, 'racyCheckOk': true," if extraChecks else ""
-            post_data = "{'videoId': '%s',%s 'params': '2AMB', 'context': {'client': {'hl': '%s', %s,}}}" % (video_id, checks, lang, client_ctx)
+            post_data = "{'videoId': '%s',%s%s 'params': '2AMB', 'context': {'client': {'hl': '%s', %s,}}}" % (video_id, checks, playbackContext, lang, client_ctx)
             sts, data = self.cm.getPage(playerRequestUrl, http_params, post_data)
             if not sts:
+                printDBG("_real_extract: player client %s -> request failed" % clientLabel)
                 continue
             try:
                 pr = json_loads(data)
             except Exception:
+                printDBG("_real_extract: player client %s -> no JSON answer" % clientLabel)
                 continue
             status = pr.get("playabilityStatus", {}).get("status", "") if isinstance(pr, dict) else ""
-            printDBG("_real_extract: player client %s -> %s" % (cname, status or "no status"))
-            if isinstance(pr, dict) and pr.get("streamingData"):
+            streamingData = (pr.get("streamingData") or {}) if isinstance(pr, dict) else {}
+            printDBG("_real_extract: player client %s -> %s %s" % (clientLabel, status or "no status", self._describeStreams(streamingData)))
+            if cname == "7" and streamingData and not streamingData.get("hlsManifestUrl") and "direct[0]" in self._describeStreams(streamingData):
+                # ciphered or SABR formats only: not playable here, the log line above tells what YouTube gives a signed-in user
+                continue
+            if streamingData:
                 player_response, video_webpage = pr, data
                 break
             if status in ("LOGIN_REQUIRED", "ERROR", "UNPLAYABLE", "AGE_VERIFICATION_REQUIRED"):
                 player_response = pr
                 # the first refusal is the real one: the TV client answers "The page needs to be reloaded" whatever the cause
                 ageReason = ageReason or pr.get("playabilityStatus", {}).get("reason", "")
-                printDBG("_real_extract: player client %s reason: %s" % (cname, pr.get("playabilityStatus", {}).get("reason", "")))
+                printDBG("_real_extract: player client %s reason: %s" % (clientLabel, pr.get("playabilityStatus", {}).get("reason", "")))
                 reason = (pr.get("playabilityStatus", {}).get("reason", "") or "").lower()
+                loginRequired = loginRequired or status == "LOGIN_REQUIRED"
                 if status == "LOGIN_REQUIRED" and ("bot" in reason or "sign in to confirm" in reason):
                     # YouTube's "sign in to confirm you're not a bot" wall.
                     # It can hit one client and spare the other, so the rest

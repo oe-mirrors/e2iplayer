@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-# Last Modified: 21.12.2026 - Change: ytInitialData read by the JSON decoder (braces in titles)
+# Last Modified: 23.12.2026 - Change: signatureTimestamp for the signed-in TV player request
 # LOCAL import
 from Plugins.Extensions.IPTVPlayer.libs.youtube_dl.extractor.youtube import YoutubeIE, YT_TV_CLIENT_VERSION
 from Plugins.Extensions.IPTVPlayer.libs.youtube_oauth import YouTubeOAuth
@@ -126,6 +126,9 @@ class YouTubeParser:
         m = re.search(r'"visitorData":"([^"\\]{20,2000})"', data)
         if m:
             cfg["visitor_data"] = m.group(1)
+        m = re.search(r'"STS":([0-9]+)', data)
+        if m:
+            cfg["sts"] = m.group(1)
         if cfg:
             YouTubeParser._ytConfig = cfg
 
@@ -158,6 +161,11 @@ class YouTubeParser:
             except Exception:
                 printExc()
         return (YouTubeParser._ytConfig or {}).get("visitor_data") or ""
+
+    def _getSignatureTimestamp(self):
+        # the "STS" of YouTube's player JS, from the same pages
+        self._getVisitorData()
+        return (YouTubeParser._ytConfig or {}).get("sts") or ""
 
     @staticmethod
     def isDashAllowed():
@@ -228,7 +236,8 @@ class YouTubeParser:
                         videoId = self.cm.ph.getSearchGroups(data, r"""['"]REDIRECT_TO_VIDEO['"]\s*\,\s*['"]([^'^"]+?)['"]""")[0]
                     if videoId != "":
                         url = "https://www.youtube.com/watch?v=" + videoId
-            return YoutubeIE()._real_extract(url, allowVP9=allowVP9, authHeader=self._getAuthHeader(), getVisitorData=self._getVisitorData)
+            return YoutubeIE()._real_extract(url, allowVP9=allowVP9, authHeader=self._getAuthHeader(), getVisitorData=self._getVisitorData,
+                                              getSignatureTimestamp=self._getSignatureTimestamp)
         except Exception:
             printExc()
             return None
