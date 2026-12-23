@@ -9,8 +9,8 @@
 # The feed has no video length: the channel's uploads playlist page
 #   https://www.youtube.com/playlist?list=UU...
 # shows it for its newest 100 videos (one request per channel, not per video).
-# Single videos (the YouTube lists and the stored videos of a favourites group): the InnerTube
-# player answer (~6 KB, no login) has channel, upload date, length and views of one video.
+# Single videos (Shorts, their tiles carry little): the InnerTube player answer (~6 KB, no login) has channel,
+# upload date, length and views of one video. Used sparingly: YouTube answers many of them with its bot wall.
 ###################################################
 # LOCAL import
 ###################################################
@@ -38,11 +38,13 @@ USER_AGENT = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTM
 CACHE_TTL = 600  # seconds a fetched feed is reused
 FAIL_TTL = 60  # seconds a failed channel is not asked again
 MAX_WORKERS = 6
-DETAILS_WORKERS = 10  # one small request per video of a list page (30 and more)
+DETAILS_WORKERS = 2  # one small request per video: no bursts, they look like a bot
+DETAILS_WALL_MAX = 3  # refusals (LOGIN_REQUIRED) in a row after which no more details are asked for ...
+DETAILS_WALL_PAUSE = 1800  # ... for so many seconds
 REQUEST_TIMEOUT = 10
 TOTAL_TIMEOUT = 30  # upper bound for one getFeeds() call
 DURATION_TIMEOUT = 15  # upper bound for one getDurations() call
-DETAILS_TIMEOUT = 15  # upper bound for one getVideosDetails() call
+DETAILS_TIMEOUT = 6  # upper bound for one getVideosDetails() call
 
 _ATOM = "{http://www.w3.org/2005/Atom}"
 _YT = "{http://www.youtube.com/xml/schemas/2015}"
@@ -59,6 +61,7 @@ _idFailed = {}  # channel url -> time of the failed lookup
 _feedCache = {}  # UC... id -> (fetchedAt, info or None)
 _durationCache = {}  # UC... id -> (fetchedAt, {video id: "12:34"} or None)
 _detailsCache = {}  # video id -> (fetchedAt, details or None)
+_detailsWall = {"count": 0, "until": 0}  # refusals in a row, no requests before this time
 
 
 def parseTimestamp(text):
@@ -293,6 +296,25 @@ def parseVideoDetails(data):
     }
 
 
+def _refusal(data):
+    # (status, reason) of a player answer
+    try:
+        status = (json_loads(data) if data else {}).get("playabilityStatus") or {}
+        return str(status.get("status") or ""), ensure_str(status.get("reason") or "")
+    except Exception:
+        return "", ""
+
+
+def _countRefusal(walled):
+    with _lock:
+        _detailsWall["count"] = _detailsWall["count"] + 1 if walled else 0
+        paused = _detailsWall["count"] >= DETAILS_WALL_MAX
+        if paused:
+            _detailsWall.update({"count": 0, "until": time.time() + DETAILS_WALL_PAUSE})
+    if paused:
+        printDBG("ytchannelfeed: YouTube refuses the video details, no more requests for %d s" % DETAILS_WALL_PAUSE)
+
+
 def getVideoDetails(videoId, cm=None):
     # channel, upload date, length and views of one video, or None when they could not be read
     cm = cm or common()
@@ -301,12 +323,16 @@ def getVideoDetails(videoId, cm=None):
         cached = _detailsCache.get(videoId)
     if cached and now - cached[0] < (CACHE_TTL if cached[1] else FAIL_TTL):
         return cached[1]
+    if now < _detailsWall["until"]:
+        return None
     header = {"User-Agent": USER_AGENT, "Accept-Language": "en-US,en;q=0.9", "Content-Type": "application/json",
               "Origin": "https://www.youtube.com", "Cookie": "SOCS=CAI"}
     postData = json_dumps({"context": {"client": PLAYER_CLIENT}, "videoId": videoId})
     sts, data = cm.getPage(PLAYER_URL, {"header": header, "timeout": REQUEST_TIMEOUT, "raw_post_data": True}, postData)
     info = parseVideoDetails(data if sts else "")
-    printDBG("ytchannelfeed.getVideoDetails video[%s] sts[%s] len[%d] details[%s]" % (videoId, sts, len(data or ""), "ok" if info else "none"))
+    status, reason = ("", "") if info else _refusal(data if sts else "")
+    printDBG("ytchannelfeed.getVideoDetails video[%s] sts[%s] len[%d] details[%s] %s %s" % (videoId, sts, len(data or ""), "ok" if info else "none", status, reason))
+    _countRefusal(not info and status == "LOGIN_REQUIRED")
     with _lock:
         _detailsCache[videoId] = (now, info)
     return info
@@ -354,17 +380,17 @@ def getVideosDetails(videoIds):
     return _runParallel(videoIds, getVideoDetails, None, DETAILS_TIMEOUT, DETAILS_WORKERS)
 
 
-def describeVideos(items, idKey="video_id"):
+def describeVideos(items):
     # items: dicts of YouTube videos and Shorts (image_type "SHORT"); puts the "newest videos" style short info
     # into their "desc" (one player request per video, cached); an item whose details could not be read
     # (or a running live stream) keeps its desc
-    items = [item for item in items if re.match(r"^[A-Za-z0-9_-]{11}$", str(item.get(idKey) or ""))]
+    items = [item for item in items if re.match(r"^[A-Za-z0-9_-]{11}$", str(item.get("video_id") or ""))]
     if not items:
         return
-    details = getVideosDetails([item[idKey] for item in items])
+    details = getVideosDetails([item["video_id"] for item in items])
     now = time.time()
     for item in items:
-        info = details.get(item[idKey])
+        info = details.get(item["video_id"])
         if info:
             short = item.get("image_type", "") == "SHORT"
             item["desc"] = describeVideo(info["channel"], info["published"], info["duration"], short, info["views"], now)

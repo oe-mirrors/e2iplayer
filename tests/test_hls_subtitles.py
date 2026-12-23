@@ -6,6 +6,8 @@
 # E2iPlayer imports are stubbed; strwithmeta and the vendored m3u8 parser are the real ones.
 import importlib.util
 import os
+import shutil
+import subprocess
 import sys
 import types
 
@@ -90,6 +92,13 @@ class _Console(object):
 
     def execute(self, cmd):
         self.cmds.append(cmd)
+
+
+def _script(d):
+    # the wget lines of the running fetch: the console only starts their script file
+    assert _Console.instances[-1].cmds[0].startswith('sh "')
+    with open(d.subScript, encoding="utf-8") as f:
+        return f.read().splitlines()
 
 
 @pytest.fixture
@@ -180,6 +189,33 @@ def test_join_keeps_one_header_and_cue_order(env):
     assert dh.joinWebVttSegments([]) == ""
 
 
+def test_youtube_automatic_captions_to_srt(env):
+    dh = env.dh
+    head = "WEBVTT\nKind: captions\nLanguage: en\n\n"
+    # no word times: the cues start with a line of one blank, the ones between are empty
+    music = head + ("00:00:07.340 --> 00:00:24.840 align:start position:0%\n \n[Music]\n\n"
+                    "00:00:24.840 --> 00:00:24.850 align:start position:0%\n \n \n\n"
+                    "00:00:24.850 --> 00:00:30.270 align:start position:0%\n \n[Music]\n\n")
+    assert dh.subtitleToSrt(music) == ("1\n00:00:07,340 --> 00:00:24,840\n[Music]\n\n2\n00:00:24,850 --> 00:00:30,270\n[Music]\n", "srt")
+    # word times: every line once, a line really said twice stays
+    speech = head + ("00:00:12.559 --> 00:00:14.350 align:start position:0%\n \nso<00:00:12.759><c> in</c>\n\n"
+                     "00:00:14.350 --> 00:00:14.360 align:start position:0%\nso in\n \n\n"
+                     "00:00:14.360 --> 00:00:17.029 align:start position:0%\nso in\ncollege<00:00:15.360><c> I</c>\n\n"
+                     "00:00:17.029 --> 00:00:17.039 align:start position:0%\ncollege I\n \n\n"
+                     "00:00:17.039 --> 00:00:19.000 align:start position:0%\ncollege I\ncollege<00:00:18.000><c> I</c>\n\n"
+                     "00:00:19.000 --> 00:00:19.010 align:start position:0%\ncollege I\n \n\n"
+                     "00:00:19.010 --> 00:00:21.000 align:start position:0%\n \ncollege<00:00:20.000><c> I</c>\n")
+    assert dh.subtitleToSrt(speech)[0] == ("1\n00:00:12,559 --> 00:00:14,350\nso in\n\n2\n00:00:14,360 --> 00:00:17,029\ncollege I\n\n"
+                                           "3\n00:00:17,039 --> 00:00:19,000\ncollege I\n\n4\n00:00:19,010 --> 00:00:21,000\ncollege I\n")
+
+
+def test_blank_line_between_srt_cues(env):
+    # SubRip with blanks in the separator line, with and without cue numbers
+    for number in ("2\n", ""):
+        srt = "1\n00:00:01,000 --> 00:00:02,000\nOne\n \n" + number + "00:00:03,000 --> 00:00:04,000\nTwo\nlines\n"
+        assert env.dh.subtitleToSrt(srt) == ("1\n00:00:01,000 --> 00:00:02,000\nOne\n\n2\n00:00:03,000 --> 00:00:04,000\nTwo\nlines\n", "srt")
+
+
 def test_download_subtitle_fetch_follows_hls_playlist(env):
     dh = env.dh
 
@@ -198,14 +234,14 @@ def test_download_subtitle_fetch_follows_hls_playlist(env):
     d._startSubtitleFetch({"User-Agent": "UA", "external_sub_tracks": [{"title": "Suomi", "lang": "fi", "url": playlist, "format": "vtt", "hls": True}]})
     assert d.subFetching and len(_Console.instances) == 1
     job = d.subJobs[0]
-    assert "index.m3u8" in _Console.instances[0].cmds[0]
+    assert "index.m3u8" in _script(d)[0]
     # wget wrote the playlist: a second run fetches its segments into the same file
     with open(job["tmp"], "w") as f:
         f.write(SUB_PLAYLIST)
     d.subWaiting = True
     d._subtitleFetchFinished(0)
     assert d.subFetching and d.finished == 0 and len(_Console.instances) == 2 and job["hls"]
-    cmd = _Console.instances[1].cmds[0]
+    cmd = _script(d)[0]
     tmpQuoted = dh.shellQuote(job["tmp"])  # the temp path of Windows test runs has backslashes
     assert '-i "%s.list"' % tmpQuoted in cmd and '-O "%s"' % tmpQuoted in cmd and 'Referer: https://site/' in cmd and 'User-Agent: UA' in cmd
     with open(job["tmp"] + ".list") as f:
@@ -221,7 +257,7 @@ def test_download_subtitle_fetch_follows_hls_playlist(env):
         srt = f.read()
     assert srt.count("-->") == 4 and srt.startswith("1\n00:00:01,000 --> 00:00:02,000\nHello\n")
     d._clearSubtitleData()
-    assert not os.path.exists(job["tmp"] + ".list")
+    assert not os.path.exists(job["tmp"] + ".list") and not os.path.exists(job["tmp"] + ".sh")
 
 
 def test_plain_vtt_track_needs_no_second_run(env):
@@ -243,8 +279,8 @@ def test_plain_vtt_track_needs_no_second_run(env):
 
 
 def test_video_origin_only_when_the_plain_fetch_fails(env):
-    # VOE's subtitle server answers 404 to any Origin: the first wget goes without it, a second with the video's
-    # Origin only when that fails; a track with its own Origin keeps it, a video without one gets one wget
+    # VOE's subtitle server answers 404 to any Origin: the first wget goes without it, the next with the track's own
+    # headers only, the last with the video's Origin; a track with its own Origin keeps it
     dh = env.dh
 
     class Downloader(dh.SidecarMixin):
@@ -259,12 +295,14 @@ def test_video_origin_only_when_the_plain_fetch_fails(env):
     d._startSubtitleFetch({"User-Agent": "UA", "Referer": "https://voe.sx/e/1", "Origin": "https://voe.sx/", "external_sub_tracks": [
         {"title": "German", "lang": "de", "url": "https://subs.example/a_de.srt"},
         {"title": "English", "lang": "en", "url": own}]})
-    first, ownCmd = _Console.instances[0].cmds[0].split(" > /dev/null 2>&1 ; ")
-    assert first.startswith("{ ") and first.endswith(" ; }")
-    plain, retry = first[2:-4].split(" || ")
-    assert "a_de.srt" in plain and "Origin" not in plain and "Referer: https://voe.sx/e/1" in plain and "User-Agent: UA" in plain
-    assert "a_de.srt" in retry and "Origin: https://voe.sx/" in retry
-    assert "c.srt" in ownCmd and "||" not in ownCmd and "Origin: https://own.example" in ownCmd and ownCmd.endswith(" > /dev/null 2>&1")
+    first, ownCmd = _script(d)
+    plain, bare, retry = first.split(" || ")
+    assert all("a_de.srt" in cmd and "[ -s " in cmd for cmd in (plain, bare, retry))
+    assert "Origin" not in plain and "Referer: https://voe.sx/e/1" in plain and "User-Agent: UA" in plain
+    assert "Origin" not in bare and "Referer" not in bare and "User-Agent: UA" not in bare
+    assert "Origin: https://voe.sx/" in retry and "Referer: https://voe.sx/e/1" in retry
+    assert ownCmd.count(" || ") == 1 and ownCmd.count("Origin: https://own.example") == 2 and "voe.sx/\"" not in ownCmd
+    assert first.endswith(" > /dev/null 2>&1") and ownCmd.endswith(" > /dev/null 2>&1")
     # the segments of an HLS playlist fetched that way: the same fallback
     job = d.subJobs[0]
     with open(job["tmp"], "w") as f:
@@ -272,15 +310,50 @@ def test_video_origin_only_when_the_plain_fetch_fails(env):
     with open(d.subJobs[1]["tmp"], "w") as f:
         f.write(SEG0)
     d._subtitleFetchFinished(0)
-    seg = _Console.instances[1].cmds[0]
-    assert job["hls"] and seg.count("-i ") == 2 and seg.split(" || ")[0].count("Origin") == 0 and "Origin: https://voe.sx/" in seg
+    seg = _script(d)[0]
+    assert job["hls"] and seg.count("-i ") == 3 and seg.split(" || ")[0].count("Origin") == 0 and "Origin: https://voe.sx/" in seg
     d._clearSubtitleData()
-    # no Origin on the video: one wget per track
-    _Console.instances[:] = []
+    # no headers from the video: one wget per track
     d = Downloader()
     d._initSidecarState()
-    d._startSubtitleFetch({"Referer": "https://site/", "external_sub_tracks": [{"title": "English", "lang": "en", "url": "https://x/en.vtt"}]})
-    assert "||" not in _Console.instances[0].cmds[0] and "Origin" not in _Console.instances[0].cmds[0]
+    d._startSubtitleFetch({"external_sub_tracks": [{"title": "English", "lang": "en", "url": "https://x/en.vtt"}]})
+    assert " || " not in _script(d)[0]
+
+
+@pytest.mark.skipif(not shutil.which("sh"), reason="needs a shell")
+def test_empty_answer_is_tried_again(env):
+    # the script run by a real shell with a wget that answers 200 without a body to the video's Referer
+    dh = env.dh
+
+    class Downloader(dh.SidecarMixin):
+        allowFinalRename = True
+
+        def _finishDownloadFlow(self):
+            pass
+
+    d = Downloader()
+    d._initSidecarState()
+    tracks = [{"title": "Slovak", "lang": "slk", "url": "https://x/%d.srt" % i} for i in range(25)]
+    d._startSubtitleFetch({"Referer": "https://site/", "Origin": "https://site", "external_sub_tracks": tracks})
+    lines = _script(d)
+    wget = ('wget() { echo x >> calls; for a in "$@"; do last="$a"; done; : > "$last"; '
+            'case "$*" in *Referer*) return 0;; esac; echo text > "$last"; }\n')
+    script = wget + "\n".join(lines)
+    with open(str(env.tmp / "run.sh"), "w", newline="\n") as f:
+        f.write(script)
+    subprocess.run([shutil.which("sh"), "run.sh"], cwd=str(env.tmp), check=True, timeout=50)
+    assert len(d.subJobs) == len(lines)
+    assert all(os.path.getsize(job["tmp"]) == 5 for job in d.subJobs)
+    with open(str(env.tmp / "calls")) as f:
+        assert len(f.readlines()) == 2 * len(lines)  # the third step is not needed
+    path = d.subScript
+    d._subtitleFetchFinished(0)
+    assert not os.path.exists(path) and not d.subFetching
+
+
+def test_language_codes(env):
+    for name, code, mkv in (("Indonesian", "id", "ind"), ("may", "ms", "may"), ("slk", "sk", "slo"), ("Thai", "th", "tha"), ("vie", "vi", "vie")):
+        assert env.dh.subtitleLangCode(name) == code and env.dh.MKV_LANG_CODES[code] == mkv
 
 
 def test_failed_mpd_request_tells_why(env):
