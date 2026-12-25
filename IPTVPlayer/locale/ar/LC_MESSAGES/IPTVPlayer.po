@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: \n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-13 14:31+0000\n"
+"POT-Creation-Date: 2026-12-25 10:40+0000\n"
 "PO-Revision-Date: 2026-11-30 12:45+0200\n"
 "Last-Translator: Mohamed Elsafty [angel_heart150@yahoo.com]\n"
 "Language-Team: \n"
@@ -2718,6 +2718,9 @@ msgstr "اقتراحات Google"
 msgid "Google account"
 msgstr "حساب Google"
 
+msgid "Gradient: green, yellow, red"
+msgstr ""
+
 msgid "Graphic services selector"
 msgstr "اختيار الخدمات الرسومية"
 
@@ -2905,6 +2908,9 @@ msgstr "معلومات"
 msgid "INFO %d rows"
 msgstr "معلومات - %d صفوف"
 
+msgid "INFO key in the player"
+msgstr ""
+
 msgid "INFO list text"
 msgstr "نص قائمة المعلومات"
 
@@ -2958,6 +2964,12 @@ msgstr "الصناعة"
 
 msgid "Info"
 msgstr "معلومات"
+
+msgid "Info bar and INFO window"
+msgstr ""
+
+msgid "Info bar first, INFO window on the second press"
+msgstr ""
 
 msgid "Info bar timeout"
 msgstr "مدة عرض شريط المعلومات"
@@ -5627,6 +5639,9 @@ msgstr "السلوفاكية"
 
 msgid "Slovenian"
 msgstr "السلوفينية"
+
+msgid "Small"
+msgstr ""
 
 msgid "Small (16:9)"
 msgstr "صغير (16:9)"

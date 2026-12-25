@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: E2iPlayer\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-13 14:31+0000\n"
+"POT-Creation-Date: 2026-12-25 10:40+0000\n"
 "PO-Revision-Date: 2026-09-27 08:11+0200\n"
 "Last-Translator: \n"
 "Language-Team: IPTVPlayer\n"
@@ -2718,6 +2718,9 @@ msgstr "Suggestions Google"
 msgid "Google account"
 msgstr "Compte Google"
 
+msgid "Gradient: green, yellow, red"
+msgstr ""
+
 msgid "Graphic services selector"
 msgstr "Sélecteur de services graphiques"
 
@@ -2905,6 +2908,9 @@ msgstr "INFO"
 msgid "INFO %d rows"
 msgstr "INFO %d lignes"
 
+msgid "INFO key in the player"
+msgstr ""
+
 msgid "INFO list text"
 msgstr "Texte de liste INFO"
 
@@ -2958,6 +2964,12 @@ msgstr "Industrie"
 
 msgid "Info"
 msgstr "Info"
+
+msgid "Info bar and INFO window"
+msgstr ""
+
+msgid "Info bar first, INFO window on the second press"
+msgstr ""
 
 msgid "Info bar timeout"
 msgstr "Délai d'affichage de la barre d'infos"
@@ -5626,6 +5638,9 @@ msgid "Slovak"
 msgstr ""
 
 msgid "Slovenian"
+msgstr ""
+
+msgid "Small"
 msgstr ""
 
 msgid "Small (16:9)"

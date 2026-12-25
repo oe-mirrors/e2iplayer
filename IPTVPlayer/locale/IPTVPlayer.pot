@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PACKAGE VERSION\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-13 14:31+0000\n"
+"POT-Creation-Date: 2026-12-25 10:40+0000\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -2673,6 +2673,9 @@ msgstr ""
 msgid "Google account"
 msgstr ""
 
+msgid "Gradient: green, yellow, red"
+msgstr ""
+
 msgid "Graphic services selector"
 msgstr ""
 
@@ -2860,6 +2863,9 @@ msgstr ""
 msgid "INFO %d rows"
 msgstr ""
 
+msgid "INFO key in the player"
+msgstr ""
+
 msgid "INFO list text"
 msgstr ""
 
@@ -2912,6 +2918,12 @@ msgid "Industry"
 msgstr ""
 
 msgid "Info"
+msgstr ""
+
+msgid "Info bar and INFO window"
+msgstr ""
+
+msgid "Info bar first, INFO window on the second press"
 msgstr ""
 
 msgid "Info bar timeout"
@@ -5545,6 +5557,9 @@ msgid "Slovak"
 msgstr ""
 
 msgid "Slovenian"
+msgstr ""
+
+msgid "Small"
 msgstr ""
 
 msgid "Small (16:9)"

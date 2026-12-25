@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: \n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-13 14:31+0000\n"
+"POT-Creation-Date: 2026-12-25 10:40+0000\n"
 "PO-Revision-Date: 2026-07-27 16:28+0200\n"
 "Last-Translator: Warder <ciksa@seznam.cz>\n"
 "Language-Team: \n"
@@ -2719,6 +2719,9 @@ msgstr "Návrhy Google"
 msgid "Google account"
 msgstr "Účet Google"
 
+msgid "Gradient: green, yellow, red"
+msgstr ""
+
 msgid "Graphic services selector"
 msgstr "Výber grafických služieb"
 
@@ -2906,6 +2909,9 @@ msgstr "INFO"
 msgid "INFO %d rows"
 msgstr "INFO %d riadkov"
 
+msgid "INFO key in the player"
+msgstr ""
+
 msgid "INFO list text"
 msgstr "Text zoznamu INFO"
 
@@ -2959,6 +2965,12 @@ msgstr "Priemysel"
 
 msgid "Info"
 msgstr "Informácie"
+
+msgid "Info bar and INFO window"
+msgstr ""
+
+msgid "Info bar first, INFO window on the second press"
+msgstr ""
 
 msgid "Info bar timeout"
 msgstr "Časový limit informačného panela"
@@ -5632,6 +5644,9 @@ msgid "Slovak"
 msgstr ""
 
 msgid "Slovenian"
+msgstr ""
+
+msgid "Small"
 msgstr ""
 
 msgid "Small (16:9)"
