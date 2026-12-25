@@ -14,6 +14,7 @@ from .webTools import (isThreadRunning, stopRunningThread, initActiveHost, isEdi
 						isPluginPinProtected, isDownloadsFile, fileDownloadLocation, getHostTitle, hostLogoUrl, hostDisplayTitle, cleanText)
 
 from Plugins.Extensions.IPTVPlayer.components.iptvplayerinit import TranslateTXT as _
+from Plugins.Extensions.IPTVPlayer.iptvdm.downloaderhelpers import isTempDownloadName, removeDownloadFiles
 from Plugins.Extensions.IPTVPlayer.iptvdm.iptvdh import DMHelper
 from Plugins.Extensions.IPTVPlayer.tools.iptvtools import (GetHostsList, SortHostsList, IsHostEnabled, getDebugMode, GetDebugLogPath,
 															printDBG, printExc)
@@ -194,11 +195,8 @@ def _elementText(element):
 			return ''
 
 
-RESTART_OPTIONS = ('IPTVWebIterface', 'showinPluginBrowser', 'showinextensions', 'showinMainMenu', 'showinSystemMenu', 'plugin_autostart',
-				'plugin_autostart_method', 'disable_live', 'pluginProtectedByPin', 'skin', 'skinforceinternal', 'skinforceallinternal')
-
-
 def _rows(entries, editable, readOnly):
+	from Plugins.Extensions.IPTVPlayer.components.iptvconfigmenu import RESTART_OPTIONS
 	rows = []
 	for entry in entries:
 		label = entry[0] if len(entry) else ''
@@ -223,6 +221,9 @@ def _rows(entries, editable, readOnly):
 				# switching on needs a confirmation, like on the receiver
 				from Plugins.Extensions.IPTVPlayer.components.iptvconfigmenu import GetTorrentWarning
 				row['confirm'] = GetTorrentWarning() + '\n\n' + _('Switch on torrent playback?')
+			elif name == 'allow_external_resolve':
+				from Plugins.Extensions.IPTVPlayer.components.iptvconfigmenu import GetExternalResolveWarning, GetExternalResolveQuestion
+				row['confirm'] = GetExternalResolveWarning() + '\n\n' + GetExternalResolveQuestion()
 		elif kind == 'select':
 			row['value'] = str(element.value)
 			row['choices'] = _choices(element)
@@ -298,6 +299,7 @@ def settingsEditableNames():
 
 
 def apiSettingsSet(req, params):
+	from Plugins.Extensions.IPTVPlayer.components.iptvconfigmenu import RESTART_OPTIONS, REOPEN_OPTIONS
 	name = str(params.get('name', ''))
 	value = params.get('value')
 	if isConfigPinProtected():
@@ -357,7 +359,8 @@ def apiSettingsSet(req, params):
 				warning = torrserver.installHint()
 		except Exception:
 			printExc()
-	return {'ok': True, 'restart': name in RESTART_OPTIONS, 'warning': warning}
+	reopen = _('Some settings will be applied only after E2iPlayer has been closed and opened again.') if name in REOPEN_OPTIONS else ''
+	return {'ok': True, 'restart': name in RESTART_OPTIONS, 'reopen': reopen, 'warning': warning}
 
 
 def apiRestart(req, params):
@@ -462,14 +465,19 @@ _STATUS = {DMHelper.STS.WAITING: 'waiting', DMHelper.STS.DOWNLOADING: 'downloadi
 		DMHelper.STS.RESOLVING: 'downloading'}
 
 
-def _dmItem(item):
+def _dmItem(dm, item):
 	fileName = item.fileName or ''
 	status = _STATUS.get(item.status, str(item.status))
 	exists = status in ('downloaded', 'interrupted', 'downloading') and isDownloadsFile(fileName)
 	return {'idx': item.downloadIdx, 'file': os.path.basename(fileName), 'path': fileName, 'url': str(item.url)[:500], 'status': status,
 			'size': item.fileSize, 'done': item.downloadedSize, 'percent': item.downloadedProcent, 'speed': item.downloadedSpeed,
 			'duration': item.totalFileDuration, 'doneDuration': item.downloadedFileDuration,
-			'downloader': getattr(item, 'downloaderName', ''), 'href': fileDownloadLocation(fileName) if exists else ''}
+			'downloader': getattr(item, 'downloaderName', ''), 'href': fileDownloadLocation(fileName) if exists else '',
+			'error': item.errorReason, 'ownFile': dm.ownsFile(item)}
+
+
+def _filesOfQueue(dm):
+	return set(os.path.normpath(item.fileName) for item in dm.getList() if dm.isFileOfItem(item.fileName)) if dm else set()
 
 
 def apiDM(req, params):
@@ -480,18 +488,17 @@ def apiDM(req, params):
 		dm.updateDownloadItemsStatus()
 	except Exception:
 		printExc()
-	return {'initialized': True, 'running': dm.isRunning(), 'items': [_dmItem(item) for item in dm.getList()]}
+	return {'initialized': True, 'running': dm.isRunning(), 'items': [_dmItem(dm, item) for item in dm.getList()]}
 
 
 def apiDMArchive(req, params):
 	folder = config.plugins.iptvplayer.DownloadsDir.value
-	dm = webHost.getDownloadManager()
-	inQueue = set(os.path.normpath(item.fileName) for item in dm.getList()) if dm else set()
+	inQueue = _filesOfQueue(webHost.getDownloadManager())
 	files = []
 	try:
 		for name in os.listdir(folder):
 			path = os.path.join(folder, name)
-			if name.startswith('.') or not name.lower().endswith(MEDIA_EXTENSIONS) or not os.path.isfile(path):
+			if name.startswith('.') or not name.lower().endswith(MEDIA_EXTENSIONS) or isTempDownloadName(name) or not os.path.isfile(path):
 				continue
 			if os.path.normpath(path) in inQueue:
 				continue
@@ -538,7 +545,12 @@ def apiDMCommand(req, params):
 		path = str(params.get('path', ''))
 		if not isDownloadsFile(path):
 			return {'ok': False, 'error': _('Only files in the downloads folder can be deleted.')}
-		os.remove(path)
+		if os.path.normpath(path) in _filesOfQueue(webHost.getDownloadManager()):
+			# e.g. "Download again" of the file, started after the page was loaded
+			return {'ok': False, 'error': _("File [%s] is already in the downloading queue.") % os.path.basename(path)}
+		removeDownloadFiles(path)
+		if os.path.isfile(path):
+			return {'ok': False, 'error': _('The file could not be deleted.')}
 		return {'ok': True}
 	dm = webHost.getDownloadManager()
 	if dm is None:

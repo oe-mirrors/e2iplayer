@@ -27,6 +27,7 @@ from Components.Pixmap import Pixmap
 from Tools.LoadPixmap import LoadPixmap
 from enigma import ePoint, eSize, eTimer
 import os
+import threading
 from urllib.parse import urlsplit
 import json
 import re
@@ -39,6 +40,7 @@ PROBE_CMD = FFPROBE + ' -v quiet -print_format json -show_format -show_streams "
 # the chapters of a local file (the player, without a chapter list in the description)
 CHAPTERS_PROBE_CMD = FFPROBE + ' -v quiet -print_format json -show_chapters "%s"'
 PROBE_TIMEOUT = 20000  # ms
+PROBE_MAX_TIMEOUTS = 2  # then the file is not read again
 # first name of ffprobe's format_name ("matroska,webm", "mov,mp4,m4a,3gp,3g2,mj2")
 CONTAINER_NAMES = {'matroska': 'MKV', 'mov': 'MP4', 'mpegts': 'TS', 'mpeg': 'MPG', 'avi': 'AVI', 'flv': 'FLV', 'asf': 'WMV', 'ogg': 'OGG', 'wav': 'WAV', 'hls': 'HLS'}
 CODEC_NAMES = {'h264': 'H.264', 'hevc': 'H.265', 'mpeg2video': 'MPEG-2', 'mpeg4': 'MPEG-4', 'vc1': 'VC-1', 'eac3': 'E-AC3', 'truehd': 'TrueHD', 'opus': 'Opus', 'vorbis': 'Vorbis'}
@@ -1176,10 +1178,15 @@ class PlayerInfoPanel(object):
         self.probe = {}
         self.probeHandle = None
         self.probeTimer = eTimer()
-        self.probeTimer_conn = eConnectCallback(self.probeTimer.timeout, self._stopProbe)
+        self.probeTimer_conn = eConnectCallback(self.probeTimer.timeout, self._probeTimedOut)
+        self.probeTimeouts = 0
         # per panel ('info', 'tech'): what its rounded picture was made of, None: none there
         self.frameKeys = {}
         self.framesFailed = False
+        self.frameWanted = {}
+        self.frameJob = None
+        self.frameTimer = eTimer()
+        self.frameTimer_conn = eConnectCallback(self.frameTimer.timeout, self._frameJobDone)
         owner['infoPanelBg'] = Label(' ')
         owner['infoPanelFrame'] = Pixmap()
         owner['techPanelFrame'] = Pixmap()
@@ -1257,35 +1264,75 @@ class PlayerInfoPanel(object):
         return backdrop or '', '' if backdrop or not self._hasCover() else self.coverPath
 
     def _paintFrame(self, kind, x, y, width, height):
-        # the rounded picture of panel kind ('info', 'tech') in real pixels; True when it is in its widget
+        # the rounded picture of panel kind ('info', 'tech') in real pixels: made in a worker thread (slow on a
+        # box), until then the plain panel - or the old picture where only its background changes
         if self.framesFailed:
-            return False
+            return
         backdrop, poster = self._panelSources()
         key = (x, y, width, height, backdrop, poster)
-        if self.frameKeys.get(kind) == key:
-            return True
-        self.frameKeys[kind] = None
-        target = PANEL_PICTURE % kind
+        shown = self.frameKeys.get(kind)
+        if shown == key:
+            self.frameWanted.pop(kind, None)
+            return
+        if shown is not None and shown[:4] != key[:4]:
+            self.frameKeys[kind] = None
+        self.frameWanted[kind] = key
+        self._startFrameJob()
+
+    def _startFrameJob(self):
+        if self.closed or self.frameJob is not None or not self.frameWanted:
+            return
+        kind = 'tech' if self.page == 2 and 'tech' in self.frameWanted else next(iter(self.frameWanted))
+        key = self.frameWanted[kind]
+        job = {'kind': kind, 'key': key, 'result': None}
+
+        def make():
+            try:
+                job['result'] = makePanelPicture(PANEL_PICTURE % kind, key[2], key[3], key[2] / float(self.panelW), key[4], key[:2], key[5])
+            except ImportError:
+                job['result'] = 'noPil'
+            except Exception:
+                printExc()
+
+        job['worker'] = threading.Thread(target=make)
+        job['worker'].daemon = True
+        job['worker'].start()
+        self.frameJob = job
+        self.frameTimer.start(50, False)
+
+    def _frameJobDone(self):
+        job = self.frameJob
+        if self.closed or job is None or job['worker'].is_alive():
+            return
+        self.frameTimer.stop()
+        self.frameJob = None
+        kind, key = job['kind'], job['key']
+        if job['result'] == 'noPil':
+            # the plain panels for the rest of the playback
+            printDBG("PlayerInfoPanel: no PIL, plain panels")
+            self.framesFailed = True
+            self.frameWanted.clear()
+            return
+        if self.frameWanted.get(kind) == key:
+            del self.frameWanted[kind]
+            self.frameKeys[kind] = key if job['result'] and self._setFramePicture(kind, key) else None
+            if self.page == {'info': 1, 'tech': 2}[kind]:
+                self._showBackground(kind)
+        self._startFrameJob()
+
+    def _setFramePicture(self, kind, key):
         try:
-            if not makePanelPicture(target, width, height, width / float(self.panelW), backdrop, (x, y), poster):
-                return False
-            pixmap = LoadPixmap(target, cached=False)
+            pixmap = LoadPixmap(PANEL_PICTURE % kind, cached=False)
             if pixmap is None:
                 return False
             instance = self.owner[kind + 'PanelFrame'].instance
-            instance.move(ePoint(x, y))
-            instance.resize(eSize(width, height))
+            instance.move(ePoint(key[0], key[1]))
+            instance.resize(eSize(key[2], key[3]))
             instance.setPixmap(pixmap)
-        except ImportError:
-            # no PIL: the plain panels for the rest of the playback
-            printDBG("PlayerInfoPanel: no PIL, plain panels")
-            self.framesFailed = True
-            return False
+            return True
         except Exception:
             printExc()
             return False
-        self.frameKeys[kind] = key
-        return True
 
     def _showBackground(self, kind):
         # the rounded picture when it is there, else the plain colour
@@ -1311,6 +1358,12 @@ class PlayerInfoPanel(object):
         self.timer_conn = None
         self._stopProbe()
         self.probeTimer_conn = None
+        self.frameTimer.stop()
+        self.frameTimer_conn = None
+        if self.frameJob is not None:
+            # still writing its picture: not after the removal below
+            self.frameJob['worker'].join(3)
+            self.frameJob = None
         # the pictures of the panels are as large as the screen: not left in the RAM of /tmp
         for kind in ('info', 'tech'):
             try:
@@ -1334,7 +1387,7 @@ class PlayerInfoPanel(object):
 
     def _startProbe(self):
         # once it read the file; a buffer file with too little in it yet gets another try on the next INFO / track report
-        if self.closed or self.probe or self.probeHandle is not None:
+        if self.closed or self.probe or self.probeHandle is not None or self.probeTimeouts >= PROBE_MAX_TIMEOUTS:
             return
         path = self.owner.getLocalFilePath()
         if path:
@@ -1360,6 +1413,11 @@ class PlayerInfoPanel(object):
         refresh = getattr(self.owner, 'refreshInfoBarFormats', None)
         if refresh is not None and self.probe:
             refresh()
+
+    def _probeTimedOut(self):
+        # a file that does not answer (network share): not a new ffprobe with every track report
+        self.probeTimeouts += 1
+        self._stopProbe()
 
     def _stopProbe(self):
         self.probeTimer.stop()

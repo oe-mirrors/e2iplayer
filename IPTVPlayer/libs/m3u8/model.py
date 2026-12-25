@@ -16,8 +16,8 @@ class M3U8(object):
        the m3u8 content as string
 
      `base_uri`
-      directory uri the playlist comes from (with a trailing slash, see
-      `inits`). Relative segment / playlist / rendition uris are resolved
+      uri the playlist comes from, without its query (see `inits`), or the
+      directory with a trailing slash. Relative segment / playlist / rendition uris are resolved
       against it by `absolute_uri`.
 
     Attributes:
@@ -82,9 +82,8 @@ class BasePathMixin(object):
         else:
             if self.base_uri is None:
                 raise ValueError('There can not be `absolute_uri` with no `base_uri` set')
-            # Plain RFC 3986 join. `base_uri` is expected to carry a trailing
-            # slash (see `M3U8` / `inits`), so a relative playlist/segment path
-            # resolves against the playlist directory. Unlike the old
+            # Plain RFC 3986 join: a relative playlist/segment path resolves
+            # against the playlist directory. Unlike the old
             # os.path.normpath() approach this keeps query strings intact even
             # when a signed token contains slashes (e.g. `?hdnts=...~acl=/*~`).
             uri = urllib.parse.urljoin(self.base_uri, self.uri)

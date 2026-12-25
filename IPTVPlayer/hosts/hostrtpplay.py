@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-LAST_MODIFIED = "31.10.2026"
+LAST_MODIFIED = "25.12.2026"
 # RTP Play: live TV and radio, programmes and episodes of the Portuguese public broadcaster.
 ###################################################
 # LOCAL import
@@ -226,8 +226,12 @@ class RTPPlay(GenericFolderWatchedScraperMixin, CBaseHostClass):
             if (kind == "radio") != bool(RADIO_SLUG.match(slug)):
                 continue
             title = LIVE_NAME.get(slug, slug.upper())
-            self.addVideo({"name": "category", "category": "rtp_video", "title": title, "icon": icon, "good_for_fav": True, "live": True,
-                           "url": "%sdireto/%s" % (self.PLAY_URL, slug), "desc": "" if programme == title else programme})
+            params = {"name": "category", "category": "rtp_video", "title": title, "icon": icon, "good_for_fav": True, "live": True,
+                      "url": "%sdireto/%s" % (self.PLAY_URL, slug), "desc": "" if programme == title else programme}
+            if kind == "radio":
+                self.addAudio(params)
+            else:
+                self.addVideo(params)
 
     def _addProgram(self, prog, metaType=""):
         params = {"name": "category", "category": "rtp_episodes", "title": prog["title"], "show": prog["title"],

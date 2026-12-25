@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-LAST_MODIFIED = "09.10.2026"
+LAST_MODIFIED = "25.12.2026"
 # Coding: BY MOHAMED_OS
 # 08.10.2026 - ported to the python3 framework / host standard
 #   - DuLourd (French series, VF / VOSTFR, DLE template "dulourd2"): the whole site sits behind a Cloudflare
@@ -72,6 +72,7 @@ SERVER_DOMAINS = {"voe": "voe.sx", "filemoon": "filemoon.sx", "doodstream": "doo
 
 class DuLourd(GenericFolderWatchedScraperMixin, CBaseHostClass, CaptchaHelper):
     DOMAIN_CACHE = None
+    DOMAIN_CACHE_FOR = None  # the "alternative domain" setting the cached domain belongs to
     FAV_FIELDS = ("name", "category", "type", "url", "title", "icon", "desc", "s_title", "s_season", "s_episode",
                   "series_url", "meta_type", "meta_title", "meta_year")
 
@@ -98,15 +99,16 @@ class DuLourd(GenericFolderWatchedScraperMixin, CBaseHostClass, CaptchaHelper):
         return self.cm.getPageCFProtection(self._rebase(baseUrl), addParams, post_data)
 
     def selectDomain(self):
-        if DuLourd.DOMAIN_CACHE:
+        altDomain = config.plugins.iptvplayer.dulourd_alt_domain.value.strip()
+        if DuLourd.DOMAIN_CACHE and DuLourd.DOMAIN_CACHE_FOR == altDomain:
             self.MAIN_URL = DuLourd.DOMAIN_CACHE
             return
-        domain = config.plugins.iptvplayer.dulourd_alt_domain.value.strip()
-        self.MAIN_URL = domain.rstrip("/") + "/" if self.cm.isValidUrl(domain) else gettytul()
+        self.MAIN_URL = altDomain.rstrip("/") + "/" if self.cm.isValidUrl(altDomain) else gettytul()
         sts, data = self.getPage(self.MAIN_URL)
         if sts and SITE_MARKER in data:
             self.MAIN_URL = self.cm.getBaseUrl(self.cm.meta.get("url", self.MAIN_URL))
             DuLourd.DOMAIN_CACHE = self.MAIN_URL
+            DuLourd.DOMAIN_CACHE_FOR = altDomain
 
     def _rebase(self, url):
         # urls of favourites / older lists on a previous domain -> the current one

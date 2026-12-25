@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-LAST_MODIFIED = "29.10.2026"
+LAST_MODIFIED = "25.12.2026"
 # 29.10.2026 - rewritten for altadefinizionex.vip (alta-definizione.beer is gone; Next.js site, ~30000 movies and
 #   ~6400 series in Italian):
 #   - lists from the site's archive api (/api/v1/web/archive: tipo / genere / sort / q, 30 per page, the total
@@ -86,25 +86,10 @@ class Altadefinizione(GenericFolderWatchedScraperMixin, CBaseHostClass):
     @staticmethod
     def _jsonArray(text, start):
         # the JSON array that begins at text[start] ("[") - brackets inside strings do not count
-        depth, inString, escape = 0, False, False
-        for pos in range(start, len(text)):
-            char = text[pos]
-            if inString:
-                if escape:
-                    escape = False
-                elif char == "\\":
-                    escape = True
-                elif char == '"':
-                    inString = False
-            elif char == '"':
-                inString = True
-            elif char == "[":
-                depth += 1
-            elif char == "]":
-                depth -= 1
-                if depth == 0:
-                    return text[start:pos + 1]
-        return ""
+        try:
+            return text[start:json.JSONDecoder().raw_decode(text, start)[1]]
+        except ValueError:
+            return ""
 
     def _pageData(self, url):
         # the Next.js data of a title page (self.__next_f.push chunks, JSON-escaped strings)

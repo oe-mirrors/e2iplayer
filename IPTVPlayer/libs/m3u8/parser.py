@@ -210,9 +210,12 @@ def _parse_extinf(line, data, state):
     else:
         title = ""
     # IPTV-style lists put attributes behind the duration ('-1 tvg-id="x" group-title="y",Name')
-    duration = val[0].strip().split(' ', 1)[0]
+    try:
+        duration = float(val[0].strip().split(' ', 1)[0])
+    except ValueError:
+        duration = 0.0  # "#EXTINF:,": players take it too
 
-    state['segment'] = {'duration': float(duration), 'title': remove_quotes(title)}
+    state['segment'] = {'duration': duration, 'title': remove_quotes(title)}
 
 
 def _parse_ts_chunk(line, data, state):
@@ -282,12 +285,16 @@ def _parse_variant_playlist(line, data, state):
 
 
 def _parse_simple_parameter(line, data, cast_to=str):
-    param, value = line.split(':', 1)
+    param, sep, value = line.partition(':')
+    if not sep:
+        return  # a tag without its value
     param = normalize_attribute(param.replace('#EXT-X-', ''))
     # only the name is normalised - '-' -> '_' turned a negative MEDIA-SEQUENCE and the
     # PROGRAM-DATE-TIME dashes into garbage
-    value = value.strip()
-    data[param] = cast_to(value)
+    try:
+        data[param] = cast_to(value.strip())
+    except ValueError:
+        pass  # not a number: the default stays
 
 
 def string_to_lines(string):

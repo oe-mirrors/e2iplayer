@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-LAST_MODIFIED = "06.12.2026"
+LAST_MODIFIED = "25.12.2026"
 # 16.11.2026 - Rekonstrukcja cyfrowa: the new cyfrowa.tvp.pl (categories, programmes, seasons from its api)
 # 10.10.2026 - host standard: vod.tvp.pl catalogue with First page / Jump / Next page and the last page (it showed
 #   only the first 100 titles), series -> seasons -> episodes (a series with one season lists its episodes),
@@ -201,9 +201,9 @@ class TvpVod(GenericFolderWatchedScraperMixin, CBaseHostClass, CaptchaHelper):
     def getImageUrl(self, item):
         for key in ['logo_4x3', 'image_16x9', 'image_4x3', 'image_ns954', 'image_ns644', 'image']:
             if item.get(key):
-                iconFile = ensure_str(item[key][0].get('file_name', '') or '')
-                if iconFile:
-                    tmp = iconFile.split('.')
+                iconFile = ensure_str(item[key][0].get('file_name') or '')
+                tmp = iconFile.split('.')
+                if len(iconFile) > 2 and len(tmp) > 1:
                     return self.IMAGE_URL % (iconFile[0], iconFile[1], iconFile[2], tmp[0], tmp[1])
         return ''
 
@@ -249,8 +249,7 @@ class TvpVod(GenericFolderWatchedScraperMixin, CBaseHostClass, CaptchaHelper):
         return CBaseHostClass.getFavouriteData(self, cItem)
 
     def getLinksForFavourite(self, fav_data):
-        if self.loggedIn is None and config.plugins.iptvplayer.tvpvod_premium.value:
-            self.loggedIn, msg = self.tryTologin()
+        self._loginOnce()
         try:
             cItem = json_loads(fav_data)
         except Exception:
@@ -263,6 +262,14 @@ class TvpVod(GenericFolderWatchedScraperMixin, CBaseHostClass, CaptchaHelper):
     ###################################################
     # login (Strefa Widza, the user's own account)
     ###################################################
+    def _loginOnce(self):
+        cp = config.plugins.iptvplayer
+        if self.loggedIn is None and cp.tvpvod_premium.value and cp.tvpvod_login.value and cp.tvpvod_password.value:
+            self.loggedIn, msg = self.tryTologin()
+            if not self.loggedIn:
+                self.loginMessage = msg.replace('\n', '[/br]')
+                SetIPTVPlayerLastHostError(msg)
+
     def tryTologin(self):
         self.loginMessage = ''
         email = config.plugins.iptvplayer.tvpvod_login.value
@@ -877,6 +884,7 @@ class TvpVod(GenericFolderWatchedScraperMixin, CBaseHostClass, CaptchaHelper):
         if isJumpItem(self.currItem):
             self.currItem = jumpTarget(self, self.currItem)
         self.informAboutGeoBlockingIfNeeded('PL')
+        self._loginOnce()
 
         name = self.currItem.get("name", '')
         category = self.currItem.get("category", '')

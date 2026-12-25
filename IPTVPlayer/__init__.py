@@ -2,7 +2,8 @@
 
 from Components.Language import language
 from Tools.Directories import resolveFilename, SCOPE_PLUGINS, SCOPE_CONFIG
-from gettext import bindtextdomain, dgettext, gettext, translation
+from gettext import bindtextdomain, gettext, translation
+from os import environ
 
 try:
     from enigma import eListbox
@@ -42,15 +43,24 @@ def localeInit():
     bindtextdomain(PluginLanguageDomain, resolveFilename(SCOPE_PLUGINS, PluginLanguagePath))
 
 
-def pluginCatalog():
-    # the plugin's own catalogue for the current language ({} without one), gettext caches the file
-    return getattr(translation(PluginLanguageDomain, resolveFilename(SCOPE_PLUGINS, PluginLanguagePath), fallback=True), "_catalog", {})
+_translation = (None, None)  # (the environment gettext takes the language from, the plugin's catalogue for it)
+
+
+def pluginTranslation():
+    # kept until the language changes: gettext looks into the language folders on the disk at every call
+    global _translation
+    environment = tuple(environ.get(name) for name in ("LANGUAGE", "LC_ALL", "LC_MESSAGES", "LANG"))
+    current = _translation
+    if current[0] != environment:
+        current = _translation = (environment, translation(PluginLanguageDomain, resolveFilename(SCOPE_PLUGINS, PluginLanguagePath), fallback=True))
+    return current[1]
 
 
 def _(txt):
     # enigma2's catalogue only for strings the plugin does not translate: a translation equal to the
     # English text (German "Action", "Top") must not become enigma2's own one ("Aktion", "Oben")
-    if (t := dgettext(PluginLanguageDomain, txt)) != txt or txt in pluginCatalog():
+    catalogue = pluginTranslation()
+    if (t := catalogue.gettext(txt)) != txt or txt in getattr(catalogue, "_catalog", {}):
         return t
     return gettext(txt)
 

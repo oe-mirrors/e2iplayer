@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-LAST_MODIFIED = "23.11.2026"
+LAST_MODIFIED = "25.12.2026"
 # 23.11.2026 - GT IPTV Player Pro portals, pasted portal exports, new handshake on HTTP 401 / 403, EStalker login as
 #   fallback, create_link lists / errors / /media/file_ links, portal headers for its own play links, better now / next
 # 11.10.2026 - portal menu: "Information" row - INFO shows portal, status, expiry, tariff, account holder and balance
@@ -509,7 +509,7 @@ class StalkerPortalHost(GenericFolderWatchedScraperMixin, CBaseHostClass):
     # stable identity of a row; never the MAC - the portal is looked up by acc_id at play time
     FAV_FIELDS = ('name', 'category', 'type', 'url', 'title', 's_title', 'icon', 'desc', 'acc', 'acc_id', 'x_kind',
                   'item_id', 'cmd', 'series_id', 'season', 'season_id', 'ep_num', 'meta_type', 'meta_title', 'meta_year',
-                  'cat_id', 'st_info', 'episodes', 'ep_cmd_own', 'episode_id', 'archive_days', 'channel')
+                  'cat_id', 'st_info', 'episodes', 'ep_cmd_own', 'episode_id', 'archive_days', 'channel', 'live')
 
     def __init__(self):
         CBaseHostClass.__init__(self, {'history': 'stalker', 'cookie': 'stalker.cookie'})
@@ -740,6 +740,9 @@ class StalkerPortalHost(GenericFolderWatchedScraperMixin, CBaseHostClass):
             return entry[1]
         value = func()
         if value is not None:
+            for old, entry in list(self.cache.items()):
+                if entry[0] <= now:
+                    self.cache.pop(old, None)
             self.cache[key] = (now + ttl, value)
         return value
 
@@ -819,8 +822,11 @@ class StalkerPortalHost(GenericFolderWatchedScraperMixin, CBaseHostClass):
         first = (page - 1) * SERVER_PAGES + 1
         for p in range(first, first + SERVER_PAGES):
             js = self.apiCached(acc, list(query) + [('p', '%d' % p)])
-            if js is None and p == first:
-                return None, 0
+            if js is None:
+                if p == first:
+                    return None, 0
+                # the pages read so far and their page count stay
+                break
             # an empty answer ([] / {}) is an empty list, not an error
             js = _dict(js)
             data = _list(js.get('data'))
@@ -1022,7 +1028,7 @@ class StalkerPortalHost(GenericFolderWatchedScraperMixin, CBaseHostClass):
         self.addVideo(self.accParams(acc, {'name': 'category', 'category': 'st_live', 'x_kind': 'live', 'title': title,
                                            'url': 'stalker://%s/live/%s' % (acc['id'], cid), 'item_id': cid,
                                            'cmd': self.hideMac(acc, cmd), 'icon': _str(elm.get('logo')),
-                                           'desc': desc, 'archive_days': days, 'good_for_fav': True}))
+                                           'desc': desc, 'archive_days': days, 'live': True, 'good_for_fav': True}))
 
     def movieInfo(self, elm):
         # the portal's movie data, kept in the row for INFO (no extra request)

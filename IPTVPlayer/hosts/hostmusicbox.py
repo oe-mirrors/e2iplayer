@@ -19,7 +19,7 @@ from Plugins.Extensions.IPTVPlayer.tools.iptvtools import printDBG, printExc
 from Plugins.Extensions.IPTVPlayer.tools.iptvpaging import addPagingItems, isJumpItem, jumpTarget
 from Plugins.Extensions.IPTVPlayer.tools.iptvwatchedhelper import IPTVWatchedHelper
 from Plugins.Extensions.IPTVPlayer.tools.iptvwatchedfoldermixin import GenericFolderWatchedScraperMixin, GenericFolderWatchedHostMixin
-from Plugins.Extensions.IPTVPlayer.components.configsecret import ConfigLogin, ConfigSecret
+from Plugins.Extensions.IPTVPlayer.components.configsecret import ConfigLogin
 from Plugins.Extensions.IPTVPlayer.libs.youtubeparser import YouTubeParser
 from Plugins.Extensions.IPTVPlayer.libs.e2ijson import loads as json_loads, dumps as json_dumps
 from Plugins.Extensions.IPTVPlayer.libs.urlmetahelper import buildSidecarFromItem, applySidecarToLinks
@@ -34,7 +34,6 @@ import re
 # Config options for HOST
 ####################################################
 config.plugins.iptvplayer.MusicBox_login = ConfigLogin(default="", fixed_size=False)
-config.plugins.iptvplayer.api_key_youtube = ConfigSecret(default="", fixed_size=False)
 config.plugins.iptvplayer.api_key_warning = ConfigYesNo(default=True)
 
 audioscrobbler_api_key = "d49b72ffd881c2cb13b4595e67005ac4"

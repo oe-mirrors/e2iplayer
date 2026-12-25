@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-LAST_MODIFIED = "17.11.2026"
+LAST_MODIFIED = "25.12.2026"
 # 17.11.2026 - update to current url
 # 03.10.2026 - brought to the current host standard
 #   (Asia TV Drama, as1tv.com - Asian dramas with Arabic subtitles - originally by Mohamed Elsafty)
@@ -93,7 +93,9 @@ class Asi1TV(GenericFolderWatchedScraperMixin, CBaseHostClass):
             url = "https:" + url
         url = self.getFullUrl(url)
         try:
-            url = urllib_quote(urllib_unquote(url), safe=":/?&=#+,;@%")
+            # only the path: "%26" / "%2B" / "%23" of a search word in the query must stay escaped
+            path, sep, query = url.partition("?")
+            url = urllib_quote(urllib_unquote(path), safe=":/&=#+,;@%") + sep + urllib_quote(query, safe=":/?&=#+,;@%")
         except Exception:
             printExc()
         return url

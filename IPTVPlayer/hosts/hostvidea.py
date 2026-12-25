@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-LAST_MODIFIED = "10.10.2026"
+LAST_MODIFIED = "25.12.2026"
 ###################################################
 # 2026-08-28 - add automatic videa-quality - by Blindspot
 # 2026-09-05 - add VideaKid + VideaTon - by Blindspot
@@ -14,7 +14,6 @@ LAST_MODIFIED = "10.10.2026"
 # 10.10.2026 - review: favourites of the old version (any row could be saved then) reopen - channels and their
 #   sort tabs / lazy "Next page" rows as the channel, search rows as the search
 ###################################################
-HOST_VERSION = "1.9"
 ###################################################
 # LOCAL import
 ###################################################

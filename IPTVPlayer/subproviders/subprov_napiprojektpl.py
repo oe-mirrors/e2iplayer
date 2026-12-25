@@ -215,7 +215,7 @@ class NapiProjektProvider(CBaseSubProviderClass):
                 durationSec = 0
 
             params = dict(cItem)
-            params.update({'title': _('Season') + ' ' + title + ' ' + duration, 'duration_sec': durationSec, 'fps': fps, 'sub_id': subId, 'lang': 'pl', 'desc': desc, 'size': tmp[1].strip(), 'translator': item[4].strip(), 'added': item[5], 'downloaded': item[6]})
+            params.update({'title': title + ' ' + duration, 'duration_sec': durationSec, 'fps': fps, 'sub_id': subId, 'lang': 'pl', 'desc': desc})
             self.addSubtitle(params)
         self.sortSubtitlesByDurationMatch()
 
@@ -325,7 +325,7 @@ class NapiProjektProvider(CBaseSubProviderClass):
                     return retData
                 fileName = self._getFileName(title, lang, subId, imdbid, fps, ext)
                 fileName = GetSubtitlesDir(fileName)
-                sts = self.converFileToUtf8(tmpFile, fileName)
+                sts = self.converFileToUtf8(tmpFile, fileName, lang)
                 rm(tmpFile)
                 if not sts:
                     return retData

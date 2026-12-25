@@ -24,7 +24,6 @@ from Plugins.Extensions.IPTVPlayer.components.iptvchoicebox import IPTVChoiceBox
 ###################################################
 import re
 import os
-import io
 ###################################################
 
 ###################################################
@@ -739,7 +738,7 @@ class LinkListManager(object):
 
             idx = self.locate(entries, oldItem)
             if idx < 0:
-                return False, _("File Not Found.")
+                return False, _("This link is no longer in the list.")
 
             if newExtra is None:
                 # keep the ";;icon;;;description" tail when only the group changes
@@ -766,7 +765,7 @@ class LinkListManager(object):
 
             idx = self.locate(entries, oldItem)
             if idx < 0:
-                return False, _("File Not Found.")
+                return False, _("This link is no longer in the list.")
 
             text = re.sub(r"[\r\n]+", u" ", self.toUnicode(newText)).strip()
             entries[idx] = {"kind": u"text", "raw_line": text}
@@ -784,7 +783,7 @@ class LinkListManager(object):
 
             idx = self.locate(entries, itemToDelete)
             if idx < 0:
-                return False, _("File Not Found.")
+                return False, _("This link is no longer in the list.")
 
             del entries[idx]
 

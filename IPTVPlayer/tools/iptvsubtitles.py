@@ -18,6 +18,7 @@ from Plugins.Extensions.IPTVPlayer.p2p3.manipulateStrings import ensure_str
 import re
 import io
 import json
+import hashlib
 from bisect import bisect_right
 from os import remove as os_remove, path as os_path
 ###################################################
@@ -63,7 +64,8 @@ class IPTVSubtitlesHandler:
                 split_time = time.split(',')
             else:
                 split_time = time.split('.')
-            msMatch = re.match(r'\d+', split_time[1])
+            # (a time without a fraction, "00:00:01", is a full second)
+            msMatch = re.match(r'\d+', split_time[1]) if len(split_time) > 1 else None
             # milliseconds - a fraction: ",5" is 500 ms, ",05" 50 ms
             minor = int(msMatch.group(0)[:3].ljust(3, '0')) if msMatch else 0
             major = split_time[0].split(':')
@@ -342,46 +344,17 @@ class IPTVSubtitlesHandler:
 
     # def _preparPails(self, scope):
 
-    def getSubtitlesFromSubAtoms(self, currTimeMS):
-        # time1 = time.time()
-        subsText = []
-        for item in self.subAtoms:
-            if currTimeMS >= item['start'] and currTimeMS < item['end']:
-                subsText.append(item['text'])
-        ret = '\n'.join(subsText)
-        # time2 = time.time()
-        # printDBG('>>>>>>>>>>getSubtitlesFromSubAtoms function took %0.3f ms' % ((time2-time1)*1000.0))
-        printDBG("OpenSubOrg.getSubtitlesFromSubAtoms(%s) returns [%s]" % (currTimeMS, ret))
-        return ret
-
     def getSubtitles(self, currTimeMS, prevMarker):
-        printDBG("OpenSubOrg.getSubtitles(currTimeMS = %s, prevMarker = %s)" % (currTimeMS, prevMarker))
-        # time1 = time.time()
-        subsText = []
-        tmp = currTimeMS // self.CAPACITY
-        tmpList = self.pailsOfAtoms.get(tmp, [])
-
-        if len(tmpList) == 0:
-            return [], self.getSubtitlesFromSubAtoms(currTimeMS)
-        else:
-            printDBG("OpenSubOrg.getSubtitles tmp = %s, len(tmpList) = %s" % (tmp, len(tmpList)))
-            ret = None
-            validAtomsIdexes = []
-            for idx in tmpList:
-                item = self.subAtoms[idx]
-                if currTimeMS >= item['start'] and currTimeMS < item['end']:
-                    validAtomsIdexes.append(idx)
-
-            marker = validAtomsIdexes
-            printDBG("OpenSubOrg.getSubtitles marker[%s] prevMarker[%s] %.1fs" % (marker, prevMarker, currTimeMS / 1000.0))
-            if prevMarker != marker:
-                for idx in validAtomsIdexes:
-                    item = self.subAtoms[idx]
-                    subsText.append(item['text'])
-                ret = '\n'.join(subsText)
-            # time2 = time.time()
-            # printDBG('>>>>>>>>>>getSubtitles function took %0.3f ms' % ((time2-time1)*1000.0))
-            return marker, ret
+        # called every 100 ms: no log lines here. A cue is in every pail from its start to its end, an empty pail is a
+        # time without subtitles. The text is None as long as the marker stays the same
+        marker = []
+        for idx in self.pailsOfAtoms.get(currTimeMS // self.CAPACITY, []):
+            item = self.subAtoms[idx]
+            if currTimeMS >= item['start'] and currTimeMS < item['end']:
+                marker.append(idx)
+        if prevMarker == marker:
+            return marker, None
+        return marker, '\n'.join([self.subAtoms[idx]['text'] for idx in marker])
 
     def removeCacheFile(self, filePath):
         cacheFile = self._getCacheFileName(filePath)
@@ -392,11 +365,18 @@ class IPTVSubtitlesHandler:
             printExc()
 
     def _getCacheFileName(self, filePath):
-        tmp = filePath.split('/')[-1]
+        # the path and the time of the file in the name: "01.srt" of another folder, or a file replaced meanwhile, must
+        # not get this text (a file name has 255 bytes at most)
+        try:
+            mtime = int(os_path.getmtime(filePath))
+        except Exception:
+            mtime = 0
+        key = hashlib.md5(('%s|%s' % (filePath, mtime)).encode('utf-8', 'replace')).hexdigest()[:12]
+        name = filePath.split('/')[-1].encode('utf-8', 'replace')[:200].decode('utf-8', 'ignore')
         # ".iptv2" - bumped from ".iptv" so caches written by the old parser
         # (WebVTT cue settings broke every end timestamp -> unusable atoms)
         # are ignored and the subtitles are re-parsed once with the fix.
-        return GetSubtitlesDir(tmp + '.iptv2')
+        return GetSubtitlesDir('%s.%s.iptv2' % (name, key))
 
     def _loadFromCache(self, orgFilePath, encoding='utf-8'):
         sts = False
@@ -531,9 +511,14 @@ class IPTVSubtitlesHandler:
 
 
 class IPTVEmbeddedSubtitlesHandler:
+    # exteplayer3 sends a cue whose length it does not know with an end before its start: shown until the next cue, at
+    # most this long
+    OPEN_END_MS = 5000
+
     def __init__(self):
         printDBG("IPTVEmbeddedSubtitlesHandler.__init__")
         self.subAtoms = []
+        self.openAtoms = []
         self.pailsOfAtoms = {}
         self.CAPACITY = 10 * 1000  # 10s
 
@@ -547,12 +532,22 @@ class IPTVEmbeddedSubtitlesHandler:
     def addSubAtom(self, inAtom):
         try:
             inAtom = byteify(inAtom)
+            start, end = inAtom['start'], inAtom['end']
+            for atom in self.openAtoms:
+                if atom['start'] < start < atom['end']:
+                    atom['end'] = start
+            self.openAtoms = [atom for atom in self.openAtoms if start <= atom['start']]
+            openEnd = end <= start
+            if openEnd:
+                end = start + self.OPEN_END_MS
             textTab = inAtom['text'].split('\n')
             for text in textTab:
                 text = self._srtClearText(text).strip()
                 if text != '':
                     idx = len(self.subAtoms)
-                    self.subAtoms.append({'start': inAtom['start'], 'end': inAtom['end'], 'text': text})
+                    self.subAtoms.append({'start': start, 'end': end, 'text': text})
+                    if openEnd:
+                        self.openAtoms.append(self.subAtoms[idx])
 
                     startBucket = self.subAtoms[idx]['start'] // self.CAPACITY
                     endBucket = self.subAtoms[idx]['end'] // self.CAPACITY
@@ -579,7 +574,6 @@ class IPTVEmbeddedSubtitlesHandler:
                 validAtomsIdexes.append(idx)
 
         marker = validAtomsIdexes
-        printDBG("OpenSubOrg.getSubtitles marker[%s] prevMarker[%s] %.1fs" % (marker, prevMarker, currTimeMS / 1000.0))
         if prevMarker != marker:
             for idx in validAtomsIdexes:
                 item = self.subAtoms[idx]
@@ -589,6 +583,7 @@ class IPTVEmbeddedSubtitlesHandler:
 
     def flushSubtitles(self):
         self.subAtoms = []
+        self.openAtoms = []
         self.pailsOfAtoms = {}
 
 

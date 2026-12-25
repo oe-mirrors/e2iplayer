@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-LAST_MODIFIED = "30.11.2026"
+LAST_MODIFIED = "25.12.2026"
 # 24.10.2026 - new host
 #   catch-up TV of Greek channels: SKAI (skai.gr/tv), OPEN (tvopen.gr), ALPHA (alphatv.gr) and ANT1 (antenna.gr);
 #   shows -> seasons -> episodes, newest first, direct HLS / MP4 of the channels' own CDNs (no hosters);
@@ -986,8 +986,9 @@ class GreekTV(GenericFolderWatchedScraperMixin, CBaseHostClass):
                 pdata = self._ant1PlayerData(cid, url)
                 title = self.cleanHtmlStr(pdata.get("title") or "") or title
                 icon = pdata.get("thumb") or icon
-                if pdata.get("Show"):
-                    info["program"] = self.cleanHtmlStr(pdata["Show"])
+                show = self.cleanHtmlStr(pdata.get("Show") or "")
+                if show and show not in title:
+                    text = "[/br]".join(x for x in (show, text) if x)
         else:
             featured = self.cm.ph.getSearchGroups(data, r'(?s)<article class="featured">(.*?)</article>')[0]
             if featured:
@@ -1031,7 +1032,7 @@ class GreekTV(GenericFolderWatchedScraperMixin, CBaseHostClass):
             if group == cItem.get("group"):
                 for name, url in channels:
                     desc = "%s | %s" % (group, _("Only available in %s") % GEO_CY) if GEO_CY_LIVE in url else group
-                    self.addVideo(self._child(cItem, {"category": "live", "title": name, "url": url, "desc": desc}))
+                    self.addVideo(self._child(cItem, {"category": "live", "title": name, "url": url, "desc": desc, "live": True}))
 
     def _liveLinks(self, cItem):
         meta = {"iptv_proto": "m3u8", "iptv_livestream": True, "User-Agent": self.HEADER["User-Agent"]}

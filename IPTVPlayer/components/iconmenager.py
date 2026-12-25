@@ -27,7 +27,6 @@ import re
 import threading
 import time
 from urllib.parse import urljoin
-from binascii import hexlify
 from os import path as os_path, rename as os_rename, remove as os_remove, stat as os_stat
 from Components.config import config
 ###################################################
@@ -101,6 +100,8 @@ def FindCachedIcon(url):
 
 class IconMenager:
     FAILED_RETRY = 60
+    # seconds: pictures asked for within this time belong to the same paint of the list
+    SAME_PAINT = 0.05
     HEADER = {'User-Agent': common.HOST, 'Accept': 'text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8', 'Accept-Encoding': 'gzip, deflate'}
 
     def __init__(self, updateFun=None, downloadNew=True):
@@ -110,6 +111,9 @@ class IconMenager:
 
         # download queue
         self.queueDQ = []
+        # the pictures asked for last are the ones on screen: they are loaded first, those of one paint in their order
+        self.insertDQ = 0
+        self.lastAddDQ = 0
         self.lockDQ = threading.Lock()
         self.workThread = None
 
@@ -139,8 +143,6 @@ class IconMenager:
         # this is called to remove icons which are stored in old version
         AsyncMethod(RemoveAllFilesIconsFromPath)(self.DOWNLOADED_IMAGE_PATH_BASE)
 
-        self.stopThread = False
-
         self.checkSpace = 0  # if 0 the left space on disk will be checked
         self.downloadNew = downloadNew
 
@@ -159,14 +161,6 @@ class IconMenager:
     def setUpdateCallBack(self, updateFun):
         self.updateFun = updateFun
 
-    def stopWorkThread(self):
-        self.lockDQ.acquire()
-
-        if self.workThread is not None and self.workThread.Thread.is_alive():
-            self.stopThread = True
-
-        self.lockDQ.release()
-
     def runWorkThread(self):
         if self.workThread is None or not self.workThread.Thread.is_alive():
             self.workThread = AsyncMethod(self.processDQ)()
@@ -174,14 +168,35 @@ class IconMenager:
     def clearDQueue(self):
         self.lockDQ.acquire()
         self.queueDQ = []
+        self.insertDQ = 0
         self.lockDQ.release()
 
     def addToDQueue(self, addQueue=[]):
-        self.lockDQ.acquire()
-        self.queueDQ.extend(addQueue)
-        # self.queueDQ.append(addQueue)
-        self.runWorkThread()
-        self.lockDQ.release()
+        with self.lockDQ:
+            now = time.monotonic()
+            if now - self.lastAddDQ > self.SAME_PAINT:
+                self.insertDQ = 0
+            self.lastAddDQ = now
+            for url in addQueue:
+                if url in self.queueDQ:
+                    pos = self.queueDQ.index(url)
+                    if pos < self.insertDQ:
+                        continue
+                    del self.queueDQ[pos]
+                self.queueDQ.insert(self.insertDQ, url)
+                self.insertDQ += 1
+            self.runWorkThread()
+
+    def _ensureIconDir(self):
+        # the folder of this run can be gone while it is used (cache cleaned, drive mounted again): made again, and
+        # the pictures that were in it count as not loaded
+        if os_path.isdir(self.currDownloadDir):
+            return
+        printDBG('IconMenager: icon folder is gone, made again [%s]' % self.currDownloadDir)
+        self.clearAAueue()
+        mkdirs(self.currDownloadDir)
+        self.checkSpace = 0
+        self.downloadNew = True
 
     ###############################################################
     #                                AA queue
@@ -283,6 +298,7 @@ class IconMenager:
         else:
             filename = md5(ensure_binary(item)).hexdigest() + '.jpg'
 
+        self._ensureIconDir()
         self.lockAA.acquire()
         file_path = self.queueAA.get(filename, '')
         if file_path != '':
@@ -296,6 +312,10 @@ class IconMenager:
                     file_path = os_path.normcase(file_path + '/' + filename)
             except Exception:
                 printExc()
+                if not os_path.isfile(file_path):
+                    # removed meanwhile: loaded again
+                    self.queueAA.pop(filename, None)
+                    file_path = ''
         self.lockAA.release()
 
         printDBG("getIconPathFromAAueue A file_path[%s]" % file_path)
@@ -313,14 +333,10 @@ class IconMenager:
             # getFirstFromDQueue
             self.lockDQ.acquire()
 
-            if False is self.stopThread:
-                if len(self.queueDQ):
-                    url = self.queueDQ.pop(0)
-                else:
-                    self.workThread = None
-                    die = 1
+            if len(self.queueDQ):
+                url = self.queueDQ.pop(0)
+                self.insertDQ = max(0, self.insertDQ - 1)
             else:
-                self.stopThread = False
                 self.workThread = None
                 die = 1
 
@@ -331,10 +347,14 @@ class IconMenager:
 
             printDBG("IconMenager.processDQ url: [%s]" % IconLogName(url))
             if url != '':
+                self._ensureIconDir()
                 isLocal = url.startswith('file://')
                 file = self._localIconFileName(url) if isLocal else md5(ensure_binary(url)).hexdigest() + '.jpg'
                 # check if this image is not already available in cache AA list
                 if self.isItemInAAueue(file, 1):
+                    # e.g. read from the disk after the list had asked for it: the list waits for the answer
+                    if self.updateFun:
+                        self.updateFun(url)
                     continue
                 # a failed icon is asked for again on every move over its item - not every time a new download
                 if not self._retryFailedIcon(url):

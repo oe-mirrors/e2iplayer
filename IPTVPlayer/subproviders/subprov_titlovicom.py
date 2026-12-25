@@ -7,7 +7,7 @@ from Plugins.Extensions.IPTVPlayer.components.isubprovider import CSubProviderBa
 from Plugins.Extensions.IPTVPlayer.libs.subtitlesmatch import langCode, sortByRelease
 from Plugins.Extensions.IPTVPlayer.p2p3.UrlLib import urllib_urlencode
 
-from Plugins.Extensions.IPTVPlayer.tools.iptvtools import printDBG, printExc, GetDefaultLang
+from Plugins.Extensions.IPTVPlayer.tools.iptvtools import printDBG, printExc, GetDefaultLang, registerLogSecret
 ###################################################
 # FOREIGN import
 ###################################################
@@ -117,6 +117,7 @@ class TitlovicomProvider(CBaseSubProviderClass):
             SetIPTVPlayerLastHostError(_('Titlovi.com login failed for user "%s". Please check your login and password.') % login)
             return False
         expires = _parseExpiration(data.get('ExpirationDate')) or time.time() + 86400 * 2
+        registerLogSecret(token)  # goes into every search url
         _TOKEN.update({'key': (login, password), 'token': token, 'userid': userid, 'expires': expires})
         printDBG('TitlovicomProvider._login ok user[%s] userid[%s] expires[%s]' % (data.get('UserName'), userid, data.get('ExpirationDate')))
         return True

@@ -91,6 +91,9 @@ class DASHDownloader(FFMPEGDownloader):
     def getName(self):
         return "dash"
 
+    def getLastError(self):
+        return (1, self.work['error']) if self.work.get('error') else FFMPEGDownloader.getLastError(self)
+
     def start(self, url, filePath, params={}):
         meta = strwithmeta(url).meta
         if not meta.get('iptv_dash_sel') or meta.get('iptv_livestream') or not str(url).startswith(('http://', 'https://')):
@@ -378,6 +381,10 @@ class DASHDownloader(FFMPEGDownloader):
             # with segments loaded "Continue downloading" goes on from the resume state (the download manager also
             # names it so by the size)
             self.status = DMHelper.STS.INTERRUPTED if self.work.get('bytes') else DMHelper.STS.ERROR
+            self._finishDownloadFlow()
+        elif self.status == DMHelper.STS.DOWNLOADING:
+            # 'stopped' by a second download of the same file, not by the user (_terminate)
+            self.status = DMHelper.STS.INTERRUPTED
             self._finishDownloadFlow()
 
     def _stopPoll(self):

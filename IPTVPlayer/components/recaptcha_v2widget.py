@@ -12,13 +12,10 @@ from Plugins.Extensions.IPTVPlayer.components.captchapuzzlegridwidget import Cap
 
 
 class UnCaptchaReCaptchaWidget(CaptchaPuzzleGridWidgetBase):
-    # the chrome/skin building and every grid-navigation method are
-    # shared with the near-identical `UnCaptchahCaptchaWidget` via
-    # `CaptchaPuzzleGridWidgetBase` - see that file's own comment for
-    # details. Only the genuinely different bit remains here: this screen
-    # gets ONE already-downloaded puzzle image and cuts it into the grid
-    # visually via `puzzle_image`'s own size (`markerWidth*numOfCol` x
-    # `markerHeight*numOfRow`), unlike hCaptcha's N separate images.
+    # the chrome/skin building and every grid-navigation method are in
+    # `CaptchaPuzzleGridWidgetBase`. This screen gets ONE already-downloaded
+    # puzzle image and cuts it into the grid visually via `puzzle_image`'s
+    # own size (`markerWidth*numOfCol` x `markerHeight*numOfRow`).
     def __init__(self, session, imgFilePath, message, title, additionalParams={}):
         printDBG("UnCaptchaReCaptchaWidget.__init__ --------------------------")
 

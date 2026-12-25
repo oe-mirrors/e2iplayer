@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-LAST_MODIFIED = "23.10.2026"
+LAST_MODIFIED = "25.12.2026"
 # Coding: BY MOHAMED_OS
 # 23.10.2026 - update to current url
 # Ported to the python3 framework (06.10.2026):
@@ -13,6 +13,7 @@ LAST_MODIFIED = "23.10.2026"
 #     ("Title (Year)", "Show - SxxExx"), sidecar, INFO via moviemeta + the site's story
 #   - covers: sent with a browser User-Agent (urllib's default UA gets a 403)
 import re
+import time
 
 from Plugins.Extensions.IPTVPlayer.components.ihost import CBaseHostClass, CHostBase
 from Plugins.Extensions.IPTVPlayer.components.iptvplayerinit import TranslateTXT as _, SetIPTVPlayerLastHostError
@@ -74,7 +75,9 @@ class ShoofLive(GenericFolderWatchedScraperMixin, CBaseHostClass):
     @staticmethod
     def _quote(url):
         try:
-            return urllib_quote(urllib_unquote(url.replace("&amp;", "&").replace("&#038;", "&")), safe=":/?&=#+,;@%")
+            # only the path: "%26" / "%2B" / "%23" of a search word in the query must stay escaped
+            path, sep, query = url.replace("&amp;", "&").replace("&#038;", "&").partition("?")
+            return urllib_quote(urllib_unquote(path), safe=":/&=#+,;@%") + sep + urllib_quote(query, safe=":/?&=#+,;@%")
         except Exception:
             printExc()
         return url
@@ -165,8 +168,7 @@ class ShoofLive(GenericFolderWatchedScraperMixin, CBaseHostClass):
             (_("Asian TV series"), cat("asian-series")),
             (_("Dubbed series"), cat("dubbed-series")),
             (_("Short series"), cat("short-series")),
-            ("%s 2026" % _("Ramadan"), cat("ramadan-series-2026")),
-        ]
+        ] + [("%s %d" % (_("Ramadan"), year), cat("ramadan-series-%d" % year)) for year in range(max(2026, time.localtime().tm_year), 2025, -1)]
         menu = [
             {"category": "sl_tab", "title": _("Movies"), "tab": movies},
             {"category": "sl_tab", "title": _("Series"), "tab": series},

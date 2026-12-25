@@ -26,7 +26,7 @@
 	<widget source="key_red" render="Label" position="325,688" size="220,26" zPosition="1" font="Regular;20" backgroundColor="#00000000" halign="left" transparent="1" valign="center" noWrap="1"/>
 	<widget source="key_green" render="Label" position="580,688" size="220,26" zPosition="1" font="Regular;20" backgroundColor="#00000000" halign="left" transparent="1" valign="center" noWrap="1"/>
 	<widget source="key_yellow" render="Label" position="845,688" size="220,26" zPosition="1" font="Regular;20" backgroundColor="#00000000" halign="left" transparent="1" valign="center" noWrap="1"/>
-	<widget source="key_blue" render="Label" position="1110,688" size="220,26" zPosition="1" font="Regular;20" backgroundColor="#00000000" halign="left" transparent="1" valign="center" noWrap="1"/>
+	<widget source="key_blue" render="Label" position="1110,688" size="165,26" zPosition="1" font="Regular;20" backgroundColor="#00000000" halign="left" transparent="1" valign="center" noWrap="1"/>
 	<widget name="sequencer" position="13,75" zPosition="6" size="786,318" font="Regular;160" halign="center" valign="center" transparent="1" backgroundColor="black"/>
 	<widget name="spinner" zPosition="2" position="437,330" size="24,24" transparent="1" alphatest="blend"/>
 	<widget name="spinner_1" zPosition="1" position="437,330" size="24,24" transparent="1" alphatest="blend"/>
@@ -37,5 +37,5 @@
 	<ePixmap pixmap="/usr/lib/enigma2/python/Plugins/Extensions/IPTVPlayer/icons/HD/smallshadowline.png" position="0,675" size="1280,2" zPosition="2"/>
 	<ePixmap pixmap="/usr/lib/enigma2/python/Plugins/Extensions/IPTVPlayer/icons/HD/smallshadowline.png" position="0,390" size="800,2" zPosition="1"/>
 	<eLabel name="BG_Title" position="0,0" size="1280,40" backgroundColor="#00000000" zPosition="-1"/>
-	<eLabel name="BG_Buttons" position="0,675" size="1280,48" backgroundColor="#00000000" zPosition="-1"/>
+	<eLabel name="BG_Buttons" position="0,675" size="1280,45" backgroundColor="#00000000" zPosition="-1"/>
 </screen>

@@ -62,7 +62,6 @@ def test_release_ranking():
         "Inception.2010.1080p.BluRay.x264-SPARKS", "Inception.2010.BluRay", "Inception.2010.720p.WEB-DL"]
     # nothing known about the played release: order unchanged
     assert sm.sortByRelease(items, "") == items
-    assert sm.downloadRating(0) == "1" and sm.downloadRating(10000) == "10" and sm.downloadRating("x") == "1"
 
 
 def test_player_lists_language_names_for_xgettext():

@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-LAST_MODIFIED = "07.10.2026"
+LAST_MODIFIED = "25.12.2026"
 # Coding: BY MOHAMED_OS
 # 06.10.2026 - ported to the python3 framework / host standard
 #   - asia4arabs.com (WordPress "DramaLand" theme, Arabic-subtitled Asian series, movies and anime):
@@ -39,7 +39,8 @@ PREFIX_RE = re.compile(r"^\s*(?:مشاهدة\s+(?:وتحميل\s+)?)?(?:(?:ال�
 # the title is cut before the first of these words (and the spaces in front of it)
 TAIL_WORD_RE = re.compile(r"(?:مترجمة|مترجم|مدبلج)(?=\s|$)")
 YEAR_RE = re.compile(r"\(?\b((?:19|20)\d\d)\b\)?")
-TITLE_SPLIT_RE = re.compile(r"\s[/–]\s+|[{}]")
+TITLE_SPLIT_RE = re.compile(r"\s(?:/|–)\s+|[{}]")
+EDGE_RE = re.compile(r"^(?:[ \-{}]|–)+|(?:[ \-{}]|–)+$")
 LIST_SEP_RE = re.compile(r",\s*")
 LATIN_RE = re.compile(r"[A-Za-z]")
 SEASON_RE = re.compile(r"(?:Season\s*(\d+)|الموسم\s*(\d+))", re.I)
@@ -61,7 +62,7 @@ def _splitTitle(raw):
     if m:
         year = m.group(1)
         title = title[:m.start()].rstrip() + " " + title[m.end():]
-    parts = [p.strip(" -–{}") for p in TITLE_SPLIT_RE.split(title)]
+    parts = [EDGE_RE.sub("", p) for p in TITLE_SPLIT_RE.split(title)]
     parts = [re.sub(r"\s+", " ", p) for p in parts if p]
     if not parts:
         return raw, year
@@ -109,7 +110,9 @@ class Asia4Arabs(GenericFolderWatchedScraperMixin, CBaseHostClass):
     @staticmethod
     def _quote(url):
         try:
-            return urllib_quote(urllib_unquote(url.replace("&amp;", "&").replace("&#038;", "&")), safe=":/?&=#+,;@%")
+            # only the path: "%26" / "%2B" / "%23" of a search word in the query must stay escaped
+            path, sep, query = url.replace("&amp;", "&").replace("&#038;", "&").partition("?")
+            return urllib_quote(urllib_unquote(path), safe=":/&=#+,;@%") + sep + urllib_quote(query, safe=":/?&=#+,;@%")
         except Exception:
             printExc()
         return url

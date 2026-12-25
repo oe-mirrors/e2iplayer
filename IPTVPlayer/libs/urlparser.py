@@ -199,7 +199,6 @@ class urlparser:
             "anime4low.sbs": self.pp.parserJWPLAYER,
             "anime4up": self.pp.parserANIME4UP,  # add 111226 (hostanimeup sets host_name - the player domain changes)
             "anime7u.com": self.pp.parserJWPLAYER,  # add 061026
-            "animeshqip.uns.bio": self.pp.parserSBS,  # add 061026
             "ankrzkz.sbs": self.pp.parserJWPLAYER,  # add 061026
             "ankrznm.sbs": self.pp.parserJWPLAYER,  # add 061026
             "ano.cx": self.pp.parserSTREAMUP,  # add 061026
@@ -286,7 +285,6 @@ class urlparser:
             "chromotypic.com": self.pp.parserVOESX,  # add 061026
             "chuckle-tube.com": self.pp.parserVOESX,
             "cilootv.store": self.pp.parserJWPLAYER,  # add 061026
-            "cimanow.upns.online": self.pp.parserSBS,  # add 061026
             "cimanowtv.com": self.pp.parserCIMANOWTV,  # add 111026
             "cindyeyefinal.com": self.pp.parserVOESX,  # add 061026
             "cinegrab.com": self.pp.parserBYSE,
@@ -295,7 +293,6 @@ class urlparser:
             "claireguessthousand.com": self.pp.parserVOESX,  # add 211026
             "cloud.mail.ru": self.pp.parserCOUDMAILRU,
             "cloudorchestranova.com": self.pp.parserVIDSRC,
-            "coflix.upn.one": self.pp.parserSBS,
             "content.st": self.pp.parserCONTENTST,  # add 211126 (moflixstream)
             "coolciima.online": self.pp.parserJWPLAYER,  # add 061026
             "counterclockwisejacky.com": self.pp.parserVOESX,  # add 061026
@@ -378,7 +375,6 @@ class urlparser:
             "e4xb5c2xnz.sbs": self.pp.parserJWPLAYER,  # add 061026
             "earnvids.xyz": self.pp.parserJWPLAYER,  # add 031026
             "eb8gfmjn71.sbs": self.pp.parserJWPLAYER,
-            "ebd.cda.pl": self.pp.parserCDA,
             "edbrdl7pab.sbs": self.pp.parserJWPLAYER,
             "edwardarriveoften.com": self.pp.parserVOESX,  # add 061026
             "eghjrutf.sbs": self.pp.parserJWPLAYER,  # add 061026
@@ -438,7 +434,6 @@ class urlparser:
             "filesunny-play.com": self.pp.parserFILESUNNY,  # add 201226 (fenixsite)
             "filewatch.space": self.pp.parserJWPLAYER,  # add 081026
             "film77.xyz": self.pp.parserJWPLAYER,  # add 131126 (packed jwplayer, brstej)
-            "filma365.strp2p.site": self.pp.parserSBS,
             "filmi9.upns.xyz": self.pp.parserSBS,  # add 061026
             "firestream.site": self.pp.parserFIRESTREAM,  # add 061026
             "firestream.to": self.pp.parserFIRESTREAM,
@@ -493,7 +488,6 @@ class urlparser:
             "haxloppd.com": self.pp.parserJWPLAYER,
             "hayaatieadhab.sbs": self.pp.parserJWPLAYER,  # add 061026
             "hd-vk.com": self.pp.parserJWPLAYER,  # add 131126 (packed jwplayer, brstej)
-            "hd1.hdup20.com": self.pp.parserJWPLAYER,
             "hdbestvd.online": self.pp.parserJWPLAYER,
             "hdfilmcehennemi.mobi": self.pp.parserHDFILMCEHENNEMI,  # add 241026 (hdfilmcehennemi "Close" player)
             "hdfilmcehennemi.nl": self.pp.parserHDFILMCEHENNEMI,  # add 241026 (hdfilmcehennemi /rplayer/ "Rapidrame")
@@ -721,7 +715,6 @@ class urlparser:
             "netu.tv": self.pp.parserHQQ,
             "niramirus.com": self.pp.parserJWPLAYER,  # add 061026 (StreamWish mirror, e.g. pornbusy)
             "nonesnanking.com": self.pp.parserVOESX,  # add 061026
-            "nova.upn.one": self.pp.parserSBS,
             "nuvorel.top": self.pp.parserJWPLAYER,  # add 211126 (StreamRuby: all Ruby domains redirect here)
             # o
             "oafsuwb.com": self.pp.parserSTREAMUP,  # add 101226
@@ -750,7 +743,6 @@ class urlparser:
             "player.cuevana.ac": self.pp.parserHQQ,  # add 241026 (white-label Netu/waaw player, cuevana3)
             "player.pelisserieshoy.com": self.pp.parserEMBED69,  # add 241026 (embed69.org mirror, sololatino)
             "player.sorozatok.me": self.pp.parserHQQ,  # add 061026
-            "player.upn.one": self.pp.parserSBS,
             "player.zilla-networks.com": self.pp.parserZILLA,  # add 241026 (animeav1 "HLS" server)
             "playerwish.com": self.pp.parserJWPLAYER,
             "playhydrax.com": self.pp.parserABYSS,  # add 101226
@@ -780,7 +772,6 @@ class urlparser:
             "robertplacespace.com": self.pp.parserVOESX,  # add 061026
             "rpmhub.site": self.pp.parserSBS,  # add 081026
             "rpmshare.rpmstream.live": self.pp.parserRPMSHARE,  # add 061126
-            "rty1.film77.xyz": self.pp.parserJWPLAYER,
             "rubystm.com": self.pp.parserJWPLAYER,
             "rubystream.xyz": self.pp.parserJWPLAYER,  # add 061026
             "rubyvid.com": self.pp.parserJWPLAYER,  # add 061026
@@ -815,7 +806,6 @@ class urlparser:
             "share4max.org": self.pp.parserMEGAMAX,  # add 211026 (cimalina: its only server, "Hosting unknown" before)
             "sharevideo.pl": self.pp.parserSHAREVIDEO,
             "shavetape.cash": self.pp.parserSTREAMTAPE,
-            "shiid4u.upn.one": self.pp.parserSBS,
             "short.icu": self.pp.parserABYSS,
             "simpulumlamerop.com": self.pp.parserVOESX,  # add 061026
             "smdfs40r.skin": self.pp.parserBYSE,
@@ -827,7 +817,6 @@ class urlparser:
             "sportsonline.to": self.pp.parserJWPLAYER,
             "srbe84.vidplayer.live": self.pp.parserSBS,  # add 061026
             "sruby.xyz": self.pp.parserJWPLAYER,  # add 061026
-            "ss.hd-vk.com": self.pp.parserJWPLAYER,
             "stape.fun": self.pp.parserSTREAMTAPE,
             "stbhg.click": self.pp.parserJWPLAYER,  # add 061026
             "stbnetu.xyz": self.pp.parserHQQ,
@@ -993,7 +982,6 @@ class urlparser:
             "videopark.top": self.pp.parserVIDEOPARK,  # add 191126 (jetfilmizle "Vip")
             "videoplays": self.pp.parserVIDEOPLAYS,  # add 111226 (hostdizipalorjinal sets host_name - the player domain changes)
             "videoplays.cfd": self.pp.parserVIDEOPLAYS,  # add 111226 (dizipalorjinal player)
-            "videoshar.uns.bio": self.pp.parserSBS,  # add 061026
             "viderea.online": self.pp.parserSTREAMUP,  # add 061026
             "videzz.net": self.pp.parserJWPLAYER,
             "vidfast.pro": self.pp.parserVIDCORE,
@@ -1173,7 +1161,7 @@ class urlparser:
 
     @staticmethod
     def decorateParamsFromUrl(baseUrl, overwrite=False):
-        printDBG("urlparser.decorateParamsFromUrl >>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>" + baseUrl)
+        # called for every line of a playlist, and the addresses of IPTV providers contain the login: not logged
         tmp = baseUrl.split("|")
         baseUrl = strwithmeta(tmp[0].strip(), strwithmeta(baseUrl).meta)
         KEYS_TAB = list(DMHelper.HANDLED_HTTP_HEADER_PARAMS)
@@ -1182,7 +1170,7 @@ class urlparser:
             baseParams = tmp[1].strip()
             try:
                 params = parse_qs(baseParams)
-                printDBG("PARAMS FROM URL [%s]" % params)
+                printDBG("PARAMS FROM URL %s" % sorted(params))
                 for key in params.keys():
                     if key not in KEYS_TAB:
                         continue
@@ -1196,27 +1184,6 @@ class urlparser:
                 printExc()
         baseUrl = urlparser.decorateUrl(baseUrl)
         return baseUrl
-
-    def preparHostForSelect(self, v, resolveLink=False):
-        urltab = []
-        i = 0
-        if len(v) > 0:
-            for url in list(v.values()) if type(v) is dict else v:
-                if self.checkHostSupport(url) == 1:
-                    hostName = self.getHostName(url, True)
-                    i = i + 1
-                    if resolveLink:
-                        url = self.getVideoLink(url)
-                    if isinstance(url, basestring) and url.startswith("http"):
-                        urltab.append({"name": (str(i) + ". " + hostName), "url": url})
-        return urltab
-
-    def getItemTitles(self, table):
-        out = []
-        for i in range(len(table)):
-            value = table[i]
-            out.append(value[0])
-        return out
 
     def getHostName(self, url, nameOnly=False):
         hostName = strwithmeta(url).meta.get("host_name", "")
@@ -1453,6 +1420,21 @@ def vidspDecrypt(fileStr, seed):
     return ensure_str(_vidspSwapDigits(plain.decode("latin-1")))
 
 
+def _removeOldPlaylists(prefix):
+    # local playlists of earlier titles: the tokens in them are valid for a few hours only
+    try:
+        for name in os.listdir(GetTmpDir()):
+            if name.startswith(prefix) and os.path.getmtime(GetTmpDir(name)) < time.time() - 4 * 3600:
+                rm(GetTmpDir(name))
+    except Exception:
+        printExc()
+
+
+def _resolveTimeIsUp(start, links):
+    # servers asked one after another: with links found the user does not wait for more than a minute
+    return time.time() - start > (60 if links else 120)
+
+
 class pageParser(CaptchaHelper):
     HTTP_HEADER = {"User-Agent": "Mozilla/5.0 (Windows NT 6.1; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/59.0.3071.115 Safari/537.36", "Accept": "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8", "Content-type": "application/x-www-form-urlencoded"}
     FICHIER_DOWNLOAD_NUM = 0
@@ -1462,7 +1444,6 @@ class pageParser(CaptchaHelper):
         self.captcha = captchaParser()
         self.ytParser = None
         self.bbcIE = None
-        self.sportStream365ServIP = None
         self.COOKIE_PATH = GetCookieDir("")
 
     def getPageCF(self, baseUrl, addParams={}, post_data=None):
@@ -2079,7 +2060,9 @@ class pageParser(CaptchaHelper):
         rm(COOKIE_FILE)
         params = {"header": HTTP_HEADER, "cookiefile": COOKIE_FILE, "use_cookie": True, "save_cookie": True, "load_cookie": True}
         sts, data = self.cm.getPage(baseUrl, params)
-        cUrl = self.cm.meta["url"]
+        if not sts:
+            return False
+        cUrl = self.cm.meta.get("url", baseUrl)
         errorTab = ["File Not Found", "File was deleted"]
         for errorItem in errorTab:
             if errorItem in data:
@@ -3212,7 +3195,7 @@ class pageParser(CaptchaHelper):
                 item = item.replace("\\/", "/")
                 url = self.cm.getFullUrl(self.cm.ph.getSearchGroups(item, r"""(?:src|file)['"]?\s*[=:]\s*['"]([^"^']+?)['"]""")[0], self.cm.getBaseUrl(cUrl))
                 types = self.cm.ph.getSearchGroups(item, r"""type['"]?\s*[=:]\s*['"]([^"^']+?)['"]""")[0]
-                label = self.cm.ph.getSearchGroups(item, r"""type['"]?\s*[=:]\s*['"]([^"^']+?)['"]""")[0]
+                label = self.cm.ph.getSearchGroups(item, r"""label['"]?\s*[=:]\s*['"]([^"^']+?)['"]""")[0]
                 printDBG(url)
                 if url == "":
                     continue
@@ -4077,12 +4060,12 @@ class pageParser(CaptchaHelper):
         COOKIE_FILE = GetCookieDir("streamtape.cookie")
         httpParams = {"header": {"User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64; rv:139.0) Gecko/20100101 Firefox/139.0", "Accept": "*/*", "Accept-Encoding": "gzip", "Referer": baseUrl.meta.get("Referer", baseUrl)}, "use_cookie": True, "load_cookie": True, "save_cookie": True, "cookiefile": COOKIE_FILE}
         sts, data = self.cm.getPage(baseUrl, httpParams)
-        code = self.cm.meta["status_code"]
+        code = self.cm.meta.get("status_code")
         if code == 404 and httpParams["header"]["Referer"] != baseUrl:
             # 041026: a domain-locked video answers 404 "not found" to any foreign Referer
             httpParams["header"]["Referer"] = baseUrl
             sts, data = self.cm.getPage(baseUrl, httpParams)
-            code = self.cm.meta["status_code"]
+            code = self.cm.meta.get("status_code")
         if sts and code != 404:
             subTracksData = self.cm.ph.getAllItemsBeetwenMarkers(data, "<track ", ">", False, False)
             for track in subTracksData:
@@ -5969,6 +5952,7 @@ class pageParser(CaptchaHelper):
         sts, playlist = self.cm.getPage("https://cdn.loadvid.com/videos/resolve-token", {"header": header, "raw_post_data": True}, json_dumps({"token": token, "hash": videoHash}))
         if not sts or "#EXTM3U" not in playlist:
             return []
+        _removeOldPlaylists("loadvid_")
         path = GetTmpDir("loadvid_%s.m3u8" % re.sub(r"[^0-9A-Za-z]", "", videoHash))
         try:
             with open(path, "w") as f:
@@ -6160,7 +6144,7 @@ class pageParser(CaptchaHelper):
         if "p,a,c,k,e" not in data and "mp4" not in data and "m3u8" not in data:
             src = re.search(r'(?:data-embed|iframe\s+src)="([^"]+)"', data)
             if src:
-                sts, data = self.cm.getPage(src.group(1), urlParams)
+                sts, data = self.cm.getPage(self.cm.getFullUrl(src.group(1), self.cm.meta.get("url", baseUrl)), urlParams)
                 if not sts:
                     return []
             elif "<form" in data:
@@ -6687,13 +6671,7 @@ class pageParser(CaptchaHelper):
             elif "#EXTINF" in data:
                 variants.append((0, 0, masterUrl))
             variants.sort(reverse=True)
-            # local playlists of earlier titles: the tokens are valid for 4 h only
-            try:
-                for name in os.listdir(GetTmpDir()):
-                    if name.startswith("vidsrc_") and name.endswith(".m3u8") and os.path.getmtime(GetTmpDir(name)) < time.time() - 4 * 3600:
-                        rm(GetTmpDir(name))
-            except Exception:
-                printExc()
+            _removeOldPlaylists("vidsrc_")
             fileId = re.sub(r"[^0-9A-Za-z]", "", masterUrl.split("?")[0])[-16:]
             links = []
             for num, (height, bitrate, variantUrl) in enumerate(variants):
@@ -6808,9 +6786,12 @@ class pageParser(CaptchaHelper):
             return []
         up = urlparser()
         urltab = []
+        start = time.time()
         for embed in embeds:
             if up.checkHostSupport(embed) != 1:
                 continue
+            if _resolveTimeIsUp(start, urltab):
+                break
             hoster = up.getHostName(embed, True)
             for item in up.getVideoLinkExt(strwithmeta(embed, {"Referer": MC_URL})):
                 item["name"] = "%s %s" % (hoster, item.get("name", ""))
@@ -8033,9 +8014,16 @@ class pageParser(CaptchaHelper):
                 qualities = json_loads(qualities)
             except Exception:
                 qualities = []
+        audioTracks = asset.get("audioTracks") or []
+        if not isinstance(audioTracks, list):
+            try:
+                audioTracks = json_loads(audioTracks)
+            except Exception:
+                audioTracks = []
         audioUrl = ""
-        for idx, track in enumerate(asset.get("audioTracks") or [{}]):
-            url = "%saudio_%s_%d/index.m3u8" % (hlsBase, track.get("lang") or "und", idx)
+        for idx, track in enumerate(audioTracks if isinstance(audioTracks, list) and audioTracks else [{}]):
+            lang = track.get("lang") if isinstance(track, dict) else ""
+            url = "%saudio_%s_%d/index.m3u8" % (hlsBase, lang or "und", idx)
             sts, data = self.cm.getPage(url, {"header": streamHeader})
             if sts and "#EXTINF" in data:
                 audioUrl = url
@@ -8486,7 +8474,10 @@ class pageParser(CaptchaHelper):
         key, servers, _spark = playerConfig(spark, spark + path[3:])
         urltab = []
         if key:
+            start = time.time()
             for server, label in servers:
+                if _resolveTimeIsUp(start, urltab):
+                    break
                 urltab.extend(vidora(spark, key, "?source=" + server, "VidSpark " + label))
         return urltab
 
@@ -8643,6 +8634,10 @@ class pageParser(CaptchaHelper):
             apiUrl += "?_n=" + ensure_str(base64.urlsafe_b64encode(os.urandom(16))).rstrip("=")
             sts, data = self.cm.getPage(apiUrl, {"header": dict(HTTP_HEADER), "timeout": 10})
             if not sts:
+                # one API host for all servers: no HTTP answer at all -> the others would run into the timeout too
+                if not self.cm.meta.get("status_code"):
+                    printDBG("parserVIDNEST %s: API host does not answer - other servers skipped" % server)
+                    break
                 continue
             try:
                 root = json_loads(data)
@@ -8694,6 +8689,7 @@ class pageParser(CaptchaHelper):
                 return False
         except Exception:
             printExc()
+            return False
         return True
 
     def parserPEACHIFY(self, baseUrl):  # add 250826 / upd 091026 - decrypted on the box (no enc-dec.app any more)
@@ -9600,6 +9596,7 @@ class pageParser(CaptchaHelper):
                 printExc()
                 return ""
 
+        _removeOldPlaylists("peestream_")
         keyPath = writeFile("key", key)
         if not keyPath:
             return []

@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-LAST_MODIFIED = "04.10.2026"
+LAST_MODIFIED = "25.12.2026"
 # 03.10.2026 - revival for the current christusvincit-tv.pl (PHP-Fusion pages)
 #   The own Kaltura media servers (mediaserwer3/mediaserver4) are gone; the recordings are
 #   Vimeo showcases / Vimeo live events and a YouTube live embed. Main page sections + side
@@ -675,7 +675,8 @@ class Christusvincit(GenericFolderWatchedScraperMixin, CBaseHostClass):
             return
         body = tmp[1].split('</td>', 1)[0]
         seen = set()
-        for item in re.split(r'''(?=<a href=['"]readarticle\.php)''', body):
+        # (no zero-width re.split - Python 2.7 does not split on empty matches)
+        for item in re.sub(r'''(<a href=['"]readarticle\.php)''', r'<!--split-->\1', body).split('<!--split-->'):
             aid = self.cm.ph.getSearchGroups(item, r'''readarticle\.php\?article_id=(\d+)''')[0]
             if not aid or aid in seen:
                 continue

@@ -333,6 +333,9 @@ class IPTVTrailer(object):
             return
         title, year, mediaType = rowQuery(name, rawItem)
         if not title:
+            # nothing left to search for ("[REC]")
+            self.title = StripColorCodes(name or '')
+            self._searchDone([])
             return
         self.title = title
         self.coverPath = coverPath or ''

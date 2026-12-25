@@ -209,3 +209,122 @@ def test_remove_marked_rows_of_a_favourites_group(fav):
         assert rawRows[row.itemIdx]['name'] == row.name
         assert helper.getGroup('one')['items'][groupItemIdx(row.itemIdx)].name == row.name
     assert [row.name for row in ls.arrangeRows(original, lambda row: True, order)] == [row.name for row in shown]
+
+
+def _writeIndex(favDir, text):
+    _writeText(os.path.join(favDir, 'iptv_groups.fav'), text)
+
+
+def _storeGroups(fav, favDir, *names):
+    helper = fav.IPTVFavourites(favDir)
+    for name in names:
+        helper.addGroup({'group_id': name, 'title': name.upper()})
+        helper.addGroupItem(_item(name + '1'), name)
+    assert helper.save()
+
+
+def test_group_named_groups_is_refused(fav, tmp_path):
+    # its item file would be iptv_groups.fav, the list of all groups
+    favDir = str(tmp_path)
+    _storeGroups(fav, favDir, 'one')
+    helper = fav.IPTVFavourites(favDir)
+    assert helper.load()
+    for title in ('Groups', 'groups', 'GROUPS'):
+        assert not helper.addGroup({'group_id': title.lower(), 'title': title})
+        assert helper.getLastError()
+    assert helper.save()
+    helper = fav.IPTVFavourites(favDir)
+    assert helper.load()
+    assert [group['group_id'] for group in helper.getGroups()] == ['one']
+
+
+def test_index_overwritten_by_items_does_not_crash(fav, tmp_path):
+    # what a group "Groups" left behind in an older version: a list of favourites instead of groups
+    favDir = str(tmp_path)
+    _writeIndex(favDir, json_dumps([_item('a').getAsDict(), 'text', {'group_id': 'groups', 'title': 'Groups'}, {'group_id': 'one'}]))
+    helper = fav.IPTVFavourites(favDir)
+    assert helper.load()
+    assert [(group['group_id'], group['title']) for group in helper.getGroups()] == [('one', 'one')]
+    assert helper.getLastError()
+
+
+def test_index_unreadable(fav, tmp_path):
+    for text in ('', '{}', '[{"group_id"'):
+        _writeIndex(str(tmp_path), text)
+        helper = fav.IPTVFavourites(str(tmp_path))
+        assert not helper.load()
+        assert 'iptv_groups.fav' in helper.getLastError()
+
+
+def test_one_broken_group_file_keeps_the_others(fav, tmp_path):
+    favDir = str(tmp_path)
+    _storeGroups(fav, favDir, 'one', 'two', 'three')
+    broken = os.path.join(favDir, 'iptv_two.fav')
+    _writeText(broken, '[{"name": "tw')
+
+    helper = fav.IPTVFavourites(favDir)
+    assert helper.load()
+    assert 'iptv_two.fav' in helper.getLastError()
+    assert _names(helper, 'one') == ['one1']
+    assert helper.getGroupItems('two') == (False, [])
+    assert not helper.loadGroupItems('two')
+    assert not helper.addGroupItem(_item('x'), 'two')
+    # the hearts of the lists
+    assert fav.getFavouritesIdentityKeys(favDir) == frozenset([_key(fav, _item('one1')), _key(fav, _item('three1'))])
+
+    # removing a favourite of another group works and leaves the broken file alone
+    assert helper.delGroupItems([('three', 0)]) == 1
+    assert helper.save()
+    with open(broken) as fp:
+        assert fp.read() == '[{"name": "tw'
+    helper = fav.IPTVFavourites(favDir)
+    assert helper.load()
+    assert [group['group_id'] for group in helper.getGroups()] == ['one', 'two', 'three']
+    assert _names(helper, 'three') == []
+
+    # the broken group can be removed as a whole
+    assert helper.delGroup('two')
+    assert helper.save()
+    assert not os.path.exists(broken)
+    helper = fav.IPTVFavourites(favDir)
+    assert helper.load()
+    assert helper.getLastError() == ''
+
+
+def test_reload_forgets_the_state_of_before(fav, tmp_path):
+    favDir = str(tmp_path)
+    _storeGroups(fav, favDir, 'one')
+    helper = fav.IPTVFavourites(favDir)
+    assert helper.load()
+    helper.delGroup('one')
+    _writeText(os.path.join(favDir, 'iptv_one.fav'), 'x')
+    assert helper.load()  # hostfavourites keeps its helper and loads again
+    assert not helper.loadGroupItems('one')
+    helper.save()
+    assert os.path.exists(os.path.join(favDir, 'iptv_one.fav'))
+
+
+def test_save_writes_changed_files_only(fav, tmp_path, monkeypatch):
+    favDir = str(tmp_path)
+    _storeGroups(fav, favDir, 'one', 'two', 'three')
+    written = []
+    monkeypatch.setattr(fav, 'AtomicWriteText', lambda filePath, *args: (written.append(os.path.basename(filePath)), _writeText(filePath, *args)))
+    helper = fav.IPTVFavourites(favDir)
+    assert helper.load()
+    helper.delGroupItem(0, 'two')
+    assert helper.save()
+    assert written == ['iptv_two.fav']
+
+
+def test_group_file_stays_when_the_index_cannot_be_written(fav, tmp_path, monkeypatch):
+    favDir = str(tmp_path)
+    _storeGroups(fav, favDir, 'one', 'two')
+
+    def diskFull(filePath, *args):
+        raise OSError('No space left on device')
+    helper = fav.IPTVFavourites(favDir)
+    assert helper.load()
+    helper.delGroup('two')
+    monkeypatch.setattr(fav, 'AtomicWriteText', diskFull)
+    assert not helper.save()
+    assert os.path.exists(os.path.join(favDir, 'iptv_two.fav'))

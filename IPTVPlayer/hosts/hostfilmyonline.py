@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-LAST_MODIFIED = "04.10.2026"
+LAST_MODIFIED = "25.12.2026"
 # 04.10.2026 - new host for filmyonline.cc (Polish movies and series; MTDb 4 site,
 #   filmyonline.pl is only a parked domain)
 #   - Cloudflare: every request goes through getPageCFProtection (MyE2i solves the browser check, the
@@ -13,6 +13,7 @@ LAST_MODIFIED = "04.10.2026"
 #   - watched flag, downloaded flag, favourites, name normalisation ("Title (Year)",
 #     "Show - SxxExx"), sidecar, INFO via moviemeta (the title's IMDb id) + the site's data
 import re
+import time
 
 from Plugins.Extensions.IPTVPlayer.components.ihost import CBaseHostClass, CHostBase
 from Plugins.Extensions.IPTVPlayer.components.iptvplayerinit import TranslateTXT as _, SetIPTVPlayerLastHostError
@@ -90,10 +91,10 @@ class FilmyOnline(GenericFolderWatchedScraperMixin, CBaseHostClass):
             {"category": "list_items", "title": "%s - %s" % (_("Series"), _("Latest")), "url": channel("latest-series")},
             {"category": "list_items", "title": "%s - %s" % (_("Series"), _("Popular")), "url": channel("trending-series")},
             {"category": "list_items", "title": _("Series"), "url": channel("series")},
-            {"category": "list_items", "title": "Top 2026", "url": channel("top-filmy-2026")},
-            {"category": "list_items", "title": "Top 2025", "url": channel("top-filmy-2025")},
-            {"category": "fo_genres", "title": _("Genres")},
-        ] + self.searchItems()
+        ] + [
+            {"category": "list_items", "title": "Top %d" % year, "url": channel("top-filmy-%d" % year)}
+            for year in range(max(2026, time.localtime().tm_year), 2024, -1)
+        ] + [{"category": "fo_genres", "title": _("Genres")}] + self.searchItems()
         self.watchedHelper = IPTVWatchedHelper("filmyonline")
         self.wfInitFolderCache()
 

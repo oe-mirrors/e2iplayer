@@ -25,3 +25,6 @@ restartPending = False
 
 # the enigma2 session (plugin.py sessionstart) - needed to work off the main thread queue (webThreads.py)
 session = None
+
+# a link started from the web interface plays on the TV (webHost.playOnTv)
+playingOnTv = False

@@ -122,7 +122,7 @@ class FrenchStream(GenericFolderWatchedScraperMixin, CBaseHostClass):
         # anti-bot page "Verification de votre navigateur": its script only sets a cookie (fsschal=...) and reloads
         cookie = re.search(r'document\.cookie="(\w+)=([^;"]+)', data or "") if sts and "<title>Verification" in (data or "")[:1000] else None
         if cookie and self.gateCookies.get(cookie.group(1)) != cookie.group(2):
-            printDBG("FrenchStream.getPage anti-bot cookie %s=%s" % (cookie.group(1), cookie.group(2)))
+            printDBG("FrenchStream.getPage anti-bot cookie %s" % cookie.group(1))
             self.gateCookies[cookie.group(1)] = cookie.group(2)
             addParams["cookie_items"] = dict(addParams.get("cookie_items") or {}, **self.gateCookies)
             sts, data = self.cm.getPage(url, addParams, post_data)

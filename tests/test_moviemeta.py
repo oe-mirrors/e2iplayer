@@ -349,6 +349,7 @@ def test_cache_hits_misses_and_failures(mm):
     assert len(mm.requests) == 3  # no answer is not cached
 
     # the cache file is read back by a fresh cache object
+    mm.gCache.flush()
     mm.gCache = mm._MetaCache()
     assert mm.getMeta("movie", "Unknown") == {}
     assert len(mm.requests) == 3
@@ -358,6 +359,35 @@ def test_cache_hits_misses_and_failures(mm):
     _serve(mm, [("search/movie", {"query": "Unknown", "language": "en"}, {"results": []})])
     assert mm.getMeta("movie", "Unknown") == {}
     assert len(mm.requests) == 4
+
+
+def test_cache_file_is_not_written_for_every_title(mm, monkeypatch, tmp_path):
+    monkeypatch.setattr(mm, "CACHE_WRITE_DELAY", 0.3)
+    written = []
+    replace = os.replace
+    monkeypatch.setattr(mm.os, "replace", lambda *a: written.append(1) or replace(*a))
+    for i in range(50):
+        mm.gCache.put("k%d" % i, {"title": "t"}, 1000)
+    mm.gCache.timer.join(10)
+    assert len(written) == 1
+    assert len(json.loads((tmp_path / "moviemeta.json").read_text())) == 50
+    mm.gCache.put("later", {}, 1000)  # and the next one again
+    mm.gCache.timer.join(10)
+    assert len(written) == 2
+
+
+def test_old_answer_is_not_asked_again_for_every_look(mm):
+    # an answer of an older version (no imdb_id) is asked again once; when no service knows the title now it stays
+    # and the services have their rest until the time of a miss is over
+    _serve(mm, [("search/movie", {"query": "Old"}, {"results": []})])
+    assert mm.getMeta("movie", "Old") == {}
+    key = next(iter(mm.gCache.data))
+    old = {"title": "Old", "plot": "p", "info": {}}
+    mm.gCache.put(key, old, 1000)
+    del mm.requests[:]
+    for _i in range(5):
+        assert mm.getMeta("movie", "Old")["plot"] == "p"
+    assert len(mm.requests) == 1
 
 
 def test_without_keys_or_switched_off_makes_no_request(mm):

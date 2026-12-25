@@ -117,7 +117,6 @@ class WeebTvApi:
                             name = self._getStr(k['channel_name']).replace("\"", '')
                             title = self._getStr(k['channel_title']).replace("\"", '')
                             desc = self._getStr(k['channel_description']).replace("\"", '')
-                            tags = self._getStr(k['channel_tags']).replace("\"", '')
                             image = self._getStr(k['channel_logo_url'])
                             online = int(k['channel_online'])
                             rank = k['rank']
@@ -128,7 +127,7 @@ class WeebTvApi:
                             if 0 == online:
                                 online = 'offline'
                                 channel = ''
-                            elif 2 == online:
+                            else:
                                 online = 'online'
                                 channel = name
                             title = '%s - %s %s' % (title, user, online)

@@ -8,7 +8,7 @@ from Plugins.Extensions.IPTVPlayer.components.iptvplayerinit import TranslateTXT
 from Plugins.Extensions.IPTVPlayer.tools.iptvtools import printDBG, printExc, GetMigratedHostOrderFile, GetHostsList, IsHostEnabled, IsTorrentPlaybackEnabled, TORRENT_HOSTS, getHostsPath, AtomicWriteText
 from Plugins.Extensions.IPTVPlayer.components.ihost import CHostsGroupItem
 from Plugins.Extensions.IPTVPlayer.libs.e2ijson import loads as json_loads, dumps as json_dumps
-from Plugins.Extensions.IPTVPlayer.__init__ import GRIDSUPPORT
+from Plugins.Extensions.IPTVPlayer import GRIDSUPPORT
 ###################################################
 
 ###################################################
@@ -112,7 +112,7 @@ class IPTVHostsGroups:
     def addHostToGroup(self, groupName, hostName):
         printDBG("IPTVHostsGroups.addHostToGroup")
         hostsList = self.getHostsList(groupName)
-        self.ADDED_HOSTS[groupName] = []
+        self.ADDED_HOSTS.setdefault(groupName, [])
         if hostName in hostsList or hostName in self.ADDED_HOSTS[groupName]:
             self.lastError = _('This host has been added already to this group.')
             return False
@@ -432,7 +432,6 @@ class IPTVHostsGroups:
         disabledHosts = []
         folders = []
 
-        ret = True
         if isfile(groupFile):
             try:
                 data = self._loadFromFile(groupFile)
@@ -583,7 +582,6 @@ class IPTVHostsGroups:
         titles = {}
         disabledGroups = []
 
-        ret = True
         if isfile(self.GROUPS_FILE):
             try:
                 data = self._loadFromFile(self.GROUPS_FILE)

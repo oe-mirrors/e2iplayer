@@ -49,6 +49,7 @@ def handler(tmp_path):
         return sts, h.subAtoms
 
     load.handlerClass = mod.IPTVSubtitlesHandler
+    load.embeddedClass = mod.IPTVEmbeddedSubtitlesHandler
     yield load
     sys.modules.clear()
     sys.modules.update(saved)
@@ -189,3 +190,57 @@ def test_youtube_asr_vtt_entities_and_pause(handler):
     sts, atoms = handler("yt_bg_0_abc.vtt", YT_ASR_PAUSE)
     assert sts and atoms == [{'start': 20000, 'end': 23900, 'text': u'>> Как си приключил?'},
                              {'start': 41500, 'end': 43000, 'text': u'Tom & Jerry — <3'}]
+
+
+def test_srt_time_without_a_fraction(handler):
+    sts, atoms = handler("movie.srt", u"1\n00:00:01 --> 00:00:02,500\nHi\n\n2\n01:03 --> 01:04\nBye\n")
+    assert sts and atoms == [{'start': 1000, 'end': 2500, 'text': 'Hi'}, {'start': 63000, 'end': 64000, 'text': 'Bye'}]
+
+
+def test_cache_belongs_to_one_file(handler, tmp_path):
+    text = u"1\n00:00:01,000 --> 00:00:02,000\n%s\n"
+    for name in ("one", "two"):
+        (tmp_path / name).mkdir()
+        assert handler(name + "/01.srt", text % name)[1][0]['text'] == name
+    one = str(tmp_path / "one" / "01.srt")
+    h = handler.handlerClass()
+    # read again from the cache, the file replaced meanwhile is read anew
+    assert h.loadSubtitles(one) and not h.saveCache and h.subAtoms[0]['text'] == "one"
+    handler("one/01.srt", text % "new")
+    os.utime(one, (1000, 1000))
+    assert h.loadSubtitles(one) and h.subAtoms[0]['text'] == "new"
+    assert os.path.exists(h._getCacheFileName(one))
+    h.removeCacheFile(one)
+    assert not os.path.exists(h._getCacheFileName(one))
+
+
+def test_cues_by_time(handler):
+    h = handler.handlerClass()
+    h.subAtoms = [{'start': 1000, 'end': 2000, 'text': 'a'}, {'start': 1500, 'end': 21000, 'text': 'b'}, {'start': 60000, 'end': 61000, 'text': 'c'}]
+    h._fillPailsOfAtoms()
+    assert h.getSubtitles(500, None) == ([], '')
+    assert h.getSubtitles(1700, []) == ([0, 1], 'a\nb')
+    assert h.getSubtitles(1800, [0, 1]) == ([0, 1], None)
+    assert h.getSubtitles(15000, [0, 1]) == ([1], 'b')
+    # a pause without any cue around: hidden once, then nothing to do
+    assert h.getSubtitles(35000, [1]) == ([], '')
+    assert h.getSubtitles(35100, []) == ([], None)
+
+
+def test_embedded_cue_without_an_end(handler):
+    # exteplayer3 sends its end 1 ms before the start then
+    h = handler.embeddedClass()
+    h.addSubAtom({'start': 9000, 'end': 8999, 'text': 'first\nline two'})
+    assert h.getSubtitles(8999)[1] is None
+    assert h.getSubtitles(13900)[1] == 'first\nline two'
+    assert h.getSubtitles(14000)[0] == []
+    # the next cue ends it
+    h.addSubAtom({'start': 11000, 'end': 12000, 'text': 'second'})
+    assert h.getSubtitles(10900)[1] == 'first\nline two'
+    assert h.getSubtitles(11000)[1] == 'second'
+    assert h.getSubtitles(12500)[0] == []
+    # cues with an end keep it, also when they overlap
+    h.addSubAtom({'start': 11500, 'end': 13000, 'text': 'third'})
+    assert h.getSubtitles(11600)[1] == 'second\nthird'
+    h.flushSubtitles()
+    assert h.getSubtitles(11600)[0] == [] and h.openAtoms == []

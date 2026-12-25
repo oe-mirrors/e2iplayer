@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-LAST_MODIFIED = "21.11.2026"
+LAST_MODIFIED = "25.12.2026"
 # =========== Created by angel_heart (Mohamed Elsafty) ======== 20260801
 # 24.08.2026 - Fixed search (search_item was False), switched to
 # searchItems()/listsHistory() pattern, added watched/started flag support,
@@ -29,7 +29,7 @@ from Plugins.Extensions.IPTVPlayer.components.iptvconfigmenu import IsSidecarEna
 import re
 
 
-_SERIES_SUFFIX_RE = re.compile(r"\s*[-–]\s*Season\s+\d+\s*$", re.I)
+_SERIES_SUFFIX_RE = re.compile(r"\s*(?:-|–)\s*Season\s+\d+\s*$", re.I)
 _EP_STATUS_RE = re.compile(r"\s*\((?:trailer only|coming soon|not released|no source)\)\s*$", re.I)
 
 

@@ -45,7 +45,7 @@ class UnCaptchaReCaptcha:
                 printDBG('API DATA:\n%s\n' % data)
                 data = json_loads(data)
                 if 'captchaid' in data:
-                    captchaid = data['captchaid']
+                    captchaid = str(data['captchaid'])
                     sleepObj = GetIPTVSleep()
                     sleepObj.Sleep(300, False)
                     tries = 0
@@ -69,8 +69,11 @@ class UnCaptchaReCaptcha:
                         else:
                             printDBG('API DATA:\n%s\n' % data)
                             data = json_loads(data)
-                            token = data['answer']
+                            token = data.get('answer', '')
                             if token != '':
+                                break
+                            if data.get('error'):
+                                errorMsgTab.append(str(data['error']))
                                 break
                         if sleepObj.getTimeout() == 0:
                             errorMsgTab.append(_('%s timeout.') % self.getMainUrl())

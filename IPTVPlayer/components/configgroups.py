@@ -42,10 +42,6 @@ class ConfigGroupsMenu(ConfigBaseWidget):
     def __del__(self):
         printDBG("ConfigGroupsMenu.__del__ -------------------------------")
 
-    def __onClose(self):
-        printDBG("ConfigGroupsMenu.__onClose -----------------------------")
-        ConfigBaseWidget.__onClose(self)
-
     def layoutFinished(self):
         ConfigBaseWidget.layoutFinished(self)
         self.setTitle(self.setup_title)

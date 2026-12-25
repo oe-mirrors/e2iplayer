@@ -31,6 +31,18 @@ import io
 ###################################################
 
 
+def subtitleExtension(url, subText):
+    """extension for a downloaded subtitle whose track names no format: the one of the url when it is a
+    subtitle extension ("https://x.com/subs/12345" has none), else told by the content"""
+    from Plugins.Extensions.IPTVPlayer.tools.iptvsubtitles import IPTVSubtitlesHandler
+    fileName = url.split('#')[0].split('?')[0].split('/')[-1]
+    ext = fileName.split('.')[-1].lower() if '.' in fileName else ''
+    if ext in IPTVSubtitlesHandler.getSupportedFormats():
+        return ext
+    from Plugins.Extensions.IPTVPlayer.components.isubprovider import CBaseSubProviderClass
+    return CBaseSubProviderClass.subtitleType(subText.encode('utf-8', 'ignore')) or 'srt'
+
+
 class IPTVSubSimpleDownloaderWidget(Screen):
     _TMP_FILE_NAME = ".externaltmpsub"
 
@@ -290,7 +302,7 @@ class IPTVSubSimpleDownloaderWidget(Screen):
             if ext == '' and self.hlsJoined:
                 ext = 'vtt'
             if ext == '':
-                ext = self.subUrl.split('?')[0].split('.')[-1]
+                ext = subtitleExtension(self.subUrl, subText)
             filePath = '{0}_{1}_{2}'.format(self.params['movie_title'], self.currItem.get('title', ''), self.currItem.get('lang', ''))
             filePath = RemoveDisallowedFilenameChars(filePath)
             filePath += '.' + ext

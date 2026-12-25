@@ -28,16 +28,18 @@ from Plugins.Extensions.IPTVPlayer.components.e2ivkselector import GetVirtualKey
 
 from Plugins.Extensions.IPTVPlayer.iptvdm.iptvdh import DMHelper, DMItemBase
 from Plugins.Extensions.IPTVPlayer.components import skinchrome
-from Plugins.Extensions.IPTVPlayer.components.iptvchoicebox import IPTVChoiceBoxWidget, IPTVChoiceBoxItem, openChoiceBox
+from Plugins.Extensions.IPTVPlayer.components.iptvchoicebox import IPTVChoiceBoxItem, openChoiceBox
 from Plugins.Extensions.IPTVPlayer.components.iptvlist import IPTVDMActionChoiceBoxList, IPTVPlayerSelectOptionChoiceBoxList
 ###################################################
 from Plugins.Extensions.IPTVPlayer.p2p3.manipulateStrings import ensure_str
-from Plugins.Extensions.IPTVPlayer.iptvdm.downloaderhelpers import shellQuote, subtitleSidecarFiles
+from Plugins.Extensions.IPTVPlayer.iptvdm.downloaderhelpers import shellQuote, subtitleSidecarFiles, removeDownloadFiles, isTempDownloadName
+from Plugins.Extensions.IPTVPlayer.iptvdm.batchdownload import cleanFileTitle
 ###################################################
 # FOREIGN import
 ###################################################
 from Screens.Screen import Screen
 from enigma import eTimer, eConsoleAppContainer
+from Tools.BoundFunction import boundFunction
 from Tools.NumericalTextInput import NumericalTextInput
 from Components.config import config
 from Components.ActionMap import ActionMap
@@ -49,16 +51,8 @@ from Tools.LoadPixmap import LoadPixmap
 
 from datetime import timedelta
 from Screens.MessageBox import MessageBox
-from os import path as os_path, remove as os_remove, rename as os_rename
-from glob import glob
-try:
-    from glob import escape as glob_escape
-except ImportError:  # Python 2.7 has no glob.escape
-    import re as _re
-
-    def glob_escape(pathname):
-        drive, path = os_path.splitdrive(pathname)
-        return drive + _re.sub(r'([*?[])', r'[\1]', path)
+from os import path as os_path, rename as os_rename
+from glob import glob, escape as glob_escape
 ###################################################
 
 #########################################################
@@ -66,8 +60,8 @@ except ImportError:  # Python 2.7 has no glob.escape
 #########################################################
 gIPTVDM_listChanged = False
 
-# U+200E LEFT-TO-RIGHT MARK (utf-8 bytes on py2, where list texts are utf-8 str)
-LRM = u"\u200e" if isinstance("", type(u"")) else "\xe2\x80\x8e"
+# U+200E LEFT-TO-RIGHT MARK
+LRM = u"\u200e"
 
 
 def ltrDisplayText(text):
@@ -165,7 +159,6 @@ class IPTVDMWidget(Screen):
         self.skinName = skinchrome.forceInternalSkinName(["IPTVDMScreen", "IPTVDMWidget"])
 
         self.currentService = self.session.nav.getCurrentlyPlayingServiceReference()
-        self.session.nav.event.append(self.__event)
 
         # key_green's real initial text comes from setManagerStatus() below
         # (reads self.DM.isRunning()); key_yellow starts as "Archive" -
@@ -193,14 +186,12 @@ class IPTVDMWidget(Screen):
         self.reorderingMode = False
         self.duringMoving = False
         self.movingDownloadIdx = None
-        # selection mode (MENU): OK marks / unmarks a row, MENU removes the marked ones. Marks are kept by file
-        # name - the download list is rebuilt from the manager every time it changes
+        # selection mode (MENU): OK marks / unmarks a row, MENU removes the marked ones. Marks are kept by
+        # _itemKey() - the download list is rebuilt from the manager every time it changes
         self.selectMode = False
-        self.markedFiles = set()
+        self.markedItems = set()
 
         self["downloadlist"] = List()
-        # self["list"] = IPTVDownloadManagerList()
-        # self["list"].connectSelChanged(self.onSelectionChanged)
         # T9 letter-jump over whichever list is on screen - same
         # config.plugins.iptvplayer.enableT9MainList global switch and
         # findT9JumpIndex() helper the host content lists/favourites/
@@ -261,12 +252,10 @@ class IPTVDMWidget(Screen):
         self.DM.setUpdateProgress(True)
         self.setManagerStatus()
 
-        self.started = 0
         global gIPTVDM_listChanged
         gIPTVDM_listChanged = True
 
         self.onClose.append(self.__onClose)
-        self.onShow.append(self.onStart)
 
         # main Timer to refresh liar
         self.mainTimer = eTimer()
@@ -365,6 +354,9 @@ class IPTVDMWidget(Screen):
         if fileName.startswith('.'):
             return None
 
+        if isTempDownloadName(fileName):
+            return None
+
         fullPath = os_path.join(config.plugins.iptvplayer.DownloadsDir.value, fileName)
         if self._isVideoFile(fullPath):
             return fullPath
@@ -378,46 +370,6 @@ class IPTVDMWidget(Screen):
         for ext in self.VIDEO_FILE_EXTENSIONS:
             candidates.append(baseName + ext)
         return candidates
-
-    def _removeRelatedFiles(self, fileName):
-        removed = False
-        fileName = ensure_str(fileName)
-        baseName = os_path.splitext(fileName)[0]
-        # only this item's own file and its sidecars - never another video
-        # with the same base name (deleting "x.mp4" must keep an unrelated "x.mkv")
-        candidates = [fileName]
-        for ext in ['.txt', '.jpg', '.jpeg']:
-            candidate = baseName + ext
-            if candidate not in candidates:
-                candidates.append(candidate)
-
-        # FFMPEGDownloader's kept-for-debug ".iptv.cmd" file (see
-        # KeepDebugArtifact()) is named "<the path ffmpeg was originally
-        # asked to write>.iptv.cmd" - not baseName + a fixed extension like
-        # the sidecars above, and the download may since have been renamed
-        # to its real container extension (_fixFileExtension()), so the
-        # exact original name isn't recoverable from fileName alone. Glob
-        # for it instead - baseName is stable across that rename. Escaped
-        # since movie titles routinely contain [, ], ? etc., which glob
-        # would otherwise interpret as pattern metacharacters.
-        # and the temp file of a subtitle mux cut off by a crash or a reboot
-        for candidate in glob(glob_escape(baseName) + '.*.iptv.cmd') + glob(glob_escape(baseName) + '.iptv.remux.tmp.*'):
-            if candidate not in candidates:
-                candidates.append(candidate)
-        # the subtitles saved with the download (name.srt, name.de.srt ...)
-        for candidate in subtitleSidecarFiles(baseName):
-            if candidate not in candidates:
-                candidates.append(candidate)
-
-        for candidate in candidates:
-            try:
-                if os_path.exists(candidate):
-                    os_remove(candidate)
-                    removed = True
-                    printDBG('IPTVDMWidget._removeRelatedFiles removed [%s]' % candidate)
-            except Exception:
-                printExc()
-        return removed
 
     def _renameRelatedSidecarFiles(self, oldFileName, newFileName):
         oldBase = os_path.splitext(oldFileName)[0]
@@ -704,11 +656,7 @@ class IPTVDMWidget(Screen):
             printExc()
         try:
             self.currentService = None
-            self.session.nav.event.remove(self.__event)
-            # self["list"].disconnectSelChanged(self.onSelectionChanged)
-
             self.onClose.remove(self.__onClose)
-            self.onShow.remove(self.onStart)
         except Exception:
             printExc()
 
@@ -761,9 +709,6 @@ class IPTVDMWidget(Screen):
         self.reloadList(True)
         return
 
-    def onSelectionChanged(self):
-        return
-
     def back_pressed(self):
         if self.selectMode:
             # EXIT leaves the selection mode first (the marks are dropped), like in the main list
@@ -792,7 +737,7 @@ class IPTVDMWidget(Screen):
         # up, failed before a download) opens the MENU actions instead
         item = self.getSelItem()
         if item is not None and any(opt[1] == 'play' for opt in self._itemActionOptions(item)):
-            self.makeActionOnDownloadItem(IPTVChoiceBoxItem(name='', privateData=('play', GetMoviePlayer(True, False).value)))
+            self.makeActionOnDownloadItem(self._itemKey(item), IPTVChoiceBoxItem(name='', privateData=('play', GetMoviePlayer(True, False).value)))
         else:
             self.menu_pressed()
 
@@ -804,12 +749,13 @@ class IPTVDMWidget(Screen):
         if item is not None and item.downloaderName == 'dash' and not os_path.isfile(item.fileName):
             # the DASH downloader writes part files, the file to play exists only after they are put together
             play = []
+        ownsFile = self.localMode or (item is not None and self.DM.ownsFile(item))
 
         cont = ((_('Continue downloading'), 'continue'),)
         retry = ((_('Download again'), 'retry'),)
         stop = ((_('Stop downloading'), 'stop'),)
-        remove = ((_('Remove file'), 'remove'),)
-        delet = ((_('Remove item'), 'delet'),)
+        # an item without a file of its own (waiting, failed, "Download already exists") only leaves the list
+        remove = ((_('Remove file'), 'remove'),) if ownsFile else ((_('Remove item'), 'delet'),)
         move = ((_('Promote item'), 'move'),)
         rename = ((_('Rename file'), 'rename'),)  # add lululla 20250911
 
@@ -822,14 +768,16 @@ class IPTVDMWidget(Screen):
             elif DMHelper.STS.DOWNLOADED == item.status:
                 options.extend(play)
                 options.extend(remove)
-                options.extend(rename)  # add lululla 20250911
+                if ownsFile:
+                    options.extend(rename)  # add lululla 20250911
                 options.extend(retry)
             elif DMHelper.STS.INTERRUPTED == item.status:
-                options.extend(play)
+                if ownsFile:
+                    options.extend(play)
                 # wget/curl can resume a partial file; hlsdl only when the interrupted run left its
                 # resume sidecar and the installed hlsdl knows -R, the DASH downloader when it left its
                 # resume state. The other downloaders start over.
-                if item.downloaderName in ('wget', 'curl') or self._canContinueHlsdl(item) or (item.downloaderName == 'dash' and DMHelper.hasDashResumeFile(item.fileName)):
+                if ownsFile and (item.downloaderName in ('wget', 'curl') or self._canContinueHlsdl(item) or (item.downloaderName == 'dash' and DMHelper.hasDashResumeFile(item.fileName))):
                     options.extend(cont)
                 options.extend(retry)
                 options.extend(remove)
@@ -838,19 +786,29 @@ class IPTVDMWidget(Screen):
                 options.extend(stop)
             elif DMHelper.STS.WAITING == item.status:
                 options.extend(move)
-                options.extend(delet)
+                options.extend(remove)
             elif DMHelper.STS.RESOLVING == item.status:
                 # batch item whose links are looked up: give up the lookup
                 options.extend(stop)
             elif DMHelper.STS.ERROR == item.status:
                 options.extend(retry)
-                if self.DM.hasNoFile(item):
-                    # batch item that never got to a download: no file, only its title as a name -
-                    # "Remove file" would look for any video of that name
-                    options.extend(delet)
-                else:
-                    options.extend(remove)
+                options.extend(remove)
         return options
+
+    def _itemKey(self, item):
+        # what names a row while a popup is open: the list goes on changing behind it (Archive rows have no
+        # downloadIdx, there it is the file)
+        return ('file', item.fileName) if self.localMode else ('idx', item.downloadIdx)
+
+    def _findItem(self, itemKey):
+        # the item of _itemKey() as it is now, None when it is gone
+        kind, value = itemKey
+        if kind == 'idx':
+            return self.DM.getItem(value)
+        for item in self.localFiles:
+            if item.fileName == value:
+                return item
+        return None
 
     def _canContinueHlsdl(self, item):
         # an interrupted hlsdl download can be continued when its run left the resume sidecar and
@@ -871,7 +829,7 @@ class IPTVDMWidget(Screen):
         height = int(numItems * itemH / scale) + 176
         return min(height, 660)
 
-    def makeActionOnDownloadItem(self, ret):
+    def makeActionOnDownloadItem(self, itemKey, ret):
         # ret is an IPTVChoiceBoxItem - adapted back into the plain
         # (label, action, player) tuple shape the rest of this method
         # expects, instead of touching every ret[1]/ret[2] reference below
@@ -879,7 +837,11 @@ class IPTVDMWidget(Screen):
         # placeholder there is fine).
         if ret is not None:
             ret = (None, ret.privateData[0], ret.privateData[1])
-        item = self.getSelItem()
+        item = self._findItem(itemKey)
+        if ret is not None and (item is None or not any(opt[1] == ret[1] for opt in self._itemActionOptions(item))):
+            # it ended, started or was removed while the popup was open
+            self._tellListChanged()
+            return
         if None is not ret and None is not item:
             playFileName = self._getExistingFilePath(item.fileName)
             printDBG("makeActionOnDownloadItem " + ret[1] + (" for downloadIdx[%d]" % item.downloadIdx))
@@ -921,48 +883,63 @@ class IPTVDMWidget(Screen):
                     name, ext = os_path.splitext(fileName)
                     caps = {}
                     virtualKeyboard = GetVirtualKeyboard(caps)
-                    self.session.openWithCallback(self.renameFileCallback, virtualKeyboard, title=_('Set file name'), text=name)
+                    self.session.openWithCallback(boundFunction(self.renameFileCallback, itemKey), virtualKeyboard, title=_('Set file name'), text=name)
 
                 except Exception as e:
                     printExc()
                     self.session.open(MessageBox, _("Error getting file name: %s") % str(e), type=MessageBox.TYPE_ERROR)
-            elif self.localMode:
-                if ret[1] == "remove":
-                    self._removeArchiveItem(item)
-                    self.reloadList(True)
+            elif ret[1] == "remove":
+                self.session.openWithCallback(boundFunction(self._removeFileConfirmed, itemKey), MessageBox, _('Are you sure you want to remove file "%s"?') % ltrDisplayText(self._displayName(item)), type=MessageBox.TYPE_YESNO, default=False)
             elif ret[1] == "continue":
                 self.DM.continueDownloadItem(item.downloadIdx)
             elif ret[1] == "retry":
                 self.DM.retryDownloadItem(item.downloadIdx)
             elif ret[1] == "stop":
                 self.DM.stopDownloadItem(item.downloadIdx)
-            elif ret[1] == "remove":
-                self._removeFinishedItem(item)
             elif ret[1] == "delet":
                 self.DM.deleteDownloadItem(item.downloadIdx)
             elif ret[1] == "move":
                 self.DM.moveToTopDownloadItem(item.downloadIdx)
 
+    def _tellListChanged(self):
+        self.session.open(MessageBox, _('The list has changed, please try again.'), type=MessageBox.TYPE_INFO, timeout=5)
+
+    def _removeFileConfirmed(self, itemKey, answer=None):
+        if not answer or self.iptvclosing:
+            return
+        item = self._findItem(itemKey)
+        if item is None or not self._isMarkable(item):
+            self._tellListChanged()
+            return
+        if not self._removeItem(item):
+            self._tellListChanged()
+        self.reloadList(True)
+
+    def _removeItem(self, item):
+        # the row with its files (the download manager keeps off files that are not the item's own)
+        if self.localMode:
+            return self._removeArchiveItem(item)
+        if DMHelper.STS.WAITING == item.status:
+            self.DM.deleteDownloadItem(item.downloadIdx)
+        else:
+            self.DM.removeDownloadItem(item.downloadIdx)
+        return True
+
     def _removeArchiveItem(self, item):
         # "Remove file" in the Archive: exactly this video with its sidecars, and its row
         # (no _getExistingFilePath() here - its Title.<ext> substitute may be another video)
         try:
-            self._removeRelatedFiles(item.fileName)
+            if self.DM.isFileOfItem(item.fileName):
+                # a download has written the file since the Archive was read: it belongs to the download list
+                return False
+            removeDownloadFiles(item.fileName)
             for idx in range(len(self.localFiles)):
                 if item.fileName == self.localFiles[idx].fileName:
                     del self.localFiles[idx]
                     break
         except Exception:
             printExc()
-
-    def _removeFinishedItem(self, item):
-        # "Remove file" of a downloaded / aborted / failed item: its files and its entry in the download list
-        # (item.fileName is the real path - the DM re-reads it after a rename - so no substitute lookup)
-        try:
-            self._removeRelatedFiles(item.fileName)
-        except Exception:
-            printExc()
-        self.DM.removeDownloadItem(item.downloadIdx)
+        return True
 
     # selection mode (MENU): mark rows with OK, remove the marked ones in one go
     def _isMarkable(self, item):
@@ -971,7 +948,7 @@ class IPTVDMWidget(Screen):
 
     def _getMarkedRows(self):
         # the marked rows still in the list, in its order
-        return [item for item in self._activeList() if item.fileName in self.markedFiles]
+        return [item for item in self._activeList() if self._itemKey(item) in self.markedItems]
 
     def _redrawMarks(self):
         idx = self.getSelIndex()
@@ -982,9 +959,9 @@ class IPTVDMWidget(Screen):
             printExc()
 
     def _endSelectMode(self):
-        if self.selectMode or self.markedFiles:
+        if self.selectMode or self.markedItems:
             self.selectMode = False
-            self.markedFiles = set()
+            self.markedItems = set()
             self._redrawMarks()
 
     def _toggleSelectMark(self):
@@ -992,10 +969,11 @@ class IPTVDMWidget(Screen):
         item = self.getSelItem()
         if item is None or not self._isMarkable(item):
             return
-        if item.fileName in self.markedFiles:
-            self.markedFiles.discard(item.fileName)
+        itemKey = self._itemKey(item)
+        if itemKey in self.markedItems:
+            self.markedItems.discard(itemKey)
         else:
-            self.markedFiles.add(item.fileName)
+            self.markedItems.add(itemKey)
         self._redrawMarks()
         # next row, so a run of items is marked with OK, OK, OK
         if -1 < idx < len(self._activeList()) - 1:
@@ -1010,6 +988,7 @@ class IPTVDMWidget(Screen):
         if self.iptvclosing or not self._activeList():
             return
         options = []
+        item = self.getSelItem()
         if self.selectMode:
             numMarked = len(self._getMarkedRows())
             if numMarked:
@@ -1017,18 +996,18 @@ class IPTVDMWidget(Screen):
             options.append((_("Select all"), "SELECT_ALL"))
             options.append((_("Unselect all"), "SELECT_CLEAR"))
         else:
-            options.extend(self._itemActionOptions(self.getSelItem()))
+            options.extend(self._itemActionOptions(item))
             options.append((_("Select"), "SELECT_START"))
             options.append((_("Select all"), "SELECT_ALL"))
         choiceItems = [IPTVChoiceBoxItem(name=opt[0], privateData=(opt[1], opt[2] if len(opt) > 2 else None)) for opt in options]
         # list_class=IPTVDMActionChoiceBoxList: an icon per row (components/iptvlist.py)
-        openChoiceBox(self.session, {'width': 600, 'height': self._getActionListHeight(len(choiceItems)), 'current_idx': 0, 'title': _("Select action"), 'options': choiceItems, 'list_class': IPTVDMActionChoiceBoxList, 'chrome': True}, self._menuCallback)
+        openChoiceBox(self.session, {'width': 600, 'height': self._getActionListHeight(len(choiceItems)), 'current_idx': 0, 'title': _("Select action"), 'options': choiceItems, 'list_class': IPTVDMActionChoiceBoxList, 'chrome': True}, boundFunction(self._menuCallback, self._itemKey(item) if item is not None else ('idx', None)))
 
-    def _menuCallback(self, ret):
+    def _menuCallback(self, itemKey, ret=None):
         privateData = getattr(ret, 'privateData', None)
         action = privateData[0] if isinstance(privateData, tuple) and privateData else None
         if action not in self.SELECT_ACTIONS:
-            self.makeActionOnDownloadItem(ret)
+            self.makeActionOnDownloadItem(itemKey, ret)
         elif action == 'SELECT_START':
             if self.reorderingMode:
                 self._exitReorderingMode()
@@ -1038,7 +1017,7 @@ class IPTVDMWidget(Screen):
             if self.reorderingMode:
                 self._exitReorderingMode()
             self.selectMode = True
-            self.markedFiles = set(item.fileName for item in self._activeList() if self._isMarkable(item))
+            self.markedItems = set(self._itemKey(item) for item in self._activeList() if self._isMarkable(item))
             self._redrawMarks()
         elif action == 'SELECT_CLEAR':
             self._endSelectMode()
@@ -1052,34 +1031,30 @@ class IPTVDMWidget(Screen):
             return
         skipped = 0
         for item in self._getMarkedRows():
-            if self.localMode:
-                self._removeArchiveItem(item)
-            elif not self._isMarkable(item):
+            if not self._isMarkable(item) or not self._removeItem(item):
                 # started downloading after it was marked
                 skipped += 1
-            elif DMHelper.STS.WAITING == item.status or (DMHelper.STS.ERROR == item.status and self.DM.hasNoFile(item)):
-                self.DM.deleteDownloadItem(item.downloadIdx)
-            else:
-                self._removeFinishedItem(item)
         printDBG("IPTVDMWidget: marked items removed, %d running ones skipped" % skipped)
         self.selectMode = False
-        self.markedFiles = set()
+        self.markedItems = set()
         self.reloadList(True)
         if skipped:
             self.session.open(MessageBox, _("Not removed, still downloading: %d") % skipped, type=MessageBox.TYPE_INFO, timeout=5)
 
-    def renameFileCallback(self, callback=None):  # add lululla 20250911
+    def renameFileCallback(self, itemKey, callback=None):  # add lululla 20250911
         if callback is None or not callback:
             return
 
-        item = self.getSelItem()
-        if item is None:
+        item = self._findItem(itemKey)
+        if item is None or not any(opt[1] == 'rename' for opt in self._itemActionOptions(item)):
+            self._tellListChanged()
             return
 
         try:
             path, fileName = os_path.split(item.fileName)
             name, ext = os_path.splitext(fileName)
-            newName = callback.strip()
+            # "/" and the other characters no file name takes, like in the title of a new download
+            newName = cleanFileTitle(callback.strip()).strip()
 
             if not newName:
                 self.session.open(MessageBox, _("File name cannot be empty!"), type=MessageBox.TYPE_ERROR)
@@ -1088,7 +1063,7 @@ class IPTVDMWidget(Screen):
             newPath = os_path.join(path, newName + ext)
             printDBG('rename_file new path[%s]' % newPath)
 
-            if os_path.isfile(newPath) or os_path.islink(newPath):
+            if os_path.isfile(newPath) or os_path.islink(newPath) or self.DM.isFileOfItem(newPath):
                 self.session.open(MessageBox, _('File "%s" already exists!') % newPath, type=MessageBox.TYPE_ERROR)
                 return
 
@@ -1101,13 +1076,7 @@ class IPTVDMWidget(Screen):
                         self.localFiles[idx].fileName = newPath
                         break
             else:
-                if hasattr(self.DM, 'renameDownloadItem'):
-                    self.DM.renameDownloadItem(item.downloadIdx, newPath)
-                else:
-                    for idx, dm_item in enumerate(self.DM.getList()):
-                        if dm_item.fileName == item.fileName:
-                            self.DM.getList()[idx].fileName = newPath
-                            break
+                self.DM.renameDownloadItem(item.downloadIdx, newPath)
 
             self.reloadList(True)
 
@@ -1132,25 +1101,7 @@ class IPTVDMWidget(Screen):
             return None
         return list[currSelIndex]
 
-#    def getSelectedItem(self):
-#        sel = None
-#        try:
-#            sel = self["list"].l.getCurrentSelection()[0]
-#        except Exception:
-#            return None
-#        return sel
-
-    def onStart(self):
-        if self.started == 0:
-            # pobierz liste
-            self.started = 1
-        return
-
     def buildEntry(self, item):
-        # width = self.l.getItemSize().width()
-        # height = self.l.getItemSize().height()
-        # res = [None]
-
         # Downloaded Size
         info1 = formatBytes(item.downloadedSize)
 
@@ -1180,8 +1131,6 @@ class IPTVDMWidget(Screen):
             fileName = item.fileName.split('/')[-1]
         except Exception:
             fileName = ''
-        # res.append((eListboxPythonMultiContent.TYPE_TEXT, 70, 0, width - 70, self.fonts[0][2], 0, RT_HALIGN_LEFT | RT_VALIGN_CENTER, fileName))
-        # res.append((eListboxPythonMultiContent.TYPE_TEXT, 70, self.fonts[0][2], width - 70, self.fonts[1][2], 1, RT_HALIGN_LEFT | RT_VALIGN_CENTER, item.url))
 
         status = ""
         info = ""
@@ -1196,9 +1145,11 @@ class IPTVDMWidget(Screen):
         elif DMHelper.STS.INTERRUPTED == item.status:
             status += _("ABORTED")
             info = info1
+            if getattr(item, 'errorReason', ''):
+                info += ", " + item.errorReason
         elif DMHelper.STS.ERROR == item.status:
             status += _("DOWNLOAD ERROR")
-            # batch download: why the item could not be started
+            # why it could not be started or failed
             info = getattr(item, 'errorReason', '')
         elif DMHelper.STS.RESOLVING == item.status:
             status += _("Loading")
@@ -1215,16 +1166,12 @@ class IPTVDMWidget(Screen):
             fileName = ">> %s <<" % fileName
             status = _("MOVING")
 
-#        res.append((eListboxPythonMultiContent.TYPE_TEXT, width - 240, self.fonts[0][2] + self.fonts[1][2], 240, self.fonts[2][2], 2, RT_HALIGN_RIGHT | RT_VALIGN_CENTER, status))
-#        res.append((eListboxPythonMultiContent.TYPE_TEXT, 45, self.fonts[0][2] + self.fonts[1][2], width - 45 - 240, self.fonts[2][2], 2, RT_HALIGN_LEFT | RT_VALIGN_CENTER, info))
-#        res.append((eListboxPythonMultiContent.TYPE_PIXMAP_ALPHABLEND, 3, 1, 64, 64, self.dictPIX.get(item.status, None)))
-
         # a batch item has no url before its links are looked up - its host instead
         url = item.url
         batchSource = getattr(item, 'batchSource', None)
         if not url and batchSource is not None:
             url = batchSource.get('host', '')
-        mark = self.selectMarkPIX if item.fileName in self.markedFiles else None
+        mark = self.selectMarkPIX if self._itemKey(item) in self.markedItems else None
         return (self.dictPIX.get(item.status, None), ltrDisplayText(fileName), url, info, status, mark)
 
     def buildEnties(self, items):
@@ -1308,37 +1255,17 @@ class IPTVDMWidget(Screen):
             global gIPTVDM_listChanged
             if True is gIPTVDM_listChanged or force:
                 printDBG("IPTV_DM_UI reload downloads list")
-                # self["list"].hide()
                 gIPTVDM_listChanged = False
                 # get current List from api
                 self.currList = self.DM.getList()
                 self["downloadlist"].setList(self.buildEnties(self.currList))
                 self._updateBlueLabel()
-                # self["list"].setList([(x,) for x in self.currList])
-                # self["list"].show()
         elif force:
             printDBG("IPTV_DM_UI reload archive list")
             self["downloadlist"].setList(self.buildEnties(self.localFiles))
             self._updateBlueLabel()
-            # self["list"].hide()
-            # self["list"].setList([(x,) for x in self.localFiles])
-            # self["list"].show()
         self.updateLcd()
     # end reloadList
-
-    def hideWindow(self):
-        self.visible = False
-        self.hide()
-
-    def showWindow(self):
-        self.visible = True
-        self.show()
-
-    def Error(self, error=None):
-        pass
-
-    def __event(self, ev):
-        pass
 
 
 class IPTVDMNotificationWidget(Screen):

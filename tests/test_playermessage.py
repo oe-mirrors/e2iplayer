@@ -37,3 +37,51 @@ def test_message_behind_a_cut_playback_open(load):
 def test_broken_line_still_fails(load):
     with pytest.raises(ValueError):
         load(CUT)
+
+
+def _player(load):
+    # eplayer3DataAvailable on a stand-in player: records the length / position / stop messages it understood
+    src = open(os.path.join(ROOT, "components", "iptvextmovieplayer.py"), encoding="utf-8").read()
+    cls = [n for n in ast.parse(src).body if isinstance(n, ast.ClassDef) and n.name == "IPTVExtMoviePlayer"][0]
+    node = [n for n in cls.body if isinstance(n, ast.FunctionDef) and n.name == "eplayer3DataAvailable"][0]
+    ns = {"LoadPlayerMessage": load, "ensure_str": lambda d: d.decode("utf-8") if isinstance(d, bytes) else d,
+          "printDBG": lambda *a: None, "printExc": lambda *a: None, "MessageBox": type("MessageBox", (), {"TYPE_INFO": 1, "TYPE_ERROR": 3})}
+    exec(compile(ast.Module(body=[node], type_ignores=[]), "iptvextmovieplayer.py", "exec"), ns)
+
+    class Player(object):
+        isClosing, responseData = False, ""
+        playerBinaryInfo = {"version": "188", "data": ""}
+        feed = ns["eplayer3DataAvailable"]
+
+        def __init__(self):
+            self.seen = []
+
+        def playbackUpdateInfo(self, info):
+            self.seen.append(info)
+
+        def onLeavePlayer(self):
+            self.seen.append("stop")
+    return Player()
+
+
+POSITION = b'{"PLAYBACK_CURRENT_TIME":{"sts":0,"sec":%d}}\n'
+
+
+def test_cut_text_does_not_stay_in_front_of_later_lines(load):
+    player = _player(load)
+    player.feed(b"(gst:1): GLib-WARN")
+    player.feed(b"ING **: x\n" + POSITION % 5)
+    player.feed(POSITION % 6)
+    player.feed(b'{"PLAYBACK_STOP":{"sts":0}}\n')
+    assert player.seen == [{"CurrentTime": 5}, {"CurrentTime": 6}, "stop"]
+    assert player.responseData == ""
+
+
+def test_message_in_several_chunks(load):
+    player = _player(load)
+    message = POSITION % 7
+    for part in (message[:10], message[10:20], message[20:]):
+        player.feed(part)
+    player.feed(POSITION % 8 + (POSITION % 9)[:12])
+    player.feed((POSITION % 9)[12:])
+    assert player.seen == [{"CurrentTime": 7}, {"CurrentTime": 8}, {"CurrentTime": 9}]

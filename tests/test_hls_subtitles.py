@@ -115,7 +115,7 @@ def env(tmp_path):
     _stubModule("enigma", eConsoleAppContainer=_Console)
     hostErrors = []
     _stubModule(PKG + ".components.iptvplayerinit", TranslateTXT=lambda text: text, SetIPTVPlayerLastHostError=hostErrors.append)
-    _stubModule(PKG + ".libs.pCommon", common=_FakeCommon, CParsingHelper=object)
+    _stubModule(PKG + ".libs.pCommon", common=_FakeCommon, maskSecrets=lambda value: value, CParsingHelper=object)
     _stubModule(PKG + ".libs.curlimpersonate")
     try:
         import six  # noqa: F401 - urlparserhelper imports it; the CI runner has no six installed

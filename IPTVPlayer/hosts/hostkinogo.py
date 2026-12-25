@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-LAST_MODIFIED = "13.11.2026"
+LAST_MODIFIED = "25.12.2026"
 # KinoGo (Russian films, series, cartoons, anime, DLE): kinogo2026.com mirror (the kinogo.ec / .biz / .luxury
 # front doors sit behind a Cloudflare challenge), playback through the Nextembed player of a title page: HLS
 # master with the voice-over audio groups and VTT subtitles, series from the player's seasons / episodes JSON
@@ -68,6 +68,7 @@ LOCAL_PAGE_SIZE = 100
 
 class KinoGo(GenericFolderWatchedScraperMixin, CBaseHostClass):
     DOMAIN_CACHE = None
+    DOMAIN_CACHE_FOR = None  # the "alternative domain" setting the cached domain belongs to
     FAV_FIELDS = ("name", "category", "type", "url", "title", "icon", "desc", "group", "s_title", "s_year", "s_season", "s_episode", "meta_type")
 
     def __init__(self):
@@ -93,10 +94,10 @@ class KinoGo(GenericFolderWatchedScraperMixin, CBaseHostClass):
         return self.cm.getPageCFProtection(baseUrl, addParams, post_data)
 
     def selectDomain(self):
-        if KinoGo.DOMAIN_CACHE:
+        domain = config.plugins.iptvplayer.kinogo_alt_domain.value.strip()
+        if KinoGo.DOMAIN_CACHE and KinoGo.DOMAIN_CACHE_FOR == domain:
             self.MAIN_URL = KinoGo.DOMAIN_CACHE
             return
-        domain = config.plugins.iptvplayer.kinogo_alt_domain.value.strip()
         self.MAIN_URL = domain.rstrip("/") + "/" if self.cm.isValidUrl(domain) else gettytul()
         sts, _data = self.getPage(self.MAIN_URL)
         finalUrl = self.cm.meta.get("url", self.MAIN_URL)
@@ -104,6 +105,7 @@ class KinoGo(GenericFolderWatchedScraperMixin, CBaseHostClass):
             # the mirror moves on (kinogo2025 -> kinogo2026 ...): the domain the old one redirects to
             self.MAIN_URL = self.cm.getBaseUrl(finalUrl)
             KinoGo.DOMAIN_CACHE = self.MAIN_URL
+            KinoGo.DOMAIN_CACHE_FOR = domain
 
     def _rebase(self, url):
         # urls of favourites / older lists on a previous mirror -> the current one
@@ -416,7 +418,8 @@ class KinoGo(GenericFolderWatchedScraperMixin, CBaseHostClass):
                 source.setdefault("collaps", []).append(iframeUrl)
         for season in seasons:
             season["episodes"].sort(key=self._episodeKey)
-        seasons.sort(key=lambda s: s.get("season", 0))
+        # Collaps sends numbers, Nextembed maybe texts
+        seasons.sort(key=lambda s: [int(x) for x in re.findall(r"\d+", str(s.get("season", 0)))])
         return seasons, source, data
 
     def listSeasons(self, cItem):
@@ -443,7 +446,7 @@ class KinoGo(GenericFolderWatchedScraperMixin, CBaseHostClass):
             season = item.get("season", 0)
             params = stripPagerKeys(dict(cItem))
             params.update({"name": "category", "category": "list_episodes", "good_for_fav": True, "url": "%s#s%s" % (page, season), "s_title": show, "s_season": season,
-                           "title": "%s - %s" % (show, formatSxxExx(season)) if normalize else "%s %s" % (_("Season"), season),
+                           "title": "%s - %s" % (show, formatSxxExx(season)) if normalize else "%s - %s %s" % (show, _("Season"), season),
                            "desc": "%s: %d" % (_("Episodes"), len(item["episodes"])), "meta_type": "tv"})
             self.addDir(params)
 

@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-LAST_MODIFIED = "07.10.2026"
+LAST_MODIFIED = "25.12.2026"
 # Coding: BY MOHAMED_OS
 # 06.10.2026 - ported to the python3 framework / host standard:
 #   - "Recently added" (/last/ - the pager of /recent/ led back to page 1), the site's movie categories
@@ -61,6 +61,7 @@ INFO_FIELDS = (("category", "تصنيف الفيلم"), ("genres", "نوع ال�
 
 class AflamTOP(GenericFolderWatchedScraperMixin, CBaseHostClass):
     DOMAIN_CACHE = None
+    DOMAIN_CACHE_FOR = None  # the "alternative domain" setting the cached domain belongs to
     FAV_FIELDS = ("name", "category", "type", "url", "title", "icon", "desc", "meta_type", "meta_title", "meta_year")
 
     def __init__(self):
@@ -86,22 +87,23 @@ class AflamTOP(GenericFolderWatchedScraperMixin, CBaseHostClass):
         return self.cm.getPageCFProtection(self._rebase(baseUrl), addParams, post_data)
 
     def selectDomain(self):
-        if AflamTOP.DOMAIN_CACHE:
+        altDomain = config.plugins.iptvplayer.aflamtop_alt_domain.value.strip()
+        if AflamTOP.DOMAIN_CACHE and AflamTOP.DOMAIN_CACHE_FOR == altDomain:
             self.MAIN_URL = AflamTOP.DOMAIN_CACHE
             return
         domains = [gettytul()]
-        domain = config.plugins.iptvplayer.aflamtop_alt_domain.value.strip()
-        if self.cm.isValidUrl(domain):
-            domains.insert(0, domain.rstrip("/") + "/")
+        if self.cm.isValidUrl(altDomain):
+            domains.insert(0, altDomain.rstrip("/") + "/")
         for domain in domains:
             self.MAIN_URL = domain
             sts, data = self.getPage(domain)
             if sts and "Small--Box" in data:
                 self.MAIN_URL = self.cm.getBaseUrl(self.cm.meta.get("url", domain))
+                AflamTOP.DOMAIN_CACHE = self.MAIN_URL
+                AflamTOP.DOMAIN_CACHE_FOR = altDomain
                 break
         else:
             self.MAIN_URL = domains[-1]
-        AflamTOP.DOMAIN_CACHE = self.MAIN_URL
 
     def _rebase(self, url):
         # urls of favourites / old lists on a previous domain -> the current one
@@ -111,7 +113,9 @@ class AflamTOP(GenericFolderWatchedScraperMixin, CBaseHostClass):
         m = re.match(r"https?://[^/]+/(.*)$", url)
         url = (self.MAIN_URL + m.group(1)) if m else self.getFullUrl(url)
         # Arabic slugs come raw or percent-encoded -> one percent-encoded form
-        return urllib_quote(urllib_unquote(url), safe=":/?&=#+,;@%")
+        # only the path: "%26" / "%2B" / "%23" of a search word in the query must stay escaped
+        path, sep, query = url.partition("?")
+        return urllib_quote(urllib_unquote(path), safe=":/&=#+,;@%") + sep + urllib_quote(query, safe=":/?&=#+,;@%")
 
     @staticmethod
     def _path(url):

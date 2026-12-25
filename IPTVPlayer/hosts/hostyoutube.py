@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-LAST_MODIFIED = "23.12.2026"
+LAST_MODIFIED = "25.12.2026"
 # 23.12.2026 - short info from the list page itself, one request per video only for Shorts (bot wall)
 # 16.12.2026 - download cover in 16:9 (maxresdefault / hq720, else mqdefault) instead of hqdefault with black bars
 # 08.12.2026 - option "Audio Opus (WebM)": stereo as Opus 251 instead of AAC 140 for DASH (default off)
@@ -54,11 +54,7 @@ from Components.config import config, ConfigDirectory, ConfigYesNo, ConfigSelect
 ###################################################
 # E2 GUI COMMPONENTS
 ###################################################
-from Screens.Screen import Screen
 from Screens.MessageBox import MessageBox
-from Components.ActionMap import ActionMap
-from Components.Label import Label
-from Components.ScrollLabel import ScrollLabel
 
 ###################################################
 
@@ -107,18 +103,6 @@ config.plugins.iptvplayer.youtube_ui_language = ConfigSelection(
         ("zh", "中文 (Chinese)"),
     ],
 )
-
-
-try:
-    text_type = unicode
-    binary_type = str
-    string_types = (basestring,)
-    PY2 = True
-except NameError:
-    text_type = str
-    binary_type = bytes
-    string_types = (str, bytes)
-    PY2 = False
 
 
 def HandleConfigAction(session, action, callback=None):
@@ -229,121 +213,6 @@ def GetConfigList():
 
 def gettytul():
     return "https://youtube.com/"
-
-
-class YouTubeInfo(Screen):
-
-    skin = """
-        <screen name="YouTubeInfo" position="center,center" size="1100,650" title="YouTube info">
-            <widget name="title" position="20,20" size="1060,80" font="Regular;32" halign="left" valign="center" />
-            <widget name="meta" position="20,105" size="1060,60" font="Regular;24" halign="left" valign="center" />
-            <widget name="status" position="20,165" size="1060,35" font="Regular;22" halign="left" valign="center" />
-            <widget name="text" position="20,205" size="1060,420" font="Regular;26" />
-        </screen>
-    """
-
-    def __init__(self, session, host, cItem):
-        Screen.__init__(self, session)
-        self.host = host
-        self.cItem = cItem
-        self.videoId = ""
-        self.fullDescriptionLoaded = False
-        self.watchDataLoaded = False
-
-        self["title"] = Label("")
-        self["meta"] = Label("")
-        self["status"] = Label("")
-        self["text"] = ScrollLabel("")
-
-        self["actions"] = ActionMap(
-            ["WizardActions", "DirectionActions", "ColorActions"],
-            {
-                "back": self.keyBack,
-                "red": self.keyBack,
-                "ok": self.keyOK,
-                "up": self.keyUp,
-                "down": self.keyDown,
-            },
-            -1,
-        )
-
-        self.onLayoutFinish.append(self.onStart)
-
-    def onStart(self):
-        self._fillBasicData()
-        self.loadWatchData()
-
-    def _cleanText(self, text):
-        text = str(text or "")
-        return text.replace("[/br]", "\n")
-
-    def _setMeta(self, published=""):
-        meta = []
-        if published:
-            meta.append(published)
-        elif self.cItem.get("time", ""):
-            meta.append(self.cItem.get("time", ""))
-
-        if self.videoId:
-            meta.append("videoId: %s" % self.videoId)
-
-        self["meta"].setText(" | ".join(meta))
-
-    def _fillBasicData(self):
-        self.videoId = self.host._getVideoIdFromItem(self.cItem)
-        title = self.cItem.get("title", "")
-        desc = self.cItem.get("desc", "")
-
-        self["title"].setText(title)
-        self._setMeta()
-        self["text"].setText(self._cleanText(desc))
-        self["status"].setText(_("Loading watch data...") if self.videoId else _("No video ID available"))
-
-    def loadWatchData(self):
-        if not self.videoId:
-            return
-
-        try:
-            watchData = self.host.ytp._getWatchPageData(self.videoId)
-            self.watchDataLoaded = True
-
-            absolutePublished = watchData.get("absolutePublished", "")
-            fullDesc = watchData.get("fullDescription", "")
-            shortDesc = self.cItem.get("desc", "")
-
-            if absolutePublished:
-                self.cItem["time"] = absolutePublished
-                self._setMeta(absolutePublished)
-                printDBG("YouTubeInfo.loadWatchData absolutePublished[%s]" % absolutePublished)
-            else:
-                self._setMeta()
-
-            if fullDesc:
-                self["text"].setText(self._cleanText(fullDesc))
-                self["status"].setText(_("Full description loaded"))
-                self.fullDescriptionLoaded = True
-                printDBG("YouTubeInfo.loadWatchData fullDescriptionLen[%d]" % len(fullDesc))
-            else:
-                self["text"].setText(self._cleanText(shortDesc))
-                self["status"].setText(_("Full description not available"))
-                printDBG("YouTubeInfo.loadWatchData fullDescription EMPTY")
-
-        except Exception:
-            printExc()
-            self["status"].setText(_("Error while loading watch data"))
-
-    def keyOK(self):
-        if not self.watchDataLoaded:
-            self.loadWatchData()
-
-    def keyBack(self):
-        self.close()
-
-    def keyUp(self):
-        self["text"].pageUp()
-
-    def keyDown(self):
-        self["text"].pageDown()
 
 
 class Youtube(CBaseHostClass):
@@ -556,18 +425,6 @@ class Youtube(CBaseHostClass):
             printExc()
         return ""
 
-    def readUserLinks(self):
-        return self.userLinks.read()
-
-    def deleteUserLink(self, itemToDelete):
-        return self.userLinks.delete(itemToDelete)
-
-    def selectUserLinkTargetGroup(self, session, item, callback):
-        return self.userLinks.selectTargetGroup(session, item, callback)
-
-    def editUserLinkRaw(self, session, item, callback):
-        return self.userLinks.editRaw(session, item, callback)
-
     def openAddCurrentItemToUserLinks(self, session, cItem=None, callback=None):
         if cItem is None:
             cItem = self.currItem
@@ -769,7 +626,7 @@ class Youtube(CBaseHostClass):
 
         AsyncMethod(_worker)()
 
-    def listCategory(self, cItem, searchMode=False):
+    def listCategory(self, cItem):
         printDBG("Youtube.listCategory cItem[%s]" % cItem)
 
         sortList = "file" != config.plugins.iptvplayer.youtube_userlinks_order.value
@@ -864,6 +721,8 @@ class Youtube(CBaseHostClass):
                 elif currentContextTitle and not item.get("context_title", ""):
                     item["context_title"] = currentContextTitle
                 self._injectChannelNameToItem(item)
+                if search_type == "live":
+                    item["live"] = True
                 self.addVideo(item)
             elif item.get("type", "") == "more":
                 item.update(
@@ -1011,6 +870,8 @@ class Youtube(CBaseHostClass):
         for item in tmpList:
             item.update({"name": "category"})
             if "video" == item["type"]:
+                if searchType == "live":
+                    item["live"] = True
                 self.watchedHelper.updateHostItemFlag(self, item, self._getWatchedKeyForItem)
                 self.addVideo(item)
             elif "more" == item["type"]:
@@ -1170,7 +1031,7 @@ class Youtube(CBaseHostClass):
             videoId = self._getVideoIdFromItem(cItem)
             channelName = self._getInitialChannelName(cItem)
 
-            channelName, absolutePublished, text = self._enrichArticleFromWatchPage(videoId, channelName, shortText, not forSidecar)
+            channelName, _published, text = self._enrichArticleFromWatchPage(videoId, channelName, shortText, not forSidecar)
 
             channelName = str(channelName or "")
             text = str(text or "")
@@ -1180,13 +1041,12 @@ class Youtube(CBaseHostClass):
             if channelName and channelLine.strip() not in firstLines and channelName.strip() not in firstLines:
                 text = channelLine + "\n" + text
 
-            richDescParams = self._buildArticleRichDescParams(absolutePublished, cItem, videoId, channelName)
 
             images = []
             if icon:
                 images.append({"title": "", "url": strwithmeta(icon)})
 
-            retTab.append(ArticleContent(title=title, text=text, images=images, richDescParams=richDescParams))
+            retTab.append(ArticleContent(title=title, text=text, images=images))
             printDBG("Youtube.getArticleContent END OK")
         except Exception:
             printDBG("Youtube.getArticleContent END EXCEPTION")
@@ -1243,18 +1103,6 @@ class Youtube(CBaseHostClass):
 
         return channelName, absolutePublished, text
 
-    def _buildArticleRichDescParams(self, absolutePublished, cItem, videoId, channelName):
-        richDescParams = {}
-        if absolutePublished:
-            richDescParams["published"] = absolutePublished
-        elif cItem.get("time", ""):
-            richDescParams["published"] = self._normalizePublishedDate(cItem.get("time", ""))
-
-        if videoId:
-            richDescParams["videoid"] = str(videoId or "")
-        if channelName:
-            richDescParams["channel_name"] = channelName
-        return richDescParams
 
     def getFavouriteData(self, cItem):
         printDBG("Youtube.getFavouriteData")

@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-LAST_MODIFIED = "28.10.2026"
+LAST_MODIFIED = "25.12.2026"
 # Coding: BY MOHAMED_OS
 # Ported to the python3 framework (08.10.2026):
 #   - Majed Sport (majed-koora.live): the site's JSON API /api/v1/matches?lang=ar&date=<day>&scope=all;
@@ -66,7 +66,7 @@ def _isoToTimestamp(value):
 
 class MajedKoora(CBaseHostClass):
 
-    FAV_FIELDS = ("name", "category", "type", "url", "title", "icon", "desc", "match_id", "watch_key", "day")
+    FAV_FIELDS = ("name", "category", "type", "url", "title", "icon", "desc", "match_id", "watch_key", "day", "live")
 
     def __init__(self):
         CBaseHostClass.__init__(self, {"history": "majedkoora", "cookie": "majedkoora.cookie"})
@@ -108,15 +108,15 @@ class MajedKoora(CBaseHostClass):
         return m.group(1) if m else ""
 
     def _info(self, match):
-        # [(INFO key, label, value)]
+        # [(INFO key or "" = only in the text, label, value)]
         broadcast = match.get("broadcast") or {}
         start = match.get("timestamp") or _isoToTimestamp(match.get("start_at"))
         rows = [("broadcast", _("Start"), time.strftime("%d.%m.%Y %H:%M", time.localtime(int(start))) if start else ""),
                 ("status", _("Status"), match.get("state_text", "")),
-                ("genre", _("Tournament"), (match.get("tournament") or {}).get("name", "")),
+                ("", _("Tournament"), (match.get("tournament") or {}).get("name", "")),
                 ("station", _("Channel"), broadcast.get("channel", "")),
-                ("director", _("Commentator"), broadcast.get("commentator", "")),
-                ("country", _("Venue"), match.get("stadium", ""))]
+                ("", _("Commentator"), broadcast.get("commentator", "")),
+                ("", _("Venue"), match.get("stadium", ""))]
         return [row for row in rows if row[2]]
 
     def _row(self, match, day):
@@ -130,7 +130,7 @@ class MajedKoora(CBaseHostClass):
             teams = "%s %s:%s %s" % (home["name"].strip(), home.get("score", 0), away.get("score", 0), away["name"].strip())
         prefix = _("Live") if state == "live" else time.strftime("%H:%M", time.localtime(int(start))) if start else ""
         desc = "[/br]".join("%s: %s" % (label, value) for _key, label, value in self._info(match))
-        return {"name": "category", "category": "mk_match", "good_for_fav": True, "title": "%s %s" % (prefix, teams) if prefix else teams,
+        return {"name": "category", "category": "mk_match", "good_for_fav": True, "live": True, "title": "%s %s" % (prefix, teams) if prefix else teams,
                 "match_id": str(match.get("id", "")), "watch_key": self._watchKey(match), "day": day,
                 "url": self.getFullUrl("?match=%s" % match.get("id", "")), "desc": desc,
                 "icon": self._icon(home.get("logo") or away.get("logo") or (match.get("tournament") or {}).get("logo"))}
@@ -289,7 +289,8 @@ class MajedKoora(CBaseHostClass):
         if match:
             rows = self._info(match)
             for key, _label, value in rows:
-                info[key] = value
+                if key:
+                    info[key] = value
             home, away = match.get("home_team") or {}, match.get("away_team") or {}
             text = "[/br]".join(["%s - %s" % (home.get("name", ""), away.get("name", ""))] + ["%s: %s" % (label, value) for _key, label, value in rows])
         else:

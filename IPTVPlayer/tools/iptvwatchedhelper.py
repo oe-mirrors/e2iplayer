@@ -232,7 +232,8 @@ class IPTVWatchedHelper(object):
             if flagFilePath == '':
                 return False
             # write (not touch): must overwrite a possible "started" marker
-            if self._writeMarkerFile(flagFilePath, ''):
+            # (not again when it is there: a listing recomputes the parents of every row, each write is a sync on flash)
+            if self.getWatchedState(watchedKey) == 'watched' or self._writeMarkerFile(flagFilePath, ''):
                 self._setItemWatchedFlag(item, True)
                 self._setItemStartedFlag(item, False)
                 return True
@@ -256,7 +257,7 @@ class IPTVWatchedHelper(object):
             flagFilePath = self.getWatchedFilePath(watchedKey)
             if flagFilePath == '':
                 return False
-            if self._writeMarkerFile(flagFilePath, self.STARTED_MARKER):
+            if self.getWatchedState(watchedKey) == 'started' or self._writeMarkerFile(flagFilePath, self.STARTED_MARKER):
                 self._setItemStartedFlag(item, True)
                 self._setItemWatchedFlag(item, False)
                 return True

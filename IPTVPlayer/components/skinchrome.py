@@ -73,10 +73,8 @@ LEFT_ICON_W = 40
 
 def _keyStartX(numLeftIcons):
     # HD-reference x where the color-key row begins, given how many of
-    # the left icon cluster's slots are actually in use (0-4) - see
-    # LEFT_TO_KEY_GAP above. With all 4 shown this works out to 230
-    # (178 + 40 + 12), matching this layout's original fixed value
-    # exactly - only a smaller cluster actually moves the start point.
+    # the left icon cluster's slots are actually in use - see
+    # LEFT_TO_KEY_GAP above. 4 shown give 230 (178 + 40 + 12).
     if numLeftIcons <= 0:
         return LEFT_ICON_SLOTS[0]
     return LEFT_ICON_SLOTS[numLeftIcons - 1] + LEFT_ICON_W + LEFT_TO_KEY_GAP

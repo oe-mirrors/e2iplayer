@@ -93,7 +93,8 @@ def quickjs_execute(fileList, timeoutSec):
 
 def js_execute(jscode, params={}):
     ret = {'sts': False, 'code': -12, 'data': ''}
-    sts, tmpPath = CreateTmpFile('.iptv_js.js', jscode)
+    # per thread: the host, a batch lookup and a web search run scripts at the same time
+    sts, tmpPath = CreateTmpFile('.iptv_js_%s.js' % _thread.get_ident(), jscode)
     if sts:
         if quickjs_available():
             ret = quickjs_execute([tmpPath], params.get('timeout_sec', 20))
@@ -177,7 +178,7 @@ def js_execute_ext(items, params={}):
                             if not code:
                                 # cache vanished after is_js_cached() and the caller sent no code
                                 raise Exception('No code to cache for "%s"!' % name)
-                            path = '.%s.js' % name
+                            path = '.%s_%s.js' % (name, tid)
                             sts, path = CreateTmpFile(path, code)
                             if not sts:
                                 raise Exception('Faile to create file "%s" "%s"' % (path, code))
@@ -206,7 +207,8 @@ def js_execute_ext(items, params={}):
         if useQuickJS:
             ret = quickjs_execute(fileList, params.get('timeout_sec', 20))
         else:
-            ret = duktape_execute(' '.join(['"%s"' % file for file in fileList]))
+            # an endless script must end too; duktape is the slow engine for the slow boxes, so it gets more time
+            ret = duktape_execute('-t %s ' % params.get('timeout_sec', 60) + ' '.join(['"%s"' % file for file in fileList]))
     except Exception:
         printExc()
 

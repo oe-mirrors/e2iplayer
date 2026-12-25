@@ -70,6 +70,9 @@ gMainFunctionsQueueTab = [None, None]
 
 
 class AsyncCall(object):
+    # seconds kill() waits for the thread: most callers are the GUI thread, which stands still meanwhile
+    KILL_WAIT = 0.05
+
     def __init__(self, fnc, callback=None, callbackWithThreadID=False):
         printDBG("AsyncCall.__init__ [%s]---" % fnc.__name__)
         self.Callable = fnc
@@ -78,6 +81,7 @@ class AsyncCall(object):
 
         self.mainLock = threading.Lock()
         self.finished = False
+        self.killed = False
         self.Thread = None
         self.exceptStack = ''
 
@@ -85,7 +89,9 @@ class AsyncCall(object):
         printDBG("AsyncCall.__del__ ---")
 
     def __call__(self, *args, **kwargs):
-        SetIPTVPlayerLastHostError()
+        if self.CallbackWithThreadID:
+            # a host request of a screen; a background job (cover, trailer ...) leaves the host's error alone
+            SetIPTVPlayerLastHostError()
         self.Thread = threading.Thread(target=self.run, name=self.Callable.__name__, args=args, kwargs=kwargs)
         self.Thread._iptvplayer_ext = {'kill_lock': threading.Lock(), 'killable': True, 'terminated': False, 'iptv_execute': None}
         self.Thread.start()
@@ -96,6 +102,11 @@ class AsyncCall(object):
 
     def isAlive(self):
         return None is not self.Thread and self.Thread.is_alive()
+
+    def join(self, timeout=None):
+        thread = self.Thread
+        if thread is not None:
+            thread.join(timeout)
 
     def _kill(self):
         bRet = False
@@ -134,6 +145,10 @@ class AsyncCall(object):
 
         printDBG("THREAD KILL >>>")
 
+        if self.killed:
+            # the SystemExit sent before can hit run() right after it took mainLock, which then stays locked
+            return True
+
         killable = True
         try:
             thread = self.Thread
@@ -152,60 +167,57 @@ class AsyncCall(object):
 
         # we will kill this thread, so we need clear
         # resource which it allocated
-        self.mainLock.acquire()
+        with self.mainLock:
+            thread = self.Thread
+            if thread:
+                if thread._iptvplayer_ext['iptv_execute'] is not None:
+                    try:
+                        thread._iptvplayer_ext['iptv_execute'].terminate()
+                        thread._iptvplayer_ext['iptv_execute'] = None
+                    except Exception:
+                        printExc()
 
-        if self.Thread:
-            if self.Thread._iptvplayer_ext['iptv_execute'] is not None:
-                try:
-                    self.Thread._iptvplayer_ext['iptv_execute'].terminate()
-                    self.Thread._iptvplayer_ext['iptv_execute'] = None
-                except Exception:
-                    printExc()
+                self.Callback = None
+                if self.finished is False:
+                    self.killed = True
+                    if thread.is_alive():
+                        self._kill()
+                    bRet = True
 
-            self.Callback = None
-            if self.finished is False:
-                if self.Thread.is_alive():
-                    self._kill()
-                    self.Thread.join(timeout=1)
-                    # self.Thread._Thread__stop()
-                bRet = True
-
-        self.mainLock.release()
+        if bRet:
+            # not longer: a thread inside a blocking call ends whenever that call returns
+            thread.join(self.KILL_WAIT)
 
         return bRet
 
     def getExceptStack(self):
-        self.mainLock.acquire()
-        exceptStack = self.exceptStack
-        self.mainLock.release()
-        return exceptStack
+        return self.exceptStack
 
     def run(self, *args, **kwargs):
         try:
             result = self.Callable(*args, **kwargs)
         except Exception:
-            self.mainLock.acquire()
             self.exceptStack = traceback.format_exc()
-            self.mainLock.release()
             printDBG(">> %s" % self.exceptStack)
             return
 
-        self.mainLock.acquire()
+        # the callback runs with the lock: after kill() no result comes any more
+        with self.mainLock:
+            self.finished = True
+            try:
+                if self.Callback:
+                    if self.CallbackWithThreadID:
+                        printDBG(">> self[%r] [%r]" % (self, self.CallbackWithThreadID))
+                        self.Callback(self, result)
+                    else:
+                        self.Callback(result)
+            except Exception:
+                printExc()
 
-        self.finished = True
-        if self.Callback:
-            if self.CallbackWithThreadID:
-                printDBG(">> self[%r] [%r]" % (self, self.CallbackWithThreadID))
-                self.Callback(self, result)
-            else:
-                self.Callback(result)
-
-        self.Thread = None
-        self.Callable = None
-        self.Callback = None
-        self.CallbackWithThreadID = None
-
-        self.mainLock.release()
+            self.Thread = None
+            self.Callable = None
+            self.Callback = None
+            self.CallbackWithThreadID = None
 
 
 class AsyncMethod(object):
@@ -344,6 +356,7 @@ class iptv_execute(object):
         self.event = threading.Event()
         self.mainThreadIdx = mainThreadIdx
         self.Thread = threading.current_thread()
+        self.iptv_system = None
         self.outErrors = 'ignore'  # 'surrogateescape' keeps output that is not UTF-8 (file names) restorable
 
     def __call__(self, cmd):
@@ -390,7 +403,14 @@ class iptv_execute(object):
         self.Thread = None
 
     def terminate(self):
-        printDBG("iptv_execute.terminate: Here we must be in main thread context: [%s]" % threading.current_thread())
+        printDBG("iptv_execute.terminate: [%s]" % threading.current_thread())
+        queue = gMainFunctionsQueueTab[self.mainThreadIdx]
+        if queue is not None and queue.mainThreadName != threading.current_thread().name:
+            # the program is an object of the main thread, a worker (the group search) only orders its end
+            queue.addItemQueue(CPQItemDelegate(lambda session: self.terminate(), (), {}, lambda ret: None))
+            return
+        if self.iptv_system is None:
+            return  # not started or ended meanwhile
         self.iptv_system.kill()
         self._callBack(-1, "terminated")
 
@@ -422,11 +442,6 @@ class CPQItemCallBack(CPQItemBase):
         CPQItemBase.__init__(self)
         self.clientFunName = clientFunName
         self.retValue = retValue
-
-
-class CPQParamsWrapper:
-    def __init__(self, params):
-        self.params = params
 
 
 class CFunctionProxyQueue:
@@ -466,9 +481,17 @@ class CFunctionProxyQueue:
     def clearQueue(self):
         printDBG('clearQueue')
         self.QueueLock.acquire()
+        dropped = self.Queue
         self.Queue = []
         self.QueueEmpty = True
         self.QueueLock.release()
+        for item in dropped:
+            if isinstance(item, CPQItemDelegate) and callable(item.retFnc):
+                # a thread (also one of the web interface or the download manager) waits for the answer
+                try:
+                    item.retFnc(None)
+                except Exception:
+                    printExc()
 
     def addItemQueue(self, item):
         self.QueueLock.acquire()

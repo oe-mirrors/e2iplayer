@@ -94,3 +94,17 @@ def test_index_and_label():
     assert ch.chapterIndexAt(chapters, 99999999) == 2
     assert ch.chapterLabel(chapters[2]) == '1:00:00 • C'
     assert ch.formatTime(267000) == '4:27'
+
+
+def test_time_last_forms():
+    text = "Intro [0:00](https://www.youtube.com/watch?v=x&t=0:00)\n- Part (one) - (5:00)\n** 6:00\nab 7:15 Uhr\nPart [two] | 10:00]"
+    assert starts(ch.parseChapters(text)) == [(0, 'Intro'), (300, 'Part (one)'), (600, 'Part [two]')]
+
+
+def test_separator_lines_take_no_time():
+    # the search ran in the GUI thread at the start of a playback, a line of 400 dashes took a second on a PC
+    import time
+    lines = ['-' * 3000, '- ' * 1500, '-' * 1500 + ' text 5:00 ' + '-' * 1500, 'x' + '-' * 3000 + ' 5:00 x', '=' * 3000, 'a' + ' ' * 1500 + '5:00 b']
+    started = time.time()
+    assert starts(ch.parseChapters('\n'.join(lines + ['0:00 A', '1:00 B']))) == [(0, 'A'), (60, 'B')]
+    assert time.time() - started < 1

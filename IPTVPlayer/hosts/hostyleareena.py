@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-LAST_MODIFIED = "24.10.2026"
+LAST_MODIFIED = "25.12.2026"
 #   - Yle Areena (Finland): the Swedish catalogue of Yle Arenan first, the Finnish one second
 #   - start page lists, all TV programmes, live channels, series -> seasons -> episodes, search
 #   - streams: player.api.yle.fi preview -> HLS (no DRM); many titles play in Finland only ("geo FI")
@@ -337,7 +337,7 @@ class YleAreena(GenericFolderWatchedScraperMixin, CBaseHostClass):
             lists = self._viewLists(tabs[index]) if index < len(tabs) else []
             if len(lists) == 1 and not cItem.get("source"):
                 # a package of one list: its items straight away
-                item = dict(cItem, source=lists[0]["source"], geo_filter=lists[0]["geo_filter"])
+                item = dict(cItem, category="yle_list", source=lists[0]["source"], geo_filter=lists[0]["geo_filter"])
                 self.listItems(item)
                 return
             seen = set()

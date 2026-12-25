@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-LAST_MODIFIED = "04.10.2026"
+LAST_MODIFIED = "25.12.2026"
 # ArabSciences (arabsciences.com) - Arabic documentaries (dubbed / subtitled), mostly 2011-2021.
 # WordPress: categories, posts and search come from the REST API (/wp-json/wp/v2/). A post embeds
 # its video as YouTube / Dailymotion / ok.ru / Google Drive iframes (resolved by urlparser) or as
@@ -58,10 +58,10 @@ class ArabSciences(GenericFolderWatchedScraperMixin, CBaseHostClass):
             printExc()
         return ''
 
-    def getJson(self, endpoint, withTotal=False):
+    def getJson(self, endpoint, withTotal=False, onError=None):
         # withTotal: (json, X-WP-TotalPages) - the REST API sends the page count as a header
         sts, data = self.cm.getPage(self.API + endpoint, {'header': self.HEADER, 'with_metadata': withTotal, 'collect_all_headers': withTotal})
-        result, total = [], 0
+        result, total = ([] if onError is None else onError), 0
         if sts:
             try:
                 total = int((getattr(data, 'meta', None) or {}).get('x-wp-totalpages', 0) or 0)
@@ -76,8 +76,10 @@ class ArabSciences(GenericFolderWatchedScraperMixin, CBaseHostClass):
     def getCategories(self, parent):
         # one level at a time - the site is slow and has ~450 categories
         if parent not in self._categories:
-            cats = self.getJson('categories?parent=%s&per_page=100&hide_empty=true&_fields=id,name,count' % parent)
-            self._categories[parent] = cats if isinstance(cats, list) else []
+            cats = self.getJson('categories?parent=%s&per_page=100&hide_empty=true&_fields=id,name,count' % parent, onError=False)
+            if not isinstance(cats, list):
+                return []  # no answer: not cached
+            self._categories[parent] = cats
         return self._categories[parent]
 
     def listCategories(self, cItem):

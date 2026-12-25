@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-LAST_MODIFIED = "21.10.2026"
+LAST_MODIFIED = "25.12.2026"
 # 10.10.2026 - new host for streamkinos.lat (German films and series, DataLife Engine)
 #   - Movies / Series / Cinema movies / Upcoming / Latest / Genres / Search, First / Jump / Next page (the site's
 #     pager only links the next page; the search pager gives the number of results -> last page)
@@ -167,7 +167,8 @@ class StreamKinos(GenericFolderWatchedScraperMixin, CBaseHostClass):
             year = self.cm.ph.getSearchGroups(str(info.get("year", "")), r"((?:19|20)\d\d)")[0]
             if original and self._plain(original) != self._plain(title):
                 mid = self._suggest(original, year, kind)
-        self.cacheImdb[key] = mid
+        if mid:  # nothing found can also be a failed request
+            self.cacheImdb[key] = mid
         return mid
 
     def _mc(self):

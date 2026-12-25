@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-LAST_MODIFIED = "10.10.2026"
+LAST_MODIFIED = "25.12.2026"
 # 10.12.2022 - Blindspot
 # 10.10.2026 - rework for the current site: the usage counter / box data sent to figyelmeztetes.hu (and its config
 #   options and logos) removed; live channels (M4 Sport, M4 Sport +, M4 Sport 1-5 while they broadcast) with the
@@ -8,7 +8,6 @@ LAST_MODIFIED = "10.10.2026"
 #   list; watched flag (row -> video), downloaded marker, favourites (also those of version 1.8), sidecar,
 #   "Title (YYYY-MM-DD)" naming, INFO from the site's own data, local icons, default user agent
 ###################################################
-HOST_VERSION = "2.0"
 ###################################################
 # LOCAL import
 ###################################################

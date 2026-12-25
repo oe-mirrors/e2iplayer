@@ -42,7 +42,6 @@ class WebCameraApi(CBaseHostClass):
         self.COOKIE_FILE = GetCookieDir('webcamerapl')
         self.defaultParams = {'with_metadata': True, 'header': self.HEADER, 'save_cookie': True, 'load_cookie': True, 'cookiefile': self.COOKIE_FILE}
         self.cacheList = {}
-        self.webcameraSubCats = {}
 
     def getFullIconUrl(self, url, baseUrl=None):
         return CBaseHostClass.getFullIconUrl(self, url, baseUrl)
@@ -90,7 +89,6 @@ class WebCameraApi(CBaseHostClass):
                 data = self.cm.ph.getDataBeetwenMarkers(data, '<nav', '</nav>', False)[1]
                 data = self.cm.ph.getAllItemsBeetwenMarkers(data, '<a', '</a>')
                 for item in data:
-                    catKey = 'category'
                     catUrl = self.getFullUrl(self.cm.ph.getSearchGroups(item, """href=['"]([^'^"]+?)['"]""")[0])
                     if catUrl == '' or '#' in catUrl:
                         continue
@@ -101,24 +99,10 @@ class WebCameraApi(CBaseHostClass):
                     if 'Wszystkie' in catTitle:
                         catTitle = catTitle + info
                     catIcon = self._getItemIcon(item) or self.DEFAULT_ICON_URL
-
-                    subCats = []
-                    item = self.cm.ph.getAllItemsBeetwenMarkers(item.split('<ul', 1)[-1], '<li', '</li>')
-                    for it in item:
-                        url = self.getFullUrl(self.cm.ph.getSearchGroups(it, """href=['"]([^'^"]+?)['"]""")[0])
-                        if 'kategoria' not in url:
-                            continue
-                        subCats.append({'title': self._cleanHtmlStr(it), 'url': url, 'icon': catIcon, catKey: 'list_videos'})
-
                     if catTitle == '':
                         continue
                     params = dict(cItem)
-                    params.update({'title': catTitle, 'url': catUrl, 'icon': catIcon})
-                    if len(subCats):
-                        self.webcameraSubCats[catUrl] = subCats
-                        params[catKey] = 'sub_cat'
-                    else:
-                        params['priv_category'] = 'list_items'
+                    params.update({'title': catTitle, 'url': catUrl, 'icon': catIcon, 'priv_category': 'list_items'})
                     self.addDir(params)
             elif category == 'list_categories':
                 self.listCategories(cItem, 'list_items')
@@ -206,7 +190,6 @@ class WebCameraApi(CBaseHostClass):
         videoUrl = self.cm.ph.getSearchGroups(data, '''<iframe[^>]+?src=['"]([^"^']+?embed[^"^']+?)['"]''', 1, True)[0]
         if videoUrl == '':
             videoUrl = self.cm.ph.getSearchGroups(data, '''<iframe[^>]+?src=['"]([^"^']*?/player/[^"^']+?)['"]''', 1, True)[0]
-        url = self.getFullUrl(videoUrl)
         if 'youtube' in videoUrl and 'v=' not in videoUrl:
             sts, data = self.getPage(videoUrl)
             if not sts:

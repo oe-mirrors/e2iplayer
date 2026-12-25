@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-LAST_MODIFIED = "23.12.2026"
+LAST_MODIFIED = "25.12.2026"
 # 23.12.2026 - stored YouTube videos / Shorts keep their stored text, no request per video (bot wall)
 # 11.12.2026 - "Newest videos": MENU option to hide/show YouTube Shorts (this visit only)
 # 24.11.2026 - stored YouTube videos too (not only Shorts): channel, date, length and views
@@ -14,7 +14,7 @@ LAST_MODIFIED = "23.12.2026"
 ###################################################
 # LOCAL import
 ###################################################
-from Plugins.Extensions.IPTVPlayer.components.iptvplayerinit import TranslateTXT as _
+from Plugins.Extensions.IPTVPlayer.components.iptvplayerinit import TranslateTXT as _, SetIPTVPlayerLastHostError
 from Plugins.Extensions.IPTVPlayer.components.ihost import IHost, CHostBase, CBaseHostClass, CDisplayListItem, RetHost, CUrlItem, CFavItem
 from Plugins.Extensions.IPTVPlayer.tools.iptvtools import printDBG, printExc, GetLogoDir, GetFavouritesDir, GetWatchedDir, mkdirs, rm, E2ColoR
 from Plugins.Extensions.IPTVPlayer.tools.iptvfavourites import IPTVFavourites
@@ -70,7 +70,6 @@ class Favourites(CBaseHostClass):
         self.hostName = ''
         self.guestMode = False  # main or guest
         self.DEFAULT_ICON_URL = "https://raw.githubusercontent.com/oe-mirrors/e2iplayer/refs/heads/gh-pages/icons/favourites.png"
-        self._guestParentWatchedHelper = IPTVWatchedHelper('favourites')
         self.ytSortedGroups = set()  # group ids shown sorted by the newest YouTube upload (this visit only)
         self.ytShortsHiddenGroups = set()  # group ids whose "Newest videos" list hides the Shorts (this visit only)
         self.ytKeepFeedCache = False  # one-shot: the next refresh only rebuilds the list, it does not read the feeds again
@@ -102,15 +101,22 @@ class Favourites(CBaseHostClass):
     def listGroups(self, category):
         printDBG("Favourites.listGroups")
         sts = self.helper.load()
-        if not sts:
-            return
-        data = self.helper.getGroups()
+        data = self.helper.getGroups() if sts else []
+        if not data:
+            self._showReadError()
         self.listsTab(data, {'category': category})
+
+    def _showReadError(self):
+        # why the list is empty: the favourites file that could not be read
+        error = self.helper.getLastError().strip()
+        if error:
+            SetIPTVPlayerLastHostError(error)
 
     def listFavourites(self, cItem):
         printDBG("Favourites.listFavourites")
         sts, data = self.helper.getGroupItems(cItem['group_id'])
         if not sts:
+            self._showReadError()
             return
 
         typesMap = {CDisplayListItem.TYPE_VIDEO: self.addVideo,
@@ -514,7 +520,7 @@ class IPTVHost(CHostBase):
             printExc()
         return None, []
 
-    def _syncGuestParentFavoriteState(self, ret):
+    def _syncGuestParentFavoriteState(self, ret, afterToggle=False):
         try:
             if not self.host.isQuestMode():
                 return ret
@@ -528,11 +534,17 @@ class IPTVHost(CHostBase):
             parentItem, childItems = self._getGuestParentState(guestHost)
             if parentItem is None or len(childItems) == 0:
                 return ret
-            guestHost.watchedHelper.updateParentWatchedState(parentItem, childItems, keyProvider)
             parentKey = keyProvider(parentItem)
             if parentKey == '':
                 return ret
-            if self.cachedRet is not None and hasattr(self.cachedRet, 'value'):
+            if not afterToggle:
+                # a folder marked from the MENU has no marked rows: opening it must not clear its mark
+                # (paging rows are copies of the folder with its own key)
+                childKeys = [keyProvider(childItem) for childItem in childItems]
+                if not any(guestHost.watchedHelper.getWatchedState(key) != 'none' for key in childKeys if key not in ('', parentKey)):
+                    return ret
+            guestHost.watchedHelper.updateParentWatchedState(parentItem, childItems, keyProvider)
+            if not afterToggle and self.cachedRet is not None and hasattr(self.cachedRet, 'value'):
                 # the list shown just before navigating into the current one (where parentItem
                 # itself, e.g. the season/series row, is displayed) mirrors self.cachedRet
                 # positionally - use it to find the matching row by key, not by title, so that
@@ -781,6 +793,39 @@ class IPTVHost(CHostBase):
         except Exception:
             printExc()
 
+    def _propagateItemWatchedState(self, Index):
+        # after a row was marked / cleared: the folders above it (season, series) get their new state
+        try:
+            if self.host.isQuestMode():
+                rawHost = self._getRawGuestHost(self.host.getCurrentGuestHost())
+                itemList = getattr(rawHost, 'currList', None) or []
+                item = itemList[Index] if 0 <= Index < len(itemList) else None
+            else:
+                favourite = self.host.currList[Index] if 0 <= Index < len(self.host.currList) else {}
+                item = favourite.get('fav_item')
+                rawHost = self._getRawHostForName(favourite.get('host', '')) if isinstance(item, dict) else None
+            propagate = getattr(rawHost, '_propagateEpisodeWatchedState', None)
+            if isinstance(item, dict) and callable(propagate):
+                propagate(item)
+        except Exception:
+            printExc()
+
+    def _setGuestFolderWatchedState(self, guestHost, item, privateData):
+        # "Set watched" / "Unset watched" of a guest host without own season / series setters: its MENU action
+        # (it also updates the folders above), else the marker of the row alone
+        action = privateData.get('action', '')
+        watchedKey = privateData.get('watched_key', '')
+        ret = guestHost.performCustomAction({'action': action, 'item_index': privateData.get('guest_item_index', -1), 'watched_key': watchedKey})
+        if ret.status == RetHost.OK:
+            return True
+        if action == 'set_watched_flag':
+            changed = guestHost.watchedHelper.markItemWatched(item, watchedKey)
+        else:
+            changed = guestHost.watchedHelper.unmarkItemWatched(item, watchedKey)
+        if changed:
+            self._propagateItemWatchedState(privateData.get('guest_item_index', -1))
+        return changed
+
     def markItemAsViewed(self, Index=0):
         retCode = RetHost.ERROR
         retlist = []
@@ -792,6 +837,7 @@ class IPTVHost(CHostBase):
                 if self._createViewedFile(hashData):
                     self.cachedRet.value[Index].isWatched = True
                     self.cachedRet.value[Index].isStarted = False
+                    self._propagateItemWatchedState(Index)
                     retCode = RetHost.OK
                     retlist = ['refresh']
                     self.refreshAfterWatchedFlagChange = True
@@ -885,21 +931,20 @@ class IPTVHost(CHostBase):
                         guestIndex = int(privateData.get('guest_item_index', 0) or 0)
                         if 0 <= guestIndex < len(currList):
                             currItem = currList[guestIndex]
-                    if category == 'list_episodes':
-                        setter = getattr(guestHost, '_setWatchedStateForSeasonItem', None)
-                        if callable(setter):
-                            changed = setter(currItem, action)
-                            if changed:
-                                retCode = RetHost.OK
-                    elif category == 'list_seasons':
-                        setter = getattr(guestHost, '_setWatchedStateForSeriesItem', None)
-                        if callable(setter):
-                            changed = setter(currItem, action)
-                            if changed:
-                                retCode = RetHost.OK
+                    setter = getattr(guestHost, '_setWatchedStateForSeasonItem' if category == 'list_episodes' else '_setWatchedStateForSeriesItem', None)
+                    if callable(setter):
+                        changed = setter(currItem, action)
+                    else:
+                        changed = self._setGuestFolderWatchedState(guestHost, currItem, privateData)
+                    if changed:
+                        retCode = RetHost.OK
+                        guestIndex = privateData.get('guest_item_index', -1)
+                        if self.cachedRet is not None and 0 <= guestIndex < len(self.cachedRet.value):
+                            self.cachedRet.value[guestIndex].isWatched = action == 'set_watched_flag'
+                            self.cachedRet.value[guestIndex].isStarted = False
                     if retCode == RetHost.OK:
                         try:
-                            self._syncGuestParentFavoriteState(self.host.getCurrentGuestHost().getCurrentList())
+                            self._syncGuestParentFavoriteState(guestHost.getCurrentList(), True)
                         except Exception:
                             printExc()
                         retlist = ['refresh']
@@ -920,6 +965,7 @@ class IPTVHost(CHostBase):
                         retCode = RetHost.OK
 
                 if retCode == RetHost.OK:
+                    self._propagateItemWatchedState(Index)
                     self.refreshAfterWatchedFlagChange = True
                     retlist = ['refresh']
 

@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-LAST_MODIFIED = "11.12.2026"
+LAST_MODIFIED = "25.12.2026"
 # Coding: BY MOHAMED_OS
 # 11.12.2026 - server rows carry an opaque id: POST <episode>?a4sl_media=1 names the player url
 # 21.11.2026 - the site's own players (<cdn>/Anime4up-S<n>/mal/<id>/<ep>/sub/, HLS + Arabic subtitle) go to
@@ -132,7 +132,9 @@ class Anime4up(GenericFolderWatchedScraperMixin, CBaseHostClass):
     def _quote(url):
         # the site writes its Arabic paths percent-encoded in lower case, the address bar unencoded: one form
         try:
-            return urllib_quote(urllib_unquote(url.replace("&amp;", "&").replace("&#038;", "&")), safe=":/?&=#+,;@%")
+            # only the path: "%26" / "%2B" / "%23" of a search word in the query must stay escaped
+            path, sep, query = url.replace("&amp;", "&").replace("&#038;", "&").partition("?")
+            return urllib_quote(urllib_unquote(path), safe=":/&=#+,;@%") + sep + urllib_quote(query, safe=":/?&=#+,;@%")
         except Exception:
             printExc()
         return url

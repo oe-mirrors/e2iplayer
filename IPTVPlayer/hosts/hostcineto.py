@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-LAST_MODIFIED = "10.10.2026"
+LAST_MODIFIED = "25.12.2026"
 # 03.10.2026 - brought to the current host standard
 #   - covers from cine.to/public/cover/<8-digit id>.jpg (s.cine.to is gone -> 502)
 #   - INFO: site plot/genres/director/cast/rating merged with libs/moviemeta (the site's
@@ -15,7 +15,6 @@ from Plugins.Extensions.IPTVPlayer.components.iptvplayerinit import TranslateTXT
 from Plugins.Extensions.IPTVPlayer.components.ihost import CHostBase, CBaseHostClass
 from Plugins.Extensions.IPTVPlayer.components.captcha_helper import CaptchaHelper
 from Plugins.Extensions.IPTVPlayer.components.iptvconfigmenu import IsSidecarEnabled, IsMediaNamingNormalized
-from Plugins.Extensions.IPTVPlayer.components.configsecret import ConfigSecret
 from Plugins.Extensions.IPTVPlayer.libs.e2ijson import loads as json_loads
 from Plugins.Extensions.IPTVPlayer.libs.moviemeta import getMeta
 from Plugins.Extensions.IPTVPlayer.libs.urlmetahelper import buildSidecarFromItem, applySidecarToLinks, sidecarFromUrlMeta, decorateResolvedLinkItems
@@ -37,8 +36,7 @@ import re
 ###################################################
 # Config options for HOST
 ###################################################
-config.plugins.iptvplayer.api_key_9kweu = ConfigSecret(default="", fixed_size=False)
-config.plugins.iptvplayer.api_key_2captcha = ConfigSecret(default="", fixed_size=False)
+# the 9kw.eu / 2captcha.com keys are the global ones of components/iptvconfig.py
 config.plugins.iptvplayer.cineto_bypassrecaptcha = ConfigSelection(default="mye2i", choices=[("mye2i", _("MyE2i (solve on your phone/PC)")),
                                                                                             ("9kw.eu", "https://9kw.eu/"),
                                                                                             ("2captcha.com", "https://2captcha.com/")])

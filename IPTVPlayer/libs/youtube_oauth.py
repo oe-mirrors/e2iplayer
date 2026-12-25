@@ -146,6 +146,8 @@ class YouTubeOAuth(object):
                 "code": deviceCode,
                 "grant_type": _DEVICE_GRANT,
             })
+            if not res:
+                continue  # no answer (network): asked again until the code runs out
             err = res.get("error", "")
             if err == "authorization_pending":
                 continue

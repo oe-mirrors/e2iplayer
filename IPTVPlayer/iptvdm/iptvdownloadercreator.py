@@ -20,6 +20,7 @@ from Plugins.Extensions.IPTVPlayer.iptvdm.ffmpegdownloader import FFMPEGDownload
 from Plugins.Extensions.IPTVPlayer.iptvdm.dashdownloader import DASHDownloader
 from Plugins.Extensions.IPTVPlayer.iptvdm.impersonatehlsdownloader import ImpersonateHLSDownloader  # add 071026
 from Plugins.Extensions.IPTVPlayer.iptvdm.iptvdh import DMHelper
+from Plugins.Extensions.IPTVPlayer.libs.pCommon import maskSecrets
 ###################################################
 
 ###################################################
@@ -76,7 +77,7 @@ def HttpDownloaderCreator(urlMeta, forDownload=False):
 
 
 def DownloaderCreator(url, forDownload=False):
-    printDBG("DownloaderCreator url[%r]" % url)
+    printDBG("DownloaderCreator url[%r]" % maskSecrets(str(url)))
     downloader = None
     downloaderParams = {}
     orgUrl = url
@@ -137,9 +138,9 @@ def DownloaderCreator(url, forDownload=False):
         printExc()
         useFFmpeg = False
 
-    printDBG("DownloaderCreator url[%s]" % url)
+    printDBG("DownloaderCreator url[%s]" % maskSecrets(str(url)))
     printDBG("DownloaderCreator iptv_proto[%s] iptv_use_ffmpeg[%s] iptv_ffmpeg_case[%s] forDownload[%s]" % (proto, useFFmpeg, ffmpegCase, forDownload))
-    printDBG("DownloaderCreator downloaderParams[%s]" % downloaderParams)
+    printDBG("DownloaderCreator downloaderParams[%s]" % maskSecrets(downloaderParams))
 
     #################################################
     # merge:// with HLS/DASH components (separate

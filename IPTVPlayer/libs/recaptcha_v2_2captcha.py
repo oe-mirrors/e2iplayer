@@ -43,9 +43,9 @@ class UnCaptchaReCaptcha:
             sts, data = self.cm.getPage(apiUrl)
             if sts:
                 printDBG('API DATA:\n%s\n' % data)
-                data = json_loads(data, '', True)
-                if data['status'] == '1':
-                    captchaid = data['request']
+                data = json_loads(data)
+                if str(data['status']) == '1':
+                    captchaid = str(data['request'])
                     sleepObj = GetIPTVSleep()
                     sleepObj.Sleep(300, False)
                     tries = 0
@@ -68,9 +68,13 @@ class UnCaptchaReCaptcha:
                             continue
                         else:
                             printDBG('API DATA:\n%s\n' % data)
-                            data = json_loads(data, '', True)
-                            if data['status'] == '1' and data['request'] != '':
+                            data = json_loads(data)
+                            if str(data['status']) == '1' and data['request'] != '':
                                 token = data['request']
+                                break
+                            if data['request'] != 'CAPCHA_NOT_READY':
+                                # a final error (ERROR_CAPTCHA_UNSOLVABLE ...), asking on does not help
+                                errorMsgTab.append(str(data['request']))
                                 break
                         if sleepObj.getTimeout() == 0:
                             errorMsgTab.append(_('%s timeout.') % self.getMainUrl())

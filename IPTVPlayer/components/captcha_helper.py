@@ -9,8 +9,6 @@ from Plugins.Extensions.IPTVPlayer.libs.recaptcha_v2_myjd import UnCaptchaReCapt
 from Plugins.Extensions.IPTVPlayer.libs.recaptcha_v2 import UnCaptchaReCaptcha as UnCaptchaReCaptcha_fallback
 from Plugins.Extensions.IPTVPlayer.libs.captcha_deathbycaptcha import UnCaptchaReCaptcha as UnCaptchaReCaptcha_dbc
 
-from Plugins.Extensions.IPTVPlayer.libs.hcaptcha_2captcha import UnCaptchahCaptcha as UnCaptchahCaptcha_2captcha
-
 from Screens.MessageBox import MessageBox
 from Components.config import config
 
@@ -51,10 +49,7 @@ class CaptchaHelper():
             if bypassCaptchaService == '9kw.eu':
                 recaptcha = UnCaptchaReCaptcha_9kw()
             elif bypassCaptchaService == '2captcha.com':
-                if captchaType == 'h1':
-                    recaptcha = UnCaptchahCaptcha_2captcha()
-                else:
-                    recaptcha = UnCaptchaReCaptcha_2captcha()
+                recaptcha = UnCaptchaReCaptcha_2captcha()
             elif bypassCaptchaService == 'deathbycaptcha.com':
                 recaptcha = UnCaptchaReCaptcha_dbc()
             elif bypassCaptchaService == 'mye2i':

@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-LAST_MODIFIED = "09.10.2026"
+LAST_MODIFIED = "25.12.2026"
 # 09.10.2026 - moved to 3isq.qist3ishq.site ("قصة عشق الأصلي", the 3isq brand on its own PHP site, no Cloudflare);
 #   we.3isq.cam / b.3isq.cam answer a Cloudflare challenge (MyE2i only) and use other urls + markup
 #   - menus: latest episodes, series, movies, search - all with First page / Jump / Next page (the site's "?page=N")
@@ -117,8 +117,10 @@ class Q3isk(GenericFolderWatchedScraperMixin, CBaseHostClass):
 
     @staticmethod
     def _quote(url):
+        # escapes of the query ("%26" of a search word) stay
         try:
-            return urllib_quote(urllib_unquote(url.replace("&amp;", "&").replace("&#038;", "&")), safe=":/?&=#+,;@%")
+            path, sep, query = url.replace("&amp;", "&").replace("&#038;", "&").partition("?")
+            return urllib_quote(urllib_unquote(path), safe=":/&=#+,;@%") + sep + urllib_quote(query, safe=":/?&=#+,;@%")
         except Exception:
             printExc()
         return url

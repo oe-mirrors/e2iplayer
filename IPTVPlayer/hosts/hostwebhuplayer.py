@@ -1,36 +1,29 @@
 # -*- coding: utf-8 -*-
-LAST_MODIFIED = "04.09.2025"
+LAST_MODIFIED = "25.12.2026"
 # 31.08.2022 - Web HU Player
 ###################################################
-HOST_VERSION = "4.0"
 ###################################################
 # LOCAL import
 ###################################################
-from Plugins.Extensions.IPTVPlayer.components.iptvplayerinit import TranslateTXT as _, SetIPTVPlayerLastHostError
-from Plugins.Extensions.IPTVPlayer.components.ihost import CHostBase, CBaseHostClass, CDisplayListItem, RetHost, CUrlItem
-from Plugins.Extensions.IPTVPlayer.tools.iptvtools import printDBG, printExc, GetLogoDir, GetIPTVPlayerVersion, rm, rmtree, mkdirs, DownloadFile, GetFileSize, GetConfigDir, Which, MergeDicts
+from Plugins.Extensions.IPTVPlayer.components.ihost import CHostBase, CBaseHostClass
+from Plugins.Extensions.IPTVPlayer.tools.iptvtools import printDBG, printExc, rm, rmtree, mkdirs, DownloadFile
 from Plugins.Extensions.IPTVPlayer.libs.urlparserhelper import getDirectM3U8Playlist, getF4MLinksWithMeta, getMPDLinksWithMeta
 from Plugins.Extensions.IPTVPlayer.libs.urlparser import urlparser
-from Plugins.Extensions.IPTVPlayer.libs import ph
-from Plugins.Extensions.IPTVPlayer.libs.e2ijson import loads as json_loads, dumps as json_dumps
 ###################################################
 
 ###################################################
 # FOREIGN import
 ###################################################
-from Components.config import config, ConfigText, ConfigYesNo, ConfigDirectory, getConfigListEntry
+from Components.config import config, ConfigText, getConfigListEntry
 from os.path import normpath
 import os
-import re
-import random
-import codecs
 from time import sleep
 try:
     import subprocess
     FOUND_SUB = True
 except Exception:
     FOUND_SUB = False
-from Tools.Directories import resolveFilename, fileExists, SCOPE_PLUGINS
+from Tools.Directories import fileExists
 from Screens.MessageBox import MessageBox
 ###################################################
 
@@ -153,19 +146,15 @@ class webhuplayer(CBaseHostClass):
         data.close()
 
     def check(self):
-        if os.path.isdir(self.path_webh):
+        if os.path.isfile(self.path_full) and os.path.isfile(self.path_aktual):
             sts, data = self.cm.getPage('https://github.com/e2iplayerhosts/webmedia3/blob/master/README.md', self.defaultParams)
-            version = self.cm.ph.getDataBeetwenMarkers(data, 'Version: ', '</p>', False)[1]
+            version = self.cm.ph.getDataBeetwenMarkers(data, 'Version: ', '</p>', False)[1] if sts else ''
             printDBG(version)
-            local = self.getversion()
-            if version != local:
-                self._update()
-                return False
-            else:
-               return True
-        else:
-           self._update()
-           return False
+            # no answer from the server: the installed lists still work
+            if not version or version == self.getversion():
+                return True
+        self._update()
+        return False
 
     def getversion(self):
         data = open(self.path_aktual, 'r')
@@ -288,12 +277,6 @@ class webhuplayer(CBaseHostClass):
                 self.list_tartalom({'name': 'category'})
             elif category == "list_items":
                 self.listItems(self.currItem)
-            elif category in ['search', 'search_next_page']:
-                cItem = dict(self.currItem)
-                cItem.update({'search_item': False, 'name': 'category'})
-                self.listSearchResult(cItem, searchPattern, searchType)
-            elif category == 'search_history':
-                self.listsHistory({'name': 'history', 'category': 'search'}, 'desc')
             else:
                 printExc()
         except Exception:

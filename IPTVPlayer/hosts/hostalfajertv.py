@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-LAST_MODIFIED = "09.10.2026"
+LAST_MODIFIED = "25.12.2026"
 # Coding: BY MOHAMED_OS
 # 08.10.2026 - ported to the python3 framework / host standard
 #   - Fajer Show (fajer.show, mirror show.alfajertv.com; Arabic movies, series, plays, Ramadan series):
@@ -125,6 +125,7 @@ def _kind(url):
 
 class FajerShow(GenericFolderWatchedScraperMixin, CBaseHostClass):
     DOMAIN_CACHE = None
+    DOMAIN_CACHE_FOR = None  # the "alternative domain" setting the cached domain belongs to
     DIRECT_REFUSED = {}  # streaming server of the site's own player -> True when it refused us (403, region)
     FAV_FIELDS = ("name", "category", "type", "url", "title", "icon", "desc", "s_title", "s_season", "s_episode",
                   "season_id", "series_url", "meta_type", "meta_title", "meta_year")
@@ -152,19 +153,20 @@ class FajerShow(GenericFolderWatchedScraperMixin, CBaseHostClass):
         return self.cm.getPageCFProtection(self._rebase(baseUrl), addParams, post_data)
 
     def selectDomain(self):
-        if FajerShow.DOMAIN_CACHE:
+        altDomain = config.plugins.iptvplayer.alfajertv_alt_domain.value.strip()
+        if FajerShow.DOMAIN_CACHE and FajerShow.DOMAIN_CACHE_FOR == altDomain:
             self.MAIN_URL = FajerShow.DOMAIN_CACHE
             return
         domains = list(DOMAINS)
-        domain = config.plugins.iptvplayer.alfajertv_alt_domain.value.strip()
-        if self.cm.isValidUrl(domain):
-            domains.insert(0, domain.rstrip("/") + "/")
+        if self.cm.isValidUrl(altDomain):
+            domains.insert(0, altDomain.rstrip("/") + "/")
         for domain in domains:
             self.MAIN_URL = domain
             sts, data = self.getPage(domain)
             if sts and SITE_MARKER in data:
                 self.MAIN_URL = self.cm.getBaseUrl(self.cm.meta.get("url", domain))
                 FajerShow.DOMAIN_CACHE = self.MAIN_URL
+                FajerShow.DOMAIN_CACHE_FOR = altDomain
                 return
             if not sts and self.cm.meta.get("status_code") == 403:
                 # the Cloudflare check was not solved - the mirror sits behind the same kind of check
@@ -180,7 +182,9 @@ class FajerShow(GenericFolderWatchedScraperMixin, CBaseHostClass):
             url = CBaseHostClass.getFullUrl(self, url)
         url = SITE_URL_RE.sub(self.MAIN_URL, url)
         # Arabic slugs -> one percent-encoded form
-        return urllib_quote(urllib_unquote(url), safe=":/?&=#+,;@%")
+        # only the path: "%26" / "%2B" / "%23" of a search word in the query must stay escaped
+        path, sep, query = url.partition("?")
+        return urllib_quote(urllib_unquote(path), safe=":/&=#+,;@%") + sep + urllib_quote(query, safe=":/?&=#+,;@%")
 
     @staticmethod
     def _path(url):

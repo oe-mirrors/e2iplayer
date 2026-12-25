@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-LAST_MODIFIED = "07.10.2026"
+LAST_MODIFIED = "25.12.2026"
 # 07.10.2026 - First/Jump/Next paging (last page from the pager); "Title (Year)" / "Show - SxxExx";
 #   episodes keyed on their own url (season page + "#<episode id>"); watched flag (series -> season ->
 #   episode), favourites, sidecar, downloaded marker; INFO via moviemeta (the IMDb id is base64 inside
@@ -66,8 +66,8 @@ class Movie2kcx(GenericFolderWatchedScraperMixin, CBaseHostClass):
         self.wfInitFolderCache()
 
     def getPage(self, baseUrl, addParams=None, post_data=None):
-        baseUrl = _pageUrl(baseUrl).replace("%C3%B6", "ö").replace("%20%26%20", " & ")
-        baseUrl = urllib_quote(baseUrl, safe="/:@$&'()*+,;=?[]!")
+        # raw umlauts and spaces of the site's links only: "%" is safe, search words are encoded already
+        baseUrl = urllib_quote(_pageUrl(baseUrl), safe="/:@$&'()*+,;=?[]!%")
         if addParams is None:
             addParams = dict(self.defaultParams)
         return self.cm.getPageCFProtection(baseUrl, addParams, post_data)

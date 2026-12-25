@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-LAST_MODIFIED = "10.10.2026"
+LAST_MODIFIED = "25.12.2026"
 # 10.10.2026 - rewrite for the new WordPress theme (twentytwentythree, the old "post-item" cards and the
 #   categories sidebar are gone): lists, categories and search from the site's REST API (wp-json/wp/v2,
 #   last page from X-WP-TotalPages), the player is the ok.ru iframe of the post page (many old posts lost
@@ -93,9 +93,11 @@ class DokumentalneNET(GenericFolderWatchedScraperMixin, CBaseHostClass):
     ###################################################
     def _categoryNames(self):
         if self.catNames is None:
-            self.catNames = {}
             data, _total = self._json(self.API + "categories?per_page=100&hide_empty=true&_fields=id,name,count")
-            for cat in data if isinstance(data, list) else []:
+            if not isinstance(data, list):
+                return {}  # no answer: not cached
+            self.catNames = {}
+            for cat in data:
                 if isinstance(cat, dict) and cat.get("id"):
                     self.catNames[cat["id"]] = {"name": self.cleanHtmlStr(cat.get("name", "")), "count": cat.get("count", 0)}
         return self.catNames

@@ -118,7 +118,7 @@ class IPTVSubDownloaderWidget(Screen):
         spinnerSize = _s(16)
         spinnerX = _s(508)
         spinnerY = _s(240)
-        skin = ["""<screen name="IPTVSubDownloaderWidget" position="center,center" size="%d,%d" title="IPTV Sub Title Downloader" backgroundColor="#34111112" flags="wfNoBorder">""" % (WIDTH, HEIGHT)]
+        skin = ["""<screen name="IPTVSubDownloaderWidget" position="center,center" size="%d,%d" title="" backgroundColor="#34111112" flags="wfNoBorder">""" % (WIDTH, HEIGHT)]
         skin.append(skinchrome.build_header(scale=scale, iconBase=iconBase, showLogo=True))
         skin.append(skinchrome.build_footer(HEIGHT, scale=scale, iconBase=iconBase, keys=('red',), showMenu=False, showNav=True, showNum=False, showOk=True, showExit=True))
         skin.append('<widget name="list" position="%d,%d" size="%d,%d" itemHeight="%d" font="Regular;%d" scrollbarMode="showOnDemand" scrollbarSliderBorderWidth="1" scrollbarForegroundColor="#1b5a91" scrollbarBorderColor="#00b6b6b6" enableWrapAround="1" transparent="1" foregroundColor="white" backgroundColor="black" foregroundColorSelected="white" backgroundColorSelected="#1b5a91" borderWidth="1" borderColor="black" />' % (_s(10), _s(70), _s(1000), _s(320), _s(32), _s(20)))
@@ -227,6 +227,8 @@ class IPTVSubDownloaderWidget(Screen):
 
         self.prevSelList = []
         self.categoryList = []
+        # state before the running request, None = the list of the providers (_restoreList())
+        self.stateBefore = None
 
         self.currList = []
         self.currItem = CDisplayListItem()
@@ -271,6 +273,13 @@ class IPTVSubDownloaderWidget(Screen):
         self.spinnerTimer_conn = None
         self.spinnerTimer = None
 
+        # nobody answers the requests of the thread to the GUI any more, it would wait for ever
+        try:
+            if self.isInWorkThread():
+                self.workThread.kill()
+        except Exception:
+            printExc()
+
         try:
             asynccall.gMainFunctionsQueueTab[1].setProcFun(None)
             asynccall.gMainFunctionsQueueTab[1].clearQueue()
@@ -280,6 +289,7 @@ class IPTVSubDownloaderWidget(Screen):
     def onStart(self):
         """Called when screen is shown."""
         self.onShow.remove(self.onStart)
+        self.setTitle(_("Subtitles"))
         self.loadSpinner()
         self.hideSpinner()
         self.confirmMovieTitle()
@@ -335,12 +345,15 @@ class IPTVSubDownloaderWidget(Screen):
             if self.isInWorkThread():
                 if self.workThread.kill():
                     self.workThread = None
+                    self._restoreList()
                     self["statustext"].setText(_("Operation aborted!"))
                 return
         except Exception:
+            printExc()
             return
         if self.visible:
             if len(self.prevSelList) > 0:
+                self._rememberState()
                 self.nextSelIndex = self.prevSelList.pop()
                 self.categoryList.pop()
                 printDBG("back_pressed prev sel index %s" % self.nextSelIndex)
@@ -353,6 +366,24 @@ class IPTVSubDownloaderWidget(Screen):
                 self.confirmMovieTitle()
         else:
             self.showWindow()
+
+    def _rememberState(self):
+        self.stateBefore = (list(self.prevSelList), list(self.categoryList), self.host.getState() if self.host else None)
+
+    def _restoreList(self):
+        """The request was aborted: show the list again it was started from."""
+        if self.stateBefore is None:
+            self.prevSelList = []
+            self.categoryList = []
+            self.listSubtitlesProviders()
+            return
+        self.prevSelList, self.categoryList, hostState = self.stateBefore
+        if hostState:
+            self.host.setState(hostState)
+        self["headertext"].setText(self.getCategoryPath())
+        if self.currList:
+            self.changeBottomPanel()
+            self["list"].show()
 
     def ok_pressed(self):
         """OK button - select item or download subtitle."""
@@ -528,17 +559,14 @@ class IPTVSubDownloaderWidget(Screen):
         """Execute a callback from the proxy queue."""
         try:
             if None is item.retValue[0] or self.workThread == item.retValue[0]:
-                if isinstance(item.retValue[1], asynccall.CPQParamsWrapper):
-                    getattr(self, item.clientFunName)(*item.retValue[1])
-                else:
-                    getattr(self, item.clientFunName)(item.retValue[1])
+                getattr(self, item.clientFunName)(item.retValue[1])
             else:
                 printDBG(
                     ">>>>>>>>>>>>>>> doProcessProxyQueueItem callback from old workThread[%r][%s]"
                     % (self.workThread, item.retValue)
                 )
         except Exception:
-            printDBG("Exception in doProcessProxyQueueItem")
+            printExc()
 
     def getCategoryPath(self):
         """Build breadcrumb path string for current navigation."""
@@ -592,6 +620,11 @@ class IPTVSubDownloaderWidget(Screen):
         """
         if not self.isInWorkThread():
             self["list"].hide()
+
+            if type == "Initial":
+                self.stateBefore = None
+            elif type != "Previous":  # back_pressed() has done it
+                self._rememberState()
 
             if type not in ["ForDownloadSubFile"]:
                 # Hide bottom panel
@@ -688,7 +721,7 @@ class IPTVSubDownloaderWidget(Screen):
         ret = params["ret"]
 
         if ret.status != RetHost.OK or 1 != len(ret.value):
-            disMessage = _("Download subtiles failed.") + "\n"
+            disMessage = _("Download subtitles failed.") + "\n"
             if ret.message and ret.message != "":
                 disMessage += ret.message
             lastErrorMsg = GetIPTVPlayerLastHostError()
@@ -917,11 +950,6 @@ class IPTVSubDownloaderWidget(Screen):
             )
             return None
         return self.currList[currSelIndex]
-
-    def hideWindow(self):
-        """Hide the widget window."""
-        self.visible = False
-        self.hide()
 
     def showWindow(self):
         """Show the widget window."""

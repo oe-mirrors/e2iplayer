@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-LAST_MODIFIED = "10.10.2026"
+LAST_MODIFIED = "25.12.2026"
 # MovizHome plugin for oe-mirrors IPTVPlayer
 # Author : MohamedOS (Modified By Mohamed Elsafty)
 # Description: A plugin to access MovizHome website content
@@ -111,7 +111,8 @@ class MovizHome(GenericFolderWatchedScraperMixin, CBaseHostClass):
         return self.cm.getPageCFProtection(self._canonUrl(baseUrl), addParams, post_data)
 
     def _canonUrl(self, url):
-        # one form for every page url: main domain, percent-encoded Arabic slugs
+        # one form for every page url: main domain, percent-encoded Arabic slugs; escapes of the query ("%26" of a
+        # search word) stay
         url = (url or "").replace("&amp;", "&").replace("&#038;", "&").strip()
         if not url:
             return ""
@@ -121,7 +122,8 @@ class MovizHome(GenericFolderWatchedScraperMixin, CBaseHostClass):
             url = CBaseHostClass.getFullUrl(self, url)
         url = SITE_DOMAIN_RE.sub(self.MAIN_URL.rstrip("/"), url)
         try:
-            return urllib_quote(urllib_unquote(url), safe=":/?&=#+,;@%")
+            path, sep, query = url.partition("?")
+            return urllib_quote(urllib_unquote(path), safe=":/&=#+,;@%") + sep + urllib_quote(query, safe=":/?&=#+,;@%")
         except Exception:
             printExc()
         return url

@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-LAST_MODIFIED = "24.10.2026"
+LAST_MODIFIED = "25.12.2026"
 # 24.10.2026 - new host: Cinecalidad (Spanish / Latino films and series; own domain in the settings).
 #   Films: the "VER ONLINE" hoster buttons (base64 data-src) -> urlparser. Episodes have no online player on the
 #   site (empty data-src), only the download links: magnets (TorrServer) and hosters urlparser knows.
@@ -292,7 +292,7 @@ class Cinecalidad(GenericFolderWatchedScraperMixin, CBaseHostClass):
         for aside in re.findall(r"(?s)<aside>(.*?)</aside>", data):
             head = self.cm.ph.getSearchGroups(aside, r'(?s)<p[^>]*>(.*?)</p>')[0]
             box = self.cleanHtmlStr(self.cm.ph.getSearchGroups(head, r"(?s)<span[^>]*>(.*?)</span>")[0]).lower()
-            lang = languageLabel(self.cleanHtmlStr(re.sub(r"(?s)^.*?</span>", "", head, 1)))
+            lang = languageLabel(self.cleanHtmlStr(re.sub(r"(?s)^.*?</span>", "", head, count=1)))
             if box == "ver online":
                 for src, label in re.findall(r'(?s)data-src="([^"]*)"[^>]*data-option[^>]*>(.*?)</a>', aside):
                     url = _b64(src) if src else ""

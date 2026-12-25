@@ -12,6 +12,7 @@ import ssl
 import traceback
 from http.server import BaseHTTPRequestHandler
 import json
+import re
 from binascii import hexlify
 import threading
 
@@ -29,6 +30,11 @@ LAST_HTTP_ERROR_CODE = -1
 LAST_HTTP_ERROR_DATA = ''
 
 
+def _(text):
+    # the plugin shows and translates the status texts, _() only names them for xgettext
+    return text
+
+
 def updateStatus(type, data, code=None):
     obj = {'type': type, 'data': data, 'code': code}
     sys.stderr.write('\n%s\n' % json.dumps(obj))
@@ -37,9 +43,13 @@ def updateStatus(type, data, code=None):
 DEBUGE = False
 
 
+# what the debug output never shows: the session token (query and "/t_<token>_<device>" paths), login and signature
+SECRET_RE = re.compile(r'(/t_|(?:session|regain)?token=|email=|signature=)[^&_\s\'"]+', re.I)
+
+
 def printDBG(strDat):
     if DEBUGE:
-        print("%s" % strDat)
+        print(SECRET_RE.sub(r'\1***', "%s" % strDat))
 
 
 def printExc(msg=''):
@@ -70,12 +80,8 @@ def getPage(url, headers={}, post_data=None):
         for key in headers:
             req.add_header(key, headers[key])
 
-        printDBG("++++HEADERS START++++")
-        printDBG(req.headers)
-        printDBG("++++HEADERS END++++")
-
         opener = build_opener(*customOpeners)
-        response = opener.open(req)
+        response = opener.open(req, timeout=30)
         data = response.read()
         sts = response.getcode()
     except HTTPError as e:
@@ -221,7 +227,7 @@ class Myjdapi:
         self._update_encryption_tokens()
 
     def disconnect(self):
-        response = self.request_api("/my/disconnect", "GET", [("sessiontoken", self._session_token)])
+        self.request_api("/my/disconnect", "GET", [("sessiontoken", self._session_token)])
         self.update_request_id()
         self._login_secret = None
         self._device_secret = None
@@ -353,16 +359,13 @@ class MyjdRequestHandler(BaseHTTPRequestHandler):
         new_token.update(jd.get_device_secret() + bytearray.fromhex(session_token))
         encryption_token = new_token.digest()
 
-        printDBG("SESSION TOKEN: %s" % session_token)
         data = decrypt(encryption_token, self.data_string)
 
-        printDBG("ENCRYPTED_DATA [%s]: %s" % (len(self.data_string), self.data_string))
-        printDBG("DECRYPTED_DATA [%s]: %s" % (len(data), data))
-
         data = json.loads(data)
+        printDBG("REQUEST [%s]" % data.get('url'))
 
         if data['url'] == '/device/getDirectConnectionInfos':
-            updateStatus('status', "Client connected")
+            updateStatus('status', _("Client connected"))
             return_data = {"infos": [], "rebindProtectionDetected": False, "mode": "NONE"}
         elif data['url'] == '/update/isUpdateAvailable':
             return_data = False
@@ -412,21 +415,22 @@ class MyjdRequestHandler(BaseHTTPRequestHandler):
                 return_data = None
         elif data['url'] == '/captcha/get':
             if jd.captcha_result is None:
-                updateStatus('status', "Waiting for captcha solving")
+                updateStatus('status', _("Waiting for captcha solving"))
                 return_data = jd.captcha_data
             else:
                 return_data = None
         elif data['url'] == '/accountsV2/getPremiumHosterUrl':
             return_data = None
         elif data['url'] == '/captcha/solve':
-            updateStatus('status', "Captcha solved")
+            updateStatus('status', _("Captcha solved"))
             return_data = True
             jd.captcha_result = json.loads(data['params'][1])
             updateStatus('captcha_result', jd.captcha_result)
         elif data['url'] == '/captcha/skip':
-            updateStatus('status', "Captcha skipped")
+            updateStatus('status', _("Captcha skipped"))
             return_data = True
-            jd.captcha_result = 'SKIPPED'
+            # no token (None = not answered yet)
+            jd.captcha_result = ''
         elif data['url'] == '/downloadevents/setStatusEventInterval':
             return_data = True
         elif data['url'] == '/linkgrabberv2/queryPackages':
@@ -467,7 +471,7 @@ def PoolConnection(*args, **kwargs):
             s.connect(('api.jdownloader.org', 80))
             s.send(("DEVICE%s" % parameters.session_token).encode('utf-8'))
 
-            tmp = MyjdRequestHandler(s, (None, None), parameters)
+            MyjdRequestHandler(s, (None, None), parameters)
         except Exception:
             printExc()
             # no busy loop while the server can not be reached
@@ -478,6 +482,16 @@ def PoolConnection(*args, **kwargs):
                     s.close()
                 except Exception:
                     pass
+
+
+def keepAlive(jd):
+    # one that gets lost (timeout, no answer) is no reason to give up the captcha; MYJDException = the server refuses
+    # the session
+    try:
+        printDBG(jd.request_api("/my/keepalive", "GET", [("sessiontoken", jd.get_session_token())]))
+    except Exception:
+        printExc()
+    jd.update_request_id()
 
 
 class Params:
@@ -521,7 +535,7 @@ if __name__ == "__main__":
     try:
         jd = None
 
-        updateStatus('status', "Connecting to server")
+        updateStatus('status', _("Connecting to server"))
 
         jd = Myjdapi()
         jd.set_app_key(APP_KEY)
@@ -541,7 +555,7 @@ if __name__ == "__main__":
         parameters.device_secret = jd.get_device_secret()
         parameters.session_token = jd.get_session_token()
 
-        updateStatus('status', "Waiting for client connection")
+        updateStatus('status', _("Waiting for client connection"))
         if True:
             threads = [None, None, None]  # None, None, None
             for i in range(len(threads)):
@@ -552,10 +566,7 @@ if __name__ == "__main__":
         while not parameters.captcha_finished:
             # send keep alive to server
             time.sleep(2)
-            response = jd.request_api("/my/keepalive", "GET", [("sessiontoken", jd.get_session_token())])
-            printDBG(response)
-            printDBG(response['rid'])
-            jd.update_request_id()
+            keepAlive(jd)
 
         updateStatus('captcha_result', parameters.captcha_result)
 

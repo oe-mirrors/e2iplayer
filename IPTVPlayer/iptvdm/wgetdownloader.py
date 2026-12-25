@@ -10,6 +10,7 @@ from Plugins.Extensions.IPTVPlayer.tools.iptvtypes import enum, strwithmeta
 from Plugins.Extensions.IPTVPlayer.iptvdm.basedownloader import BaseDownloader
 from Plugins.Extensions.IPTVPlayer.iptvdm.iptvdh import DMHelper
 from Plugins.Extensions.IPTVPlayer.iptvdm.downloaderhelpers import ensureText, fsPath, shellQuote, executeConsoleCmd, terminateToolsOfFile, SidecarMixin
+from Plugins.Extensions.IPTVPlayer.libs.pCommon import maskSecrets
 ###################################################
 
 ###################################################
@@ -18,9 +19,7 @@ from Plugins.Extensions.IPTVPlayer.iptvdm.downloaderhelpers import ensureText, f
 from Tools.Directories import fileExists
 from Tools.BoundFunction import boundFunction
 from enigma import eConsoleAppContainer
-from time import sleep
 import re
-import datetime
 import os
 ###################################################
 
@@ -132,8 +131,8 @@ class WgetDownloader(BaseDownloader, SidecarMixin):
         reason = ''
         sts = True
         data = ensureText(data)
-        low = data.lower()
-        if code != 0 and not low.strip():
+        # 126 / 127: the shell could not run the tool ("not found"), its text is no output of the tool
+        if code in (126, 127) or (code != 0 and not data.strip()):
             sts = False
             reason = data
         self.iptv_sys = None
@@ -223,7 +222,7 @@ class WgetDownloader(BaseDownloader, SidecarMixin):
         # ffmpeg's warnings / errors go to the debug log when the remux fails (_remuxLogText)
         cmd += ' -map 0:v -map 0:a? -vcodec copy -acodec copy "%s" >"%s" 2>&1 ' % (shellQuote(self.tempRemuxPath), shellQuote(self._getRemuxLogPath()))
 
-        printDBG("WgetDownloader doStartPostProcess cmd[%s]" % cmd)
+        printDBG("WgetDownloader doStartPostProcess cmd[%s]" % maskSecrets(cmd))
 
         self.console = eConsoleAppContainer()
         self.console_appClosed_conn = eConnectCallback(self.console.appClosed, self._cmdFinished)
@@ -315,7 +314,7 @@ class WgetDownloader(BaseDownloader, SidecarMixin):
                 rm(filePathFs)
 
         self.downloadCmd = self._buildDownloadCmd(info, retries)
-        printDBG("Download cmd[%s]" % self.downloadCmd)
+        printDBG("Download cmd[%s]" % maskSecrets(self.downloadCmd))
 
         if self.downloaderParams.get('iptv_wget_continue', False):
             self.maxContinueRetry = 3
@@ -422,9 +421,13 @@ class WgetDownloader(BaseDownloader, SidecarMixin):
         self.wgetStatus = self.WGET_STS.ENDED
 
         if terminated:
-            self.status = DMHelper.STS.INTERRUPTED
+            # stopped during the remux: the downloaded file itself is complete
+            complete = self.status == DMHelper.STS.POSTPROCESSING and self.localFileSize > 0
+            self.status = DMHelper.STS.DOWNLOADED if complete else DMHelper.STS.INTERRUPTED
             # an aborted remux leaves its half written temp file and its log behind otherwise
             self._cleanUp()
+            if complete:
+                self._writeTxtSidecar(self.filePath)
         elif self.status == DMHelper.STS.POSTPROCESSING:
             mkvPath = self._getMkvPath()
             mkvSize = DMHelper.getFileSize(fsPath(self.tempRemuxPath))
@@ -445,9 +448,10 @@ class WgetDownloader(BaseDownloader, SidecarMixin):
             self.status = DMHelper.STS.ERROR
         elif self.remoteFileSize > 0 and self.remoteFileSize > self.localFileSize:
             self.status = DMHelper.STS.INTERRUPTED
-        elif self.resumeExisting and code != 0:
+        elif code != 0 and (self.resumeExisting or self.remoteFileSize <= 0):
             # the partial file is already on disk - a failed resume (expired link,
-            # no range support) must not count as a finished download
+            # no range support) must not count as a finished download. Without a known
+            # size only the exit code tells of a cut transfer or a full disk
             self.status = DMHelper.STS.INTERRUPTED
         else:
             # buffered playback (allowFinalRename off): no remux of the buffer file

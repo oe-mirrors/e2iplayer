@@ -13,39 +13,44 @@ from Components.Language import language
 
 ########################################################
 
-# texts assets/e2i.js shows, translated on the box
-JS_TEXTS = [
-	'Loading data, please wait', 'Please wait', 'Cancel', 'Save', 'Saved', 'Error', 'Close', 'Yes', 'No', 'OK',
-	'Search', 'Search text', 'Search in all active hosts', 'Searching in %s', 'Searching, please wait',
-	'%d of %d hosts', 'No results.', 'Stop', 'Only exact matches', 'Folders', 'Videos', 'Music', 'All materials',
-	'Cancelling - waiting for the host to finish its current request', 'Back', 'Initial list', 'Reload list', 'Return to hosts list', 'Links for', 'Select', 'Watch', 'Add to downloader',
-	'Copy link', 'Link copied', 'Description', 'No host is open.', 'Open a host from the host list.',
-	'Filter', 'No hosts are enabled.', 'The whole plugin is protected by a PIN - hosts can only be used on the receiver.',
-	'Protected by PIN', 'entries', 'Open in host',
-	'Pause', 'Resume', 'Follow', 'Clear view', 'Only errors and warnings', 'Download log file', 'Delete log file',
-	'Delete the debug log file?', 'Debug file has been deleted', 'Debug option is disabled - nothing to display',
-	'Debug option set to console - nothing to display', 'Debug file does not exist yet, waiting for it',
-	'The log file was started again.', 'lines',
-	'Hosts', 'Enabled', 'Options', 'only on the receiver', 'The value must be between %d and %d.',
-	'The settings are protected by a PIN on the receiver - here they can only be viewed.',
-	'Filter settings', 'Nothing found.', '(unchanged - type a new one to change it)',
-	'Download manager is not initialized', 'Initialize Download Manager', 'Start', 'Manager status:', 'STARTED', 'STOPPED',
-	'Downloads', 'Archive', 'No materials waiting in the downloader queue', 'Nothing has been downloaded yet.',
-	'PENDING', 'DOWNLOADING', 'DOWNLOADED', 'ABORTED', 'DOWNLOAD ERROR', 'POSTPROCESSING',
-	'Stop download', 'Resume download', 'Download again', 'Delete', 'Remove from queue', 'Move to top', 'Delete the file %s?',
-	'Up to date', '%d commits behind %s', 'Installed version %s has no release tag (local build?)', 'Update check not possible',
-	'New since the installed version', 'Checking for updates',
-	'Play on TV', 'Add to favourites', 'Add "%s" to the favourites', 'Favourites group', 'New group', 'Name of the new group',
-	'Recent searches', 'Groups', 'Add link', 'Link (http:// or https://)', 'File name (optional)', 'has been added to the downloading queue.',
-	'The download manager is stopped, start it on the download page.', 'Older log files', 'Support package',
-	'needs a GUI restart', 'Some settings will be applied only after GUI restart.', 'Restart GUI now', 'Restart GUI',
-	'Restart the enigma2 GUI now? Running recordings, playbacks and downloads are stopped.', 'The GUI is restarting ...',
-	'Web interface has been reset.', 'Still running:', 'Reading...',
-]
+
+def jsTextList():
+	# the texts assets/e2i.js shows. This _() only marks them for xgettext, jsTexts() translates them
+	def _(text):
+		return text
+	return [
+		_('Loading data, please wait'), _('Cancel'), _('Saved'), _('Error'), _('Close'),
+		_('Search'), _('Search text'), _('Searching in %s'), _('Searching, please wait'),
+		_('%d of %d hosts'), _('No results.'), _('Stop'), _('Only exact matches'), _('Folders'), _('Videos'), _('Music'),
+		_('Cancelling - waiting for the host to finish its current request'), _('Back'), _('Initial list'), _('Reload list'),
+		_('Return to hosts list'), _('Links for'), _('Select'), _('Watch'), _('Add to downloader'),
+		_('Copy link'), _('Link copied'), _('No host is open.'), _('Open a host from the host list.'),
+		_('Filter'), _('No hosts are enabled.'), _('The whole plugin is protected by a PIN - hosts can only be used on the receiver.'),
+		_('Protected by PIN'), _('entries'), _('Open in host'),
+		_('Pause'), _('Resume'), _('Follow'), _('Clear view'), _('Only errors and warnings'), _('Download log file'), _('Delete log file'),
+		_('Delete the debug log file?'), _('Debug file has been deleted'), _('Debug option is disabled - nothing to display'),
+		_('Debug option set to console - nothing to display'), _('Debug file does not exist yet, waiting for it'),
+		_('The log file was started again.'), _('lines'),
+		_('Hosts'), _('Enabled'), _('Options'), _('The value must be between %d and %d.'),
+		_('The settings are protected by a PIN on the receiver - here they can only be viewed.'),
+		_('Nothing found.'), _('(unchanged - type a new one to change it)'),
+		_('Download manager is not initialized'), _('Initialize Download Manager'), _('Start'), _('Manager status:'), _('STARTED'), _('STOPPED'),
+		_('Downloads'), _('Archive'), _('No materials waiting in the downloader queue'), _('Nothing has been downloaded yet.'),
+		_('PENDING'), _('DOWNLOADING'), _('DOWNLOADED'), _('ABORTED'), _('DOWNLOAD ERROR'), _('POSTPROCESSING'),
+		_('Stop downloading'), _('Continue downloading'), _('Download again'), _('Delete'), _('Remove item'), _('Promote item'), _('Delete the file %s?'),
+		_('Up to date'), _('%d commits behind %s'), _('Installed: v%s - no matching release tag (local build?)'), _('Update check not possible'),
+		_('New since installed version'),
+		_('Play on TV'), _('Add item to favorites'), _('Add "%s" to the favourites'), _('Select favorite group'), _('Add new group'), _('Name of the new group'),
+		_('Recent searches'), _('Add link'), _('Link (http:// or https://)'), _('File name (optional)'), _('has been added to the downloading queue.'),
+		_('The download manager is stopped, start it on the download page.'), _('Older log files'), _('Support package'),
+		_('needs a GUI restart'), _('Some settings will be applied only after GUI restart.'), _('Restart GUI'),
+		_('Restart the enigma2 GUI now? Running recordings, playbacks and downloads are stopped.'), _('The GUI is restarting ...'),
+		_('Web interface has been reset.'), _('Still running:'),
+	]
 
 
 def jsTexts():
-	return dict((text, _(text)) for text in JS_TEXTS)
+	return dict((text, _(text)) for text in jsTextList())
 ########################################################
 
 

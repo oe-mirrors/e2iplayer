@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-LAST_MODIFIED = "28.11.2026"
+LAST_MODIFIED = "25.12.2026"
 # Coding: BY MOHAMED_OS
 # Ported to the python3 framework (08.10.2026):
 #   - Ostora TV (Android app): its API (/api/v6.2/main | category/<id>?page=<n>) on hashed *.sa0xx.shop hosts
@@ -157,7 +157,7 @@ def _parseSource(source, drmPlayable=False):
 class OstoraTV(GenericFolderWatchedScraperMixin, CBaseHostClass):
 
     FAV_FIELDS = ("name", "category", "type", "url", "title", "icon", "desc", "cat_id", "cat_title", "item_id", "api_page",
-                  "kind", "player", "agent", "source", "s_title", "s_episode", "meta_type", "meta_title")
+                  "kind", "player", "agent", "source", "s_title", "s_episode", "meta_type", "meta_title", "live")
 
     def __init__(self):
         CBaseHostClass.__init__(self, {"history": "ostoratv", "cookie": "ostoratv.cookie"})
@@ -248,6 +248,8 @@ class OstoraTV(GenericFolderWatchedScraperMixin, CBaseHostClass):
                 row.update({"meta_type": "tv", "meta_title": show})
         elif kind == "movie":
             row.update({"meta_type": "movie", "meta_title": name})
+        elif kind == "live":
+            row["live"] = True
         return row
 
     def listCategory(self, cItem):

@@ -937,9 +937,9 @@ class IPTVExtMoviePlayerColorSummary(Screen):
         if ret.get('Ident') != self.lcdCoverFile:
             return   # the download manager shows another row by now
         pixmap = ret.get('Pixmap', None)
-        self['lcdCover'].updatePixmap(pixmap, ret.get('FileName', self.lcdCoverFile))
         try:
             if pixmap is not None:
+                self['lcdCover'].updatePixmap(pixmap, ret.get('FileName', self.lcdCoverFile))
                 self['lcdCover'].show()  # hidden since a row without a picture
             else:
                 self['lcdCover'].hide()
@@ -1426,11 +1426,8 @@ def infoLcdGeometry(width, height, hasText, hasPicture, scale=1.0):
 
 def skinHasScreen(name):
     # a display skin with a screen of its own for it: its widget positions stay, the built-in layout is not used
-    try:
-        from skin import dom_screens
-        return name in dom_screens
-    except Exception:
-        return False
+    from Plugins.Extensions.IPTVPlayer.components.skinchrome import isExternalSkin
+    return isExternalSkin(name)
 
 
 def addInfoLcd(screen, title=None):

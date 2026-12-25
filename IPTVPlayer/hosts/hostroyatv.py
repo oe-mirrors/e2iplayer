@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-LAST_MODIFIED = "09.10.2026"
+LAST_MODIFIED = "25.12.2026"
 # Roya TV (roya.tv) - the Jordanian broadcaster's own streaming site.
 #   - all data from the public API the web site itself uses (backend.roya.tv/api/v01), no login:
 #     live channels (Roya TV, Roya News, Roya Sport, Roya Kids, the FAST channels, Al Sharqiya ...),
@@ -74,7 +74,7 @@ def _num(regex, text):
 class RoyaTV(GenericFolderWatchedScraperMixin, CBaseHostClass):
 
     FAV_FIELDS = ("name", "category", "type", "url", "title", "icon", "desc", "item_id", "channel_id", "stream_url", "list_url",
-                  "s_title", "s_season", "s_episode", "is_series", "episodes_count", "site_plot", "youtube_id")
+                  "s_title", "s_season", "s_episode", "is_series", "episodes_count", "site_plot", "youtube_id", "live")
 
     def __init__(self):
         CBaseHostClass.__init__(self, {"history": "royatv", "cookie": "royatv.cookie"})
@@ -143,7 +143,7 @@ class RoyaTV(GenericFolderWatchedScraperMixin, CBaseHostClass):
                     continue
                 desc = self.cleanHtmlStr(channel.get("description", ""))
                 kind = self.cleanHtmlStr(channel.get("type", ""))
-                self.addVideo({"name": "category", "category": "rv_channel", "good_for_fav": True, "title": self.cleanHtmlStr(channel.get("title", "")),
+                self.addVideo({"name": "category", "category": "rv_channel", "good_for_fav": True, "live": True, "title": self.cleanHtmlStr(channel.get("title", "")),
                                "url": "%slive-stream/%s" % (self.MAIN_URL, channel["id"]), "channel_id": "%s" % channel["id"], "stream_url": channel["url"],
                                "icon": self.getFullIconUrl(channel.get("thumbnail_web") or channel.get("logo") or ""),
                                "desc": "%s[/br]%s" % (kind, desc) if kind and desc else (desc or kind)})

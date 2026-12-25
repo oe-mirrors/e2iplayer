@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-LAST_MODIFIED = "20.11.2026"
+LAST_MODIFIED = "25.12.2026"
 # 25.06.2026 - damagic
 # 10.10.2026 - host standard: watched flag (series -> season -> episode; a series with more than one season gets
 #   season folders), favourites reopen without state, downloaded marker on the film / episode url,
@@ -809,7 +809,7 @@ class Filman(GenericFolderWatchedScraperMixin, CBaseHostClass, CaptchaHelper):
             tmp = self.cm.ph.getSearchGroups(data, r'name="_csrf" value="([^"]+)"')
             if tmp:
                 csrf_token = tmp[0]
-            printDBG("tryTologin CSRF token: [%s]" % csrf_token)
+            printDBG("tryTologin CSRF token found[%s]" % bool(csrf_token))
 
             post_data = {
                 "login": self.login,
@@ -842,7 +842,7 @@ class Filman(GenericFolderWatchedScraperMixin, CBaseHostClass, CaptchaHelper):
             else:
                 self.loggedIn = False
                 msg = ""
-                tmp2 = self.cm.ph.getDataBeetwenNodes(data, ("<div", ">", "alert"), ("</div", ">"))
+                tmp2 = self.cm.ph.getDataBeetwenNodes(data or "", ("<div", ">", "alert"), ("</div", ">"))
                 if tmp2:
                     msg = self.cleanHtmlStr(tmp2[1])
                 try:

@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-LAST_MODIFIED = "10.10.2026"
+LAST_MODIFIED = "25.12.2026"
 # original file from: 14/11/2025 - popking (odem2014)
 # 24.09.2026 - Mohamed Elsafty (angel_heart)
 # Modified for new domain: https://w1.qrmzi.cyou/ with Movies & Series sections
@@ -117,7 +117,8 @@ class Krmzy(GenericFolderWatchedScraperMixin, CBaseHostClass):
             url = CBaseHostClass.getFullUrl(self, url)
         url = SITE_DOMAIN_RE.sub(self.MAIN_URL.rstrip("/"), url)
         try:
-            return urllib_quote(urllib_unquote(url), safe=":/?&=#+,;@%")
+            path, sep, query = url.partition("?")
+            return urllib_quote(urllib_unquote(path), safe=":/&=#+,;@%") + sep + urllib_quote(query, safe=":/?&=#+,;@%")
         except Exception:
             printExc()
         return url
@@ -302,7 +303,9 @@ class Krmzy(GenericFolderWatchedScraperMixin, CBaseHostClass):
     def listSearchResult(self, cItem, searchPattern, searchType):
         printDBG("Krmzy.listSearchResult [%s]" % searchPattern)
         cItem = dict(cItem)
-        baseUrl = "%ssearch/%s/" % (self.MAIN_URL, urllib_quote(searchPattern.strip(), safe=""))
+        # the words are a part of the path there: "/", "?", "#" and "%" would turn into url syntax in _canonUrl()
+        words = " ".join(re.sub(r"[/?#%]+", " ", searchPattern).split())
+        baseUrl = "%ssearch/%s/" % (self.MAIN_URL, urllib_quote(words, safe=""))
         cItem.update({"category": "list_items", "url": baseUrl, "base_url": baseUrl, "page": 1})
         self.listItems(cItem)
         if not self.currList:

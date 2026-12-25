@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-LAST_MODIFIED = "11.10.2026"
+LAST_MODIFIED = "25.12.2026"
 # MovieBox (officialmoviebox.com)
 # Catalogue: Nuxt pages of officialmoviebox.com (__NUXT_DATA__) + the wefeed H5 API on h5-api.aoneroom.com
 # Football Live: h5-sport-api.aoneroom.com (the sportslive.wine web app)
@@ -1001,7 +1001,7 @@ class MovieBox(GenericFolderWatchedScraperMixin, CBaseHostClass):
                      "match_play_source": m.get("playSource") or [], "match_replay": m.get("replay") or [], "match_highlights": m.get("highlights") or [],
                      "match_cuts": m.get("cuts") or [], "match_status": status, "good_for_fav": False})
 
-    def _addSportVideo(self, cItem, title, url, referer=None, icon=None, needResolve=0, remux=False, seconds=0):
+    def _addSportVideo(self, cItem, title, url, referer=None, icon=None, needResolve=0, remux=False, seconds=0, live=False):
         # no colour codes in a video title: the download manager names the file after it
         title = re.sub(r"\\c[0-9A-Fa-f]{8}", "", title).strip()
         meta = {"Referer": referer or self.SPORT_URL, "User-Agent": self.USER_AGENT}
@@ -1019,15 +1019,18 @@ class MovieBox(GenericFolderWatchedScraperMixin, CBaseHostClass):
                        "url": strwithmeta(url, meta) if not needResolve else url})
         if icon:
             params["icon"] = icon
+        if live:
+            params["live"] = True
         self.addVideo(params)
 
     def listFootballLiveStreams(self, cItem):
         printDBG("MovieBox.listFootballLiveStreams [%s]" % cItem.get("title", ""))
         count = len(self.currList)
+        live = cItem.get("match_status") != "MatchEnded"
         playPath = cItem.get("match_play_path", "")
         # after the final whistle the live pull URL is dead (404), the replay entries below take over
-        if playPath.startswith("http") and cItem.get("match_status") != "MatchEnded":
-            self._addSportVideo(cItem, "%sLive - Main" % C, playPath)
+        if playPath.startswith("http") and live:
+            self._addSportVideo(cItem, "%sLive - Main" % C, playPath, live=True)
         for src in cItem.get("match_play_source") or []:
             srcTitle, srcPath = "%s%s" % (C, src.get("title") or "Channel"), src.get("path") or ""
             if not srcPath.startswith("http"):
@@ -1035,18 +1038,18 @@ class MovieBox(GenericFolderWatchedScraperMixin, CBaseHostClass):
             if "88player.top/m3u8.html" in srcPath:
                 realUrl = urllib_unquote((parse_qs(urlparse(srcPath).query).get("url") or [""])[0])
                 if realUrl:
-                    self._addSportVideo(cItem, srcTitle, realUrl, "https://play.88player.top/")
+                    self._addSportVideo(cItem, srcTitle, realUrl, "https://play.88player.top/", live=live)
                     continue
             if ".m3u8" in srcPath or "playlist" in srcPath:
-                self._addSportVideo(cItem, srcTitle, srcPath)
+                self._addSportVideo(cItem, srcTitle, srcPath, live=live)
                 continue
             extracted = self._extractStreamFromPage(srcPath)
             if ".m3u8" in extracted or ".mp4" in extracted:
-                self._addSportVideo(cItem, srcTitle, extracted, srcPath)
+                self._addSportVideo(cItem, srcTitle, extracted, srcPath, live=live)
             elif extracted and self.up.checkHostSupport(extracted) == 1:
-                self._addSportVideo(cItem, srcTitle, extracted, needResolve=1)
+                self._addSportVideo(cItem, srcTitle, extracted, needResolve=1, live=live)
             elif self.up.checkHostSupport(srcPath) == 1:
-                self._addSportVideo(cItem, srcTitle, srcPath, needResolve=1)
+                self._addSportVideo(cItem, srcTitle, srcPath, needResolve=1, live=live)
             else:
                 printDBG("MovieBox: no playable stream in %s" % srcPath)
         for key, color, label, unit in (("match_replay", Y, "Replay", 60), ("match_highlights", L, "Highlights", 60), ("match_cuts", W, "Cut", 1)):

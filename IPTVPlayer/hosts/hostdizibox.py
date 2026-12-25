@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-LAST_MODIFIED = "24.10.2026"
+LAST_MODIFIED = "25.12.2026"
 # 24.10.2026 - new host
 #   dizibox.live (WordPress, dizibox.com redirects there): foreign TV series with Turkish subtitles - latest and
 #   popular episodes, series archive (sort, genres, countries), A-Z and search over the site's series index
@@ -54,6 +54,7 @@ def _fold(text):
 class DiziBox(GenericFolderWatchedScraperMixin, CBaseHostClass):
     # the domain the site redirected to and its series index (A-Z / search), kept for the session
     DOMAIN = ""
+    DOMAIN_FOR = None  # the "alternative domain" setting DOMAIN belongs to
     SERIES = []
     SERIES_TIME = 0
 
@@ -61,8 +62,11 @@ class DiziBox(GenericFolderWatchedScraperMixin, CBaseHostClass):
         CBaseHostClass.__init__(self, {"history": "dizibox", "cookie": "dizibox.cookie"})
         self.HEADER = self.cm.getDefaultHeader()
         self.defaultParams = {"header": self.HEADER, "use_cookie": True, "load_cookie": True, "save_cookie": True, "cookiefile": self.COOKIE_FILE}
-        domain = config.plugins.iptvplayer.dizibox_domain.value.strip()
-        self.MAIN_URL = DiziBox.DOMAIN or (domain.rstrip("/") + "/" if self.cm.isValidUrl(domain) else gettytul())
+        self.altDomain = config.plugins.iptvplayer.dizibox_domain.value.strip()
+        if DiziBox.DOMAIN and DiziBox.DOMAIN_FOR == self.altDomain:
+            self.MAIN_URL = DiziBox.DOMAIN
+        else:
+            self.MAIN_URL = self.altDomain.rstrip("/") + "/" if self.cm.isValidUrl(self.altDomain) else gettytul()
         self.MENU = [
             {"category": "list_episodes", "title": _("Latest episodes"), "url": self.MAIN_URL + "tum-bolumler/"},
             {"category": "list_episodes", "title": _("Popular episodes"), "url": self.MAIN_URL + "tum-bolumler/?tip=populer"},
@@ -100,6 +104,7 @@ class DiziBox(GenericFolderWatchedScraperMixin, CBaseHostClass):
             if m and m.group(1) != self.MAIN_URL:
                 printDBG("DiziBox: domain %s -> %s" % (self.MAIN_URL, m.group(1)))
                 self.MAIN_URL = DiziBox.DOMAIN = m.group(1)
+                DiziBox.DOMAIN_FOR = self.altDomain
         return sts, data
 
     @staticmethod

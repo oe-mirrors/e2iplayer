@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-LAST_MODIFIED = "04.10.2026"
+LAST_MODIFIED = "25.12.2026"
 # 04.10.2026 - new host for serijebalkan.com (Serije Balkan - movies and series with
 #   Serbian / Croatian / Bosnian subtitles)
 #   - the site is a Next.js app: the whole catalogue (~24000 movies and series) comes from one JSON
@@ -221,9 +221,11 @@ class SerijeBalkan(GenericFolderWatchedScraperMixin, CBaseHostClass):
             return _CATALOG["items"]
         data = None
         items = []
+        pool = {}  # type, year and genres repeat thousands of times: one object per value
         for row in raw if isinstance(raw, list) else []:
             try:
-                genres = tuple(_text(g) for g in re.findall(r'"([^"]+)"', _text(row.get("genres") or "")))
+                genres = tuple(pool.setdefault(g, g) for g in (_text(g) for g in re.findall(r'"([^"]+)"', _text(row.get("genres") or ""))))
+                kind, year = _text(row.get("type")), _text(row.get("year"))
                 try:
                     rating = float(row.get("rating") or 0)
                 except ValueError:
@@ -232,8 +234,8 @@ class SerijeBalkan(GenericFolderWatchedScraperMixin, CBaseHostClass):
                     views = int(row.get("views") or 0)
                 except ValueError:
                     views = 0
-                items.append((_text(row.get("slug")), _text(row.get("title")), _text(row.get("originalTitle")), _text(row.get("type")),
-                              _text(row.get("year")), genres, rating, views, _text(row.get("created")),
+                items.append((_text(row.get("slug")), _text(row.get("title")), _text(row.get("originalTitle")), pool.setdefault(kind, kind),
+                              pool.setdefault(year, year), pool.setdefault(genres, genres), rating, views, _text(row.get("created")),
                               self._fileUrl(row.get("collectionId"), row.get("id"), row.get("poster"))))
             except Exception:
                 printExc()

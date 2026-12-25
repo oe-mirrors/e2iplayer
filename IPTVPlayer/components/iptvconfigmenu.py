@@ -12,12 +12,13 @@ from Plugins.Extensions.IPTVPlayer.tools.iptvtools import printDBG, printExc, \
                                                           IsExecutable, CFakeMoviePlayerOption, GetCookieDir, GetJSCacheDir, EXTEPLAYER3_PATH, \
                                                           GetSubtitlesDir, GetMovieMetaDataDir, RemoveDirContents, RemoveAllDirsIconsFromPath, \
                                                           GetSearchHistoryDir, GetFavouritesDir, GetWatchedDir, GetMoviePlayerPerHostDir, GetHostOrderDir, IsPathSafeToWipe, \
-                                                          IsSameDir, IsSameOrSubDir, IsRealStoragePresent, FreeSpace, formatBytes, GetPluginDir
+                                                          IsSameDir, IsSameOrSubDir, IsRealStoragePresent, FreeSpace, formatBytes, GetPluginDir, \
+                                                          GetConfigDirStorageWarning, GetUserDataDirsInUse
 from Plugins.Extensions.IPTVPlayer.components.configbase import ConfigBaseWidget
 from Plugins.Extensions.IPTVPlayer.components.confighost import ConfigHostsMenu
 from Plugins.Extensions.IPTVPlayer.components.iptvdirbrowser import IPTVDirectorySelectorWidget, IPTVFileSelectorWidget
 from Plugins.Extensions.IPTVPlayer.components.configextmovieplayer import ConfigExtMoviePlayer
-from Plugins.Extensions.IPTVPlayer.__init__ import _, GRIDSUPPORT_NATIVE
+from Plugins.Extensions.IPTVPlayer import _, GRIDSUPPORT_NATIVE
 from .iptvpin import IPTVPinWidget
 from .asynccall import AsyncMethod
 ###################################################
@@ -61,6 +62,34 @@ def GetTorrentWarning():
              "TorrServer itself is not part of E2iPlayer, it has to be installed separately.")
 
 
+def GetExternalResolveWarning():
+    # shown when "Allow external link-decryption service" is switched on, GetExternalResolveQuestion() has to be confirmed then
+    return _("The resolvers 'VidCore', 'VidUp' and 'VidFast' decrypt their links "
+             "on the receiver when the package 'quickjs' is installed. This option "
+             "is only a fallback for receivers without it, or when that fails.\n\n"
+             "With this option ON, every time such a fallback is needed E2iPlayer "
+             "sends the site's encrypted stream token - which contains the "
+             "TMDb id of the movie or episode you are opening - to the "
+             "third-party web service enc-dec.app (operated by a private "
+             "individual). That server then sees the id and your IP address "
+             "on each play. Nothing else is transmitted, and it is only used "
+             "for these three resolvers.\n\n"
+             "Leave this OFF if you do not want that. The other resolvers "
+             "(VidEasy, VidLink, Peachify, vidrock, VidNest, ...) decrypt "
+             "their links on the receiver and are not affected.")
+
+
+def GetExternalResolveQuestion():
+    return _("Send data to enc-dec.app on every link resolve?")
+
+
+# what the settings screens and the web interface tell the user after a change of one of these options
+RESTART_OPTIONS = ('IPTVWebIterface', 'showinPluginBrowser', 'showinextensions', 'showinMainMenu', 'showinSystemMenu', 'plugin_autostart',
+                   'plugin_autostart_method', 'force_legacy_grid')
+# read when E2iPlayer is opened, no GUI restart needed
+REOPEN_OPTIONS = ('disable_live', 'pluginProtectedByPin', 'skin', 'skinforceinternal', 'skinforceallinternal')
+
+
 def GetNoStorageWarning(cfgItem, path):
     # same check as the start of E2iPlayer (IPTVPlayerWidget), which would silently switch such a folder back -
     # e.g. /media/hdd without a mounted HDD is only an empty folder in a tiny tmpfs; '' when the folder is fine
@@ -70,6 +99,12 @@ def GetNoStorageWarning(cfgItem, path):
         if IsRealStoragePresent(path):
             return ''
         return _('There is no storage device under "%s". TorrServer keeps its cache in RAM until a HDD or USB stick is mounted there.') % path
+    if cfgItem is cp.ConfigDir:
+        # nothing is copied to a newly chosen folder
+        hint = ''
+        if not os_path.isdir(os_path.join(path, 'IPTVFavourites')):
+            hint = _('The favourites, watched status, search history, movie player preferences and host order are not moved to the new folder. To keep them, copy the content of the old folder there yourself.')
+        return '\n\n'.join(text for text in (GetConfigDirStorageWarning(path), hint) if text)
     if cfgItem is cp.bufferingPath:
         fallbackDir = cp.TmpDir.value
     elif cfgItem is cp.CacheDir:
@@ -176,14 +211,11 @@ class ConfigMenu(ConfigBaseWidget):
             self["key_blue"].setText(_("Search"))
         except Exception:
             printExc()
-        self.runtimeOptionsValues = self.getRuntimeOptionsValues()
+        self.restartOptionsValues = self._getOptionsValues(RESTART_OPTIONS)
+        self.reopenOptionsValues = self._getOptionsValues(REOPEN_OPTIONS)
 
     def __del__(self):
         printDBG("ConfigMenu.__del__ -------------------------------")
-
-    def __onClose(self):
-        printDBG("ConfigMenu.__onClose -----------------------------")
-        ConfigBaseWidget.__onClose(self)
 
     def layoutFinished(self):
         ConfigBaseWidget.layoutFinished(self)
@@ -277,7 +309,7 @@ class ConfigMenu(ConfigBaseWidget):
         list.append(getConfigListEntry("https://vk.com/ " + _("login"), config.plugins.iptvplayer.vkcom_login))
         list.append(getConfigListEntry("https://vk.com/ " + _("password"), config.plugins.iptvplayer.vkcom_password))
         list.append(getConfigListEntry("https://1fichier.com/ " + _("e-mail"), config.plugins.iptvplayer.fichiercom_login))
-        list.append(getConfigListEntry("http://1fichier.com/ " + _("password"), config.plugins.iptvplayer.fichiercom_password))
+        list.append(getConfigListEntry("https://1fichier.com/ " + _("password"), config.plugins.iptvplayer.fichiercom_password))
 
     @staticmethod
     def _fillMetadata(list):
@@ -345,7 +377,6 @@ class ConfigMenu(ConfigBaseWidget):
         list.append(getConfigListEntry(_("Backdrop (fanart)"), config.plugins.iptvplayer.backdrop))
         if config.plugins.iptvplayer.backdrop.value != "off":
             list.append(getConfigListEntry("    " + _("Backdrop when the film is paused"), config.plugins.iptvplayer.backdrop_pause))
-        # list.append(getConfigListEntry("Sort the lists?", config.plugins.iptvplayer.sortuj))
         # list.append(getConfigListEntry(_("Graphic services selector"), config.plugins.iptvplayer.ListaGraficzna))
         # if config.plugins.iptvplayer.ListaGraficzna.value is True:
         list.append(getConfigListEntry("    ===== " + _("Hosts list").upper() + " =====",))
@@ -362,7 +393,6 @@ class ConfigMenu(ConfigBaseWidget):
         if config.plugins.iptvplayer.hostsListType.value == "G":
             list.append(getConfigListEntry("    " + _("Number of rows"), config.plugins.iptvplayer.numOfRow))
             list.append(getConfigListEntry("    " + _("Number of columns"), config.plugins.iptvplayer.numOfCol))
-        # list.append(getConfigListEntry(_("VFD set current title:"), config.plugins.iptvplayer.set_curr_title))
         # sub-heading like the storage / download / captcha sections; "LCD / VFD" reads the same in every language
         list.append(getConfigListEntry("    ===== LCD / VFD =====",))
         list.append(getConfigListEntry(_("Show E2iPlayer on the display"), config.plugins.iptvplayer.extplayer_summary))
@@ -699,6 +729,7 @@ class ConfigMenu(ConfigBaseWidget):
             self._keepOneStartEntry(current)
             ConfigBaseWidget.changeSubOptions(self)
             self._confirmTorrentPlayback(current)
+            self._confirmExternalResolve(current)
 
     def _confirmTorrentPlayback(self, current):
         # switching torrent playback on needs a "yes" to the warning, otherwise it goes back off
@@ -776,42 +807,21 @@ class ConfigMenu(ConfigBaseWidget):
         else:
             ConfigBaseWidget.onSelectionChanged(self)
 
-    def getRuntimeOptionsValues(self):
-        valTab = []
-        valTab.append(config.plugins.iptvplayer.IPTVWebIterface.value)
-        valTab.append(config.plugins.iptvplayer.showinPluginBrowser.value)
-        valTab.append(config.plugins.iptvplayer.showinextensions.value)
-        valTab.append(config.plugins.iptvplayer.showinMainMenu.value)
-        valTab.append(config.plugins.iptvplayer.showinSystemMenu.value)
-        valTab.append(config.plugins.iptvplayer.plugin_autostart.value)
-        valTab.append(config.plugins.iptvplayer.plugin_autostart_method.value)
-        valTab.append(config.plugins.iptvplayer.disable_live.value)
-        valTab.append(config.plugins.iptvplayer.pluginProtectedByPin.value)
-        valTab.append(config.plugins.iptvplayer.skin.value)
-        valTab.append(config.plugins.iptvplayer.skinforceinternal.value)
-        valTab.append(config.plugins.iptvplayer.skinforceallinternal.value)
-        # the legacy grid is only forced with the icon grid (__init__.py) - restart note when that changes
-        valTab.append(config.plugins.iptvplayer.force_legacy_grid.value and config.plugins.iptvplayer.hostsListType.value == "G")
-        return valTab
+    @staticmethod
+    def _getOptionsValues(names):
+        cp = config.plugins.iptvplayer
+        values = {name: getattr(cp, name).value for name in names}
+        if 'force_legacy_grid' in values:
+            # the legacy grid is only forced with the icon grid (__init__.py) - restart note when that changes
+            values['force_legacy_grid'] = values['force_legacy_grid'] and cp.hostsListType.value == "G"
+        return values
 
     def getMessageAfterSave(self):
-        if self.runtimeOptionsValues != self.getRuntimeOptionsValues():
+        if self.restartOptionsValues != self._getOptionsValues(RESTART_OPTIONS):
             return _('Some settings will be applied only after GUI restart.')
-        else:
-            return ''
-
-    def getMessageBeforeClose(self, afterSave):
+        if self.reopenOptionsValues != self._getOptionsValues(REOPEN_OPTIONS):
+            return _('Some settings will be applied only after E2iPlayer has been closed and opened again.')
         return ''
-
-    def closeAfterMessage(self, arg=None):
-        self.close()
-        """
-        if arg:
-            # self.doUpdate(True)
-            self.close()
-        else:
-            self.close()
-        """
 
     def keyOK(self):
         curIndex = self["config"].getCurrentIndex()
@@ -824,8 +834,10 @@ class ConfigMenu(ConfigBaseWidget):
         elif isinstance(currItem, ConfigDirectory):
             def SetDirPathCallBack(curIndex, newPath):
                 if None is not newPath:
-                    self["config"].list[curIndex][1].value = newPath
-                    warning = GetNoStorageWarning(self["config"].list[curIndex][1], newPath)
+                    cfgItem = self["config"].list[curIndex][1]
+                    unchanged = IsSameDir(cfgItem.value, newPath)
+                    cfgItem.value = newPath
+                    warning = '' if unchanged and cfgItem is config.plugins.iptvplayer.ConfigDir else GetNoStorageWarning(cfgItem, newPath)
                     if warning:
                         self.session.open(MessageBox, warning, type=MessageBox.TYPE_WARNING)
             self.session.openWithCallback(boundFunction(SetDirPathCallBack, curIndex), IPTVDirectorySelectorWidget, currDir=currItem.value, title=_("Select directory"))
@@ -907,7 +919,12 @@ class ConfigMenu(ConfigBaseWidget):
                 return
             printDBG('Storage: emptying [%s]' % path)
             # in the background - a big cache folder would freeze the GUI
-            AsyncMethod(RemoveDirContents)(path)
+            AsyncMethod(self._emptyDir)(path, IsSameDir(path, config.plugins.iptvplayer.CacheDir.value))
+
+    @staticmethod
+    def _emptyDir(path, isCacheDir):
+        # user data that could not be moved out of the cache folder yet is no cache
+        RemoveDirContents(path, GetUserDataDirsInUse() if isCacheDir else ())
 
     @staticmethod
     def _getWipeConflict(path):
@@ -975,20 +992,11 @@ class ConfigMenu(ConfigBaseWidget):
                 self._applyViewMode()
         self.session.openWithCallback(keyDefaultsConfirm, MessageBox, text=message, type=MessageBox.TYPE_YESNO, default=False)
 
-    def keyLeft(self):
-        ConfigBaseWidget.keyLeft(self)
-        self._confirmExternalResolve()
-
-    def keyRight(self):
-        ConfigBaseWidget.keyRight(self)
-        self._confirmExternalResolve()
-
-    def _confirmExternalResolve(self):
+    def _confirmExternalResolve(self, cur):
         # fires only when the "Allow external link-decryption service" row was
-        # just switched ON - shows an info screen, then a separate yes/no
+        # just switched ON (with any key) - shows an info screen, then a separate yes/no
         # confirmation, and flips the option back off unless the user confirms.
         try:
-            cur = self["config"].getCurrent()
             if not cur or len(cur) < 2 or cur[1] is not config.plugins.iptvplayer.allow_external_resolve:
                 return
             if not config.plugins.iptvplayer.allow_external_resolve.value:
@@ -1002,23 +1010,10 @@ class ConfigMenu(ConfigBaseWidget):
             def askConfirm(unused=None):
                 self.session.openWithCallback(
                     revert, MessageBox,
-                    text=_("Send data to enc-dec.app on every link resolve?"),
+                    text=GetExternalResolveQuestion(),
                     type=MessageBox.TYPE_YESNO, default=False)
 
-            info = _("The resolvers 'VidCore', 'VidUp' and 'VidFast' decrypt their links "
-                     "on the receiver when the package 'quickjs' is installed. This option "
-                     "is only a fallback for receivers without it, or when that fails.\n\n"
-                     "With this option ON, every time such a fallback is needed E2iPlayer "
-                     "sends the site's encrypted stream token - which contains the "
-                     "TMDb id of the movie or episode you are opening - to the "
-                     "third-party web service enc-dec.app (operated by a private "
-                     "individual). That server then sees the id and your IP address "
-                     "on each play. Nothing else is transmitted, and it is only used "
-                     "for these three resolvers.\n\n"
-                     "Leave this OFF if you do not want that. The other resolvers "
-                     "(VidEasy, VidLink, Peachify, vidrock, VidNest, ...) decrypt "
-                     "their links on the receiver and are not affected.")
-            self.session.openWithCallback(askConfirm, MessageBox, text=info, type=MessageBox.TYPE_INFO)
+            self.session.openWithCallback(askConfirm, MessageBox, text=GetExternalResolveWarning(), type=MessageBox.TYPE_INFO)
         except Exception:
             printExc()
 

@@ -95,7 +95,7 @@ def env():
 
         def convertWebp(self, path):
             converted.append(path)
-    _stubModule("Plugins.Extensions.IPTVPlayer.libs.pCommon", common=common, IsConvertibleImage=IsConvertibleImage, UngzipFile=UngzipFile)
+    _stubModule("Plugins.Extensions.IPTVPlayer.libs.pCommon", common=common, maskSecrets=lambda value: value, IsConvertibleImage=IsConvertibleImage, UngzipFile=UngzipFile)
     _stubModule("Plugins.Extensions.IPTVPlayer.iptvdm.iptvdh", DMHelper=types.SimpleNamespace(GET_FFMPEG_PATH=lambda: "/usr/bin/ffmpeg"))
     _stubModule("Tools.BoundFunction", boundFunction=lambda f, *a: f)
     consoles = []  # the console runs (sidecar picture download, its conversion), newest last

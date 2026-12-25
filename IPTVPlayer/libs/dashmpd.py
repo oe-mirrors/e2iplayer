@@ -1072,29 +1072,35 @@ class _Handler(BaseHTTPRequestHandler):
     def _serveSubtitle(self, entry):
         # the WebVTT of a segmented text track: the cues are written while the segments come in; a finished text is
         # kept for the next request, a second request while the first still loads waits for that one (no second run)
+        started = False  # the header of the answer is out
         try:
-            with _lock:
-                job = entry.get('job')
-                own = not entry.get('vtt') and job is None
+            while True:
+                with _lock:
+                    job = entry.get('job')
+                    own = not entry.get('vtt') and job is None
+                    if own:
+                        job = entry['job'] = threading.Event()
+                        # a run before with failed segments left its numbers: not shown as "done" for this one
+                        entry['progress'] = None
+                if entry.get('vtt'):
+                    if started:
+                        self._write(entry['vtt'][len('WEBVTT\n\n'):])
+                    else:
+                        body = entry['vtt'].encode('utf-8')
+                        self._startVtt(len(body))
+                        self.wfile.write(body)
+                    return
                 if own:
-                    job = entry['job'] = threading.Event()
-                    # a run before with failed segments left its numbers: not shown as "done" for this one
-                    entry['progress'] = None
-            if entry.get('vtt'):
-                body = entry['vtt'].encode('utf-8')
-                self._startVtt(len(body))
-                self.wfile.write(body)
-                return
-            if not own:
-                self._startVtt()
-                self._write('WEBVTT\n\n')
+                    break
+                if not started:
+                    started = True
+                    self._startVtt()
+                    self._write('WEBVTT\n\n')
                 while not job.wait(SUBTITLE_KEEPALIVE):
                     self._write('\n')
-                if entry.get('vtt'):
-                    self._write(entry['vtt'][len('WEBVTT\n\n'):])
-                return
+                # the run waited for failed when there is still no text: this request loads it itself
             try:
-                self._loadSubtitle(entry)
+                self._loadSubtitle(entry, started)
             finally:
                 with _lock:
                     entry['job'] = None
@@ -1102,17 +1108,20 @@ class _Handler(BaseHTTPRequestHandler):
         except OSError:
             printDBG('dashmpd: subtitle request closed by the player')
 
-    def _loadSubtitle(self, entry):
+    def _loadSubtitle(self, entry, started=False):
+        # started: the answer's header and "WEBVTT" are out already
         try:
             finalUrl, data = _manifestFor(entry)
             seg = subtitleSegments(data, finalUrl, entry['period'], entry['set'], entry['rep'], entry['id'])
         except Exception:
             printExc()
-            self.send_error(502)
+            if not started:
+                self.send_error(502)
             return
         segments = seg['segments']
         if not segments:
-            self.send_error(404)
+            if not started:
+                self.send_error(404)
             return
         from Plugins.Extensions.IPTVPlayer.libs import dashsubs
         kind, timescale, defaultDuration = entry['sub'], seg['timescale'], 0
@@ -1125,9 +1134,10 @@ class _Handler(BaseHTTPRequestHandler):
             except Exception:
                 printExc()
         printDBG('dashmpd: subtitles %s [%s]: %d segments, timescale %s' % (kind, entry['url'], len(segments), timescale))
-        self._startVtt()
         parts = ['WEBVTT\n\n']
-        self._write(parts[0])
+        if not started:
+            self._startVtt()
+            self._write(parts[0])
         joiner = dashsubs.CueJoiner()
 
         def fetch(item):

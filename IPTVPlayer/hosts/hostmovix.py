@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-LAST_MODIFIED = "07.10.2026"
+LAST_MODIFIED = "25.12.2026"
 # Coding: BY MOHAMED_OS
 # 06.10.2026 - ported to the python3 host standard
 #   - movix.zip (French movies and series): movies, series, trending, top IMDb, genres, search
@@ -220,7 +220,7 @@ class Movix(GenericFolderWatchedScraperMixin, CBaseHostClass):
         for season in sorted(seasons):
             params = stripPagerKeys(dict(cItem))
             params.update({"name": "category", "category": "mvx_season", "good_for_fav": True, "s_title": show, "s_season": season, "series_url": cItem["url"],
-                           "url": self.getFullUrl("episode/%s/%d-1" % (slug, season)), "title": "%s %d" % (_("Season"), season),
+                           "url": self.getFullUrl("episode/%s/%d-1" % (slug, season)), "title": "%s - %s %d" % (show, _("Season"), season),
                            "icon": seasons[season] or cItem.get("icon", "")})
             self.addDir(params)
 

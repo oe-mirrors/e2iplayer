@@ -15,7 +15,7 @@ from Plugins.Extensions.IPTVPlayer.components.iptvconfig import ConfigIPTVFileSe
 from Plugins.Extensions.IPTVPlayer.components.e2ivkselector import GetVirtualKeyboard, GetNumericKeyboard
 from Plugins.Extensions.IPTVPlayer.components import skinchrome
 from Plugins.Extensions.IPTVPlayer.components.cover import Cover3
-from Plugins.Extensions.IPTVPlayer.components.iptvchoicebox import IPTVChoiceBoxWidget, IPTVChoiceBoxItem, openChoiceBox
+from Plugins.Extensions.IPTVPlayer.components.iptvchoicebox import IPTVChoiceBoxItem, openChoiceBox
 from Plugins.Extensions.IPTVPlayer.components.iptvlcd import setupSummaryIfWanted
 ###################################################
 
@@ -142,7 +142,7 @@ class ConfigBaseWidget(Screen, ConfigListScreen):
             <widget name="key_info_icon" position="%d,%d" size="%d,%d" zPosition="1" transparent="1" alphatest="blend" />
             """ % (geomInfo['x'], geomInfo['y'], geomInfo['w'], geomInfo['h']))
         if self.HAS_BLUE_KEY:
-            geomBlue = skinchrome.colorKeyGeometry(height, slots['leftIconCount'], 3, 1.0)
+            geomBlue = skinchrome.colorKeyGeometry(height, slots['leftIconCount'], 3 if self._hasDefaults() else 2, 1.0)
             skin.append("""
             <widget name="key_blue_icon" position="%d,%d" size="%d,%d" zPosition="1" transparent="1" alphatest="blend" />
             <widget name="key_blue" position="%d,%d" size="%d,%d" backgroundColor="#000000" font="Regular;%d" foregroundColor="#ffffff" zPosition="2" valign="center" halign="left" transparent="1" />
@@ -214,7 +214,7 @@ class ConfigBaseWidget(Screen, ConfigListScreen):
         self["key_yellow_icon"].instance.move(ePoint(geomYellow['iconX'], geomYellow['iconY']))
         self["key_yellow"].instance.move(ePoint(geomYellow['labelX'], geomYellow['labelY']))
         if self.HAS_BLUE_KEY:
-            geomBlue = skinchrome.colorKeyGeometry(height, leftIconCount, 3, scale)
+            geomBlue = skinchrome.colorKeyGeometry(height, leftIconCount, 3 if self._hasDefaults() else 2, scale)
             self["key_blue_icon"].instance.move(ePoint(geomBlue['iconX'], geomBlue['iconY']))
             self["key_blue"].instance.move(ePoint(geomBlue['labelX'], geomBlue['labelY']))
 
@@ -235,6 +235,8 @@ class ConfigBaseWidget(Screen, ConfigListScreen):
 
         self.onChangedEntry = []
         self.list = []
+        # rows that left the list with unsaved changes (sub options of an option switched off): {id(item): row}
+        self._hiddenChanges = {}
         ConfigListScreen.__init__(self, self.list, session=session, on_change=self.changedEntry)
         self.setup_title = (_("E2iPlayer - settings"))
 
@@ -242,7 +244,7 @@ class ConfigBaseWidget(Screen, ConfigListScreen):
         if self._externalSkin:
             self["key_green"] = StaticText(_("Save"))
             self["key_red"] = StaticText(_("Cancel"))
-            self["key_yellow"] = StaticText(_("Defaults"))
+            self["key_yellow"] = StaticText(_("Defaults") if self._hasDefaults() else "")
             if self.HAS_BLUE_KEY:
                 self["key_blue"] = StaticText("")
             self["key_menu"] = StaticText("")
@@ -277,7 +279,7 @@ class ConfigBaseWidget(Screen, ConfigListScreen):
         self["key_red_icon"] = Cover3()
         self["key_red"] = Label(_("Cancel"))
         self["key_yellow_icon"] = Cover3()
-        self["key_yellow"] = Label(_("Defaults"))
+        self["key_yellow"] = Label(_("Defaults") if self._hasDefaults() else "")
         if self.HAS_BLUE_KEY:
             self["key_blue_icon"] = Cover3()
             self["key_blue"] = Label("")
@@ -347,7 +349,8 @@ class ConfigBaseWidget(Screen, ConfigListScreen):
             self["key_exit_icon"].setPixmap(LoadPixmap(_footerIconBase + '/exit.png'))
             self["key_red_icon"].setPixmap(LoadPixmap(_footerIconBase + '/red.png'))
             self["key_green_icon"].setPixmap(LoadPixmap(_footerIconBase + '/green.png'))
-            self["key_yellow_icon"].setPixmap(LoadPixmap(_footerIconBase + '/yellow.png'))
+            if self._hasDefaults():
+                self["key_yellow_icon"].setPixmap(LoadPixmap(_footerIconBase + '/yellow.png'))
             if self.HAS_BLUE_KEY:
                 self["key_blue_icon"].setPixmap(LoadPixmap(_footerIconBase + '/blue.png'))
             if self.HAS_INFO_KEY:
@@ -425,17 +428,24 @@ class ConfigBaseWidget(Screen, ConfigListScreen):
         return False
 
     def runSetup(self):
+        for item in self["config"].list:
+            if len(item) > 1 and item[1].isChanged():
+                self._hiddenChanges[id(item[1])] = item
         self["config"].list = self.list
-        self["config"].setList(self.list)
 
     def _getAllConfigItems(self):
         # every entry that isChanged()/save/cancel act on - the list on screen, unless a subclass shows
         # only part of its settings at a time
         return self["config"].list
 
+    def _getItemsToStore(self):
+        items = list(self._getAllConfigItems())
+        shown = set(id(item[1]) for item in items if len(item) > 1)
+        return items + [item for key, item in self._hiddenChanges.items() if key not in shown and item[1].isChanged()]
+
     def isChanged(self):
         bChanged = False
-        for item in self._getAllConfigItems():
+        for item in self._getItemsToStore():
             if len(item) > 1 and item[1].isChanged():
                 bChanged = True
                 break
@@ -466,12 +476,13 @@ class ConfigBaseWidget(Screen, ConfigListScreen):
         self.saveAndClose()
 
     def saveOrCancel(self, operation="save"):
-        for item in self._getAllConfigItems():
+        for item in self._getItemsToStore():
             if len(item) > 1:
                 if "save" == operation:
                     item[1].save()
                 else:
                     item[1].cancel()
+        self._hiddenChanges = {}
         if "save" == operation:
             configfile.save()
 
@@ -654,7 +665,11 @@ class ConfigBaseWidget(Screen, ConfigListScreen):
         return min(height, 660)
 
     def keyDefaults(self):
+        # YELLOW: nothing to reset here, the key is only shown when a subclass has its own method
         pass
+
+    def _hasDefaults(self):
+        return type(self).keyDefaults is not ConfigBaseWidget.keyDefaults
 
     def resetToDefaults(self, getRows):
         # YELLOW "Defaults" of a subclass: every row getRows() returns goes back to its default value (text

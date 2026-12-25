@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-LAST_MODIFIED = "11.12.2026"
+LAST_MODIFIED = "25.12.2026"
 # Coding: BY MOHAMED_OS
 # 08.10.2026 - ported to the python3 framework / host standard
 #   - 5tv (Arabic-subtitled Asian drama + movies, WordPress theme "5tv"): the numbered domain rotates
@@ -108,6 +108,7 @@ def _kind(url):
 
 class FiveTV(GenericFolderWatchedScraperMixin, CBaseHostClass):
     DOMAIN_CACHE = None
+    DOMAIN_CACHE_FOR = None  # the "alternative domain" setting the cached domain belongs to
     FAV_FIELDS = ("name", "category", "type", "url", "title", "icon", "desc", "s_title", "s_season", "s_episode",
                   "series_url", "meta_type", "meta_title", "meta_year")
 
@@ -134,19 +135,20 @@ class FiveTV(GenericFolderWatchedScraperMixin, CBaseHostClass):
         return self.cm.getPageCFProtection(self._rebase(baseUrl), addParams, post_data)
 
     def selectDomain(self):
-        if FiveTV.DOMAIN_CACHE:
+        altDomain = config.plugins.iptvplayer.fivetv_alt_domain.value.strip()
+        if FiveTV.DOMAIN_CACHE and FiveTV.DOMAIN_CACHE_FOR == altDomain:
             self.MAIN_URL = FiveTV.DOMAIN_CACHE
             return
         domains = list(DOMAINS)
-        domain = config.plugins.iptvplayer.fivetv_alt_domain.value.strip()
-        if self.cm.isValidUrl(domain):
-            domains.insert(0, domain.rstrip("/") + "/")
+        if self.cm.isValidUrl(altDomain):
+            domains.insert(0, altDomain.rstrip("/") + "/")
         for domain in domains:
             self.MAIN_URL = domain
             sts, data = self.getPage(domain)
             if sts and SITE_MARKER in data:
                 self.MAIN_URL = self.cm.getBaseUrl(self.cm.meta.get("url", domain))
                 FiveTV.DOMAIN_CACHE = self.MAIN_URL
+                FiveTV.DOMAIN_CACHE_FOR = altDomain
                 return
             if not sts and self.cm.meta.get("status_code") == 403:
                 # the Cloudflare check was not solved - the other domains sit behind the same check
@@ -162,7 +164,9 @@ class FiveTV(GenericFolderWatchedScraperMixin, CBaseHostClass):
             url = CBaseHostClass.getFullUrl(self, url)
         url = SITE_URL_RE.sub(self.MAIN_URL, url)
         # Arabic slugs -> one percent-encoded form
-        return urllib_quote(urllib_unquote(url), safe=":/?&=#+,;@%")
+        # only the path: "%26" / "%2B" / "%23" of a search word in the query must stay escaped
+        path, sep, query = url.partition("?")
+        return urllib_quote(urllib_unquote(path), safe=":/&=#+,;@%") + sep + urllib_quote(query, safe=":/?&=#+,;@%")
 
     @staticmethod
     def _path(url):

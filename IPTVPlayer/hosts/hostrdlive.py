@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-LAST_MODIFIED = "09.10.2026"
+LAST_MODIFIED = "25.12.2026"
 # Coding: BY MOHAMED_OS
 # 08.10.2026 - ported to the python3 framework / host standard
 #   - RDaily (rdaily.live, live sport): the matches come from the site's Flashscore feed
@@ -132,7 +132,7 @@ class RdLive(CBaseHostClass):
             icon = match.get("_tournament_icon") or match.get("OA", "")
             info = self._matchInfo(match)
             desc = " | ".join("%s%s:%s %s" % (E2ColoR("yellow"), label, E2ColoR("white"), value) for label, value in info)
-            self.addVideo({"name": "category", "category": "rd_match", "good_for_fav": True, "title": title, "match_id": match["AA"],
+            self.addVideo({"name": "category", "category": "rd_match", "good_for_fav": True, "live": True, "title": title, "match_id": match["AA"],
                            "sport": cItem["sport"], "url": self.getFullUrl("/match/%s/%s" % (cItem["sport"], match["AA"])),
                            "icon": IMAGE_URL + icon if icon else self.DEFAULT_ICON_URL, "desc": desc,
                            "info": ["%s: %s" % row for row in info]})

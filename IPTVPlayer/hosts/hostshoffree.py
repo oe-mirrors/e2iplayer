@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-LAST_MODIFIED = "07.10.2026"
+LAST_MODIFIED = "25.12.2026"
 # Coding: BY MOHAMED_OS
 # 06.10.2026 - ported to the python3 framework / host standard:
 #   - latest episodes, movies, series, Ramadan, anime, plays, wrestling, movie / series genres (the old
@@ -90,6 +90,7 @@ def _seasonLinks(data):
 
 class Shoffree(GenericFolderWatchedScraperMixin, CBaseHostClass):
     DOMAIN_CACHE = None
+    DOMAIN_CACHE_FOR = None  # the "alternative domain" setting the cached domain belongs to
     FAV_FIELDS = ("name", "category", "type", "url", "title", "icon", "desc", "s_title", "s_season", "s_episode",
                   "meta_type", "meta_title", "meta_year")
 
@@ -116,22 +117,23 @@ class Shoffree(GenericFolderWatchedScraperMixin, CBaseHostClass):
         return self.cm.getPageCFProtection(self._rebase(baseUrl), addParams, post_data)
 
     def selectDomain(self):
-        if Shoffree.DOMAIN_CACHE:
+        altDomain = config.plugins.iptvplayer.shoffree_alt_domain.value.strip()
+        if Shoffree.DOMAIN_CACHE and Shoffree.DOMAIN_CACHE_FOR == altDomain:
             self.MAIN_URL = Shoffree.DOMAIN_CACHE
             return
         domains = [gettytul()]
-        domain = config.plugins.iptvplayer.shoffree_alt_domain.value.strip()
-        if self.cm.isValidUrl(domain):
-            domains.insert(0, domain.rstrip("/") + "/")
+        if self.cm.isValidUrl(altDomain):
+            domains.insert(0, altDomain.rstrip("/") + "/")
         for domain in domains:
             self.MAIN_URL = domain
             sts, data = self.getPage(domain)
             if sts and "shoffree" in data.lower():
                 self.MAIN_URL = self.cm.getBaseUrl(self.cm.meta.get("url", domain))
+                Shoffree.DOMAIN_CACHE = self.MAIN_URL
+                Shoffree.DOMAIN_CACHE_FOR = altDomain
                 break
         else:
             self.MAIN_URL = domains[-1]
-        Shoffree.DOMAIN_CACHE = self.MAIN_URL
 
     def _rebase(self, url):
         # urls of favourites / old lists on a previous domain -> the current one
@@ -141,7 +143,9 @@ class Shoffree(GenericFolderWatchedScraperMixin, CBaseHostClass):
         m = re.match(r"https?://[^/]+/(.*)$", url)
         url = (self.MAIN_URL + m.group(1)) if m else self.getFullUrl(url)
         # Arabic slugs (wrestling / plays) -> one percent-encoded form
-        return urllib_quote(urllib_unquote(url), safe=":/?&=#+,;@%")
+        # only the path: "%26" / "%2B" / "%23" of a search word in the query must stay escaped
+        path, sep, query = url.partition("?")
+        return urllib_quote(urllib_unquote(path), safe=":/&=#+,;@%") + sep + urllib_quote(query, safe=":/?&=#+,;@%")
 
     @staticmethod
     def _path(url):

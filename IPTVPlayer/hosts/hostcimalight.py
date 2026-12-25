@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-LAST_MODIFIED = "09.10.2026"
+LAST_MODIFIED = "25.12.2026"
 # CimaLight (سيما لايت, cimalight.co -> e.cimalight.co): PHP Melody site with new and classic films, Arabic,
 # Turkish, Asian, Indian and foreign series, anime, plays and TV shows
 #   - "Latest", "Most viewed", Movies / Series / Other (the site categories; "All movies", "Latest episodes"
@@ -88,6 +88,7 @@ def _seasonNum(text):
 
 class CimaLight(GenericFolderWatchedScraperMixin, CBaseHostClass):
     DOMAIN_CACHE = None
+    DOMAIN_CACHE_FOR = None  # the "alternative domain" setting the cached domain belongs to
     FAV_FIELDS = ("name", "category", "type", "url", "title", "icon", "desc", "s_title", "s_season", "s_episode", "season_id",
                   "meta_type", "meta_title", "meta_year")
 
@@ -116,22 +117,23 @@ class CimaLight(GenericFolderWatchedScraperMixin, CBaseHostClass):
         return self.cm.getPageCFProtection(self._rebase(baseUrl), self._params(addParams), post_data)
 
     def selectDomain(self):
-        if CimaLight.DOMAIN_CACHE:
+        altDomain = config.plugins.iptvplayer.cimalight_alt_domain.value.strip()
+        if CimaLight.DOMAIN_CACHE and CimaLight.DOMAIN_CACHE_FOR == altDomain:
             self.MAIN_URL = CimaLight.DOMAIN_CACHE
             return
         domains = [gettytul(), ENTRY_DOMAIN]
-        domain = config.plugins.iptvplayer.cimalight_alt_domain.value.strip()
-        if self.cm.isValidUrl(domain):
-            domains.insert(0, domain.rstrip("/") + "/")
+        if self.cm.isValidUrl(altDomain):
+            domains.insert(0, altDomain.rstrip("/") + "/")
         for domain in domains:
             self.MAIN_URL = domain
             sts, data = self.cm.getPageCFProtection(domain, self._params())
             if sts and "pm-grid" in data and "MELODYURL" in data:
                 self.MAIN_URL = self.cm.getBaseUrl(data.meta.get("url", domain))
+                CimaLight.DOMAIN_CACHE = self.MAIN_URL
+                CimaLight.DOMAIN_CACHE_FOR = altDomain
                 break
         else:
             self.MAIN_URL = domains[0]
-        CimaLight.DOMAIN_CACHE = self.MAIN_URL
 
     def _rebase(self, url):
         # urls of favourites / old lists on a previous domain -> the current one
@@ -141,7 +143,9 @@ class CimaLight(GenericFolderWatchedScraperMixin, CBaseHostClass):
         m = re.match(r"https?://[^/]+/(.*)$", url)
         url = (self.MAIN_URL + m.group(1)) if m else self.getFullUrl(url)
         # Arabic search words in the pager links -> one percent-encoded form
-        return urllib_quote(urllib_unquote(url), safe=":/?&=#+,;@%")
+        # only the path: "%26" / "%2B" / "%23" of a search word in the query must stay escaped
+        path, sep, query = url.partition("?")
+        return urllib_quote(urllib_unquote(path), safe=":/&=#+,;@%") + sep + urllib_quote(query, safe=":/?&=#+,;@%")
 
     def getFullIconUrl(self, url, currUrl=None):
         url = CBaseHostClass.getFullIconUrl(self, (url or "").strip(), currUrl)
@@ -407,9 +411,10 @@ class CimaLight(GenericFolderWatchedScraperMixin, CBaseHostClass):
             text = self.cleanHtmlStr(self.cm.ph.getSearchGroups(data, r'<meta property="og:description" content="([^"]+)"')[0])
         info = {}
         story = self.cm.ph.getSearchGroups(text, r"(?:القصة|قصة الفيلم|احداث الفيلم)\s*حول\s*:\s*(.+)$")[0] or text
-        actors = self.cm.ph.getSearchGroups(text, r"بطولة\s*:\s*(.+?)(?:،\s*(?:تدور|وتدور|و?القصة)|$)")[0].strip(" ،,")
+        actors = self.cm.ph.getSearchGroups(text, r"بطولة\s*:\s*(.+?)(?:،\s*(?:تدور|وتدور|و?القصة)|$)")[0]
+        actors = ", ".join([a.strip() for a in actors.replace("،", ",").split(",") if a.strip()])
         if actors:
-            info["actors"] = ", ".join([a.strip() for a in actors.split("،") if a.strip()])
+            info["actors"] = actors
         dl = self.cm.ph.getDataBeetwenMarkers(data, '<dl class="dl-horizontal">', "</dd>", False)[1]
         genres = [self.cleanHtmlStr(g) for g in re.findall(r"(?s)<a[^>]*>(.*?)</a>", dl)]
         if genres:

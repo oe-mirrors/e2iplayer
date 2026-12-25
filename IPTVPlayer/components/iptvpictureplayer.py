@@ -16,7 +16,7 @@ from Plugins.Extensions.IPTVPlayer.tools.iptvtypes import strwithmeta
 from Plugins.Extensions.IPTVPlayer.iptvdm.iptvdh import DMHelper
 from Plugins.Extensions.IPTVPlayer.iptvdm.downloaderhelpers import shellQuote
 from Plugins.Extensions.IPTVPlayer.iptvdm.iptvdownloadercreator import DownloaderCreator
-from Plugins.Extensions.IPTVPlayer.libs.pCommon import DescribeImageFile
+from Plugins.Extensions.IPTVPlayer.libs.pCommon import DescribeImageFile, maskSecrets
 from Plugins.Extensions.IPTVPlayer.components.iptvlcd import infoSummaryIfWanted, lcdSetInfo
 ###################################################
 
@@ -35,23 +35,40 @@ from urllib.parse import urlparse
 ###################################################
 
 
+def retryDelay(failures):
+    # ms to wait after so many failed tries in a row: 1, 2, 4 ... 30 s
+    return min(30000, 1000 * 2 ** min(max(failures, 1) - 1, 5))
+
+
 class IPTVSimpleAudioPlayer():
+    # a loop that ends sooner (a dead link) is started again after a pause only
+    MIN_LOOP_TIME = 3  # s
+    # players whose screen is closed, until their process is gone
+    closing = set()
+
     def __init__(self):
-        additionalParams = {}
-        self.gstAdditionalParams = {'buffer-duration': 2}
-        self.gstAdditionalParams['download-buffer-path'] = additionalParams.get('download-buffer-path', '')  # File template to store temporary files in, should contain directory and XXXXXX
-        self.gstAdditionalParams['ring-buffer-max-size'] = additionalParams.get('ring-buffer-max-size', 0)  # in MB
-        self.gstAdditionalParams['buffer-duration'] = additionalParams.get('buffer-duration', -1)  # in s
-        self.gstAdditionalParams['buffer-size'] = additionalParams.get('buffer-size', 0)
+        self.gstAdditionalParams = {}
+        self.gstAdditionalParams['download-buffer-path'] = ''  # File template to store temporary files in, should contain directory and XXXXXX
+        self.gstAdditionalParams['ring-buffer-max-size'] = 0  # in MB
+        self.gstAdditionalParams['buffer-duration'] = -1  # in s
+        self.gstAdditionalParams['buffer-size'] = 0
 
         self.uri = ""
         self.playMode = ""
         self.console = None
+        self.running = False
+        self.startedAt = 0
+        self.shortRuns = 0
+        self.restartTimer = eTimer()
+        self.restartTimer_conn = eConnectCallback(self.restartTimer.timeout, self._restart)
+        self.closeTimer = eTimer()
+        self.closeTimer_conn = eConnectCallback(self.closeTimer.timeout, self._release)
 
         self.isClosing = False
         self.stopped = True
 
     def start(self, uri, mode='loop'):
+        self.restartTimer.stop()
         self.uri = uri
         self.playMode = mode
 
@@ -91,35 +108,59 @@ class IPTVSimpleAudioPlayer():
             cmd = 'exteplayer3 "%s"' % shellQuote(self.uri) + " > /dev/null"
         self.console = eConsoleAppContainer()
         self.console_appClosed_conn = eConnectCallback(self.console.appClosed, self._playerFinished)
-        printDBG("IPTVSimpleAudioPlayer.start cmd[%s]" % cmd)
+        printDBG("IPTVSimpleAudioPlayer.start cmd[%s]" % maskSecrets(cmd))
         if hasattr(self.console, "setNice"):
             self.console.setNice(GetNice() + 2)
             self.console.execute(cmd)
         else:
             self.console.execute(E2PrioFix(cmd))
+        self.running = True
+        self.startedAt = time.monotonic()
         self.stopped = False
 
     def _playerFinished(self, code):
         printDBG("IPTVSimpleAudioPlayer.eplayer3Finished code[%r]" % code)
+        self.running = False
         if self.isClosing:
             return
         if self.playMode == 'loop' and not self.stopped:
+            if time.monotonic() - self.startedAt >= self.MIN_LOOP_TIME:
+                self.shortRuns = 0
+                self.start(self.uri, self.playMode)
+            else:
+                self.shortRuns += 1
+                self.restartTimer.start(retryDelay(self.shortRuns), True)
+
+    def _restart(self):
+        if not self.isClosing and not self.stopped:
             self.start(self.uri, self.playMode)
 
     def stop(self):
-        if None is self.console:
-            return
+        self.restartTimer.stop()
         self.stopped = True
-        self.console.write("q\n")
+        self.shortRuns = 0
+        if self.running:
+            self.console.write("q\n")
 
     def close(self):
         self.isClosing = True
-        if None is not self.console:
-            self.stop()
-            time.sleep(1)  # YES I know this is bad, but for now must be enough ;) Some, day I will fix this
+        self.stop()
+        if self.running:
+            # a second to end by itself, _release() kills it then
+            self.closing.add(self)
+            self.closeTimer.start(1000, True)
+        else:
+            self._release()
+
+    def _release(self):
+        if self.running:
             self.console.sendCtrlC()
-            self.console_appClosed_conn = None
-            self.console = None
+        self.running = False
+        self.console_appClosed_conn = None
+        self.console = None
+        self.restartTimer_conn = None
+        self.closeTimer_conn = None
+        self.closing.discard(self)
 
 # class IPTVSimpleAudioPlayer
 
@@ -270,6 +311,10 @@ class IPTVPicturePlayerWidget(Screen):
         self.refreshPostfixes = ['_0', '_1']
         self.refreshCount = 0
         self.refreshing = False
+        # a failed refresh is tried again after a pause
+        self.refreshFailures = 0
+        self.refreshTimer = eTimer()
+        self.refreshTimer_conn = eConnectCallback(self.refreshTimer.timeout, self._doStart)
 
         if len(self.audioUrl):
             self.audioPlayer = IPTVSimpleAudioPlayer()
@@ -296,9 +341,8 @@ class IPTVPicturePlayerWidget(Screen):
                 pass
         self.mainTimer_conn = None
         self.mainTimer = None
-
-        self.onClose.remove(self.__onClose)
-        # self.onLayoutFinish.remove(self.doStart)
+        self.refreshTimer.stop()
+        self.refreshTimer_conn = None
 
     def _getDownloadFilePath(self):
         return self.filePath + self.refreshPostfixes[self.refreshCount % len(self.refreshPostfixes)]
@@ -351,6 +395,13 @@ class IPTVPicturePlayerWidget(Screen):
                 self.setMainTimerSts(True)
         else:
             self.refreshing = False
+
+    def _refreshFailed(self):
+        if self.autoRefresh and not self.addParams['seq_mode']:
+            self.refreshFailures += 1
+            self.refreshTimer.start(retryDelay(self.refreshFailures), True)
+        else:
+            self._doStart()
 
     def _startDownloader(self, sts, reason):
         if sts:
@@ -420,17 +471,19 @@ class IPTVPicturePlayerWidget(Screen):
             else:
                 if 0 == self.refreshCount:
                     self.session.openWithCallback(self.close, MessageBox, (_("Downloading file [%s] problem.") % self.url) + (" sts[%r]" % status), type=MessageBox.TYPE_ERROR, timeout=10)
-                self._doStart()
+                self._refreshFailed()
 
     def decodePictureEnd(self, ret={}):
         printDBG('IPTVPicturePlayerWidget.decodePictureEnd')
-        if None is ret.get('Pixmap', None):
+        failed = None is ret.get('Pixmap', None)
+        if failed:
             if 0 == self.refreshCount:
                 shownPath = self.url[7:] if self.url.startswith('file://') else self.filePath
                 printDBG("IPTVPicturePlayerWidget picture can not be shown, %s" % DescribeImageFile(ret.get('FileName', shownPath)))
                 self.session.openWithCallback(self.close, MessageBox, _("Decode file [%s] problem.") % shownPath, type=MessageBox.TYPE_ERROR, timeout=10)
         else:
             self.refreshCount += 1
+            self.refreshFailures = 0
             self["status"].hide()
             self["console"].hide()
             self["icon"].hide()
@@ -439,7 +492,10 @@ class IPTVPicturePlayerWidget(Screen):
             # LCD: the title and the picture, again with every refresh
             lcdSetInfo(self, picture=ret.get('FileName', self.filePath), refresh=True)
         self.setMainTimerSts(False)
-        self._doStart()
+        if failed:
+            self._refreshFailed()
+        else:
+            self._doStart()
 
     def setMainTimerSts(self, start):
         try:

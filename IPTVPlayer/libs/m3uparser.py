@@ -88,13 +88,12 @@ def ParseM3u(data, allowPlain=False):
     printDBG('ParseM3u')
     list = []
     data = data.lstrip().replace("\r", "\n").replace('\n\n', '\n').split('\n')
-    printDBG("ParseM3u: data0[%s]" % data[0])
+    printDBG("ParseM3u: %d lines, data0[%s]" % (len(data), data[0][:7]))
     if '#EXT' not in data[0] and not allowPlain:
         return list
     params = {'f_type': 'inf', 'title': '', 'length': '', 'uri': ''}
     for line in data:
         line = line.strip()
-        printDBG(line)
         if not line:
             continue
         if line.startswith('#EXTINF:'):

@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-LAST_MODIFIED = "07.11.2026"
+LAST_MODIFIED = "25.12.2026"
 # KissKH (Asian dramas, movies, anime, Hollywood with English subtitles): the site's JSON API (DramaList/List with
 # type / country / order filters, Search, Drama/<id>, Episode/<id>.png with the "kkey" signature the site's player
 # computes: AES-128-CBC over its parameter string), HLS per episode, subtitles decrypted line by line on demand
@@ -129,7 +129,7 @@ def decryptSubtitle(text):
 
 
 class KissKH(GenericFolderWatchedScraperMixin, CBaseHostClass):
-    FAV_FIELDS = ("name", "category", "type", "url", "title", "icon", "desc", "s_title", "s_year", "s_season", "s_episode", "meta_type", "drama_id", "episode_id", "ep_count")
+    FAV_FIELDS = ("name", "category", "type", "url", "title", "icon", "desc", "s_title", "s_year", "s_season", "s_episode", "meta_type", "drama_id", "episode_id", "ep_count", "api")
 
     def __init__(self):
         CBaseHostClass.__init__(self, {"history": "kisskh", "cookie": "kisskh.cookie"})

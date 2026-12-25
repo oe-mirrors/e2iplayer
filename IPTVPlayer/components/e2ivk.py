@@ -100,11 +100,6 @@ class E2iInput(Input):
         Input.__init__(self, *args, **kwargs)
 
     def timeout(self, *args, **kwargs):
-        callCallback = False
-        try:
-            callCallback = True if self.lastKey != -1 else False
-        except Exception:
-            printExc()
         try:
             Input.timeout(self, *args, **kwargs)
         except Exception:
@@ -908,6 +903,7 @@ class E2iVirtualKeyBoard(Screen):
 
         # autocomplete engine
         self.autocomplete = additionalParams.get('autocomplete')
+        self.suggestionsRequest = None  # (engine, text, locale) asked for last
         self.isAutocompleteEnabled = False
         # only set when the panel above was already built with a provider;
         # lets _refreshSuggestionsProvider() swap it live when the "Default
@@ -2061,11 +2057,17 @@ class E2iVirtualKeyBoard(Screen):
         if self.isAutocompleteEnabled:
             text = self._getText()
             if not text:
+                self.suggestionsRequest = None
                 self.pendingSuggestions = None
                 self.setSuggestionVisible(False)
                 self['right_list'].setList([])
                 # self.autocomplete.stop()
             else:
+                # also called for a moved cursor or another key panel
+                request = (self.autocomplete, text, self.currentVKLayout['locale'])
+                if request == self.suggestionsRequest:
+                    return
+                self.suggestionsRequest = request
                 self.autocomplete.start(self.setSuggestions)
                 self.autocomplete.set(text, self.currentVKLayout['locale'])
 

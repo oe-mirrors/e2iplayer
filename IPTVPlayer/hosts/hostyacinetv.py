@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-LAST_MODIFIED = "09.10.2026"
+LAST_MODIFIED = "25.12.2026"
 # Coding: BY MOHAMED_OS
 # Ported to the python3 framework (08.10.2026):
 #   - Yacine TV (Android app): its JSON API (def11.ycnapi.com/api/...) answers XOR-encrypted base64, the key is
@@ -79,7 +79,7 @@ def _domain(url):
 
 class YacineTV(CBaseHostClass):
 
-    FAV_FIELDS = ("name", "category", "type", "url", "title", "icon", "desc", "cat_id", "cat_title", "channel_id", "child_count")
+    FAV_FIELDS = ("name", "category", "type", "url", "title", "icon", "desc", "cat_id", "cat_title", "channel_id", "child_count", "live")
 
     def __init__(self):
         CBaseHostClass.__init__(self, {"history": "yacinetv", "cookie": "yacinetv.cookie"})
@@ -87,6 +87,7 @@ class YacineTV(CBaseHostClass):
         self.HEADER = self.cm.getDefaultHeader(browser="chrome")
         self.apiDomain = API_DOMAIN
         self.cache = {}
+        self.domainLookedUp = False
 
     ###################################################
     # API
@@ -138,8 +139,9 @@ class YacineTV(CBaseHostClass):
         if path in self.cache:
             return self.cache[path]
         data = self._apiCall(path)
-        if data is None:
+        if data is None and not self.domainLookedUp:
             domain = self._firebaseDomain()
+            self.domainLookedUp = bool(domain)
             if domain and domain != self.apiDomain:
                 printDBG("YacineTV: API domain %s -> %s" % (self.apiDomain, domain))
                 self.apiDomain = domain
@@ -192,7 +194,7 @@ class YacineTV(CBaseHostClass):
             name = (channel.get("name") or "").strip()
             self.addVideo({"name": "category", "category": "yc_channel", "good_for_fav": True, "title": name, "channel_id": str(channel["id"]),
                            "url": "%schannel/%s" % (self.MAIN_URL, channel["id"]), "icon": self._icon(channel.get("logo")),
-                           "desc": cItem.get("title", ""), "cat_title": cItem.get("title", "")})
+                           "desc": cItem.get("title", ""), "cat_title": cItem.get("title", ""), "live": True})
         addPagingItems(self, dict(cItem), page, page < lastPage, lastPage)
 
     ###################################################
@@ -317,6 +319,7 @@ class YacineTV(CBaseHostClass):
         self.currList = []
         if refresh or name is None:
             self.cache = {}  # live data: fresh on every refresh / new start
+            self.domainLookedUp = False
         if name is None:
             self.listMainMenu({"name": "category"})
         elif category == "yc_cat":

@@ -175,6 +175,30 @@ def _selectItem(index):
 		raise WebActionError(_('This entry cannot be opened.'))
 
 
+def _downloadKey(obj, index, item):
+	# the "downloaded" marker a download of this row sets, the same as in the list on the TV
+	# (iptvplayerwidget._getRowSource / _getBatchRawRow), '' = none
+	from Plugins.Extensions.IPTVPlayer.iptvdm.batchdownload import recordingMarkerKey
+	from Plugins.Extensions.IPTVPlayer.tools.iptvdownloaded import getItemKey
+	hostName = settings.activeHost.get('Name', '')
+	try:
+		if hostName == 'favourites':
+			favHost = obj.host
+			if not favHost.isQuestMode():
+				params = favHost.currList[index]
+				raw = params.get('yt_item') or params.get('fav_item')
+				return recordingMarkerKey(raw, {}, getItemKey(params.get('host') or hostName, params.get('fav_url', ''), item.name))
+			hostName, obj = favHost.getCurrentGuestHostName(), favHost.getCurrentGuestHost()
+		elif callable(getattr(obj, 'getGuestHostName', None)):
+			hostName = obj.getGuestHostName() or hostName
+		getRaw = getattr(obj, '_getRawRow', None)
+		raw = getRaw(index) if callable(getRaw) else None
+		return recordingMarkerKey(raw, {}, getItemKey(hostName, obj.getRowUrl(index), item.name))
+	except Exception:
+		printExc()
+	return ''
+
+
 def _loadLinks(obj, index, item):
 	v = _view()
 	try:
@@ -191,7 +215,8 @@ def _loadLinks(obj, index, item):
 			links.append(CUrlItem(link.name or ('link %d' % (idx + 1)), link.url, link.urlNeedsResolve))
 	if not links:
 		raise WebActionError(_('No valid links available.'))
-	v.update({'view': 'links', 'links': links, 'linksTitle': cleanText(item.name), 'linksType': item.type})
+	v.update({'view': 'links', 'links': links, 'linksTitle': cleanText(item.name), 'linksType': item.type,
+			'linksKey': _downloadKey(obj, index, item)})
 
 
 def _loadArticle(obj, index, item):
@@ -314,17 +339,38 @@ def _favouriteAdd(groupId, newGroup):
 	v['notices'].append(_('"%s" has been added to the favourites group "%s".') % (fav['title'], cleanText(groupTitle)))
 
 
+# the player and buffering screens of E2iPlayer (components/iptvextmovieplayer.py, iptvplayer.py, iptvdm/iptvbuffui.py)
+PLAYER_SCREENS = ('IPTVExtMoviePlayer', 'IPTVStandardMoviePlayer', 'IPTVMiniMoviePlayer', 'E2iPlayerBufferingWidget')
+
+
+def _isPlayerOpen(session):
+	screens = [session.current_dialog] + [entry[0] for entry in session.dialog_stack]
+	return any(cls.__name__ in PLAYER_SCREENS for screen in screens for cls in type(screen).__mro__)
+
+
+def _needsBuffering(url, player):
+	# as iptvplayerwidget.playVideo(): a stream the host wants buffered, unless the installed exteplayer3 plays it itself
+	from Plugins.Extensions.IPTVPlayer.tools.iptvtools import ExtePlayer3CoversBufferingReason
+	if url.meta.get('iptv_proto', '') in ('f4m', 'uds'):
+		return True
+	if url.meta.get('iptv_buffering', '') not in ('required', 'remux'):
+		return False
+	reasons = [item for item in url.meta.get('iptv_buffering_reason', '').split(',') if item]
+	return not (reasons and player == 'exteplayer' and all(ExtePlayer3CoversBufferingReason(item) for item in reasons))
+
+
 def playOnTv(index):
 	# runs in the main thread: opens E2iPlayer's own movie player on the TV, the same one and the same
 	# way the GUI does for a link without buffering (iptvplayerwidget.playVideo)
 	from Plugins.Extensions.IPTVPlayer.libs.urlparser import urlparser
 	from Plugins.Extensions.IPTVPlayer.components.iptvconfigmenu import GetMoviePlayer
-	from Plugins.Extensions.IPTVPlayer.components.asynccall import gMainFunctionsQueueTab
 	from Plugins.Extensions.IPTVPlayer.tools.iptvtools import GetE2VideoMode, SetE2VideoMode
 	v = _view()
 	session = settings.session
 	if session is None:
 		return _('Playing on the TV is not possible (no enigma2 session).')
+	if _isPlayerOpen(session):
+		return _('E2iPlayer is already playing on the TV, please stop that first.')
 	if v['view'] != 'links' or not 0 <= index < len(v['links']) or v['linksType'] not in PLAYABLE_TYPES:
 		return _('The list has changed, please try again.')
 	link = v['links'][index]
@@ -334,7 +380,8 @@ def playOnTv(index):
 	protocol = url.meta.get('iptv_proto', '')
 	if protocol == '':
 		return _("Unknown protocol [%s]") % url
-	if protocol in ('f4m', 'uds'):
+	player = GetMoviePlayer(False, False).value
+	if _needsBuffering(url, player):
 		return _('This stream can only be played with buffering - please start it on the receiver.')
 	title = v['linksTitle'] or link.name
 	prevVideoMode = GetE2VideoMode()
@@ -343,42 +390,50 @@ def playOnTv(index):
 	if v['linksType'] == CDisplayListItem.TYPE_AUDIO:
 		params.update({'show_iframe': config.plugins.iptvplayer.show_iframe.value, 'iframe_file_start': config.plugins.iptvplayer.iframe_file.value,
 					'iframe_file_end': config.plugins.iptvplayer.clear_iframe_file.value, 'iframe_continue': False})
-	# with the E2iPlayer screen open on the TV the screen brings the live TV back itself
-	queue = gMainFunctionsQueueTab[0]
-	guiOpen = queue is not None and queue.procFun is not None
-	prevService = None if guiOpen else session.nav.getCurrentlyPlayingServiceReference()
+	# also with the E2iPlayer screen open on the TV: it only brings the live TV back after its own players
+	prevService = session.nav.getCurrentlyPlayingServiceReference()
 
 	def _closed(*args, **kwargs):
+		settings.playingOnTv = False
 		try:
 			if prevVideoMode and GetE2VideoMode() != prevVideoMode:
 				SetE2VideoMode(prevVideoMode)
 			if prevService is not None:
 				session.nav.playService(prevService)
+			if iptvplayerwidget.gDownloadManager is not None:
+				# the last download may have ended during the film
+				iptvplayerwidget.gDownloadManager._stopTorrServerIfIdle()
 		except Exception:
 			printExc()
 
-	player = GetMoviePlayer(False, False).value
 	printDBG('[E2iPlayer web] play on TV [%s] player[%s]' % (title, player))
-	session.nav.stopService()
-	if player == 'mini':
-		from Plugins.Extensions.IPTVPlayer.components.iptvplayer import IPTVMiniMoviePlayer
-		session.openWithCallback(_closed, IPTVMiniMoviePlayer, url, title)
-	elif player == 'standard':
-		from Plugins.Extensions.IPTVPlayer.components.iptvplayer import IPTVStandardMoviePlayer
-		session.openWithCallback(_closed, IPTVStandardMoviePlayer, url, title)
-	else:
-		from Plugins.Extensions.IPTVPlayer.components.iptvextmovieplayer import IPTVExtMoviePlayer
-		if player == 'extgstplayer':
-			playerVal = 'gstplayer'
-			params.update({'download-buffer-path': '', 'ring-buffer-max-size': 0, 'buffer-duration': 18000, 'buffer-size': 10240})
+	settings.playingOnTv = True
+	try:
+		session.nav.stopService()
+		if player == 'mini':
+			from Plugins.Extensions.IPTVPlayer.components.iptvplayer import IPTVMiniMoviePlayer
+			session.openWithCallback(_closed, IPTVMiniMoviePlayer, url, title)
+		elif player == 'standard':
+			from Plugins.Extensions.IPTVPlayer.components.iptvplayer import IPTVStandardMoviePlayer
+			session.openWithCallback(_closed, IPTVStandardMoviePlayer, url, title)
 		else:
-			playerVal = 'eplayer'
-		session.openWithCallback(_closed, IPTVExtMoviePlayer, url, title, None, playerVal, params)
+			from Plugins.Extensions.IPTVPlayer.components.iptvextmovieplayer import IPTVExtMoviePlayer
+			if player == 'extgstplayer':
+				playerVal = 'gstplayer'
+				params.update({'download-buffer-path': '', 'ring-buffer-max-size': 0, 'buffer-duration': 18000, 'buffer-size': 10240})
+			else:
+				playerVal = 'eplayer'
+			session.openWithCallback(_closed, IPTVExtMoviePlayer, url, title, None, playerVal, params)
+	except Exception:
+		_closed()
+		raise
 	v['notices'] = [_('"%s" is playing on the TV.') % title]
 	return ''
 
 
 def _download(index):
+	# runs in the main thread: the download manager and the check of the link create enigma2 timers and consoles
+	from Plugins.Extensions.IPTVPlayer.iptvdm.batchdownload import recordingMarkerKey
 	from Plugins.Extensions.IPTVPlayer.libs.urlparser import urlparser
 	v = _view()
 	if v['view'] != 'links' or not 0 <= index < len(v['links']):
@@ -391,7 +446,9 @@ def _download(index):
 		title = title.replace(char, '-')
 	fullFilePath = config.plugins.iptvplayer.DownloadsDir.value + '/' + title + getFileExt(url, v['linksType'])
 	dm = getDownloadManager(True)
-	if not dm.addToDQueue(DMItem(url, fullFilePath)):
+	dmItem = DMItem(url, fullFilePath)
+	dmItem.itemKey = recordingMarkerKey(None, url.meta, v.get('linksKey', ''))
+	if not dm.addToDQueue(dmItem):
 		raise WebActionError(_("File [%s] is already in the downloading queue.") % title)
 	text = _("File [%s] has been added to the downloading queue.") % title
 	if not dm.isRunning():
@@ -480,12 +537,20 @@ def doAction(params):
 		except Exception as e:
 			printExc()
 			return str(e)
+	if action == 'download':
+		try:
+			_download(_toInt(params.get('index')))
+			return ''
+		except WebActionError as e:
+			return str(e)
+		except Exception as e:
+			printExc()
+			return str(e)
 	if action == 'favouriteCancel':
 		v['fav'] = None
 		return ''
 	actions = {'item': (_selectItem, _toInt(params.get('index'))),
 			'resolve': (_resolve, _toInt(params.get('index'))),
-			'download': (_download, _toInt(params.get('index'))),
 			'favourite': (_favourite, _toInt(params.get('index'))),
 			'favouriteAdd': (_favouriteAdd, str(params.get('group', '')), str(params.get('newGroup', '')).strip()),
 			'back': (_back,), 'home': (_home,), 'refresh': (_refresh,),

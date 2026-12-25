@@ -105,8 +105,23 @@ def _mediaPlaylist(token, entry):
 class _Handler(BaseHTTPRequestHandler):
     protocol_version = "HTTP/1.0"
 
+    # nothing was sent yet: an error comes from the CDN, not from the player
+    answered = False
+
     def log_message(self, *args):
         pass
+
+    def send_response(self, *args):
+        self.answered = True
+        BaseHTTPRequestHandler.send_response(self, *args)
+
+    def _refuse(self, status=502):
+        if self.answered:
+            return
+        try:
+            self.send_error(status)
+        except OSError:
+            printDBG("vidxgo: request closed by the player")
 
     def do_GET(self):
         parts = self.path.split("?", 1)[0].split("/", 3)
@@ -126,11 +141,16 @@ class _Handler(BaseHTTPRequestHandler):
                 self.wfile.write(body)
                 return
             self._segment(entry, parts[3])
-        except OSError:
-            printDBG("vidxgo: request closed by the player")
+        except OSError as e:
+            if self.answered:
+                printDBG("vidxgo: request closed by the player")
+            else:
+                # HTTPError, URLError, a timeout
+                printDBG("vidxgo: no answer from the CDN for [%s]: %s" % (parts[3], e))
+                self._refuse(getattr(e, "code", None) or 502)
         except Exception:
             printExc()
-            self.send_error(502)
+            self._refuse()
 
     def _segment(self, entry, name):
         headers = dict(CDN_HEADERS)

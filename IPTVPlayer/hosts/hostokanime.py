@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-LAST_MODIFIED = "21.11.2026"
+LAST_MODIFIED = "25.12.2026"
 # OkAnime (اوك انمي) - Arabic-subtitled anime (okanime.tv is gone; okanime.xyz is the landing page that
 # links the current mirror, ww3.okanime.xyz on 09.10.2026)
 #   - menu: latest episodes, airing now, most popular, anime list, movies, genres, types, years and search,
@@ -98,7 +98,7 @@ class OkAnime(GenericFolderWatchedScraperMixin, CBaseHostClass):
             mirror = self.cm.ph.getSearchGroups(data, r'href="(https?://[^"/]*okanime\.[a-z]+/)anime-list"')[0]
             if mirror:
                 self.MAIN_URL = mirror
-        OkAnime.DOMAIN_CACHE = self.MAIN_URL
+                OkAnime.DOMAIN_CACHE = self.MAIN_URL
 
     def getMainUrl(self):
         if self.MAIN_URL is None:
@@ -107,6 +107,7 @@ class OkAnime(GenericFolderWatchedScraperMixin, CBaseHostClass):
 
     def _rebase(self, url):
         # pages of an older mirror (favourites, lists) -> the current one; one percent-encoded form
+        # (escapes of the query - "%26" of a search word - stay)
         url = (url or "").replace("&amp;", "&").strip()
         if not url or re.match(r"^(?!https?:)[a-z]+:", url):
             return url  # empty, file://, data: ...
@@ -117,7 +118,8 @@ class OkAnime(GenericFolderWatchedScraperMixin, CBaseHostClass):
             url = self.getMainUrl() + match.group(1)
         elif not url.startswith("http"):
             url = self.getMainUrl() + url.lstrip("/")
-        return urllib_quote(urllib_unquote(url), safe=":/?&=#+,;@%[]")
+        path, sep, query = url.partition("?")
+        return urllib_quote(urllib_unquote(path), safe=":/&=#+,;@%[]") + sep + urllib_quote(query, safe=":/?&=#+,;@%[]")
 
     def getFullUrl(self, url, currUrl=None):
         return self._rebase(url)

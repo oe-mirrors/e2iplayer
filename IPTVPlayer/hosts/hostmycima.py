@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-LAST_MODIFIED = "23.10.2026"
+LAST_MODIFIED = "25.12.2026"
 # 23.10.2026 - update to current url
 # 03.10.2026 - revived for mycima.poker (mycima.boo -> .band -> ... -> .poker)
 #   Rewrite against the current site (WeCima theme; the wecima host went to Backup, this is the
@@ -120,13 +120,15 @@ class MyCima(GenericFolderWatchedScraperMixin, CBaseHostClass):
         return self.cm.getPageCFProtection(self._canonUrl(baseUrl), addParams, post_data)
 
     def _canonUrl(self, url):
-        # the site links the same page raw-Arabic or percent-encoded - one ASCII form
+        # the site links the same page raw-Arabic or percent-encoded - one ASCII form; escapes of the query ("%26" of
+        # a search word) stay
         url = (url or "").replace("&amp;", "&").strip()
         if not url:
             return ""
         url = self.getFullUrl(url)
         try:
-            url = urllib_quote(urllib_unquote(url), safe=":/?&=#+,;@%")
+            path, sep, query = url.partition("?")
+            url = urllib_quote(urllib_unquote(path), safe=":/&=#+,;@%") + sep + urllib_quote(query, safe=":/?&=#+,;@%")
         except Exception:
             printExc()
         return url

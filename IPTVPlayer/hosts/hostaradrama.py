@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-LAST_MODIFIED = "10.10.2026"
+LAST_MODIFIED = "25.12.2026"
 # Aradrama Host (Created By Dr HYTHAM MAHMOUD)
 # 10.10.2026 - host standard on the site's markup (WordPress "T20" theme; lists: <article> with a.first_A, details
 #   year / status / type, wp-pagenavi; item page: info block "b_block s-desc", trailer tabs, the "watch" button
@@ -95,6 +95,7 @@ def _noColors(text):
 
 class ARADrama(GenericFolderWatchedScraperMixin, CBaseHostClass):
     DOMAIN_CACHE = None
+    DOMAIN_CACHE_FOR = None  # the "alternative domain" setting the cached domain belongs to
     FAV_FIELDS = ("name", "category", "type", "url", "title", "icon", "desc", "s_title", "s_season", "s_episode",
                   "meta_type", "meta_title", "meta_year")
 
@@ -137,19 +138,20 @@ class ARADrama(GenericFolderWatchedScraperMixin, CBaseHostClass):
         return False
 
     def selectDomain(self):
-        if ARADrama.DOMAIN_CACHE:
+        altDomain = config.plugins.iptvplayer.aradramtv_alt_domain.value.strip()
+        if ARADrama.DOMAIN_CACHE and ARADrama.DOMAIN_CACHE_FOR == altDomain:
             self.MAIN_URL = ARADrama.DOMAIN_CACHE
             return
         domains = list(DOMAINS)
-        alt = config.plugins.iptvplayer.aradramtv_alt_domain.value.strip()
-        if self.cm.isValidUrl(alt):
-            domains.insert(0, alt.rstrip("/") + "/")
+        if self.cm.isValidUrl(altDomain):
+            domains.insert(0, altDomain.rstrip("/") + "/")
         for domain in domains:
             self.MAIN_URL = domain
             sts, data = self.getPage(domain)
             if sts and ("T20_container" in data or "aradrama" in data.lower()):
                 self.MAIN_URL = self.cm.getBaseUrl(self.cm.meta.get("url", domain))
                 ARADrama.DOMAIN_CACHE = self.MAIN_URL
+                ARADrama.DOMAIN_CACHE_FOR = altDomain
                 return
             if not sts and (self._isBlocked(data) or (getattr(data, "meta", None) or {}).get("status_code") == 403):
                 # blocked by Cloudflare (country block or a check MyE2i did not pass) - the other domains sit behind
@@ -168,7 +170,9 @@ class ARADrama(GenericFolderWatchedScraperMixin, CBaseHostClass):
             url = CBaseHostClass.getFullUrl(self, url)
         url = SITE_URL_RE.sub(self.MAIN_URL.rstrip("/"), url)
         try:
-            return urllib_quote(urllib_unquote(url), safe=":/?&=#+,;@%")
+            # only the path: "%26" / "%2B" / "%23" of a search word in the query must stay escaped
+            path, sep, query = url.partition("?")
+            return urllib_quote(urllib_unquote(path), safe=":/&=#+,;@%") + sep + urllib_quote(query, safe=":/?&=#+,;@%")
         except Exception:
             printExc()
         return url

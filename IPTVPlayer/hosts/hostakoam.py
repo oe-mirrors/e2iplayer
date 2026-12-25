@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-LAST_MODIFIED = "06.10.2026"
+LAST_MODIFIED = "25.12.2026"
 # 03.10.2026 - revived for akwam.ss (old ak.sv was down in Sept 2026)
 #   Rewrite against the current site (same "O2 CMS" layout as before):
 #   - lists /movies, /series, /shows (+ section/category filters read live from the page),
@@ -94,7 +94,9 @@ class Akoam(GenericFolderWatchedScraperMixin, CBaseHostClass):
             return ""
         url = self.getFullUrl(url)
         try:
-            url = urllib_quote(urllib_unquote(url), safe=":/?&=#+,;@%")
+            # only the path: "%26" / "%2B" / "%23" of a search word in the query must stay escaped
+            path, sep, query = url.partition("?")
+            url = urllib_quote(urllib_unquote(path), safe=":/&=#+,;@%") + sep + urllib_quote(query, safe=":/?&=#+,;@%")
         except Exception:
             printExc()
         return url

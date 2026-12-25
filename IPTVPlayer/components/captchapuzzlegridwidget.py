@@ -1,18 +1,11 @@
 # -*- coding: utf-8 -*-
 #
-# Shared base for the two "select the grid squares matching the puzzle"
-# captcha widgets (UnCaptchaReCaptchaWidget - one image cut into a grid;
-# UnCaptchahCaptchaWidget - N separate images, one per cell). Every
-# grid-navigation method (keyLeft/keyRight/keyUp/keyDown/moveMarker/
-# updateAccpetButton/calcMarkerPosX/calcMarkerPosY/keyCancel/keyOK/
-# keyVerify) and the chrome/skin scaffolding (header/footer/statustext/
-# accept/cover_XY markers) are identical between the two, and live here.
-# Only how the actual puzzle image(s) are declared in skin XML and loaded
-# at runtime genuinely differs (one `puzzle_image` widget spanning the
-# whole grid vs `puzzle_image_0..N` widgets, one per cell) - kept as
-# three small per-subclass hooks (`_buildPuzzleImageSkin()`/
-# `_createPuzzleImageWidgets()`/`_loadPuzzleImages()`) rather than folded
-# together.
+# Base of the "select the grid squares matching the puzzle" captcha widget
+# (UnCaptchaReCaptchaWidget): grid navigation and chrome/skin scaffolding
+# (header/footer/statustext/accept/cover_XY markers). How the puzzle image
+# is declared in the skin XML and loaded is left to the subclass
+# (`_buildPuzzleImageSkin()`/`_createPuzzleImageWidgets()`/
+# `_loadPuzzleImages()`).
 from Screens.Screen import Screen
 from Components.ActionMap import ActionMap
 from enigma import ePoint
@@ -33,17 +26,7 @@ class CaptchaPuzzleGridWidgetBase(Screen):
         self.markerWidth = markerWidth
         self.markerHeight = markerHeight
         self.offsetCoverX = 100
-        # accept button's own Y offset below the grid - kept as a caller-
-        # supplied value rather than derived here, since the two original
-        # files actually used two different (and not obviously
-        # equivalent) formulas: `markerWidth * numOfCol` in
-        # UnCaptchaReCaptchaWidget vs `markerHeight * numOfRow` in
-        # UnCaptchahCaptchaWidget. They only ever produce the same number
-        # today because every real caller uses square 100x100 cells with
-        # numOfCol == numOfRow (hCaptcha always has numOfRow=3 fixed and
-        # numOfImg a multiple of 3) - preserved separately rather than
-        # picking one and risking a silent behavior change if that ever
-        # stops being true.
+        # accept button's own Y offset below the grid, supplied by the caller
         self.acceptRowSpan = acceptRowSpan
 
         # `flags="wfNoBorder"` with a tiered `scale=` header/footer (not

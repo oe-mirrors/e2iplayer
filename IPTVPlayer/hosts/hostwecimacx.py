@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-LAST_MODIFIED = "20.11.2026"
+LAST_MODIFIED = "25.12.2026"
 # Coding: BY MOHAMED_OS
 # 09.10.2026 - ported to the python3 framework / host standard as a host of its own for wecima.cx (hostwecima
 #   stays on wecima.gripe, a different site of the WeCima family)
@@ -25,6 +25,7 @@ import base64
 import hashlib
 import os
 import re
+import time
 
 from Components.config import ConfigSelection, ConfigText, config, getConfigListEntry
 from Plugins.Extensions.IPTVPlayer.components.ihost import CBaseHostClass, CHostBase
@@ -230,6 +231,7 @@ def _jsLinkKey(src):
 
 class WeCimaCx(GenericFolderWatchedScraperMixin, CBaseHostClass):
     DOMAIN_CACHE = None
+    DOMAIN_CACHE_FOR = None  # the "alternative domain" setting the cached domain belongs to
     LINK_KEY_CACHE = None
     FAV_FIELDS = ("name", "category", "type", "url", "title", "icon", "desc", "kind", "post_id", "season_key",
                   "s_title", "s_season", "s_episode", "meta_type", "meta_title", "meta_year")
@@ -275,7 +277,7 @@ class WeCimaCx(GenericFolderWatchedScraperMixin, CBaseHostClass):
                 (_("Asian TV series"), "category/asian-series"),
                 (_("Korean TV series"), "category/korean-series"),
                 (_("Anime TV series"), "category/anime-series"),
-            ] + [("%s %d" % (_("Ramadan"), year), "category/ramadan-series-%d" % year) for year in range(2026, 2020, -1)],
+            ] + [("%s %d" % (_("Ramadan"), year), "category/ramadan-series-%d" % year) for year in range(max(2026, time.localtime().tm_year), 2020, -1)],
         }
 
     ###################################################
@@ -295,13 +297,13 @@ class WeCimaCx(GenericFolderWatchedScraperMixin, CBaseHostClass):
         return self.cm.getPageCFProtection(self._canonUrl(baseUrl), self._params(addParams), post_data)
 
     def selectDomain(self):
-        if WeCimaCx.DOMAIN_CACHE:
+        altDomain = config.plugins.iptvplayer.wecimacx_alt_domain.value.strip()
+        if WeCimaCx.DOMAIN_CACHE and WeCimaCx.DOMAIN_CACHE_FOR == altDomain:
             self.MAIN_URL = WeCimaCx.DOMAIN_CACHE
             return
         domains = [DEFAULT_DOMAIN]
-        domain = config.plugins.iptvplayer.wecimacx_alt_domain.value.strip()
-        if self.cm.isValidUrl(domain):
-            domains.insert(0, domain.rstrip("/") + "/")
+        if self.cm.isValidUrl(altDomain):
+            domains.insert(0, altDomain.rstrip("/") + "/")
         self.MAIN_URL = domains[-1]
         for domain in domains:
             sts, data = self.cm.getPageCFProtection(domain, self._params())
@@ -309,6 +311,7 @@ class WeCimaCx(GenericFolderWatchedScraperMixin, CBaseHostClass):
                 self.MAIN_URL = self.cm.getBaseUrl(self.cm.meta.get("url", "") or domain)
                 # only a domain that answered: after a failed check the next start probes again
                 WeCimaCx.DOMAIN_CACHE = self.MAIN_URL
+                WeCimaCx.DOMAIN_CACHE_FOR = altDomain
                 break
 
     def _canonUrl(self, url):
@@ -327,14 +330,30 @@ class WeCimaCx(GenericFolderWatchedScraperMixin, CBaseHostClass):
         proxy = self.getProxy()
         if proxy:
             meta["iptv_http_proxy"] = proxy
-        try:
-            # getCookieHeader logs a traceback for a cookie file that does not exist yet
-            cookieHeader = self.cm.getCookieHeader(self.COOKIE_FILE, ["cf_clearance"]).rstrip("; ") if os.path.isfile(self.COOKIE_FILE) else ""
-            if cookieHeader:
-                meta.update({"User-Agent": remembered_user_agent(self.COOKIE_FILE) or self.HEADER.get("User-Agent"), "Cookie": cookieHeader})
-        except Exception:
-            printExc()
+        cookieHeader, userAgent = self._cfCookie()
+        if cookieHeader:
+            meta.update({"User-Agent": userAgent or self.HEADER.get("User-Agent"), "Cookie": cookieHeader})
         return meta
+
+    def _cfCookie(self):
+        # cf_clearance + remembered UA, read again only when the cookie file changes (covers ask for it per row)
+        try:
+            stat = os.stat(self.COOKIE_FILE)
+            key = (stat.st_mtime, stat.st_size)
+        except OSError:
+            key = None  # getCookieHeader logs a traceback for a cookie file that does not exist yet
+        cache = getattr(self, "_cfCookieCache", None)
+        if cache is None or cache[0] != key:
+            cookieHeader, userAgent = "", ""
+            if key is not None:
+                try:
+                    cookieHeader = self.cm.getCookieHeader(self.COOKIE_FILE, ["cf_clearance"]).rstrip("; ")
+                    if cookieHeader:
+                        userAgent = remembered_user_agent(self.COOKIE_FILE)
+                except Exception:
+                    printExc()
+            cache = self._cfCookieCache = (key, cookieHeader, userAgent)
+        return cache[1], cache[2]
 
     def getFullIconUrl(self, url, currUrl=None):
         # the covers (<domain>/upload/...) sit behind the same Cloudflare check as the pages

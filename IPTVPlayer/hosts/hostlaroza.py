@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-LAST_MODIFIED = "17.11.2026"
+LAST_MODIFIED = "25.12.2026"
 # 17.11.2026 - update to current url
 # Laroza (فيديو لاروزا) - PHP Melody site with movies, Arabic / Turkish / foreign / Indian / Asian series,
 # anime, Ramadan series, TV programmes and plays. The domain rotates: laroza.now redirects to the current one.
@@ -78,6 +78,7 @@ def _seasonNum(text):
 
 class Laroza(GenericFolderWatchedScraperMixin, CBaseHostClass):
     DOMAIN_CACHE = None
+    DOMAIN_CACHE_FOR = None  # the "alternative domain" setting the cached domain belongs to
     FAV_FIELDS = ("name", "category", "type", "url", "title", "icon", "desc", "s_title", "s_season", "s_episode", "season_id",
                   "meta_type", "meta_title", "meta_year")
 
@@ -104,15 +105,15 @@ class Laroza(GenericFolderWatchedScraperMixin, CBaseHostClass):
         return self.cm.getPageCFProtection(self._rebase(baseUrl), addParams, post_data)
 
     def selectDomain(self):
-        if Laroza.DOMAIN_CACHE:
+        altDomain = config.plugins.iptvplayer.laroza_alt_domain.value.strip()
+        if Laroza.DOMAIN_CACHE and Laroza.DOMAIN_CACHE_FOR == altDomain:
             self.MAIN_URL = Laroza.DOMAIN_CACHE
             return
         # the last known domain first; laroza.now redirects to the current one, but its chain can get
         # longer than the box follows (15 hops on 23.10.2026)
         domains = [gettytul()]
-        domain = config.plugins.iptvplayer.laroza_alt_domain.value.strip()
-        if self.cm.isValidUrl(domain):
-            domains.insert(0, domain.rstrip("/") + "/")
+        if self.cm.isValidUrl(altDomain):
+            domains.insert(0, altDomain.rstrip("/") + "/")
         for domain in domains:
             self.MAIN_URL = domain
             # -> 301 / 302 chain -> https://<current domain>/<home page>
@@ -120,6 +121,7 @@ class Laroza(GenericFolderWatchedScraperMixin, CBaseHostClass):
             if sts and "فيديو لاروزا" in data:
                 self.MAIN_URL = self.cm.getBaseUrl(self.cm.meta.get("url", domain))
                 Laroza.DOMAIN_CACHE = self.MAIN_URL
+                Laroza.DOMAIN_CACHE_FOR = altDomain
                 return
         self.MAIN_URL = gettytul()
 
@@ -132,8 +134,9 @@ class Laroza(GenericFolderWatchedScraperMixin, CBaseHostClass):
             url = url[2:]
         m = re.match(r"https?://[^/]+/(.*)$", url)
         url = (self.MAIN_URL + m.group(1)) if m else self.getFullUrl(url)
-        # Arabic search words in the pager links -> one percent-encoded form
-        return urllib_quote(urllib_unquote(url), safe=":/?&=#+,;@%")
+        # Arabic search words in the pager links -> percent-encoded; escapes of the query ("%26" of a search word) stay
+        path, sep, query = url.partition("?")
+        return urllib_quote(urllib_unquote(path), safe=":/&=#+,;@%") + sep + urllib_quote(query, safe=":/?&=#+,;@%")
 
     def getFullIconUrl(self, url, currUrl=None):
         url = CBaseHostClass.getFullIconUrl(self, (url or "").strip(), currUrl)
@@ -355,15 +358,15 @@ class Laroza(GenericFolderWatchedScraperMixin, CBaseHostClass):
         selected = [p for p in panels if wanted and p[0] == wanted]
         if not selected and len(panels) > 1:
             normalize = IsMediaNamingNormalized()
-            show = cItem.get("s_title", "")
+            show = cItem.get("s_title", "") or cItem.get("title", "")
             for num, _block in sorted(panels):
                 if not num:
                     # "الموسم 0": the episodes the site has not sorted into a season
                     title = "%s - %s" % (show, _("Episodes"))
                 else:
-                    title = ("%s - %s" % (show, formatSxxExx(num))) if normalize else "%s %d" % (_("Season"), num)
+                    title = "%s - %s" % (show, formatSxxExx(num) if normalize else "%s %d" % (_("Season"), num))
                 params = stripPagerKeys(dict(cItem))
-                params.update({"good_for_fav": True, "category": "lr_season", "title": title, "season_id": num, "s_season": num})
+                params.update({"good_for_fav": True, "category": "lr_season", "title": title, "s_title": show, "season_id": num, "s_season": num})
                 self.addDir(params)
             return
         num, block = (selected or panels)[0]

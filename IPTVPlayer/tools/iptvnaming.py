@@ -67,8 +67,9 @@ def stripLeadingSxxExx(label):
 
 
 def _pad2(num):
-    n = extractNum(num, 0)
-    return '%02d' % n if n > 0 else ''
+    # 0 is a number too: season 0 holds the specials
+    n = extractNum(num, -1)
+    return '%02d' % n if n >= 0 else ''
 
 
 def _hasSxE(title):

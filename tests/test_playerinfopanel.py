@@ -6,6 +6,7 @@ import os
 import re
 import sys
 import tempfile
+import threading
 import types
 import xml.etree.ElementTree as ET
 
@@ -424,6 +425,17 @@ def test_unreadable_file_or_missing_ffprobe_tries_again_on_the_next_info(panelMo
     panel.hide()
     panel.show()
     assert len(_System.started) == 2
+
+
+def test_file_that_does_not_answer_is_read_twice_at_most(panelModule, monkeypatch):
+    monkeypatch.setattr(_Owner, "localFile", '/media/net/dead/a.mkv')
+    del _System.started[:]
+    owner, panel = _panel(panelModule)
+    for report in range(5):
+        panel.startProbe()
+        if panel.probeHandle is not None:
+            panel.probeTimer_conn()
+    assert len(_System.started) == 2 and all(probe.killed for probe in _System.started)
 
 
 def test_probe_stops_at_timeout_and_with_the_player(panelModule, monkeypatch):
@@ -1102,6 +1114,15 @@ class _BackdropOwner(_TechOwner):
         return self.backdrop
 
 
+def _frameDone(panel):
+    # what the poll timer does once the worker is through
+    while panel.frameJob is not None:
+        assert panel.frameTimer.running
+        panel.frameJob['worker'].join(20)
+        panel._frameJobDone()
+    assert not panel.frameTimer.running
+
+
 @needsPil
 def test_panels_take_the_rounded_picture(panelModule, monkeypatch, tmp_path):
     from PIL import Image
@@ -1110,23 +1131,65 @@ def test_panels_take_the_rounded_picture(panelModule, monkeypatch, tmp_path):
     owner = _BackdropOwner()
     panel = _techPanel(panelModule, owner)
     panel.show()
+    # the plain panel until the worker has the picture
+    assert owner['infoPanelBg'].visible and not owner['infoPanelFrame'].visible and not loaded
+    _frameDone(panel)
     assert owner['infoPanelFrame'].visible and not owner['infoPanelBg'].visible
     assert _rect(owner, 'infoPanelFrame') == _rect(owner, 'infoPanelBg')
     assert owner['infoPanelFrame'].instance.pixmap == 'pixmap'
     count = len(loaded)
     panel.show()
+    assert owner['infoPanelFrame'].visible and panel.frameJob is None
     # the same panel again: the picture is not made a second time
     assert len(loaded) == count
     # the backdrop comes in: the open panel gets it
     owner.backdrop = str(tmp_path / "backdrop.jpg")
     Image.new('RGB', (1920, 1080), (0, 0, 200)).save(owner.backdrop)
     panel.backgroundChanged()
+    # same place and size: the old picture stays meanwhile
+    assert owner['infoPanelFrame'].visible and len(loaded) == count
+    _frameDone(panel)
     assert len(loaded) == count + 1 and panel.frameKeys['info'][4] == owner.backdrop
     panel.showTech()
+    _frameDone(panel)
     assert owner['techPanelFrame'].visible and not owner['techPanelBg'].visible
     assert _rect(owner, 'techPanelFrame') == _rect(owner, 'techPanelBg')
     panel.hide()
     assert not owner['techPanelFrame'].visible and not owner['infoPanelFrame'].visible
+
+
+@needsPil
+def test_panel_picture_does_not_stop_the_gui(panelModule, monkeypatch):
+    # hidden, changed or closed while the worker is still at it
+    go, started = threading.Event(), []
+    makePicture = panelModule.makePanelPicture
+
+    def slow(target, *args):
+        started.append(args)
+        assert go.wait(20)
+        return makePicture(target, *args)
+    monkeypatch.setattr(panelModule, 'makePanelPicture', slow)
+    monkeypatch.setattr(panelModule, 'LoadPixmap', lambda path, cached=True: 'pixmap')
+    owner = _BackdropOwner()
+    panel = _techPanel(panelModule, owner)
+    panel.show()
+    panel._frameJobDone()
+    assert panel.frameJob is not None and owner['infoPanelBg'].visible
+    panel.showTech()
+    panel.hide()
+    go.set()
+    _frameDone(panel)
+    # both are ready for the next INFO, nothing appears on its own
+    assert len(started) == 2 and panel.frameKeys['info'] and panel.frameKeys['tech']
+    assert not owner['infoPanelFrame'].visible and not owner['techPanelFrame'].visible
+    panel.show()
+    assert owner['infoPanelFrame'].visible and panel.frameJob is None
+
+    panel = _techPanel(panelModule, _BackdropOwner())
+    panel.show()
+    panel.close()
+    assert panel.frameJob is None and not panel.frameTimer.running
+    assert not os.path.exists(panelModule.PANEL_PICTURE % 'info')
 
 
 @needsPil
@@ -1137,6 +1200,7 @@ def test_dark_setting_and_no_pil(panelModule, monkeypatch, tmp_path):
     owner.backdrop = str(tmp_path / "backdrop.jpg")
     panel = _techPanel(panelModule, owner)
     panel.show()
+    _frameDone(panel)
     # rounded, but without the picture
     assert owner['infoPanelFrame'].visible and panel.frameKeys['info'][4:] == ('', '')
 
@@ -1145,7 +1209,10 @@ def test_dark_setting_and_no_pil(panelModule, monkeypatch, tmp_path):
     monkeypatch.setattr(panelModule, 'makePanelPicture', noPil)
     panel = _techPanel(panelModule, _BackdropOwner())
     panel.show()
+    _frameDone(panel)
     assert panel.framesFailed and panel.owner['infoPanelBg'].visible and not panel.owner['infoPanelFrame'].visible
+    panel.show()
+    assert panel.frameJob is None
 
 
 def _skinText(name):

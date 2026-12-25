@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-LAST_MODIFIED = "13.11.2026"
+LAST_MODIFIED = "25.12.2026"
 # 03.10.2026 - wpolsce.pl is now wpolsce24.tv (Nuxt site with a JSON CMS API):
 #   live channel (OnNetwork player), latest video articles, the channel's programmes
 #   (YouTube playlists), news sections (video articles only, /api/cms/articles) and search
@@ -222,6 +222,12 @@ class WPolscePL(GenericFolderWatchedScraperMixin, CBaseHostClass):
             printExc()
             items = []
         for item in items:
+            if item.get("type") == "more" or item.get("is_pagination"):
+                params = dict(cItem)
+                params.update({"good_for_fav": False, "category": "list_programme", "title": _("Next page"), "url": item.get("url", ""),
+                               "page": item.get("page", "2")})
+                self.addDir(params)
+                continue
             if item.get("type") != "video" or not item.get("url"):
                 continue
             params = dict(cItem)

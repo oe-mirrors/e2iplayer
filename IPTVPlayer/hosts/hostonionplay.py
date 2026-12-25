@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-LAST_MODIFIED = "12.12.2026"
+LAST_MODIFIED = "25.12.2026"
 # onionplay.ae: English movies and series (WordPress DooPlay); its search sits behind Cloudflare, the
 # sitemaps of its movies and series are searched instead
 import re
@@ -264,9 +264,10 @@ class OnionPlay(GenericFolderWatchedScraperMixin, CBaseHostClass):
             season = list(seasons)[0]
             self.listEpisodes(dict(cItem, s_season=season), seasons[season])
             return
+        show = cItem.get("s_title", "") or cItem.get("title", "")
         for season in sorted(seasons):
             params = stripPagerKeys(dict(cItem), PAGING_KEYS)
-            params.update({"good_for_fav": True, "category": "op_season", "title": "%s %d" % (_("Season"), season), "s_season": season})
+            params.update({"good_for_fav": True, "category": "op_season", "title": "%s - %s %d" % (show, _("Season"), season), "s_title": show, "s_season": season})
             self.addDir(params)
 
     def listEpisodes(self, cItem, episodes=None):

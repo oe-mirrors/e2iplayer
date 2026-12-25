@@ -1,5 +1,6 @@
 # Offline test of the list font (components/skinchrome.py listFont / listRowHeight): the tier default, the
 # Enigma2 skin's "iptvlistitem" alias and the "List font size" option. Enigma2 is stubbed.
+import ast
 import importlib.util
 import os
 import sys
@@ -111,3 +112,19 @@ def test_small_shrinks_font_and_rows(chrome):
     assert font == 17 and rowH < 32 and 530 % rowH < 530 // rowH
     # pickers get lower with the smaller rows
     assert chrome.choiceBoxHeight(5) == int(5 * 34 / 1.5) + 176
+
+
+@pytest.mark.parametrize("attribute", ["domScreens", "dom_screens"])
+def test_display_skin_with_an_own_screen(chrome, attribute):
+    # iptvlcd.skinHasScreen: Enigma2 keeps the screens of the skins under one of two names
+    source = os.path.join(ROOT, "components", "iptvlcd.py")
+    with open(source, encoding="utf-8") as f:
+        nodes = [n for n in ast.parse(f.read()).body if isinstance(n, ast.FunctionDef) and n.name == "skinHasScreen"]
+    scope = {}
+    exec(compile(ast.Module(body=nodes, type_ignores=[]), source, "exec"), scope)
+    for name in ("Plugins", "Plugins.Extensions", "Plugins.Extensions.IPTVPlayer", "Plugins.Extensions.IPTVPlayer.components"):
+        _stubModule(name)
+    sys.modules["Plugins.Extensions.IPTVPlayer.components.skinchrome"] = chrome
+    setattr(chrome._skin, attribute, {"IPTVPlayerLCDScreen": object()})
+    assert scope["skinHasScreen"]("IPTVPlayerLCDScreen") is True
+    assert scope["skinHasScreen"]("IPTVPlayerInfoLCDScreen") is False

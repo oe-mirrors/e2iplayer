@@ -5,7 +5,7 @@
 	<widget source="global.CurrentTime" render="Label" position="520,1034" size="172,28" font="Regular; 24" backgroundColor="background" foregroundColor="#bbff" transparent="1" zPosition="1" halign="right">
 		<convert type="ClockToText">Format:%a %d.%m.%Y</convert>
 	</widget>
-	<widget name="headertext" position="600,8" zPosition="1" size="1544,64" font="Regular; 35" transparent="1" valign="center" backgroundColor="#bbff" foregroundColor="#bbff" halign="left"/>
+	<widget name="headertext" position="600,8" zPosition="1" size="1300,64" font="Regular; 35" transparent="1" valign="center" backgroundColor="#bbff" foregroundColor="#bbff" halign="left"/>
 	<widget name="list" position="25,100" size="670,848" scrollbarMode="showOnDemand" enableWrapAround="1" transparent="1" selectionPixmap="/usr/lib/enigma2/python/Plugins/Extensions/IPTVPlayer/skins/Opesboy_1080p/icons/selbutton.png"/>
 	<widget name="console" position="1376,108" size="509,950" zPosition="1" font="Regular;34" transparent="1"/>
 	<widget name="spinner" zPosition="3" position="925,800" size="16,16" transparent="1" alphatest="blend"/>

@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-LAST_MODIFIED = "04.10.2026"
+LAST_MODIFIED = "25.12.2026"
 # 04.10.2026 - new host for m4ustream.com (the new domain of StreamM4u)
 #   - Cloudflare: every page and ajax request goes through getPageCFProtection (MyE2i solves the
 #     browser check, the solving User-Agent is remembered next to the cookie jar)
@@ -296,9 +296,10 @@ class M4uStream(GenericFolderWatchedScraperMixin, CBaseHostClass):
         if len(seasons) <= 1:
             self.listEpisodes(cItem, episodes)
             return
+        show = cItem.get("s_title", "") or cItem.get("title", "")
         for season in seasons:
             params = stripPagerKeys(dict(cItem), PAGING_KEYS)
-            params.update({"good_for_fav": True, "category": "m4_season", "title": "%s %d" % (_("Season"), season), "s_season": season})
+            params.update({"good_for_fav": True, "category": "m4_season", "title": "%s - %s %d" % (show, _("Season"), season), "s_title": show, "s_season": season})
             self.addDir(params)
 
     def listEpisodes(self, cItem, episodes=None):

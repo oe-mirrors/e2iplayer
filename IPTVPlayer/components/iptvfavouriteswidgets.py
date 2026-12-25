@@ -14,7 +14,7 @@ from Plugins.Extensions.IPTVPlayer.components.iptvlist import IPTVMainNavigatorL
 from Plugins.Extensions.IPTVPlayer.components.iptvlcd import infoSummaryIfWanted, lcdListText, lcdSetInfo
 from Plugins.Extensions.IPTVPlayer.components import skinchrome
 from Plugins.Extensions.IPTVPlayer.components.cover import Cover
-from Plugins.Extensions.IPTVPlayer.components.iptvchoicebox import IPTVChoiceBoxWidget, IPTVChoiceBoxItem, openChoiceBox, openSortChoiceBox, sortOrderTitle
+from Plugins.Extensions.IPTVPlayer.components.iptvchoicebox import IPTVChoiceBoxItem, openChoiceBox, openSortChoiceBox, sortOrderTitle
 ###################################################
 
 ###################################################
@@ -41,7 +41,6 @@ class IPTVFavouritesAddNewGroupWidget(Screen):
 
         self.onShown.append(self.onStart)
         self.favourites = favourites
-        self.started = False
         self.group = None
 
     def onStart(self):
@@ -67,6 +66,8 @@ class IPTVFavouritesAddNewGroupWidget(Screen):
             return False, _("Name is not valid.\nPlease remove special characters.")
         else:
             group_id = text.lower()
+            if self.favourites.isReservedGroupId(group_id):
+                return False, self.favourites.getReservedGroupError(text)
             idx = self.favourites._getGroupIdx(group_id)
             if -1 != idx:
                 return False, _("Group \"%s\" already exists.") % group_id
@@ -94,7 +95,6 @@ class IPTVFavouritesAddItemWidget(Screen):
         Screen.__init__(self, session)
 
         self.onShown.append(self.onStart)
-        self.started = False
         # favItem: one CFavItem (result True when added), or a list of them - the marked rows of a list, all
         # added to the one group picked (result: how many were added, the others were in it already; None when
         # no group was picked or saving failed)
@@ -277,7 +277,6 @@ class IPTVFavouritesMainWidget(Screen):
         self.onShown.append(self.onStart)
         self.onClose.append(self.__onClose)
         self.favourites = None
-        self.started = False
         self.menu = GROUPS_VIEW  # "items"
         self.modified = False
 
@@ -398,9 +397,8 @@ class IPTVFavouritesMainWidget(Screen):
         lcdSetInfo(self, text=lcdListText(self["list"]))
 
     def keyExit(self):
+        self._endReordering()
         if GROUPS_VIEW == self.menu:
-            if self.duringMoving:
-                self._changeMode()
             if self.modified:
                 self.askForSave()
             else:
@@ -441,6 +439,9 @@ class IPTVFavouritesMainWidget(Screen):
         if GROUPS_VIEW == self.menu:
             sel = self.getSelectedItem()
             if None is sel:
+                return
+            # a group whose file is broken: the reason is shown, the list of groups stays
+            if not self.loadGroupItems(sel.privateData):
                 return
 
             self.menu = sel.privateData
@@ -623,6 +624,12 @@ class IPTVFavouritesMainWidget(Screen):
     def _itemCloned(self, ret):
         if ret:
             self.modified = True
+
+    def _endReordering(self):
+        self.reorderingMode = False
+        self["key_yellow"].setText(self.IDS_ENABLE_REORDERING)
+        if self.duringMoving:
+            self._changeMode()
 
     def _changeMode(self):
         if not self.duringMoving:

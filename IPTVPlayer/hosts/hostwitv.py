@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-LAST_MODIFIED = "19.11.2026"
+LAST_MODIFIED = "25.12.2026"
 # Coding: BY MOHAMED_OS
 # 19.11.2026 - new domain witv.channel (witv.eu forwards to a "find the new address" page)
 # 08.10.2026 - ported to the python3 framework / host standard
@@ -91,6 +91,10 @@ class WiTV(CBaseHostClass):
                 return
         self.MAIN_URL = domains[-1]
 
+    def _siteUrl(self, url):
+        # a favourite keeps the domain of the day it was saved
+        return re.sub(r"^https?://[^/]+/", lambda m: self.getMainUrl(), url)
+
     def _channelNumber(self, url):
         num = self.cm.ph.getSearchGroups(url, r"/chaines-live/(\d+)-")[0]
         return int(num) if num else 0
@@ -107,7 +111,7 @@ class WiTV(CBaseHostClass):
         icon = self.cm.ph.getSearchGroups(item, r'<img[^>]+src="([^"]+)"')[0]
         desc = "%s%s:%s %s" % (E2ColoR("yellow"), _("Category"), E2ColoR("white"), group) if group else ""
         return {"name": "category", "category": "wt_channel", "good_for_fav": True, "title": title, "url": url,
-                "icon": self.getFullIconUrl(icon) if icon else self.DEFAULT_ICON_URL, "desc": desc}
+                "icon": self.getFullIconUrl(icon) if icon else self.DEFAULT_ICON_URL, "desc": desc, "live": True}
 
     def _listChannels(self, data, group=""):
         count = 0
@@ -136,14 +140,14 @@ class WiTV(CBaseHostClass):
         self.listsTab(self.searchItems(), cItem)
 
     def listChannels(self, cItem):
-        sts, data = self.getPage(cItem["url"])
+        sts, data = self.getPage(self._siteUrl(cItem["url"]))
         if not sts:
             return
         if not self._listChannels(data, cItem.get("title", "")):
             SetIPTVPlayerLastHostError(_("No stream available"))
 
     def listSchedule(self, cItem):
-        sts, data = self.getPage(cItem["url"])
+        sts, data = self.getPage(self._siteUrl(cItem["url"]))
         if not sts:
             return
         for day, label in (("today", _("Today")), ("tomorrow", _("Tomorrow"))):
@@ -160,7 +164,7 @@ class WiTV(CBaseHostClass):
                 desc = " | ".join("%s%s:%s %s" % (E2ColoR("yellow"), k, E2ColoR("white"), v) for k, v in
                                   ((_("Date"), label), (_("Time"), start), (_("Channel"), channel)) if v)
                 self.addVideo({"name": "category", "category": "wt_event", "good_for_fav": True, "title": title, "url": url,
-                               "icon": self.DEFAULT_ICON_URL, "desc": desc})
+                               "icon": self.DEFAULT_ICON_URL, "desc": desc, "live": True})
         if not self.currList:
             SetIPTVPlayerLastHostError(_("No stream available"))
 
@@ -192,7 +196,7 @@ class WiTV(CBaseHostClass):
             group = ensure_str(item.get("c", ""))
             desc = "%s%s:%s %s" % (E2ColoR("yellow"), _("Category"), E2ColoR("white"), group) if group else ""
             self.addVideo({"name": "category", "category": "wt_channel", "good_for_fav": True, "title": title, "url": url,
-                           "icon": self.getFullIconUrl(icon) if icon else self.DEFAULT_ICON_URL, "desc": desc})
+                           "icon": self.getFullIconUrl(icon) if icon else self.DEFAULT_ICON_URL, "desc": desc, "live": True})
 
     ###################################################
     # links
@@ -261,7 +265,8 @@ class WiTV(CBaseHostClass):
         printDBG("WiTV.getLinksForVideo [%s]" % cItem.get("url", ""))
         if self.MAIN_URL is None:
             self.selectDomain()
-        sts, data = self.getPage(cItem["url"])
+        channelUrl = self._siteUrl(cItem["url"])
+        sts, data = self.getPage(channelUrl)
         if not sts:
             return []
         urltab = []
@@ -281,7 +286,7 @@ class WiTV(CBaseHostClass):
             if not playerId or queue.index(playerId) < idx - 1 or (playerId.isdigit() and len(playerId) <= 5):
                 continue  # DaddyLive player (short numeric id, iframe to wideiptv / matchora) or a server listed twice
             playerUrl = self.getFullUrl("/player/source2/?id=%s" % playerId)
-            hlsUrl, pageUrl, page = self._playerHls(playerUrl, cItem["url"])
+            hlsUrl, pageUrl, page = self._playerHls(playerUrl, channelUrl)
             for serverId, label in self._playerServers(page):
                 # the same server has other labels in other groups: its own bar names it
                 if serverId == playerId or serverId not in labels:
@@ -299,7 +304,7 @@ class WiTV(CBaseHostClass):
             name = "%s %d" % (_("Server"), len(urltab) + 1)
             if labels.get(playerId):
                 name += " (%s)" % labels[playerId]
-            urltab.append({"name": name, "url": strwithmeta(playerUrl, {"Referer": cItem["url"], "wt_hls": hlsUrl, "wt_page": pageUrl}), "need_resolve": 1})
+            urltab.append({"name": name, "url": strwithmeta(playerUrl, {"Referer": channelUrl, "wt_hls": hlsUrl, "wt_page": pageUrl}), "need_resolve": 1})
         if not urltab:
             SetIPTVPlayerLastHostError(_("No stream available"))
             return []

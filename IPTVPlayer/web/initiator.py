@@ -3,11 +3,21 @@ from Plugins.Extensions.WebInterface.WebChilds.Toplevel import addExternalChild
 from Tools.Directories import resolveFilename, SCOPE_PLUGINS
 
 from .webSite import RootPage, StartPage, HostsPage, UseHostPage, DownloaderPage, SettingsPage, LogsPage, SearchPage
-from .webApi import ApiResource
-from twisted.web import static
+from twisted.web import resource, static
 
 from Plugins.Extensions.IPTVPlayer.tools.iptvtools import GetPluginDir
 from . import settings
+
+
+class ApiResource(resource.Resource):
+	# webApi.py loads most of the plugin (hosts, players, downloaders): only for a page that is really opened,
+	# not at every start of enigma2
+	isLeaf = True
+
+	def render(self, req):
+		from .webApi import ApiResource as WebApiResource
+		return WebApiResource().render(req)
+
 
 # only the pages, the JSON interface, the web assets and the plugin icons are served - not the plugin files
 IPTVwebRoot = RootPage()

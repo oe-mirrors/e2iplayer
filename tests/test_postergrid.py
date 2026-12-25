@@ -457,8 +457,10 @@ def test_poster_not_shown_reported(pg, monkeypatch):
     assert grid.failed == [('http://x/0.jpg', '/tmp/0.jpg')]
     assert 'http://x/0.jpg' not in grid.paths and '/tmp/0.jpg' not in grid.loader.cache
     # its new download later is still drawn (the url is no longer in paths / pending), a foreign one is not
+    grid._redraw()
     starts = grid.redrawTimer.starts
     grid.posterChanged('http://x/0.jpg')
+    grid._redraw()
     assert grid.redrawTimer.starts == starts + 1
     grid.posterChanged('http://other/list.jpg')
     assert grid.redrawTimer.starts == starts + 1
@@ -578,3 +580,53 @@ def test_markers_same_size_on_flat_and_high_logos(pg, tmp_path, monkeypatch):
     stars = [e[1] for e in grid.buildEntry(0)[1:] if e[0] == 'pixmap' and e[1]['png'] is star]
     assert len(stars) == 2 and stars[0]['size'] == stars[1]['size']
     assert stars[0]['size'][1] == max(min(grid.posterW, grid.posterH) // 4, 14)
+
+
+def test_dropped_downloads_are_asked_for_again(pg):
+    grid = _grid(pg)
+    grid.setList([(x,) for x in _items(25)])
+    _paint(grid, 0)
+    asked = len(grid.asked)
+    _paint(grid, 0)
+    assert len(grid.asked) == asked > 0
+    grid.forgetPending()
+    _paint(grid, 0)
+    assert len(grid.asked) == 2 * asked
+
+
+def test_red_x_is_asked_for_again_with_the_next_list(pg, monkeypatch):
+    monkeypatch.setattr(os.path, 'isfile', lambda p: True)
+    paths = {'http://x/0.jpg': '/icons/CoverError.png', 'http://x/1.jpg': '/tmp/1.jpg'}
+    grid = _grid(pg, paths)
+    grid.setPosterSource(grid.posterPath, grid.posterFailed, '/icons/CoverError.png')
+    items = [(x,) for x in _items(25)]
+    grid.setList(items)
+    _paint(grid, 0)
+    grid.setList(items)
+    del grid.asked[:]
+    _paint(grid, 0)
+    assert 'http://x/0.jpg' in grid.asked and 'http://x/1.jpg' not in grid.asked
+
+
+def test_picture_decoded_for_another_tile_size(pg, monkeypatch):
+    monkeypatch.setattr(os.path, 'isfile', lambda p: True)
+    loader = pg._PosterLoader(lambda: None, lambda path: False)
+    loader.setSize(100, 150, 10)
+    assert loader.get('/tmp/a.jpg') is None
+    loader.setSize(160, 90, 10)
+    loader._decodeCallBack()
+    assert '/tmp/a.jpg' not in loader.cache and loader.picload.started == ['/tmp/a.jpg'] * 2
+    loader._decodeCallBack()
+    assert loader.cache['/tmp/a.jpg'].size().width() == 160
+
+
+def test_redraw_is_not_put_off_by_more_pictures(pg):
+    grid = _grid(pg)
+    grid.setList([(x,) for x in _items(25)])
+    starts = grid.redrawTimer.starts
+    for i in range(10):
+        grid.posterChanged('http://x/%d.jpg' % i)
+    assert grid.redrawTimer.starts == starts + 1
+    grid._redraw()
+    grid.posterChanged('http://x/11.jpg')
+    assert grid.redrawTimer.starts == starts + 2

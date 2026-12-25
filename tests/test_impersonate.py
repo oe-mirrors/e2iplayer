@@ -436,7 +436,7 @@ def pc(tmp_path, monkeypatch):
     _module(PKG + ".tools.iptvtools", AtomicWriteBytes=lambda p, d: open(p, 'wb').write(d), AtomicWriteText=lambda p, t, e='utf-8', er='replace': open(p, 'wb').write(t.encode(e, er)), GetDefaultLang=lambda: "en", GetTmpDir=lambda f="": os.path.join(str(tmp_path), f),
             iptv_system=None, IsExecutable=lambda p: False, IsHttpsCertValidationEnabled=lambda: True,
             printDBG=lambda *a: logs.append(" ".join(str(x) for x in a)), printExc=lambda *a: logs.append("EXC"), rm=os.remove,
-            UsePyCurl=lambda: False)
+            UsePyCurl=lambda: False, registerLogSecret=lambda *a: None)
     ci = _load(PKG + ".libs.curlimpersonate", os.path.join(ROOT, "libs", "curlimpersonate.py"))
     ci.resetCache()
     monkeypatch.setattr(ci, "CA_BUNDLE", str(tmp_path / "no-ca.crt"))

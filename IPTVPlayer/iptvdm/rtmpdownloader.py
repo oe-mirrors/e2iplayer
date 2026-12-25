@@ -8,11 +8,12 @@
 ###################################################
 # LOCAL import
 ###################################################
-from Plugins.Extensions.IPTVPlayer.tools.iptvtools import printDBG, printExc, iptv_system, eConnectCallback, GetNice, E2PrioFix
+from Plugins.Extensions.IPTVPlayer.tools.iptvtools import printDBG, iptv_system, eConnectCallback, GetNice, E2PrioFix
 from Plugins.Extensions.IPTVPlayer.tools.iptvtypes import enum
 from Plugins.Extensions.IPTVPlayer.iptvdm.basedownloader import BaseDownloader
 from Plugins.Extensions.IPTVPlayer.iptvdm.iptvdh import DMHelper
 from Plugins.Extensions.IPTVPlayer.iptvdm.downloaderhelpers import shellQuote, shellSingleQuote, terminateToolsOfFile
+from Plugins.Extensions.IPTVPlayer.libs.pCommon import maskSecrets
 ###################################################
 
 ###################################################
@@ -20,9 +21,7 @@ from Plugins.Extensions.IPTVPlayer.iptvdm.downloaderhelpers import shellQuote, s
 ###################################################
 from Tools.BoundFunction import boundFunction
 from enigma import eConsoleAppContainer
-from time import sleep
 import re
-import datetime
 ###################################################
 
 ###################################################
@@ -62,7 +61,6 @@ class RtmpDownloader(BaseDownloader):
 
     def _getCMD(self, url):
         paramsL = ['help', 'url', 'rtmp', 'host', 'port', 'socks', 'protocol', 'playpath', 'playlist', 'swfUrl', 'tcUrl', 'pageUrl', 'app', 'swfhash', 'swfsize', 'swfVfy', 'swfAge', 'auth', 'conn', 'flashVer', 'live', 'subscribe', 'realtime', 'flv', 'resume', 'timeout', 'start', 'stop', 'token', 'jtv', 'weeb', 'hashes', 'buffer', 'skip', 'quiet', 'verbose', 'debug']
-        paramsS = ['h', 'i', 'r', 'n', 'c', 'S', 'l', 'y', 'Y', 's', 't', 'p', 'a', 'w', 'x', 'W', 'X', 'u', 'C', 'f', 'v', 'd', 'R', 'o', 'e', 'e', 'A', 'B', 'T', 'j', 'J', '#', 'b', 'k', 'q', 'V', 'z']
         paramsRequireValue = ['pageUrl']
 
         url = 'rtmp ' + url
@@ -118,37 +116,8 @@ class RtmpDownloader(BaseDownloader):
         self.fileExtension = ''  # should be implemented in future
 
         rtmpdump_url = self._getCMD(url)
-
-        if 0:
-            # rtmpdump -r rtmp://5.79.71.195/stream/ --playpath=3001_goldvod --swfUrl=http://goldvod.tv:81/j/jwplayer/jwplayer.flash.swf --pageUrl=http://goldvod.tv/tv-online/tvp1.html -o tvp1.flv
-            tmpTab = url.split(' ')
-            rtmpdump_url = '"' + tmpTab[0].strip() + '"'
-            del tmpTab[0]
-
-            prevflashVer = ''
-            for item in tmpTab:
-                item = item.strip()
-                # ignore empty and live params
-                if '' != prevflashVer:
-                    rtmpdump_url += ' --' + prevflashVer[0:-1] + ' ' + item + '"'
-                    prevflashVer = ''
-                    continue
-                idx = item.find('=')
-                if -1 == idx:
-                    continue
-                argName = item[:idx]
-                argValue = item[idx + 1:]
-                if 'live' in argName:
-                    item = 'live'
-                else:
-                    item = '%s="%s"' % (argName, argValue)
-
-                if 'flashVer' == argName:
-                    prevflashVer = item
-                    continue
-                rtmpdump_url += ' --' + item
         cmd = DMHelper.GET_RTMPDUMP_PATH() + " " + rtmpdump_url + ' --realtime -o "' + shellQuote(self.filePath) + '" > /dev/null 2>&1'
-        printDBG("rtmpdump cmd[%s]" % cmd)
+        printDBG("rtmpdump cmd[%s]" % maskSecrets(cmd))
 
         self.console = eConsoleAppContainer()
         self.console_appClosed_conn = eConnectCallback(self.console.appClosed, self._cmdFinished)
@@ -198,6 +167,9 @@ class RtmpDownloader(BaseDownloader):
         elif 0 >= self.localFileSize:
             self.status = DMHelper.STS.ERROR
         elif self.remoteFileSize > 0 and self.remoteFileSize > self.localFileSize:
+            self.status = DMHelper.STS.INTERRUPTED
+        elif code != 0 and not re.search(r'\slive(?:=1|\s|$)', self.url):
+            # rtmpdump: 1 = failed, 2 = incomplete; a live stream has no end of its own
             self.status = DMHelper.STS.INTERRUPTED
         else:
             self.status = DMHelper.STS.DOWNLOADED

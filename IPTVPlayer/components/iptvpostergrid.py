@@ -95,6 +95,7 @@ class _PosterLoader:
         self.cache = OrderedDict()  # path -> pixmap, None: the picture can't be shown
         self.queue = []
         self.current = None
+        self.currentSize = None  # the size current is decoded to
         self.width = self.height = 0
         self.maxCache = 40
         self.maxQueue = 40
@@ -129,6 +130,7 @@ class _PosterLoader:
                 self.picload.setPara(PicLoadPara(self.width, self.height, path))
                 if 0 == self.picload.startDecode(path):
                     self.current = path
+                    self.currentSize = (self.width, self.height)
                     return
             self._failed(path)
         self.current = None
@@ -152,7 +154,11 @@ class _PosterLoader:
         if path is None:
             return
         pixmap = self.picload.getData()
-        if pixmap is None:
+        if self.currentSize != (self.width, self.height):
+            # the tiles changed their size meanwhile (list / shape of the pictures)
+            if path not in self.queue:
+                self.queue.append(path)
+        elif pixmap is None:
             self._failed(path)
         else:
             self._store(path, pixmap)
@@ -205,6 +211,7 @@ class IPTVPosterGridList(IPTVMainNavigatorList):
         self.loader = None
         self.redrawTimer = None
         self.redrawTimer_conn = None
+        self.redrawPending = False
         screenH = getDesktop(0).size().height()
         self._applyGridFont()
         self.pad = max(3, screenH // 240)
@@ -234,6 +241,12 @@ class IPTVPosterGridList(IPTVMainNavigatorList):
         self.posterPath = posterPath
         self.posterFailed = posterFailed
         self.errorPath = errorPath
+        self.paths = {}
+        self.pending = set()
+
+    def forgetPending(self):
+        # the download queue was emptied: a picture not on disk yet is asked for again when its tile is painted
+        self.pending.clear()
 
     def onCreate(self):
         IPTVMainNavigatorList.onCreate(self)
@@ -246,6 +259,7 @@ class IPTVPosterGridList(IPTVMainNavigatorList):
             self.redrawTimer.stop()
         self.redrawTimer_conn = None
         self.redrawTimer = None
+        self.redrawPending = False
         if self.loader is not None:
             self.loader.close()
             self.loader = None
@@ -266,7 +280,8 @@ class IPTVPosterGridList(IPTVMainNavigatorList):
         # only the pictures of this list are remembered
         urls = {getattr(item, 'iconimage', '') for item in items}
         self.urls = urls
-        self.paths = {url: path for url, path in self.paths.items() if url in urls}
+        # (not the red X: a picture that failed is asked for again)
+        self.paths = {url: path for url, path in self.paths.items() if url in urls and path != self.errorPath}
         self.pending &= urls
         if len(self.sizes) > 1000:
             self.sizes = {}
@@ -429,10 +444,13 @@ class IPTVPosterGridList(IPTVMainNavigatorList):
             self._scheduleRedraw()
 
     def _scheduleRedraw(self):
-        if self.redrawTimer is not None and self.gridMode:
+        # a started timer is not started anew: with pictures coming faster than that it would never fire
+        if self.redrawTimer is not None and self.gridMode and not self.redrawPending:
+            self.redrawPending = True
             self.redrawTimer.start(100, True)
 
     def _redraw(self):
+        self.redrawPending = False
         try:
             if self.relayoutPending:
                 self.relayoutPending = False

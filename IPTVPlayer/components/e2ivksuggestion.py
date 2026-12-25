@@ -11,7 +11,7 @@ import six
 
 class AutocompleteSearch:
 
-    def __init__(self, provider, historyList=[]):
+    def __init__(self, provider):
         printDBG("AS.__init__")
 
         self.lock = threading.Lock()
@@ -30,13 +30,6 @@ class AutocompleteSearch:
         self.timer_started = False
         self.callback = None
         self.provider = provider
-
-        self.historyList = []
-        for item in historyList:
-            try:
-                self.historyList.append((item.decode('utf-8').lower(), item))
-            except Exception:
-                printExc()
 
     def __del__(self):
         printDBG("AS.__del__")
@@ -110,15 +103,6 @@ class AutocompleteSearch:
                 self.event.clear()
 
             if stamp != prevStamp:
-                if self.historyList:
-                    try:
-                        ltext = six.ensure_str(text).lower()
-                        for item in self.historyList:
-                            if item[0] == ltext:
-                                retList.append(item[1])
-                    except Exception:
-                        printExc()
-
                 try:
                     text = six.ensure_str(text).lower()
                     locale = six.ensure_str(locale)

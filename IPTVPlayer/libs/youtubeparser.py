@@ -3,7 +3,7 @@
 # LOCAL import
 from Plugins.Extensions.IPTVPlayer.libs.youtube_dl.extractor.youtube import YoutubeIE, YT_TV_CLIENT_VERSION
 from Plugins.Extensions.IPTVPlayer.libs.youtube_oauth import YouTubeOAuth
-from Plugins.Extensions.IPTVPlayer.tools.iptvtools import printDBG, printExc, IsExecutable
+from Plugins.Extensions.IPTVPlayer.tools.iptvtools import printDBG, printExc, IsExecutable, getDebugMode
 from Plugins.Extensions.IPTVPlayer.libs.pCommon import common
 from Plugins.Extensions.IPTVPlayer.components.iptvplayerinit import TranslateTXT as _
 from Plugins.Extensions.IPTVPlayer.libs.urlparserhelper import decorateUrl
@@ -20,7 +20,6 @@ from Plugins.Extensions.IPTVPlayer.p2p3.UrlParse import urlparse, urlunparse, pa
 import json
 import re
 import time
-from datetime import timedelta
 from Components.Language import language
 from Components.config import config, ConfigSelection, ConfigYesNo
 
@@ -191,7 +190,7 @@ class YouTubeParser:
         if not self.sessionToken:
             token = self.cm.ph.getSearchGroups(data, '''"XSRF_TOKEN":"([^"]+?)"''')[0]
             if token:
-                printDBG("Update session token: %s" % token)
+                printDBG("Update session token")
                 self.sessionToken = token
                 self.postdata = {"session_token": token}
 
@@ -293,10 +292,12 @@ class YouTubeParser:
         # still serves (webm/3gp progressive formats died years ago).
         retHLSList = []
         retList = []
+        debug = getDebugMode() != ''
         for item in linksList:
-            printDBG(">>>>>>>>>>>>>>>>>>>>>")
-            printDBG(str(item))
-            printDBG("<<<<<<<<<<<<<<<<<<<<<")
+            if debug:
+                printDBG(">>>>>>>>>>>>>>>>>>>>>")
+                printDBG(str(item))
+                printDBG("<<<<<<<<<<<<<<<<<<<<<")
             if "mp4" == item["ext"]:
                 if "yes" == item["m3u8"]:
                     # "<height>p" from YoutubeIE._extract_hls_variants; "720p60" / "1080p60" labels pass too (#906)
@@ -645,6 +646,17 @@ class YouTubeParser:
         })
 
     # VIDEO DATA PARSER
+    @staticmethod
+    def _isLiveRenderer(videoJson):
+        # on air now (not the recording of a stream, not an announced one); the labels are translated, the styles not
+        for badge in videoJson.get("badges") or []:
+            if (badge.get("metadataBadgeRenderer") or {}).get("style") == "BADGE_STYLE_TYPE_LIVE_NOW":
+                return True
+        for overlay in videoJson.get("thumbnailOverlays") or []:
+            if (overlay.get("thumbnailOverlayTimeStatusRenderer") or {}).get("style") == "LIVE":
+                return True
+        return False
+
     def getVideoData(self, videoJson):
         videoId = videoJson.get("videoId", "")
         if not videoId:
@@ -726,6 +738,8 @@ class YouTubeParser:
             "desc": desc,
             "video_id": ensure_str(videoId),
         }
+        if self._isLiveRenderer(videoJson):
+            params["live"] = True
         if titleBadges:
             params["title_badges"] = titleBadges  # kept when the original title replaces the translated one
         if self._isShortCommand(videoJson.get("navigationEndpoint", {})):
@@ -762,97 +776,6 @@ class YouTubeParser:
         else:
             return {}
 
-    # MENU ITEM PARSER
-    def getMenuItemData(self, itemJson):
-        try:
-            title = self._normalizeText(itemJson["title"]["simpleText"])
-            icon = self.getThumbnailUrl(itemJson)
-            cat = "feeds_" + title
-            try:
-                feedId = itemJson["navigationEndpoint"]["browseEndpoint"]["params"]
-                url = "https://www.youtube.com/feed/trending?bp=%s&pbj=1" % feedId
-            except Exception:
-                try:
-                    url = "https://www.youtube.com" + itemJson["navigationEndpoint"]["commandMetadata"]["webCommandMetadata"]["url"]
-                except Exception:
-                    printExc()
-                    return {}
-            if "/channel/" in url or "/@" in url:
-                return {"type": "category", "category": "channel", "title": title, "url": ensure_str(url), "icon": icon, "time": "", "desc": ""}
-            else:
-                return {"type": "feed", "category": cat, "title": title, "url": ensure_str(url), "icon": icon, "time": "", "desc": ""}
-        except Exception:
-            printExc()
-            return {}
-
-    # FEED PARSER
-    def getFeedsList(self, url):
-        printDBG("YouTubeParser.getFeedList")
-        currList = []
-        try:
-            sts, data = self.cm.getPage(url, self.http_params)
-            if sts:
-                self.checkSessionToken(data)
-                try:
-                    response = getInitialData(data)
-                    if response is None:
-                        return currList
-                    submenu = response["contents"]["twoColumnBrowseResultsRenderer"]["tabs"][0]["tabRenderer"]["content"]["sectionListRenderer"]["subMenu"]
-                    for item in submenu["channelListSubMenuRenderer"]["contents"]:
-                        menuJson = item.get("channelListSubMenuAvatarRenderer", "")
-                        if menuJson:
-                            params = self.getMenuItemData(menuJson)
-                            if params:
-                                printDBG(str(params))
-                                currList.append(params)
-                except Exception:
-                    printExc()
-        except Exception:
-            printExc()
-        return currList
-
-    # VIDEO FROM FEED PARSER
-    def getVideoFromFeed(self, url):
-        printDBG("YouTubeParser.getVideosFromFeed")
-        currList = []
-        try:
-            sts, data = self.cm.getPage(url, self.http_params)
-            if sts:
-                self.checkSessionToken(data)
-                try:
-                    response = json_loads(data)
-                    rr = {}
-                    for r in response:
-                        if r.get("response", ""):
-                            rr = r
-                            break
-                    if not rr:
-                        return []
-                    r1 = rr["response"]["contents"]["twoColumnBrowseResultsRenderer"]["tabs"][0]["tabRenderer"]["content"]["sectionListRenderer"]["contents"]
-                    r2 = r1[0]["itemSectionRenderer"]["contents"][0]["shelfRenderer"]["content"]["expandedShelfContentsRenderer"]["items"]
-                    for item in r2:
-                        chJson = item.get("channelRenderer", "")
-                        videoJson = item.get("videoRenderer", "")
-                        plJson = item.get("playlistRenderer", "")
-                        params = {}
-                        if videoJson:
-                            # it is a video
-                            params = self.getVideoData(videoJson)
-                        elif chJson:
-                            # it is a channel
-                            params = self.getChannelData(chJson)
-                        elif plJson:
-                            # it is a playlist
-                            params = self.getPlaylistData(plJson)
-                        if params:
-                            printDBG(str(params))
-                            currList.append(params)
-                except Exception:
-                    printExc()
-        except Exception:
-            printExc()
-        return currList
-
     # New parsing function for lockupViewModel
     def getLockupVideoData(self, lockupJson):
         videoId = lockupJson.get("contentId", "")
@@ -880,14 +803,17 @@ class YouTubeParser:
         # Duration of the overlays
         desc = []
         time = ""
+        live = False
         try:
             overlays = lockupJson["contentImage"]["thumbnailViewModel"]["overlays"]
             for overlay in overlays:
                 badge = overlay.get("thumbnailBottomOverlayViewModel", {}).get("badges", [])
                 if badge:
                     duration = badge[0].get("thumbnailBadgeViewModel", {}).get("text", "")
+                    # a live stream has its live label there instead
+                    live = badge[0].get("thumbnailBadgeViewModel", {}).get("badgeStyle") == "THUMBNAIL_OVERLAY_BADGE_STYLE_LIVE"
                     if duration:
-                        desc.append(_("Duration: %s") % self._normalizeText(duration))
+                        desc.append(self._normalizeText(duration) if live else _("Duration: %s") % self._normalizeText(duration))
                         break
         except Exception:
             pass
@@ -895,14 +821,12 @@ class YouTubeParser:
         try:
             meta_rows = lockupJson["metadata"]["lockupMetadataViewModel"]["metadata"]["contentMetadataViewModel"]["metadataRows"]
             for row in meta_rows:
-                parts = row.get("metadataParts", [])
-                for part in parts:
-                    text = part.get("text", {}).get("content", "")
-                    text = self._normalizeText(text)
-                    if text:
-                        desc.append(text)
-                        if not time and ("temu" in text or "godzin" in text or "minut" in text or "sekund" in text or "dni" in text or "tygodni" in text or "miesięcy" in text or "lat" in text or "Transmisja" in text):
-                            time = text
+                texts = [self._normalizeText(part.get("text", {}).get("content", "")) for part in row.get("metadataParts", [])]
+                texts = [text for text in texts if text]
+                desc.extend(texts)
+                # rows: [channel], [views, age] - the age is the last part of the last row with two parts
+                if len(texts) > 1:
+                    time = texts[-1]
         except Exception:
             pass
         desc_str = self._normalizeText(" | ".join(desc))
@@ -916,6 +840,8 @@ class YouTubeParser:
             "desc": desc_str,
             "video_id": ensure_str(videoId),
         }
+        if live:
+            params["live"] = True
         if self._isShortCommand(lockupJson.get("rendererContext", {}).get("commandContext", {}).get("onTap", {}).get("innertubeCommand", {})):
             self._markShort(params)
         return params
@@ -1154,14 +1080,16 @@ class YouTubeParser:
                 if parts:
                     lines.append(" ".join(parts))
         descLines = lines
+        live = False
         # duration overlay ("15:14"); a live tile shows its live label there instead
         for overlay in tile.get("header", {}).get("tileHeaderRenderer", {}).get("thumbnailOverlays", []):
             status = overlay.get("thumbnailOverlayTimeStatusRenderer")
             if not isinstance(status, dict):
                 continue
             text = ensure_str(self._getSimpleText(status.get("text", {})))
+            live = status.get("style") == "LIVE"
             if text:
-                descLines.insert(0, text if status.get("style") == "LIVE" else _("Duration: %s") % text)
+                descLines.insert(0, text if live else _("Duration: %s") % text)
             break
         icon = ""
         thumbs = self._firstFind(tile.get("header", {}), "thumbnails")
@@ -1182,6 +1110,8 @@ class YouTubeParser:
             "channel_title": owner,
             "video_id": ensure_str(videoId),
         }
+        if live:
+            params["live"] = True
         if tile.get("contentType") == "TILE_CONTENT_TYPE_SHORTS" or self._isShortCommand(tile.get("onSelectCommand", {})):
             self._markShort(params)
         return params
@@ -1486,10 +1416,13 @@ class YouTubeParser:
     def _parseSearchRenderers(self, response, currList):
         # search videos
         r2 = list(self.findKeys(response, "videoRenderer"))
-        printDBG("---------Returned DICT ------------")
-        for item in r2:
-            printDBG(str(item))
-        printDBG("---------------------")
+        # the renderer trees are big: their text is only built for a log that is written
+        debug = getDebugMode() != ''
+        if debug:
+            printDBG("---------Returned DICT ------------")
+            for item in r2:
+                printDBG(str(item))
+            printDBG("---------------------")
         for item in r2:
             params = self.getVideoData(item)
             if params:
@@ -1506,9 +1439,10 @@ class YouTubeParser:
 
         # search channels
         r2 = list(self.findKeys(response, "channelRenderer"))
-        printDBG("---------------------")
-        printDBG(json_dumps(r2))
-        printDBG("---------------------")
+        if debug:
+            printDBG("---------------------")
+            printDBG(json_dumps(r2))
+            printDBG("---------------------")
         for item in r2:
             params = self.getChannelData(item)
             if params:
@@ -1517,9 +1451,10 @@ class YouTubeParser:
 
         # search playlists
         r2 = list(self.findKeys(response, "playlistRenderer"))
-        printDBG("---------------------")
-        printDBG(json_dumps(r2))
-        printDBG("---------------------")
+        if debug:
+            printDBG("---------------------")
+            printDBG(json_dumps(r2))
+            printDBG("---------------------")
         for item in r2:
             params = self.getPlaylistData(item)
             if params:
@@ -1528,10 +1463,11 @@ class YouTubeParser:
 
         # New feature: lockupViewModel for playlists and channels in search
         r2 = list(self.findKeys(response, "lockupViewModel"))
-        printDBG("---------lockupViewModel in search ------------")
-        for item in r2:
-            printDBG(str(item)[:500])
-        printDBG("---------------------")
+        if debug:
+            printDBG("---------lockupViewModel in search ------------")
+            for item in r2:
+                printDBG(str(item)[:500])
+            printDBG("---------------------")
         for item in r2:
             self._appendLockupSearchItem(item, currList)
 
@@ -1584,9 +1520,10 @@ class YouTubeParser:
             urlNextPage = self.updateQueryUrl(url, {"pbj": "1", "ctoken": ctoken, "continuation": ctoken, "itct": itct})
             currList.append({"type": "more", "category": "search_next_page", "title": label, "page": str(int(page) + 1), "url": ensure_str(urlNextPage)})
         elif nP_new:
-            printDBG("-------------------------------------------------")
-            printDBG(json_dumps(nP_new))
-            printDBG("-------------------------------------------------")
+            if getDebugMode() != '':
+                printDBG("-------------------------------------------------")
+                printDBG(json_dumps(nP_new))
+                printDBG("-------------------------------------------------")
             nextPage = nP_new[0]
             ctoken = nextPage["continuationCommand"]["token"]
             itct = nextPage["clickTrackingParams"]

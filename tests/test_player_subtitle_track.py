@@ -43,7 +43,7 @@ class _Player(object):
         self.subConfig = {"auto_enable": False}
         self.fileSRC = src
         self.messages, self.loaded = [], []
-        self.subHandler = {"handler": types.SimpleNamespace(loadSubtitles=lambda path, enc: self.loaded.append(path) or True)}
+        self.subHandler = {"handler": types.SimpleNamespace(loadSubtitles=lambda path, enc: self.loaded.append((path, enc)) or True)}
         self.setMoviePlayerConfig = False
 
     def showMessage(self, msg, kind):
@@ -79,4 +79,13 @@ def test_existing_file_still_loads(tmp_path):
     srt.write_text("1\n00:00:01,000 --> 00:00:02,000\nHallo\n", encoding="utf-8")
     player = _Player([{"path": str(srt), "title": "de"}], 0, str(tmp_path / "film.mkv"))
     enable(player)
-    assert player.loaded == [str(srt)] and player.subHandler["enabled"]
+    assert player.loaded == [(str(srt), "utf-8")] and player.subHandler["enabled"]
+
+
+def test_encoding_of_the_track_is_used_again(tmp_path):
+    # found by uchardet when the file was chosen: the next play must not read it as UTF-8
+    srt = tmp_path / "film.srt"
+    srt.write_bytes(b"x")
+    player = _Player([{"path": str(srt), "title": "pl", "encoding": "windows-1250"}], 0, str(tmp_path / "film.mkv"))
+    _method()(player)
+    assert player.loaded == [(str(srt), "windows-1250")]

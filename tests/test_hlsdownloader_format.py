@@ -107,6 +107,8 @@ def hls():
                                    getBaseHLSDLCmd=lambda params: '/bin/hlsdl -q -f -b  -u "UA"  -h "Referer: https://r/" ',
                                    hlsdlSupportsResume=lambda: True, hasHlsdlResumeFile=lambda p: False,
                                    removeHlsdlResumeFiles=lambda p: None)
+    _stubModule("Plugins.Extensions.IPTVPlayer.libs")
+    _stubModule("Plugins.Extensions.IPTVPlayer.libs.pCommon", maskSecrets=lambda value: value)
     _stubModule("Plugins.Extensions.IPTVPlayer.iptvdm.iptvdh", DMHelper=helper)
     _stubModule("Plugins.Extensions.IPTVPlayer.iptvdm.downloaderhelpers", ensureText=lambda t: t.decode("utf-8") if isinstance(t, bytes) else t, fsPath=lambda p: p,
                 shellQuote=lambda t: t, executeConsoleCmd=lambda console, cmd: commands.append(cmd),

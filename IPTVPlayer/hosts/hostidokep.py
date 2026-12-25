@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-LAST_MODIFIED = "10.10.2026"
+LAST_MODIFIED = "25.12.2026"
 # 04.07.2025 - Blindspot
 # 10.10.2026 - rework for the current site: the sections and their maps come from the site's own menu, a map page
 #   gives its animations (video rows) and maps (picture rows) without fetching every file first; webcams: the tag
@@ -8,7 +8,6 @@ LAST_MODIFIED = "10.10.2026"
 #   favourites without menu state (also those of version 1.3), INFO from the site's own data, local icons, default
 #   user agent
 ###################################################
-HOST_VERSION = "1.4"
 ###################################################
 # LOCAL import
 ###################################################
@@ -57,7 +56,7 @@ SECTIONS_TAB = ["Időkép", "Hőtérkép", "Felhőkép", "Radar", "Térképek"]
 class Idokep(CBaseHostClass):
 
     # stable identity of a row (no state of an earlier menu)
-    FAV_FIELDS = ("name", "category", "type", "url", "title", "icon", "desc", "f_section", "f_cam")
+    FAV_FIELDS = ("name", "category", "type", "url", "title", "icon", "desc", "f_section", "f_cam", "live")
 
     def __init__(self):
         CBaseHostClass.__init__(self, {"history": "idokep", "cookie": "idokep.cookie"})
@@ -199,7 +198,7 @@ class Idokep(CBaseHostClass):
         page = min(page, lastPage)
         listTitle = self._listTitle(cItem)
         for cam, title, icon in cams[(page - 1) * pageSize:page * pageSize]:
-            self.addVideo({"name": "category", "good_for_fav": True, "title": title, "url": CAM_URL + cam, "f_cam": cam, "icon": icon or self.DEFAULT_ICON_URL,
+            self.addVideo({"name": "category", "good_for_fav": True, "live": True, "title": title, "url": CAM_URL + cam, "f_cam": cam, "icon": icon or self.DEFAULT_ICON_URL,
                            "desc": listTitle})
         if lastPage > 1:
             addPagingItems(self, dict(stripPagerKeys(dict(cItem)), f_title=listTitle), page, page < lastPage, lastPage)
@@ -326,7 +325,7 @@ class Idokep(CBaseHostClass):
             # a camera folder (url https://idokep.hu/webkamera/<cam>) -> the camera row
             cam = cItem.get("url", "").rstrip("/").rsplit("/", 1)[-1]
             if cam:
-                self.addVideo({"name": "category", "good_for_fav": True, "title": title or cam, "url": CAM_URL + cam, "f_cam": cam,
+                self.addVideo({"name": "category", "good_for_fav": True, "live": True, "title": title or cam, "url": CAM_URL + cam, "f_cam": cam,
                                "icon": cItem.get("icon") or self.DEFAULT_ICON_URL})
         elif category == "list_album":
             self.listAlbums(cItem)

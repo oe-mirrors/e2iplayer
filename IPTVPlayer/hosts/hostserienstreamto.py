@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-LAST_MODIFIED = "01.11.2026"
+LAST_MODIFIED = "25.12.2026"
 # 23.08.2026 - withArticleContent() now checks type for episodes, fixes wrong Info text on episode press, getSuggestionsProvider() added (forces Google search suggestions) - Kamikaze24
 import os
 import re
@@ -215,12 +215,10 @@ class SerienStreamTo(CBaseHostClass):
         jump_cItem.pop("image_type", None)
         jump_cItem.pop("imageType", None)
         jump_cItem.update({"url": jump_url, "category": "list_items", "page": page, "max_page": max_page, "current_page": page})
-        self.currItem["url"] = jump_cItem["url"]
-        self.currItem["page"] = jump_cItem["page"]
-        self.currItem["max_page"] = jump_cItem["max_page"]
-        self.currItem["current_page"] = jump_cItem["current_page"]
-        self.currItem.pop("image_type", None)
-        self.currItem.pop("imageType", None)
+        if (jump_cItem.get("name", "") or "").endswith("-JUMP"):
+            jump_cItem["name"] = "category"
+        # a new item, the jump row itself stays as it is: a refresh loads this page, opening the row asks again
+        self.currItem = jump_cItem
         self.listItems(jump_cItem)
 
     def getMaxPageFromPagination(self, html):
@@ -288,6 +286,8 @@ class SerienStreamTo(CBaseHostClass):
             else:
                 title = self.cm.ph.getSearchGroups(item, 'title="([^"]+)')[0]
             params = dict(baseItem)
+            for key in ("page", "max_page", "current_page"):
+                params.pop(key, None)
             params.update({"good_for_fav": True, "category": "list_seasons", "title": self.cleanHtmlStr(title), "url": url, "icon": icon, "desc": ""})
             if "/sammlung/" in url:
                 params.update({"category": "list_items"})

@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-LAST_MODIFIED = "04.10.2026"
+LAST_MODIFIED = "25.12.2026"
 # TBN GO (tbngo.pl) - free platform of the Christian channel TBN Polska
 # Live: /get-live-hls -> HLS of the TBN Polska channel (no account needed).
 # VOD: /api/v2/videos (programmes), /api/v2/categories (category -> programmes), /api/v2/vod/<id> (episodes).
@@ -119,7 +119,9 @@ class TBNGoPL(GenericFolderWatchedScraperMixin, CBaseHostClass):
     def _getVideos(self):
         if self.videosCache is None:
             data = self._json('/api/v2/videos')
-            self.videosCache = data if isinstance(data, list) else []
+            if not isinstance(data, list) or not data:
+                return []
+            self.videosCache = data
         return self.videosCache
 
     ###################################################

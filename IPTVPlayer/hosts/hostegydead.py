@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-LAST_MODIFIED = "13.11.2026"
+LAST_MODIFIED = "25.12.2026"
 # EgyDead (Arabic movies / series, WordPress behind Cloudflare): the start domain redirects to the current egydead.*
 # domain, the cookie file is named after it ("|cf" covers); kind of a row from its url (/serie/, /season/, /assembly/,
 # else video); servers on the title's /watch/ page, Megamax mirrors as own rows; options proxy / alternative domain
@@ -72,6 +72,7 @@ ANIME_SEASONS = {"ربيع": "Spring", "صيف": "Summer", "خريف": "Autumn",
 
 class EgyDead(GenericFolderWatchedScraperMixin, CBaseHostClass):
     DOMAIN_CACHE = None
+    DOMAIN_CACHE_FOR = None  # the "alternative domain" setting the cached domain belongs to
     # what identifies a row and is needed to open it again
     FAV_FIELDS = ("name", "category", "type", "url", "title", "icon", "kind", "s_title", "s_season", "s_episode",
                   "meta_type", "meta_title", "meta_year")
@@ -163,11 +164,11 @@ class EgyDead(GenericFolderWatchedScraperMixin, CBaseHostClass):
     def selectDomain(self):
         # the start domain (or the user's alternative one) redirects to the site's current egydead.* domain; the
         # plain request is enough for that (the Cloudflare page of the target comes back as 403)
-        if EgyDead.DOMAIN_CACHE:
+        altDomain = config.plugins.iptvplayer.egydead_alt_domain.value.strip()
+        if EgyDead.DOMAIN_CACHE and EgyDead.DOMAIN_CACHE_FOR == altDomain:
             self.MAIN_URL = EgyDead.DOMAIN_CACHE
         else:
-            domain = config.plugins.iptvplayer.egydead_alt_domain.value.strip()
-            self.MAIN_URL = domain.rstrip("/") + "/" if self.cm.isValidUrl(domain) else gettytul()
+            self.MAIN_URL = altDomain.rstrip("/") + "/" if self.cm.isValidUrl(altDomain) else gettytul()
             params = {"header": dict(self.HEADER), "with_metadata": True, "ignore_http_code_ranges": [(400, 599)]}
             proxy = self.getProxy()
             if proxy:
@@ -178,6 +179,7 @@ class EgyDead(GenericFolderWatchedScraperMixin, CBaseHostClass):
             if SITE_DOMAIN_RE.match(finalUrl):
                 self.MAIN_URL = self.cm.getBaseUrl(finalUrl)
                 EgyDead.DOMAIN_CACHE = self.MAIN_URL
+                EgyDead.DOMAIN_CACHE_FOR = altDomain
         self.COOKIE_FILE = GetCookieDir("%s.cookie" % self.MAIN_URL.split("/")[2])
         self.defaultParams["cookiefile"] = self.COOKIE_FILE
 
@@ -192,7 +194,9 @@ class EgyDead(GenericFolderWatchedScraperMixin, CBaseHostClass):
         url = SITE_DOMAIN_RE.sub(self.MAIN_URL.rstrip("/"), url, 1)
         url = self.getFullUrl(url)
         try:
-            url = urllib_quote(urllib_unquote(url), safe=":/?&=#+,;@%")
+            # only the path: "%26" / "%2B" / "%23" of a search word in the query must stay escaped
+            path, sep, query = url.partition("?")
+            url = urllib_quote(urllib_unquote(path), safe=":/&=#+,;@%") + sep + urllib_quote(query, safe=":/?&=#+,;@%")
         except Exception:
             printExc()
         return url

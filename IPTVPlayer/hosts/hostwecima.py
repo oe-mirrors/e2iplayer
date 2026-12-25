@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-LAST_MODIFIED = "17.11.2026"
+LAST_MODIFIED = "25.12.2026"
 # fix show cover
 # Based on the WeCima hosts by popking (odem2014) and MOHAMED_OS
 # 08.10.2026 - revived from Backup for wecima.gripe (wecima.rent redirects there; cima.wecima.show is
@@ -21,6 +21,7 @@ LAST_MODIFIED = "17.11.2026"
 #     "Show - SxxExx"; raw site labels when off), no colour codes in titles
 import base64
 import re
+import time
 
 from Components.config import ConfigSelection, ConfigText, config, getConfigListEntry
 from Plugins.Extensions.IPTVPlayer.components.ihost import CBaseHostClass, CHostBase
@@ -108,6 +109,7 @@ def _b64Link(value):
 
 class WeCima(GenericFolderWatchedScraperMixin, CBaseHostClass):
     DOMAIN_CACHE = None
+    DOMAIN_CACHE_FOR = None  # the "alternative domain" setting the cached domain belongs to
     FAV_FIELDS = ("name", "category", "type", "url", "title", "icon", "kind", "wf_id", "season_id", "post_id", "ajax_url", "desc",
                   "s_title", "s_season", "s_episode", "meta_type", "meta_title", "meta_year")
 
@@ -142,10 +144,7 @@ class WeCima(GenericFolderWatchedScraperMixin, CBaseHostClass):
                 (_("Asian TV series"), "category/مسلسلات-اسيوية/"),
                 (_("Anime TV series"), "category/مسلسلات-انمي/"),
                 (_("Dubbed series"), "category/مسلسلات-مدبلجة/"),
-                ("%s 2026" % _("Ramadan"), "category/مسلسلات-رمضان-2026/"),
-                ("%s 2025" % _("Ramadan"), "category/مسلسلات-رمضان-2025/"),
-                ("%s 2024" % _("Ramadan"), "category/مسلسلات-رمضان-2024/"),
-            ],
+            ] + [("%s %d" % (_("Ramadan"), year), "category/مسلسلات-رمضان-%d/" % year) for year in range(max(2026, time.localtime().tm_year), 2023, -1)],
         }
 
     ###################################################
@@ -165,20 +164,21 @@ class WeCima(GenericFolderWatchedScraperMixin, CBaseHostClass):
         return self.cm.getPageCFProtection(self._canonUrl(baseUrl), self._params(addParams), post_data)
 
     def selectDomain(self):
-        if WeCima.DOMAIN_CACHE:
+        altDomain = config.plugins.iptvplayer.wecima_alt_domain.value.strip()
+        if WeCima.DOMAIN_CACHE and WeCima.DOMAIN_CACHE_FOR == altDomain:
             self.MAIN_URL = WeCima.DOMAIN_CACHE
             return
         domains = [gettytul()] + list(MIRRORS)
-        domain = config.plugins.iptvplayer.wecima_alt_domain.value.strip()
-        if self.cm.isValidUrl(domain):
-            domains.insert(0, domain.rstrip("/") + "/")
+        if self.cm.isValidUrl(altDomain):
+            domains.insert(0, altDomain.rstrip("/") + "/")
         self.MAIN_URL = domains[0]
         for domain in domains:
             sts, data = self.cm.getPageCFProtection(domain, self._params())
             if sts and "GridItem" in data:
                 self.MAIN_URL = self.cm.getBaseUrl(self.cm.meta.get("url", "") or domain)
+                WeCima.DOMAIN_CACHE = self.MAIN_URL
+                WeCima.DOMAIN_CACHE_FOR = altDomain
                 break
-        WeCima.DOMAIN_CACHE = self.MAIN_URL
 
     def _canonUrl(self, url):
         # site urls of favourites / old lists on a previous domain -> the current one; the site links the
@@ -191,7 +191,9 @@ class WeCima(GenericFolderWatchedScraperMixin, CBaseHostClass):
         m = re.match(r"https?://[^/]+/(.*)$", url)
         url = (self.MAIN_URL + m.group(1)) if m else self.getFullUrl(url)
         try:
-            url = urllib_quote(urllib_unquote(url), safe=":/?&=#+,;@%")
+            # only the path: "%26" / "%2B" / "%23" of a search word in the query must stay escaped
+            path, sep, query = url.partition("?")
+            url = urllib_quote(urllib_unquote(path), safe=":/&=#+,;@%") + sep + urllib_quote(query, safe=":/?&=#+,;@%")
         except Exception:
             printExc()
         return url

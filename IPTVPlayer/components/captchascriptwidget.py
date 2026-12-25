@@ -163,7 +163,8 @@ class CaptchaScriptWidgetBase(Screen):
                     # start timeout timer 3s
                     self.timer['timer'].start(3000, True)
                     self.timer['is_started'] = True
-                    self["console"].setText(_('Captcha solved.\nWaiting for notification.'))
+                    if self.result:  # (empty: skipped in the app, its status line says so)
+                        self["console"].setText(_('Captcha solved.\nWaiting for notification.'))
                 elif line['type'] == 'status':
                     self["console"].setText(_(str(line['data'])))
                 elif line['type'] == 'popup':

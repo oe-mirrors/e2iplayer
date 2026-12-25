@@ -8,7 +8,7 @@
 	<widget name="headertext" position="28,20" zPosition="1" size="1544,64" font="Regular; 35" transparent="1" valign="center" backgroundColor="#bbff" foregroundColor="#bbff" halign="left"/>
 	<widget name="statustext" position="186,1005" size="1260,35" font="Regular;25" halign="left" valign="center" transparent="1"/>
 	<widget name="list" position="77,100" zPosition="0" size="804,848" itemHeight="35" enableWrapAround="5" scrollbarMode="showOnDemand" selectionPixmap="/usr/lib/enigma2/python/Plugins/Extensions/IPTVPlayer/skins/ViXBMC_1080p/icons/selbutton.png" transparent="1"/>
-	<widget name="console" position="1102,501" size="609,950" zPosition="1" font="Regular;30" transparent="1"/>
+	<widget name="console" position="1102,501" size="609,495" zPosition="1" font="Regular;30" transparent="1"/>
 	<widget name="spinner" zPosition="2" position="225,740" size="16,16" transparent="1" alphatest="blend"/>
 	<widget name="spinner_1" zPosition="2" position="225,740" size="16,16" transparent="1" alphatest="blend"/>
 	<widget name="spinner_2" zPosition="2" position="257,740" size="16,16" transparent="1" alphatest="blend"/>

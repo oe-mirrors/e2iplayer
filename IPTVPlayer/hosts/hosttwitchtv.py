@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-LAST_MODIFIED = "08.10.2026"
+LAST_MODIFIED = "25.12.2026"
 #
 # Revived against Twitch's current web GraphQL API (gql.twitch.tv), used
 # anonymously with the public web Client-ID:
@@ -298,7 +298,7 @@ class Twitch(GenericFolderWatchedScraperMixin, CBaseHostClass):
             descTab = [_('%s viewers') % stream.get('viewersCount', 0)]
             if stream.get('game'):
                 descTab.append(_('Game: %s') % jstr(stream['game'], 'displayName'))
-            self.addVideo({'good_for_fav': True, 'title': '[%s] %s' % (_('Live'), jstr(stream, 'title')), 'video_type': 'live',
+            self.addVideo({'good_for_fav': True, 'title': '[%s] %s' % (_('Live'), jstr(stream, 'title')), 'video_type': 'live', 'live': True,
                            'user_login': login, 'url': 'https://www.twitch.tv/%s' % login, 'icon': jstr(stream, 'previewImageURL') or icon,
                            'desc': '[/br]'.join(descTab)})
         videosCount = (user.get('videos') or {}).get('totalCount') or 0

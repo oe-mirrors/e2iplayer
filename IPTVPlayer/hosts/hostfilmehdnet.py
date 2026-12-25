@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-LAST_MODIFIED = "10.10.2026"
+LAST_MODIFIED = "25.12.2026"
 # 04.09.2025 - filmehd.net
 # 09.10.2026 - rewrite for filmehd.to (filmehd.net is gone; backup domain filmehd.app), DooPlay theme:
 #   - lists: Movies / Series / Top IMDb / Most viewed / genres / years / countries / search with First / Jump /
@@ -109,7 +109,10 @@ class FilmeHD(GenericFolderWatchedScraperMixin, CBaseHostClass):
         if len(words) <= 3:
             patterns.append('"%s"' % name)
         for pattern in patterns:
-            found = self._bestRow(self._searchRows(pattern), words, season, year)
+            rows = self._searchRows(pattern)
+            if rows is None:
+                return ""  # no answer: not cached, the next try asks again
+            found = self._bestRow(rows, words, season, year)
             if found:
                 break
         printDBG("FilmeHD._currentUrl %s -> %s" % (url, found))
@@ -131,13 +134,14 @@ class FilmeHD(GenericFolderWatchedScraperMixin, CBaseHostClass):
 
     def _searchRows(self, pattern):
         sts, data = self.getPage("%s?s=%s" % (self.MAIN_URL, urllib_quote_plus(pattern)))
+        if not sts:
+            return None
         rows = []
-        if sts:
-            for block in data.split("<article")[1:]:
-                url = self.cm.ph.getSearchGroups(block, r'<a href="([^"]+)"')[0]
-                title = self.cleanHtmlStr(self.cm.ph.getSearchGroups(block, r'alt="([^"]+)"')[0])
-                if url and title:
-                    rows.append((self.fixUrl(self.getFullUrl(url)), title))
+        for block in data.split("<article")[1:]:
+            url = self.cm.ph.getSearchGroups(block, r'<a href="([^"]+)"')[0]
+            title = self.cleanHtmlStr(self.cm.ph.getSearchGroups(block, r'alt="([^"]+)"')[0])
+            if url and title:
+                rows.append((self.fixUrl(self.getFullUrl(url)), title))
         return rows
 
     def getPage(self, baseUrl, addParams=None, post_data=None):

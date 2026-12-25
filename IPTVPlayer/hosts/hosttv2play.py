@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-LAST_MODIFIED = "10.10.2026"
+LAST_MODIFIED = "25.12.2026"
 # 17.04.2025 - Blindspot
 # 10.10.2026 - host standard: shows -> seasons -> ribbons -> videos with watched flag (show -> season -> ribbon
 #   -> video), favourites on every level (they reopen from the slug / ribbon id alone), sidecar, INFO from the
@@ -11,7 +11,6 @@ LAST_MODIFIED = "10.10.2026"
 #   with one premium show had none), favourites of the old version (shows, seasons, ribbons, "Műsorok")
 #   reopen, py2: API texts as utf-8 str, no crash on a non-numeric length
 ###################################################
-HOST_VERSION = "1.3"
 ###################################################
 # LOCAL import
 ###################################################

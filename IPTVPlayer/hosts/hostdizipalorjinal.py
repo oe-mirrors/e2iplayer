@@ -1,10 +1,11 @@
 # -*- coding: utf-8 -*-
-LAST_MODIFIED = "11.12.2026"
+LAST_MODIFIED = "25.12.2026"
 # 11.12.2026 - new host for dizipalorjinal<N>.com (Turkish films and series, Next.js site): film lists, genres, years,
 #   series -> seasons -> episodes, latest episodes, search (/api/v1/search). Streams: page iframes (videoplays player
 #   via urlparser host_name "videoplays", other hosters by urlparser). Numbered domains: redirect followed, next probed
 import json
 import re
+import time
 
 from Components.config import ConfigText, config, getConfigListEntry
 from Plugins.Extensions.IPTVPlayer.components.ihost import CBaseHostClass, CHostBase
@@ -35,6 +36,7 @@ def gettytul():
 
 # how many following domain numbers are tried when the known one does not answer
 DOMAIN_PROBES = 5
+PROBE_TIMEOUT = 8  # seconds per probed domain
 # a page of the site (Next.js build with the "dizipal" posters store)
 SITE_MARKER = "/storage/posters/"
 # /bolumler/<show>-s<season>b<episode>
@@ -59,6 +61,7 @@ class DizipalOrjinal(GenericFolderWatchedScraperMixin, CBaseHostClass):
         self.userDomain = self.cm.isValidUrl(domain)
         self.MAIN_URL = domain.rstrip("/") + "/" if self.userDomain else gettytul()
         self.domainChecked = False
+        self.domainRetryAt = 0
         films = ((_("Movies"), "filmler?sort=newest"), ("Türkçe Dublaj", "filmler?language_type=dublaj&sort=newest"),
                  ("Türkçe Altyazılı", "filmler?language_type=altyazi&sort=newest"), ("Yerli Filmler", "filmler?language_type=yerli&sort=newest"),
                  (_("Popular"), "filmler?sort=popular"), ("IMDb 7+", "filmler?sort=imdb&imdb_min=7"))
@@ -76,17 +79,16 @@ class DizipalOrjinal(GenericFolderWatchedScraperMixin, CBaseHostClass):
     # pages / domain
     ###################################################
     def _checkDomain(self):
-        # once per session: follow the redirect of the known domain, a dead one -> the next numbers
-        if self.domainChecked or self.userDomain:
+        # until a domain answered: follow the redirect of the known domain, a dead one -> the next numbers
+        if self.domainChecked or self.userDomain or time.time() < self.domainRetryAt:
             return
-        self.domainChecked = True
         candidates = [self.MAIN_URL]
         num = self.cm.ph.getSearchGroups(self.MAIN_URL, r"dizipalorjinal(\d+)\.")[0]
         if num:
             candidates += [re.sub(r"dizipalorjinal\d+\.", "dizipalorjinal%d." % (int(num) + i), self.MAIN_URL) for i in range(1, DOMAIN_PROBES + 1)]
         for url in candidates:
             try:
-                sts, data = self.cm.getPage(url, dict(self.defaultParams, with_metadata=True))
+                sts, data = self.cm.getPage(url, dict(self.defaultParams, with_metadata=True, timeout=PROBE_TIMEOUT))
             except Exception:
                 printExc()
                 continue
@@ -96,8 +98,10 @@ class DizipalOrjinal(GenericFolderWatchedScraperMixin, CBaseHostClass):
             base = self.cm.ph.getSearchGroups(final, r"^(https?://[^/]+)")[0]
             if base:
                 self.MAIN_URL = base + "/"
+            self.domainChecked = True
             printDBG("DizipalOrjinal domain: %s" % self.MAIN_URL)
             return
+        self.domainRetryAt = time.time() + 60  # none answered: not again for every page of this list
 
     def _siteUrl(self, url):
         # relative paths and favourites of an older domain -> the current one

@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-LAST_MODIFIED = "09.11.2026"
+LAST_MODIFIED = "25.12.2026"
 # Original File from: 01/12/2025 - popking (odem2014)
 # Previous change: 04/04/2026 - Mohamed Elsafty (angel_heart)
 # 09.11.2026 - moved to the original site topcinemaa.vip (domain followed via redirect, proxy / alternative domain options)
@@ -190,7 +190,7 @@ class TopCinema(GenericFolderWatchedScraperMixin, CBaseHostClass):
 
     @staticmethod
     def _pageUrlTpl(url):
-        # .../films-streaming/page/{page}/ , .../films-streaming/comedie/page/{page}/
+        # .../category/<slug>/page/{page}/
         base, query = (url.split("?", 1) + [""])[:2]
         base = re.sub(r"/page/\d+/?$", "/", base).rstrip("/").replace("{", "{{").replace("}", "}}")
         query = query.replace("{", "{{").replace("}", "}}")

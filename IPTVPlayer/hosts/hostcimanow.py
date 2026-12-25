@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-LAST_MODIFIED = "08.11.2026"
+LAST_MODIFIED = "25.12.2026"
 # 07.11.2026 - watching page loader "V15": xorshift loader, key exchange core.php?action=kx, AES-GCM page, signed
 #   server switch (_chk/st), encrypted iframe src (data-v15); the key exchange answers decoys to anything but a
 #   browser, so MyE2i 1.23 (navload) loads the page in the user's browser and sends its answer along
@@ -640,7 +640,10 @@ class CimaNow(GenericFolderWatchedScraperMixin, CBaseHostClass):
     @staticmethod
     def _quote(url):
         try:
-            return urllib_quote(urllib_unquote(url.replace("&amp;", "&").replace("&#038;", "&")), safe=":/?&=#+,;@%")
+            # escaped / ? # % of a search word (it is part of the path) and the escapes of a query stay as they are
+            path, sep, query = url.replace("&amp;", "&").replace("&#038;", "&").partition("?")
+            path = re.sub(r"(?i)%(2[35F]|3F)", r"%25\1", path)
+            return urllib_quote(urllib_unquote(path), safe=":/&=#+,;@%") + sep + urllib_quote(query, safe=":/?&=#+,;@%")
         except Exception:
             printExc()
         return url
@@ -1125,7 +1128,7 @@ class CimaNow(GenericFolderWatchedScraperMixin, CBaseHostClass):
                     serverId, _sep, index = plain.partition("@")
                     return '%s data-id="%s" data-index="%s"' % (match.group(1), serverId, index)
                 out = re.sub(r"""(<li[^>]*?)\s%s=["']([^"']+)["']""" % re.escape(tabs.group(1)), tab, out)
-            out = re.sub(r"""var\s+tk\s*=\s*window\[["']\w+["']\]\s*\?[^;]*;""", 'var tk = "%s";' % token, out, 1)
+            out = re.sub(r"""var\s+tk\s*=\s*window\[["']\w+["']\]\s*\?[^;]*;""", 'var tk = "%s";' % token, out, count=1)
             sign = re.search(r"""\+\s*['"]\|(\w+)['"]\s*;\s*var\s+\w+\s*=\s*2166136261.*?charCodeAt\(\w+\)\s*\+\s*\(\(\w+\s*\*\s*(\d+)\)\s*&\s*255\)""", code, re.S)
             frame15 = re.search(r"""\+\s*['"]\|['"]\s*\+\s*\w+\s*\+\s*['"]\|(\w+)['"]""", code)
             frame14 = re.search(r"""\+\s*['"]~(\w+)['"]""", code)
