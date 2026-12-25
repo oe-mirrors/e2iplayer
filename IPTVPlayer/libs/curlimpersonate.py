@@ -299,6 +299,26 @@ def buildArgs(binary, profile, url, headers=None, cookieIn='', cookieOut='', coo
     return args
 
 
+def loggableArgs(args):
+    """buildArgs() output for the debug log: the values of cookies and authorization headers and the login of a
+    proxy as ***, users post that log"""
+    out = []
+    for idx, arg in enumerate(args):
+        option = args[idx - 1] if idx else ''
+        if option == '-b' and '=' in arg:  # curl's own rule: without "=" it is a file name
+            arg = re.sub(r'=[^;]*', '=***', arg)
+        elif option == '-x' and '@' in arg:
+            arg = re.sub(r'^((?:\w+://)?).*@', r'\1***@', arg)
+        elif option == '-H':
+            name, sep, value = arg.partition(':')
+            if sep and name.lower() == 'cookie':
+                arg = name + sep + re.sub(r'=[^;]*', '=***', value)
+            elif sep and name.lower() in ('authorization', 'proxy-authorization'):
+                arg = name + ': ***'
+        out.append(arg)
+    return out
+
+
 def parseHeaderFile(text):
     """-D output -> list of (status, {lower name: value}) blocks, one per response
     (redirects, 100 Continue, proxy CONNECT)"""
@@ -535,7 +555,7 @@ def fetch(binary, url, tmpDir, headers=None, cookieFile='', loadCookie=False, sa
                              outFile=outFile, ipv6Only=ipv6Only, resolveArgs=resolveArgs,
                              keepHeaders=('user-agent',) if keepUserAgent else ())
             if log is not None:
-                log('curl-impersonate: %s' % ' '.join(args[1:-1]))
+                log('curl-impersonate: %s' % ' '.join(loggableArgs(args)[1:-1]))
             if outFile:
                 _remove(outFile)  # nothing of an earlier profile's attempt
                 returncode, body, stop = _runToFile(args, shouldAbort, stderrFile)

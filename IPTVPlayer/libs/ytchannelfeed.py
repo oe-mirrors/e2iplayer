@@ -55,6 +55,8 @@ _CHANNEL_ID_RE = re.compile(r"/channel/(UC[A-Za-z0-9_-]{22})")
 _DURATION_RE = re.compile(r'"thumbnailBadgeViewModel":\{"text":"(\d{1,2}(?::\d{2}){1,2})"[^{}]*?"animationActivationTargetId":"([A-Za-z0-9_-]{11})"')
 _DATE_RE = re.compile(r"^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2}):(\d{2})(?:\.\d+)?(Z|[+-]\d{2}:?\d{2})?")
 
+CACHE_MAX_ENTRIES = 500  # per cache
+
 _lock = threading.Lock()
 _idCache = {}  # channel url -> UC... id
 _idFailed = {}  # channel url -> time of the failed lookup
@@ -62,6 +64,15 @@ _feedCache = {}  # UC... id -> (fetchedAt, info or None)
 _durationCache = {}  # UC... id -> (fetchedAt, {video id: "12:34"} or None)
 _detailsCache = {}  # video id -> (fetchedAt, details or None)
 _detailsWall = {"count": 0, "until": 0}  # refusals in a row, no requests before this time
+
+
+def _remember(cache, key, value):
+    # the oldest entry makes room
+    with _lock:
+        cache.pop(key, None)
+        while len(cache) >= CACHE_MAX_ENTRIES:
+            del cache[next(iter(cache))]
+        cache[key] = value
 
 
 def parseTimestamp(text):
@@ -218,12 +229,10 @@ def resolveChannelId(cm, url):
             channelId = m.group(1)
             break
     if channelId:
-        with _lock:
-            _idCache[url] = channelId
+        _remember(_idCache, url, channelId)
     else:
         printDBG("ytchannelfeed.resolveChannelId no channel id found for [%s] (page length %d)" % (url, len(data or "")))
-        with _lock:
-            _idFailed[url] = time.time()
+        _remember(_idFailed, url, time.time())
     return channelId
 
 
@@ -240,8 +249,7 @@ def getChannelFeed(url, cm=None):
         return cached[1]
     info = parseFeed(_getPage(cm, FEED_URL % channelId))
     printDBG("ytchannelfeed.getChannelFeed channel[%s] id[%s] entries[%s]" % (url, channelId, len(info["entries"]) if info else "feed not readable"))
-    with _lock:
-        _feedCache[channelId] = (now, info)
+    _remember(_feedCache, channelId, (now, info))
     return info
 
 
@@ -266,8 +274,7 @@ def getChannelDurations(url, cm=None):
         return cached[1] or {}
     durations = parseDurations(_getPage(cm, UPLOADS_URL % channelId[2:], cookie=True, gzip=True))
     printDBG("ytchannelfeed.getChannelDurations channel[%s] id[%s] lengths[%d]" % (url, channelId, len(durations)))
-    with _lock:
-        _durationCache[channelId] = (now, durations or None)
+    _remember(_durationCache, channelId, (now, durations or None))
     return durations
 
 
@@ -333,8 +340,7 @@ def getVideoDetails(videoId, cm=None):
     status, reason = ("", "") if info else _refusal(data if sts else "")
     printDBG("ytchannelfeed.getVideoDetails video[%s] sts[%s] len[%d] details[%s] %s %s" % (videoId, sts, len(data or ""), "ok" if info else "none", status, reason))
     _countRefusal(not info and status == "LOGIN_REQUIRED")
-    with _lock:
-        _detailsCache[videoId] = (now, info)
+    _remember(_detailsCache, videoId, (now, info))
     return info
 
 

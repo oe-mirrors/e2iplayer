@@ -217,23 +217,6 @@ class captchaParser:
     def __init__(self):
         pass
 
-    def textCaptcha(self, data):
-        strTab = []
-        valTab = []
-        match = re.compile("padding-(.+?):(.+?)px;padding-top:.+?px;'>(.+?)<").findall(data)
-        if len(match) > 0:
-            for i in range(len(match)):
-                value = match[i]
-                strTab.append(value[2])
-                strTab.append(int(value[1]))
-                valTab.append(strTab)
-                strTab = []
-                if match[i][0] == 'left':
-                    valTab.sort(key=lambda x: x[1], reverse=False)
-                else:
-                    valTab.sort(key=lambda x: x[1], reverse=True)
-        return valTab
-
     def reCaptcha(self, data):
         pass
 
@@ -824,6 +807,8 @@ def getMPDLinksWithMeta(manifestUrl, checkExt=True, cookieParams={}, sortWithMax
 # github.com/opastorello/altcha-solver): SHA-256/384/512 (legacy "challenge" = hash of salt + number, or a hex
 # prefix of hash(nonce + counter)) and PBKDF2/SHA-256/384/512 (prefix of the derived key)
 ALTCHA_MAX_ITERATIONS = 20000
+# the number of a legacy challenge lies in 0 .. "maxnumber" (Altcha's own default); a smaller limit misses it
+ALTCHA_MAX_NUMBER = 1000000
 ALTCHA_KEY_LENGTHS = {'sha256': 32, 'sha384': 48, 'sha512': 64}
 
 
@@ -851,7 +836,7 @@ def altchaSolve(challenge):
                     return {'counter': counter, 'derivedKey': key, 'time': round((time.time() - start) * 1000, 1)}
         elif 'challenge' in params:
             salt, target = str(params['salt']), params['challenge']
-            for counter in range(min(int(params.get('maxnumber') or ALTCHA_MAX_ITERATIONS), ALTCHA_MAX_ITERATIONS)):
+            for counter in range(min(int(params.get('maxnumber') or ALTCHA_MAX_NUMBER), ALTCHA_MAX_NUMBER) + 1):
                 digest = hashlib.new(hashName, six.ensure_binary('%s%d' % (salt, counter))).hexdigest()
                 if digest == target:
                     return {'counter': counter, 'hash': digest, 'time': round((time.time() - start) * 1000, 1)}
@@ -864,7 +849,7 @@ def altchaSolve(challenge):
     except Exception:
         printExc()
         return None
-    printDBG("altchaSolve %s: no solution after %d iterations" % (algorithm, ALTCHA_MAX_ITERATIONS))
+    printDBG("altchaSolve %s: no solution after %.1f s" % (algorithm, time.time() - start))
     return None
 
 

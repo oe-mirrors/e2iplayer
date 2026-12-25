@@ -201,7 +201,7 @@ class TorrServer:
                 # database in the data folder locked for the new one
                 printDBG('TorrServer restart: port %d -> %d' % (own[2], getPort()))
                 if not _stopOwnAndWait(own):
-                    return 'old TorrServer did not stop'
+                    return _('the old TorrServer did not stop')
             if self.isRunning():
                 return self._keepCurrent()
             return self._start()
@@ -215,7 +215,7 @@ class TorrServer:
         if own[1] != config.plugins.iptvplayer.torrserver_lan.value:
             printDBG('TorrServer restart: web interface in the home network %s' % config.plugins.iptvplayer.torrserver_lan.value)
             if not _stopOwnAndWait(own) or self.isRunning():
-                return 'old TorrServer did not stop'
+                return _('the old TorrServer did not stop')
             return self._start()
         if _appliedKey != _settingsKey():
             self.applySettings()
@@ -266,7 +266,7 @@ class TorrServer:
                 return ''
             time.sleep(0.3)
         # still starting (slow box, big database): left running, the next link finds it
-        return 'timeout'
+        return _('no answer')
 
     @staticmethod
     def _supportsOption(exe, option):

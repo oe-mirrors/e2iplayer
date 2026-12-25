@@ -27,7 +27,7 @@ except Exception:
     AddPopup = None
 from Screens.MessageBox import MessageBox
 from base64 import b64decode, b64encode, urlsafe_b64decode, urlsafe_b64encode
-from time import time
+from time import time, monotonic
 from urllib.request import urlopen
 import traceback
 import re
@@ -412,7 +412,12 @@ gWarnedUnwritableDirs = set()
 
 
 def _warnIfDirNotCreatable(path, message):
-    if os.path.isdir(path) or path in gWarnedUnwritableDirs:
+    if not os.path.isdir(path):
+        _warnOnceAboutDir(path, message % path)
+
+
+def _warnOnceAboutDir(path, text):
+    if path in gWarnedUnwritableDirs:
         return
     gWarnedUnwritableDirs.add(path)
     try:
@@ -422,9 +427,9 @@ def _warnIfDirNotCreatable(path, message):
         # first argument is the session DelegateToMainThread passes in (unused)
         def showPopup(session=None):
             if AddPopup is None:
-                printDBG('Storage: no popup available, warning only logged: ' + (message % path))
+                printDBG('Storage: no popup available, warning only logged: ' + text)
                 return
-            AddPopup(message % path, type=MessageBox.TYPE_ERROR, timeout=10)
+            AddPopup(text, type=MessageBox.TYPE_ERROR, timeout=10)
 
         queue = asynccall.gMainFunctionsQueueTab[0]
         # before SetMainThreadId() only the queue knows the main thread - and
@@ -789,6 +794,8 @@ def StartStorageMigrations():
     # the copies made in the last session before the first list asks for a folder, starts the copies still needed,
     # deletes old folders a switched off box left behind
     def _migrate():
+        configDir = config.plugins.iptvplayer.ConfigDir.value
+        noStorageWarning = GetConfigDirStorageWarning(configDir)
         for getDir in (GetHostOrderDir, GetSearchHistoryDir, GetMoviePlayerPerHostDir, GetFavouritesDir, GetWatchedDir):
             try:
                 getDir()
@@ -803,6 +810,8 @@ def StartStorageMigrations():
                 if name.split('.migrated.')[0] in ('hostorder', 'SearchHistory', 'MoviePlayer', 'IPTVFavourites', 'hostxxx') and \
                         '.migrated.' in name and os.path.isdir(os.path.join(cacheDir, name)):
                     rmtree(os.path.join(cacheDir, name), ignore_errors=True)
+        if noStorageWarning:
+            _warnOnceAboutDir(configDir, noStorageWarning)
     _startThread(_migrate)
 
 
@@ -863,6 +872,15 @@ def GetMoviePlayerPerHostDir(fileName=''):
 
 def GetHostOrderDir(fileName=''):
     return GetConfigSubDir('hostorder', fileName)
+
+
+def GetUserDataDirsInUse():
+    # the folders the user's own data is read from right now - inside the cache folder while a move to the config folder
+    # is still running or has failed
+    dirs = [getDir() for getDir in (GetFavouritesDir, GetWatchedDir, GetSearchHistoryDir, GetMoviePlayerPerHostDir, GetHostOrderDir)]
+    if any(os.path.isdir(oldPath) for oldPath in _configSubDirOldPaths('hostxxx')):
+        dirs.append(GetConfigSubDir('hostxxx'))
+    return dirs
 
 
 def GetMigratedHostOrderFile(fileName):
@@ -1321,34 +1339,76 @@ def _enforceDebugLogLimit(path):
 # not write itself - stream urls like /live/<user>/<password>/1.m3u8 in the downloader / player lines. A host
 # registers them once, printDBG then masks them in every line (only as a whole word, so a short password does
 # not mask parts of other words). Users post their debug log.
-_g_log_secrets = set()
-_g_log_secrets_re = [None]
+_g_log_secrets = {}  # value: when it was registered or found in a line last (monotonic)
+_g_log_secrets_forms = {}  # spelling in a line: value
+_g_log_secrets_re = [None, False]  # the pattern, up to date
+_g_log_secrets_lock = threading.Lock()
+# Beyond this number the longest unused values (old session tokens) are forgotten. Never one used within the last
+# day, a portal list can hold more accounts than this, and never one that is in the settings.
+LOG_SECRETS_MAX = 200
+LOG_SECRETS_KEEP_SECONDS = 24 * 3600
+
+
+def _logSecretForms(value):
+    return set([value, value.lower(), value.upper(), urllib_quote(value, safe='')])
 
 
 def registerLogSecret(*values):
-    changed = False
+    now = monotonic()
     for value in values:
         try:
             value = ensure_str(value).strip() if value else ''
         except Exception:
             continue
-        if len(value) < 3 or value in _g_log_secrets:
+        if len(value) < 3:
             continue
-        for form in set([value, value.lower(), value.upper(), urllib_quote(value, safe='')]):
-            _g_log_secrets.add(form)
-        changed = True
-    if changed:
-        # longest first, so "user%40x" is masked before "user"
-        alternatives = '|'.join(re.escape(s) for s in sorted(_g_log_secrets, key=len, reverse=True))
-        _g_log_secrets_re[0] = re.compile(r'(?<![A-Za-z0-9])(?:%s)(?![A-Za-z0-9])' % alternatives)
+        with _g_log_secrets_lock:
+            if value in _g_log_secrets_forms:
+                _g_log_secrets[_g_log_secrets_forms[value]] = now
+                continue
+            _g_log_secrets[value] = now
+            _g_log_secrets_forms.update((form, value) for form in _logSecretForms(value))
+            _g_log_secrets_re[1] = False  # built by the next line, not for every value of a long account list
+            if len(_g_log_secrets) > LOG_SECRETS_MAX:
+                _forgetOldLogSecrets(now)
+
+
+def _forgetOldLogSecrets(now):
+    old = sorted((used, value) for value, used in list(_g_log_secrets.items()) if now - used > LOG_SECRETS_KEEP_SECONDS)
+    if not old:
+        return
+    try:
+        settings = '\n'.join(str(item.value) for item in config.plugins.iptvplayer.content.items.values() if hasattr(item, 'value'))
+    except Exception:
+        return
+    for used, value in old[:len(_g_log_secrets) - LOG_SECRETS_MAX]:
+        if any(form in settings for form in _logSecretForms(value)):
+            _g_log_secrets[value] = now
+        else:
+            del _g_log_secrets[value]
+    _g_log_secrets_forms.clear()
+    for value in list(_g_log_secrets):
+        _g_log_secrets_forms.update((form, value) for form in _logSecretForms(value))
+
+
+def _maskLogSecret(match):
+    value = _g_log_secrets_forms.get(match.group(0))
+    if value in _g_log_secrets:
+        _g_log_secrets[value] = monotonic()
+    return '***'
 
 
 def maskLogSecrets(text):
-    regex = _g_log_secrets_re[0]
-    if regex is None:
+    if not _g_log_secrets:
         return text
     try:
-        return regex.sub('***', text if isinstance(text, str) else str(text))
+        if not _g_log_secrets_re[1]:
+            with _g_log_secrets_lock:
+                # longest first, so "user%40x" is masked before "user"
+                alternatives = '|'.join(re.escape(s) for s in sorted(_g_log_secrets_forms, key=len, reverse=True))
+                _g_log_secrets_re[0] = re.compile(r'(?<![A-Za-z0-9])(?:%s)(?![A-Za-z0-9])' % alternatives)
+                _g_log_secrets_re[1] = True
+        return _g_log_secrets_re[0].sub(_maskLogSecret, text if isinstance(text, str) else str(text))
     except Exception:
         return text
 
@@ -1391,7 +1451,6 @@ def printDBG(DBGtxt, writeMode='a'):
             print("printDBG(I): %s" % traceback.format_exc())
             print("========================================================")
             try:
-                msg = '%s' % traceback.format_exc()
                 with open(DBGfile, writeMode) as f:
                     f.write(str(DBGtxt) + '\n')
             except Exception:
@@ -1422,7 +1481,6 @@ def getHostsPath(fileName=''):
 def GetHostsFromList(useCache=True):
     global g_cacheHostsFromList
     if useCache and g_cacheHostsFromList is not None and len(g_cacheHostsFromList) > 0:
-        printDBG('iptvtools.GetHostsFromList returns cached list (%s)' % str(g_cacheHostsFromList))
         return list(g_cacheHostsFromList)
 
     lhosts = []
@@ -1450,7 +1508,6 @@ def GetHostsFromList(useCache=True):
 def GetHostsFromFolder(useCache=True):
     global g_cacheHostsFromFolder
     if useCache and g_cacheHostsFromFolder is not None and len(g_cacheHostsFromFolder) > 0:
-        printDBG('iptvtools.GetHostsFromFolder returns cached list (%s)' % str(g_cacheHostsFromFolder))
         return g_cacheHostsFromFolder
 
     lhosts = []
@@ -1477,14 +1534,12 @@ def GetHostsFromFolder(useCache=True):
 def GetHostsList(fromList=True, fromHostFolder=True, useCache=True):
     lhosts = []
     if fromHostFolder:
-        printDBG('iptvtools.getHostsList(fromHostFolder)')
         lhosts = GetHostsFromFolder(useCache)
 
     # when new option to remove not enabled host is enabled
     # on list should be also host which are not normally in
     # the folder, so we will read first predefined list
     if fromList:
-        printDBG('iptvtools.getHostsList(fromList)')
         tmp = GetHostsFromList(useCache)
         for host in tmp:
             if host not in lhosts:
@@ -1969,6 +2024,17 @@ def IsSameOrSubDir(path, parent):
     return path.startswith(parent)
 
 
+_DRIVE_DIRS = ('/media/', '/mnt/', '/autofs/', '/hdd/', '/usb/', '/tmp/')
+
+
+def GetConfigDirStorageWarning(path):
+    # the config folder is normally on the flash, so only a folder on a drive that is not there is worth a warning
+    if not any(IsSameOrSubDir(path, driveDir) for driveDir in _DRIVE_DIRS) or IsRealStoragePresent(path):
+        return ''
+    printDBG('Storage: config folder [%s] has no real storage' % path)
+    return _('There is no storage device under "%s". The favourites, watched status, search history and host order saved there are missing until the drive is mounted, and what is saved now is hidden or lost then.') % path
+
+
 _RAM_FS_TYPES = ('tmpfs', 'ramfs', 'devtmpfs')
 
 
@@ -2066,7 +2132,7 @@ def rmtree(path, ignore_errors=False, onerror=None):
     names = []
     try:
         names = os.listdir(path)
-    except os.error as err:
+    except os.error:
         onerror(os.listdir, path)
     for name in names:
         fullname = os.path.join(path, name)
@@ -2079,7 +2145,7 @@ def rmtree(path, ignore_errors=False, onerror=None):
         else:
             try:
                 os.remove(fullname)
-            except os.error as err:
+            except os.error:
                 onerror(os.remove, fullname)
     try:
         os.rmdir(path)
@@ -2131,11 +2197,17 @@ def IsPathSafeToWipe(path):
     return True
 
 
-def RemoveDirContents(path):
+def RemoveDirContents(path, keepDirs=()):
+    # keepDirs: folders (anywhere below path) that stay with everything in them
     try:
         for name in os.listdir(path):
             fullname = os.path.join(path, name)
-            if os.path.isdir(fullname) and not os.path.islink(fullname):
+            if os.path.isdir(fullname) and any(IsSameOrSubDir(keepDir, fullname) for keepDir in keepDirs):
+                if os.path.islink(fullname) or any(IsSameDir(keepDir, fullname) for keepDir in keepDirs):
+                    printDBG('RemoveDirContents: [%s] is still used, kept' % fullname)
+                else:
+                    RemoveDirContents(fullname, keepDirs)
+            elif os.path.isdir(fullname) and not os.path.islink(fullname):
                 rmtree(fullname, ignore_errors=True)
             else:
                 rm(fullname)
@@ -2153,16 +2225,15 @@ def GetFileSize(filepath):
 def DownloadFile(url, filePath):
     printDBG('DownloadFile [%s] from [%s]' % (filePath, url))
     try:
-        downloadFile = urlopen(url)
+        downloadFile = urlopen(url, timeout=30)
         output = open(filePath, 'wb')
         output.write(downloadFile.read())
         output.close()
-        try:
-            iptv_system('sync')
-        except Exception:
-            printExc('DownloadFile sync exception')
+        # not iptv_system(): this runs in a worker thread
+        os.sync()
         return True
     except Exception:
+        printExc()
         try:
             if os.path.exists(filePath):
                 os.remove(filePath)
@@ -2205,7 +2276,7 @@ def CheckIconName(name):
     # check if name is correct
     if 36 == len(name) and '.jpg' == name[-4:]:
         try:
-            tmp = int(name[:-4], 16)
+            int(name[:-4], 16)
             return True
         except Exception:
             pass
@@ -2221,7 +2292,7 @@ def CheckIconsDirName(path):
     baseName = GetIconsDirPrefix(dirName)
     if baseName is not None:
         try:
-            test = float(dirName[len(baseName):])
+            float(dirName[len(baseName):])
             return True
         except Exception:
             pass
@@ -2307,7 +2378,8 @@ def RemoveAllFilesIconsFromPath(path):
         list = os.listdir(path)
         for item in list:
             filePath = os.path.join(path, item)
-            if CheckIconName(item) and os.path.isfile(filePath):
+            # (.part: a cover of the INFO view that was not loaded completely)
+            if CheckIconName(item[:-5] if item.endswith('.part') else item) and os.path.isfile(filePath):
                 printDBG('RemoveAllFilesIconsFromPath img: ' + filePath)
                 try:
                     os.remove(filePath)
@@ -2411,6 +2483,7 @@ def findT9JumpIndex(total, currentIdx, letter, getTitle):
 
 class CSearchHistoryHelper():
     TYPE_SEP = '|--TYPE--|'
+    lastPattern = None  # what the pattern file holds, None: not known
 
     def __init__(self, name, storeTypes=False):
         self.length = None
@@ -2547,7 +2620,10 @@ class CSearchHistoryHelper():
     @staticmethod
     def saveLastPattern(pattern):
         filePath = GetSearchHistoryDir("pattern")
-        return WriteTextFile(filePath, pattern.replace('\n', '').replace('\r', ''))
+        pattern = pattern.replace('\n', '').replace('\r', '')
+        sts = WriteTextFile(filePath, pattern)
+        CSearchHistoryHelper.lastPattern = pattern if sts else None
+        return sts
 
     @staticmethod
     def loadLastPattern():
@@ -2557,7 +2633,9 @@ class CSearchHistoryHelper():
                 os.rmdir(filePath)
             except Exception:
                 printExc('CSearchHistoryHelper.loadLastPattern EXCEPTION')
-        return ReadTextFile(filePath)
+        sts, pattern = ReadTextFile(filePath)
+        CSearchHistoryHelper.lastPattern = pattern if sts else None
+        return sts, pattern
 # end CSearchHistoryHelper
 
 
@@ -2748,7 +2826,8 @@ def printExc(msg='', WarnOnly=False):
     else:
         printDBG("                   EXCEPTION")
     printDBG("===============================================")
-    exc_formatted = traceback.format_exc()
+    # called without an active exception, format_exc() gives "NoneType: None"
+    exc_formatted = traceback.format_exc() if sys.exc_info()[0] is not None else ''
     if msg == '' or msg == 'WARNING':
         msg = '\n%s' % exc_formatted
     else:
@@ -2759,7 +2838,7 @@ def printExc(msg='', WarnOnly=False):
         retMSG = exc_formatted.splitlines()[-1]
     except Exception:
         retMSG = ''
-    if not isWarning and not getattr(_BACKGROUND_EXC, 'on', False):
+    if retMSG and not isWarning and not getattr(_BACKGROUND_EXC, 'on', False):
         LASTExcMSG = retMSG
     return retMSG  # returns the error description to possibly use in main code. E.g. inform about failed login
 
@@ -2885,7 +2964,7 @@ def SetE2OptionByFile(filePath, value):
     sts = False
     try:
         with open(filePath, 'w') as f:
-            data = f.write(value)
+            f.write(value)
             sts = True
     except Exception:
         printExc()
@@ -2980,15 +3059,7 @@ def ReadGnuMIPSABIFP(elfFileName):
     SHT_GNU_ATTRIBUTES = 0x6ffffff5
     SHT_MIPS_ABIFLAGS = 0x7000002a
     Tag_GNU_MIPS_ABI_FP = 4
-    Val_GNU_MIPS_ABI_FP_ANY = 0
-    Val_GNU_MIPS_ABI_FP_DOUBLE = 1
-    Val_GNU_MIPS_ABI_FP_SINGLE = 2
-    Val_GNU_MIPS_ABI_FP_SOFT = 3
-    Val_GNU_MIPS_ABI_FP_OLD_64 = 4
-    Val_GNU_MIPS_ABI_FP_XX = 5
-    Val_GNU_MIPS_ABI_FP_64 = 6
-    Val_GNU_MIPS_ABI_FP_64A = 7
-    Val_GNU_MIPS_ABI_FP_NAN2008 = 8
+    # returned value: 0 any, 1 double, 2 single, 3 soft, 4 old 64, 5 xx, 6 64, 7 64A, 8 nan2008
 
     def _readLeb128(data, start, end):
         result = 0
@@ -3029,23 +3100,9 @@ def ReadGnuMIPSABIFP(elfFileName):
             # e_shnum -  Number of section headers
             shnum = ReadUint16(file.read(2))
 
-            # e_shstrndx - Section header string table index
-            shstrndx = ReadUint16(file.read(2))
-
-            # read .shstrtab section header
-            headerOffset = shoff + shstrndx * shentsize
-
-            file.seek(headerOffset + 16)
-            offset = ReadUint32(file.read(4))
-            size = ReadUint32(file.read(4))
-
-            file.seek(offset)
-            secNameStrTable = file.read(size)
-
             for idx in range(shnum):
                 offset = shoff + idx * shentsize
-                file.seek(offset)
-                sh_name = ReadUint32(file.read(4))
+                file.seek(offset + 4)  # behind sh_name
                 sh_type = ReadUint32(file.read(4))
                 if sh_type == SHT_GNU_ATTRIBUTES:
                     file.seek(offset + 16)
@@ -3227,7 +3284,7 @@ def checkWebSiteStatus(URL, HEADERS=None, TIMEOUT=1):
     }
     req = urllib2_Request(URL, headers=HEADERS)
     try:
-        response = urllib2_urlopen(req, timeout=TIMEOUT)
+        urllib2_urlopen(req, timeout=TIMEOUT)
     except urllib2_HTTPError as e:
         LASTExcMSG = str(e)
         return (False, "Website returned error", str(e.code))

@@ -12,10 +12,7 @@ from Plugins.Extensions.IPTVPlayer.tools.iptvtools import printDBG, printExc, by
 ###################################################
 import hashlib
 import io
-try:
-    import json
-except Exception:
-    import simplejson as json
+import json
 from copy import deepcopy
 ###################################################
 # {
@@ -33,8 +30,8 @@ from copy import deepcopy
 #            "idx":-1,
 #
 #            "tracks":[
-#                {"title":"", "id":"126", "provider":"opensubtitles.org", "lang":"pl", "delay_ms":0, "path":"/ole/sub_pl.srt"},
-#                {"title":"", "id":"123", "provider":"opensubtitles.org", "lang":"en", "delay_ms":0, "path":"/ole/sub_en.srt"},
+#                {"title":"", "id":"126", "provider":"opensubtitles.org", "lang":"pl", "delay_ms":0, "path":"/ole/sub_pl.srt", "encoding":""},
+#                {"title":"", "id":"", "provider":"", "lang":"en", "delay_ms":0, "path":"/ole/sub_en.srt", "encoding":"windows-1250"},
 #            ]
 #        }
 #    },
@@ -63,7 +60,7 @@ def localPrintDBG(txt):
 
 class IPTVMovieMetaDataHandler():
     META_DATA = {"host": "", "title": "", "file_path": "", "aspect_ratio": -1, "last_position": -1, "tracks": {"audio": -1, "video": -1, "subtitle": -1, "subtitles": {"idx": -1, "tracks": []}}}
-    SUBTITLE_TRACK = {"title": "", "id": "", "provider": "", "lang": "", "delay_ms": 0, "path": ""}
+    SUBTITLE_TRACK = {"title": "", "id": "", "provider": "", "lang": "", "delay_ms": 0, "path": "", "encoding": ""}
     EXTENSION = 'iptv'
     ENCODING = 'utf-8'
 
@@ -207,11 +204,24 @@ class IPTVMovieMetaDataHandler():
         localPrintDBG("IPTVMovieMetaDataHandler.getSubtitleTrack")
         track = None
         try:
-            if self.getSubtitleIdx() > -1:
-                track = self.getSubtitlesTracks()[self.getSubtitleIdx()]
+            idx = self.getSubtitleIdx()
+            if idx > -1:
+                track = dict(self.SUBTITLE_TRACK, **self.data['tracks']['subtitles']['tracks'][idx])
         except Exception:
             printExc()
         return track
+
+    def setSubtitleTrackEncoding(self, encoding):
+        # the encoding found for the file of the current track
+        try:
+            idx = self.getSubtitleIdx()
+            if idx > -1:
+                self.data['tracks']['subtitles']['tracks'][idx]['encoding'] = encoding
+                self.isModified = True
+                return True
+        except Exception:
+            printExc()
+        return False
 
     def setSubtitleTrackDelay(self, delay_ms):
         localPrintDBG("IPTVMovieMetaDataHandler.setSubtitleTrackDelay")
@@ -238,8 +248,9 @@ class IPTVMovieMetaDataHandler():
         localPrintDBG("IPTVMovieMetaDataHandler.getSubtitleIdx")
         idx = -1
         try:
+            # (asked for ten times a second during playback: no copy of the tracks)
             idx = self.data['tracks']['subtitles']['idx']
-            if idx >= len(self.getSubtitlesTracks()):
+            if idx >= len(self.data['tracks']['subtitles']['tracks']):
                 idx = -1
         except Exception:
             printExc()
@@ -279,6 +290,7 @@ class IPTVMovieMetaDataHandler():
         currIdx = self.getSubtitleIdx()
         try:
             del self.data['tracks']['subtitles']['tracks'][idx]
+            sts = True
             if currIdx == idx:
                 self.setSubtitleIdx(-1)
         except Exception:

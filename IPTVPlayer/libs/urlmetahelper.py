@@ -288,10 +288,6 @@ def lookupSidecarMeta(query, siteTxt="", siteImg=""):
         return siteTxt, siteImg
 
 
-def sidecarFromMeta(url, cfgEnabled=True):
-    return sidecarFromUrlMeta(url, cfgEnabled)
-
-
 def _normSidecarText(value):
     try:
         # E2 colour codes of a list desc (\c00FFFF00 ...) do not belong in the text file
@@ -429,20 +425,6 @@ def decorateLinkItem(item, referer=None, sidecar=None, mkvEnabled=False, extraMe
     except Exception:
         printExc()
         return item
-
-
-def decorateLinkItems(items, referer=None, sidecar=None, mkvEnabled=False, extraMeta=None):
-    outTab = []
-    for item in items:
-        outTab.append(decorateLinkItem(item, referer=referer, sidecar=sidecar, mkvEnabled=mkvEnabled, extraMeta=extraMeta))
-    return outTab
-
-
-def _clearYoutubeMeta(meta):
-    meta.pop("e2i_mkv_chapters", None)
-    meta.pop("e2i_cuts_chapters", None)
-    meta.pop("e2i_channel_name", None)
-    return meta
 
 
 def _setYoutubeMeta(meta, mkvChaptersEnabled=False, cutsChaptersEnabled=False, channelName=""):

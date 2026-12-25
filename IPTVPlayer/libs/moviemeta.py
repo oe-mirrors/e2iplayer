@@ -42,6 +42,7 @@ CACHE_TTL = 7 * 24 * 3600  # titles which were found
 CACHE_TTL_MISS = 24 * 3600  # titles no service knows
 EPISODE_STILLS_RECHECK = 6 * 3600  # 16:9 stills of a season that lack a listed episode: asked again after
 CACHE_MAX_ENTRIES = 1000
+CACHE_WRITE_DELAY = 5  # seconds: the titles of a list are written to the cache file together
 
 # country of the age rating where it is not the language code itself
 CERT_COUNTRY = {"en": "US", "ar": "EG", "cs": "CZ", "el": "GR", "uk": "UA"}
@@ -185,6 +186,8 @@ class _MetaCache(object):
 
     def __init__(self):
         self.lock = threading.Lock()
+        self.writeLock = threading.Lock()
+        self.timer = None
         self.data = None
 
     def _load(self):
@@ -218,10 +221,20 @@ class _MetaCache(object):
             if len(data) > CACHE_MAX_ENTRIES:
                 for k in sorted(data, key=lambda k: data[k][0])[:len(data) - CACHE_MAX_ENTRIES]:
                     del data[k]
+            if self.timer is None:
+                self.timer = threading.Timer(CACHE_WRITE_DELAY, self.flush)
+                self.timer.daemon = True
+                self.timer.start()
+
+    def flush(self):
+        with self.writeLock:
             try:
+                with self.lock:
+                    self.timer = None
+                    text = json_dumps(self._load())
                 path = GetCacheSubDir("moviemeta", "moviemeta.json")
                 with open(path + ".tmp", "w") as f:
-                    f.write(json_dumps(data))
+                    f.write(text)
                 os.replace(path + ".tmp", path)
             except Exception as e:
                 printDBG("moviemeta: cache not written: %s" % e)
@@ -993,7 +1006,7 @@ def _lookup(providers, what, find, accept=None, current=None):
     chain = ",".join(p.NAME + (":" + p.lang if hasattr(p, "lang") else "") for p in providers)
     key = chain + "|" + what
     meta = gCache.get(key)
-    if meta is not None and (current is None or current(meta)):
+    if meta is not None and (current is None or meta.get("checked") or current(meta)):
         return meta
     # an older answer that is asked again (current() is False): kept when the services find nothing now
     stale = meta or {}
@@ -1012,8 +1025,8 @@ def _lookup(providers, what, find, accept=None, current=None):
         if meta is None:
             answered = False
     if stale:
-        # not asked again before the time of a miss
-        gCache.put(key, stale, CACHE_TTL_MISS)
+        # not asked again before the time of a miss ("checked": current() still says no to it)
+        gCache.put(key, dict(stale, checked=True), CACHE_TTL_MISS)
         return stale
     if answered:
         gCache.put(key, {}, CACHE_TTL_MISS)

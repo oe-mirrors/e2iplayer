@@ -35,26 +35,11 @@ def iterDictItems(myDict):
         return myDict.items()
 
 
-def iterDictKeys(myDict):
-    if isPY2():
-        return myDict.iterkeys()
-    else:  # PY3
-        return myDict.keys()
-
-
 def iterDictValues(myDict):
     if isPY2():
         return myDict.itervalues()
     else:  # PY3
         return myDict.values()
-
-
-def strEncode(text, encoding='utf-8'):
-    if isPY2():
-        retVal = text
-    else:  # PY3
-        retVal = text.encode(encoding)
-    return retVal
 
 
 def ensure_binary(text, encoding='utf-8', errors='strict'):  # based on six library

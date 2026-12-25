@@ -14,7 +14,6 @@ from Plugins.Extensions.IPTVPlayer.libs import ph
 # FOREIGN import
 ###################################################
 import urllib.parse
-import re
 ###################################################
 
 
@@ -51,7 +50,6 @@ class UnCaptchaReCaptcha:
             if not message:
                 message = ph.clean_html(ph.find(data, ('<div', '>', 'imageselect-message'), '</div>', flags=0)[1])
             if '' == message:
-                token = ph.find(data, ('<div', '>', 'verification-token'), '</div>', flags=0)[1]
                 token = ph.find(data, ('<textarea', '>'), '</textarea>', flags=0)[1].strip()
                 if token == '':
                     token = ph.search(data, r'"this\.select\(\)">(.*?)</textarea>')[0]

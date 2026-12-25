@@ -177,18 +177,24 @@ class UnpackingError(Exception):
     pass
 
 
+def _unpackBlock(source):
+    # '' for a block in a form unpack() cannot read (an advert script): the others on the page still count
+    try:
+        return unpack(source) if detect(source) else ''
+    except Exception:
+        return ''
+
+
 def get_packed_data(html):
     packed_data = ''
     for match in re.finditer(r'''(eval\s*\(function\(p,a,c,k,e,.*?)</script>''', html, re.DOTALL | re.I):
         r = match.group(1)
         t = re.findall(r'(eval\s*\(function\(p,a,c,k,e,)', r, re.DOTALL | re.IGNORECASE)
         if len(t) == 1:
-            if detect(r):
-                packed_data += unpack(r)
+            packed_data += _unpackBlock(r)
         else:
             t = r.split('eval')
             t = ['eval' + x for x in t if x]
             for r in t:
-                if detect(r):
-                    packed_data += unpack(r)
+                packed_data += _unpackBlock(r)
     return packed_data

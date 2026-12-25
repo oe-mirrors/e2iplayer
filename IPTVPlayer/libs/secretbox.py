@@ -104,13 +104,3 @@ def secretbox(msg, nonce, key):
     stream = _salsa20_stream(subkey, nonce[16:24], 32 + len(msg))
     ct = _xor(msg, stream[32:])
     return _poly1305(stream[:32], ct) + ct
-
-
-def secretbox_open(box, nonce, key):
-    """crypto_secretbox_open_easy: box = MAC(16) + ciphertext; raises ValueError on a bad MAC"""
-    subkey = _hsalsa20(key, nonce[:16])
-    mac, ct = box[:16], box[16:]
-    stream = _salsa20_stream(subkey, nonce[16:24], 32 + len(ct))
-    if _poly1305(stream[:32], ct) != mac:
-        raise ValueError("secretbox: bad MAC")
-    return _xor(ct, stream[32:])

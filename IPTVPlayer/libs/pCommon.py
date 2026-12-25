@@ -27,7 +27,7 @@ from Plugins.Extensions.IPTVPlayer.components.iptvplayerinit import GetIPTVNotif
 from Plugins.Extensions.IPTVPlayer.libs import curlimpersonate, ph
 from Plugins.Extensions.IPTVPlayer.libs.e2ijson import loads as json_loads
 from Plugins.Extensions.IPTVPlayer.p2p3.manipulateStrings import ensure_binary, ensure_str, strDecode
-from Plugins.Extensions.IPTVPlayer.tools.iptvtools import GetDefaultLang, GetTmpDir, iptv_system, IsExecutable, IsHttpsCertValidationEnabled, printDBG, printExc, rm, UsePyCurl
+from Plugins.Extensions.IPTVPlayer.tools.iptvtools import GetDefaultLang, GetTmpDir, iptv_system, IsExecutable, IsHttpsCertValidationEnabled, printDBG, printExc, registerLogSecret, rm, UsePyCurl
 from Plugins.Extensions.IPTVPlayer.tools.iptvtypes import strwithmeta
 
 try:
@@ -44,6 +44,8 @@ except Exception:
 # DeathByCaptcha "password"; the "Api-Key" / "Authorization: Bearer ..." headers of APIs such as
 # opensubtitles.com). Their values never go into the debug log - users post it.
 _SECRET_FIELDS = ('key', 'apikey', 'api_key', 'api-key', 'password', 'passwd', 'authorization', 'client_id', 'client_secret', 'pwd', 'pass', 'login_password', '_password',
+                  # weeb.tv, freedisc.pl; the header names of other APIs (subsource.net: X-API-Key)
+                  'userpassword', 'password_login', 'x-api-key', 'x-auth-token', 'x-access-token', 'proxy-authorization',
                   # Stalker / MAG portals (hoststalker.py): the box identity in the query and the "mac=" cookie
                   'mac', 'sn', 'device_id', 'device_id2', 'signature', 'metrics',
                   # OAuth sign-in (youtube_oauth.py)
@@ -52,7 +54,14 @@ _SECRET_FIELD_RE = re.compile(r'(?<![A-Za-z0-9_])(%s)=[^&;\s\'"]+' % '|'.join(_S
 # the same fields in a JSON body ('{"username": "me", "password": "x"}' sent as raw_post_data)
 _SECRET_JSON_RE = re.compile(r'("(?:%s)"\s*:\s*)"(?:[^"\\]|\\.)*"' % '|'.join(_SECRET_FIELDS), re.IGNORECASE)
 # a header line in a command line (curl-impersonate: "-H Api-Key: x -H Authorization: Bearer y")
-_SECRET_HEADER_RE = re.compile(r'(?<![A-Za-z0-9_-])((?:api-key|authorization)\s*:\s*)(?:(?:bearer|basic)\s+)?[^\s\'"]+', re.IGNORECASE)
+_SECRET_HEADER_RE = re.compile(r'(?<![A-Za-z0-9_-])((?:(?:x-)?api-key|(?:proxy-)?authorization)\s*:\s*)(?:(?:bearer|basic|oauth|token)\s+)?[^\s\'"]+', re.IGNORECASE)
+# the login in an address: a proxy "http://user:password@host:3128"
+_SECRET_USERINFO_RE = re.compile(r'(://)[^/?#\s\'"@]*:[^/?#\s\'"]*@')
+# the cookies in the command line of a player / downloader ("Cookie: a=1; b=2", up to the quote or the next header)
+_COOKIE_HEADER_RE = re.compile(r'((?<![A-Za-z0-9_-])Cookie\s*:)([^\'"\r\n]+)', re.IGNORECASE)
+# headers / params that hold cookies: a session cookie is as good as the login, the log keeps the names only
+_COOKIE_FIELDS = ('cookie', 'set-cookie', 'cookie_items')
+_PROXY_FIELDS = ('http_proxy', 'iptv_http_proxy')
 
 
 # curl-impersonate (libs/curlimpersonate.py): hosts whose Cloudflare let a request with Chrome's
@@ -77,6 +86,13 @@ _cookieGateDomains = set()
 # the host kept asking the old domain, 403 after every solve). Old host -> (scheme, new host) for this session;
 # every later getPageCFProtection() to the old host goes to the new one
 _movedHosts = {}
+
+
+# getCookieItems(): the parsed cookie files, lists ask for the cookies of every picture. (file, options) ->
+# (content of the file, time parsed, first expiry, {name: value}). Compared by content, not by the file time: two
+# writes within the resolution of the file system's clock would go unnoticed
+_cookieItemsCache = {}
+COOKIE_ITEMS_CACHE_MAX = 32
 
 
 def _movedUrl(url, browserUrl):
@@ -137,18 +153,60 @@ def _impersonateRegister(url):
         printDBG('impersonate: %s registered for later requests (pages, covers, files)' % domain)
 
 
+def maskCookies(value):
+    """cookies ("a=1; b=2", {name: value} or a list of {"name", "value"}) for the debug log: the names only"""
+    if isinstance(value, dict):
+        if 'name' in value and 'value' in value:
+            return dict(value, value='***')
+        return {k: '***' for k in value}
+    if isinstance(value, (list, tuple)):
+        return type(value)(maskCookies(v) for v in value)
+    if isinstance(value, bytes):
+        value = value.decode('utf-8', 'replace')
+    return re.sub(r'=[^;]*', '=***', value) if isinstance(value, str) else value
+
+
+def _maskField(name, value):
+    name = str(name).lower()
+    if name in _SECRET_FIELDS:
+        return '***'
+    if name in _COOKIE_FIELDS:
+        return maskCookies(value)
+    if name in _PROXY_FIELDS and isinstance(value, str) and '@' in value:
+        return re.sub(r'^((?:\w+://)?).*@', r'\1***@', value)
+    return maskSecrets(value)
+
+
 def maskSecrets(value):
     """`value` (URL, form body, dict of params or post data) for the debug log, credentials as ***."""
     if isinstance(value, dict):
-        return {k: '***' if str(k).lower() in _SECRET_FIELDS else maskSecrets(v) for k, v in value.items()}
+        return {k: _maskField(k, v) for k, v in value.items()}
     if isinstance(value, (list, tuple)):
         return type(value)(maskSecrets(v) for v in value)
     if isinstance(value, bytes):
         value = value.decode('utf-8', 'replace')
     if isinstance(value, str):
-        value = _SECRET_FIELD_RE.sub(r'\1=***', value)
-        return _SECRET_HEADER_RE.sub(r'\1***', _SECRET_JSON_RE.sub(r'\1"***"', value))
+        # each pattern only where its separator occurs: this runs for every request
+        if '=' in value:
+            value = _SECRET_FIELD_RE.sub(r'\1=***', value)
+        if ':' in value:
+            if '"' in value:
+                value = _SECRET_JSON_RE.sub(r'\1"***"', value)
+            value = _SECRET_HEADER_RE.sub(r'\1***', value)
+            if 'ookie' in value:
+                value = _COOKIE_HEADER_RE.sub(lambda m: m.group(1) + maskCookies(m.group(2)), value)
+            if '@' in value:
+                value = _SECRET_USERINFO_RE.sub(r'\1***@', value)
     return value
+
+
+def _registerProxyLogin(proxy):
+    """the password of a proxy "http://user:password@host:3128" never goes into the debug log, also not with the
+    command line of a player or downloader that gets the same proxy"""
+    login, sep, _host = (proxy or '').rpartition('@')
+    password = login.split('://', 1)[-1].partition(':')[2]
+    if sep and password:
+        registerLogSecret(password, unquote(password))
 
 
 try:
@@ -821,9 +879,23 @@ class common:
             # nothing saved yet for this host - no cookies (was logged as two exceptions)
             return cookiesDict
         try:
+            key = (cookiefile, ignoreDiscard, ignoreExpires, bool(self.usePyCurl()))
+            with open(cookiefile, 'rb') as f:
+                content = f.read()
+            now = time.time()
+            cached = _cookieItemsCache.get(key)
+            if cached is not None and cached[0] == content and cached[1] <= now < cached[2]:
+                return dict(cached[3])
             cj = self.getCookie(cookiefile, ignoreDiscard, ignoreExpires)
+            validUntil = float('inf')
             for cookie in cj or []:
                 cookiesDict[cookie.name] = cookie.value
+                if cookie.expires and not ignoreExpires:
+                    validUntil = min(validUntil, cookie.expires)
+            if cj is not None:
+                if len(_cookieItemsCache) >= COOKIE_ITEMS_CACHE_MAX:
+                    _cookieItemsCache.clear()
+                _cookieItemsCache[key] = (content, now, validUntil, dict(cookiesDict))
         except Exception:
             printExc()
         return cookiesDict
@@ -851,7 +923,7 @@ class common:
                 curlSession.getinfo(pycurl.NAMELOOKUP_TIME), curlSession.getinfo(pycurl.CONNECT_TIME),
                 curlSession.getinfo(pycurl.APPCONNECT_TIME), curlSession.getinfo(pycurl.STARTTRANSFER_TIME),
                 curlSession.getinfo(pycurl.TOTAL_TIME), curlSession.getinfo(pycurl.REDIRECT_COUNT),
-                curlSession.getinfo(pycurl.PRIMARY_IP), metadata.get('status_code'), metadata.get('url')))
+                curlSession.getinfo(pycurl.PRIMARY_IP), metadata.get('status_code'), maskSecrets(metadata.get('url'))))
         except Exception as e:
             printDBG('CURL_TIMING not available: %s' % e)
 
@@ -879,7 +951,8 @@ class common:
         sts = False
 
         CurrBuffer = BytesIO()
-        checkFromFirstBytes = params.get('check_first_bytes', [])
+        # an own list (emptied below when the check passed)
+        checkFromFirstBytes = [ensure_binary(item) for item in params.get('check_first_bytes', [])]
         fileHandler = None
         firstAttempt = [True]
         maxDataSize = params.get('max_data_size', -1)
@@ -948,8 +1021,9 @@ class common:
                             printDBG('wrong type: %s' % responseHeaders.get('content-type', ''))
                             metadata['abort_reason'] = 'wrong content-type %s' % responseHeaders.get('content-type', '')
                             return 0
-                    except Exception:
+                    except Exception as e:
                         printExc()
+                        metadata['abort_reason'] = 'exception %r' % (e,)
                         return 0  # wrong params?
 
             # if we should check start body data
@@ -990,8 +1064,9 @@ class common:
 
                     if toWriteData is not None:
                         fileHandler.write(toWriteData)
-                except Exception:
+                except Exception as e:
                     printExc()
+                    metadata['abort_reason'] = 'writing the file failed: %s' % e
                     return 0  # wrong file handle
 
             if toWriteData is not None and params['return_data']:
@@ -1083,7 +1158,7 @@ class common:
             if params.get('use_cookie', False):
                 cookiesStr = ''
                 for cookieKey in list(params.get('cookie_items', {}).keys()):
-                    printDBG("cookie_item[%s=%s]" % (cookieKey, params['cookie_items'][cookieKey]))
+                    printDBG("cookie_item[%s]" % cookieKey)
                     cookiesStr += '%s=%s; ' % (cookieKey, params['cookie_items'][cookieKey])
 
                 if cookiesStr != '':
@@ -1133,6 +1208,7 @@ class common:
             if 'http_proxy' in params:
                 http_proxy = params['http_proxy']
             if '' != http_proxy:
+                _registerProxyLogin(http_proxy)
                 printDBG('getPageWithPyCurl USE PROXY')
                 curlSession.setopt(pycurl.PROXY, http_proxy)
 
@@ -1150,7 +1226,6 @@ class common:
                     curlSession.setopt(pycurl.POSTFIELDS, post_data)
                 elif params.get('multipart_post_data', False):
                     printDBG("multipart_post_data NOT SUPPORTED")
-                    dataPost = post_data
                     curlSession.setopt(pycurl.HTTPPOST, post_data)
                     # curlSession.setopt(pycurl.CUSTOMREQUEST, "PUT")
                 else:
@@ -1180,6 +1255,9 @@ class common:
                 except pycurl.error as e:
                     if e.args[0] != pycurl.E_WRITE_ERROR:
                         raise e
+                    elif metadata.get('abort_reason'):
+                        # _bodyFunction refused the answer or could not write it: no file, sts gets False below
+                        printDBG('pCommon - getPageWithPyCurl() -> transfer stopped: %s' % metadata['abort_reason'])
                     elif maxDataSize >= 0:
                         # _breakConnection stopped the transfer after max_data_size bytes on purpose
                         printDBG('pCommon - getPageWithPyCurl() -> transfer stopped after max_data_size %d' % maxDataSize)
@@ -1226,10 +1304,20 @@ class common:
                     sts = True
 
             if fileHandler:
-                fileHandler.close()
+                if sts and metadata['status_code'] < 300 and maxDataSize < 0 and fileHandler.tell() == 0:
+                    metadata.setdefault('abort_reason', 'empty answer')
+                try:
+                    fileHandler.close()  # writes the rest of the buffer: a full disk may only show here
+                except Exception as e:
+                    printExc()
+                    metadata.setdefault('abort_reason', 'writing the file failed: %s' % e)
+                if metadata.get('abort_reason'):
+                    sts = False
 
             # metadata stays empty when the request was never sent (thread cancelled)
-            if metadata.get('status_code') == 200 and metadata.get('content-type') == 'image/webp' and params.get('save_to_file'):
+            if not sts:
+                pass  # no usable file
+            elif metadata.get('status_code') == 200 and metadata.get('content-type') == 'image/webp' and params.get('save_to_file'):
                 new_name = params['save_to_file'].replace(".webp", ".jpg")
                 printDBG("Change extension of webp image: %s" % new_name)
                 try:
@@ -1255,6 +1343,11 @@ class common:
             printExc()
 
         SetThreadKillable(True)
+        if fileHandler and not fileHandler.closed:
+            try:
+                fileHandler.close()  # a failed transfer
+            except Exception:
+                printExc()
 
         printDBG('pCommon - getPageWithPyCurl() return -> \nsts: %s\nmetadata: %s\n' % (sts, maskSecrets(metadata)))
         if params.get('with_metadata', False):
@@ -1460,6 +1553,7 @@ class common:
         http_proxy = self.proxyURL if self.useProxy else ''
         if 'http_proxy' in params:
             http_proxy = params['http_proxy']
+        _registerProxyLogin(http_proxy)
 
         pageUrl = url
         proxy_gateway = params.get('proxy_gateway', '')
@@ -1719,6 +1813,9 @@ class common:
     def getPage(self, url, addParams={}, post_data=None):
         ''' wraps getURLRequestData '''
 
+        # own copy: 'url' and 'return_data' are written below, the default {} is one object for every thread
+        addParams = dict(addParams)
+
         if _movedHosts:
             url = _applyMovedHost(url)  # a site found on its new domain this session (getPageCFProtection)
 
@@ -1905,7 +2002,7 @@ class common:
             if token != '':
                 r = json_loads(base64.b64decode(token))
                 printDBG('>>>>>>>>>>>>>>>>>>>>> CF token >>>>>>>>>>>>>>>>>>>>>>')
-                printDBG(r)
+                printDBG(maskSecrets(r))
                 printDBG('<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<')
                 siteError = str(r.get('site_error') or '')[:10] if isinstance(r, dict) else ''
                 if siteError:
@@ -1982,9 +2079,9 @@ class common:
         return sts, data
 
     def saveWebFileWithPyCurl(self, file_path, url, add_params={}, post_data=None):
-        bRet = False
         downDataSize = 0
 
+        add_params = dict(add_params)
         add_params['with_metadata'] = True
         add_params['save_to_file'] = file_path
         if 'maintype' in add_params:
@@ -2037,6 +2134,7 @@ class common:
         dictRet = {}
         # for the caller's log: why nothing usable arrived
         reason = ''
+        fileHandler = None
         try:
             sts, downHandler = self.getPage(url, addParams, post_data)
             if not sts:
@@ -2056,12 +2154,16 @@ class common:
             except Exception:
                 printExc()
 
-            if addParams.get('ignore_content_length', False):
+            contentLength = None
+            if not addParams.get('ignore_content_length', False):
+                # urllib returns what it got when the connection breaks off. Not with an encoding or chunks: there the
+                # header does not (reliably) give the size of the body
                 meta = downHandler.info()
-                contentLength = meta.get("Content-Length")
-                contentLength = int(contentLength) if contentLength else None
-            else:
-                contentLength = None
+                try:
+                    if meta.get('Content-Encoding', 'identity').strip().lower() in ('', 'identity') and not meta.get('Transfer-Encoding'):
+                        contentLength = int(meta.get('Content-Length') or 0) or None
+                except ValueError:
+                    pass
 
             checkFromFirstBytes = addParams.get('check_first_bytes', [])
             OK = True
@@ -2080,13 +2182,11 @@ class common:
 
             if OK or len(checkFromFirstBytes):
                 blockSize = addParams.get('block_size', 8192)
-                fileHandler = None
                 gunzip = None
                 try:
                     if downHandler.info().get('Content-Encoding', '').lower() == 'gzip':
                         # urllib does not undo a Content-Encoding - some image CDNs gzip even unasked
                         gunzip = zlib.decompressobj(16 + zlib.MAX_WBITS)
-                        contentLength = None
                 except Exception:
                     printExc()
                 while True:
@@ -2122,7 +2222,7 @@ class common:
                     fileHandler.close()
                 downHandler.close()
                 if None is not contentLength:
-                    if contentLength == downDataSize:
+                    if contentLength <= downDataSize:
                         bRet = True
                     elif not reason:
                         reason = 'incomplete, %d of %d bytes' % (downDataSize, contentLength)
@@ -2132,7 +2232,7 @@ class common:
                     reason = 'empty answer'
 
                 # decode webp to jpeg (image downloads: also WebP/AVIF content under another name)
-                if url.endswith(".webp") or (bRet and 'check_first_bytes' in addParams and IsConvertibleImage(file_path)):
+                if bRet and (url.endswith(".webp") or ('check_first_bytes' in addParams and IsConvertibleImage(file_path))):
                     if addParams.get('webp_convert_to_png', False):
                         self.convertWebp(file_path, png=True)
                     else:
@@ -2143,6 +2243,13 @@ class common:
         except Exception as e:
             printExc("common.getFile download file exception")
             reason = (reason + ', ' if reason else '') + 'exception %r' % (e,)
+        if fileHandler is not None and not bRet:
+            # no partial file, like the other paths
+            try:
+                fileHandler.close()
+            except Exception:
+                printExc()
+            rm(file_path)
         dictRet.update({'sts': bRet, 'fsize': downDataSize, 'reason': '' if bRet else reason})
         return dictRet
 
@@ -2201,7 +2308,6 @@ class common:
         response = None
         req = None
         out_data = None
-        opener = None
         self.meta = {}
         metadata = self.meta
 
@@ -2259,7 +2365,7 @@ class common:
                     # a host name without a dot (localhost, the box): ".localhost" never matches it - no domain as before
                     cookieDomain = ''
                 for cookieKey in list(params.get('cookie_items', {}).keys()):
-                    printDBG("cookie_item[%s=%s]" % (cookieKey, params['cookie_items'][cookieKey]))
+                    printDBG("cookie_item[%s]" % cookieKey)
                     cookieItem = http.cookiejar.Cookie(version=0, name=cookieKey, value=params['cookie_items'][cookieKey], port=None, port_specified=False, domain=('.' + cookieDomain) if cookieDomain else '', domain_specified=bool(cookieDomain), domain_initial_dot=bool(cookieDomain), path='/', path_specified=True, secure=False, expires=None, discard=True, comment=None, comment_url=None, rest={'HttpOnly': None}, rfc2109=False)
                     cj.set_cookie(cookieItem)
             except Exception:
@@ -2300,6 +2406,7 @@ class common:
         if 'http_proxy' in params:
             http_proxy = params['http_proxy']
         if '' != http_proxy:
+            _registerProxyLogin(http_proxy)
             printDBG('getURLRequestData USE PROXY')
             customOpeners.append(ProxyHandler({"http": http_proxy}))
             customOpeners.append(ProxyHandler({"https": http_proxy}))
@@ -2385,13 +2492,13 @@ class common:
                 elif e.code == 503:
                     if params.get('use_cookie', False) and not _givenUp(params):
                         new_cookie = e.fp.info().get('Set-Cookie', '')
-                        printDBG("> new_cookie[%s]" % new_cookie)
+                        printDBG("> new_cookie[%s]" % maskCookies(new_cookie))
                         cj.save(params['cookiefile'], ignore_discard=True)
                     raise e
                 else:
                     if e.code in [300, 302, 303, 307] and params.get('use_cookie', False) and params.get('save_cookie', False) and not _givenUp(params):
                         new_cookie = e.fp.info().get('Set-Cookie', '')
-                        printDBG("> new_cookie[%s]" % new_cookie)
+                        printDBG("> new_cookie[%s]" % maskCookies(new_cookie))
                         # for cookieKey in params.get('cookie_items', {}).keys():
                         #    cj.clear('', '/', cookieKey)
                         cj.save(params['cookiefile'], ignore_discard=True)
