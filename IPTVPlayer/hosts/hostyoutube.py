@@ -1041,7 +1041,6 @@ class Youtube(CBaseHostClass):
             if channelName and channelLine.strip() not in firstLines and channelName.strip() not in firstLines:
                 text = channelLine + "\n" + text
 
-
             images = []
             if icon:
                 images.append({"title": "", "url": strwithmeta(icon)})
@@ -1102,7 +1101,6 @@ class Youtube(CBaseHostClass):
             printExc()
 
         return channelName, absolutePublished, text
-
 
     def getFavouriteData(self, cItem):
         printDBG("Youtube.getFavouriteData")
