@@ -3096,15 +3096,18 @@ class IPTVExtMoviePlayer(Screen):
             self.key_stop("key_exit")
 
     def doInfo(self):
-        # INFO: the page of the source and texts, again: "Playback info", once more: closed
+        # INFO: the page of the source and texts, again: "Playback info", once more: closed. With the setting "infobar"
+        # the first press only shows the infobar until EXIT, the pages follow (at once while it stays there anyway: pause)
         if self.infoPanel.visible and self.infoPanel.page == 1:
             self.infoPanel.showTech()
         elif self.infoPanel.visible:
             self.doExit(True)
         elif self.isStarted and not self.isClosing:
+            stays = self.playbackInfoBar['visible'] and (self.playbackInfoBar['blocked'] or self.playback['Status'] in ('Pause', 'FastForward', 'SlowMotion'))
             self.playbackInfoBar['blocked'] = True
             self.showPlaybackInfoBar()
-            self.infoPanel.show()
+            if stays or config.plugins.iptvplayer.extplayer_info_key.value != "infobar":
+                self.infoPanel.show()
 
     def eplayer3Finished(self, code):
         printDBG("IPTVExtMoviePlayer.eplayer3Finished code[%r]" % code)

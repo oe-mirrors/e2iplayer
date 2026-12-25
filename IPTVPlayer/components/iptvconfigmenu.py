@@ -339,6 +339,7 @@ class ConfigMenu(ConfigBaseWidget):
         # the player's INFO pages and the INFO page of a list share the background / backdrop settings
         list.append(getConfigListEntry("    ===== " + _("Player & INFO pages").upper() + " =====",))
         list.append(getConfigListEntry(_("Player Skin"), config.plugins.iptvplayer.extplayer_skin))
+        list.append(getConfigListEntry("    " + _("INFO key in the player"), config.plugins.iptvplayer.extplayer_info_key))
         list.append(getConfigListEntry("    " + _("Background of the INFO panels"), config.plugins.iptvplayer.infopanel_background))
         list.append(getConfigListEntry(_("Video player OSD clock format"), config.plugins.iptvplayer.extplayer_infobanner_clockformat))
         list.append(getConfigListEntry(_("Backdrop (fanart)"), config.plugins.iptvplayer.backdrop))

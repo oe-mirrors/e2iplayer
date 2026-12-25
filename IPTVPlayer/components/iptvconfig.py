@@ -616,6 +616,8 @@ config.plugins.iptvplayer.extplayer_skin = ConfigSelection(default="modern", cho
 config.plugins.iptvplayer.backdrop = ConfigSelection(default="online", choices=[("off", _("Off")), ("host", _("Only from the host")), ("online", _("From the host, else online"))])
 # the backdrop over the paused picture of a film
 config.plugins.iptvplayer.backdrop_pause = ConfigYesNo(default=False)
+# the INFO key in the player: the infobar and the INFO window at once, or the infobar alone first
+config.plugins.iptvplayer.extplayer_info_key = ConfigSelection(default="both", choices=[("both", _("Info bar and INFO window")), ("infobar", _("Info bar first, INFO window on the second press"))])
 # the player's INFO panels: rounded, dark or the title's backdrop / poster under them, blurred and darkened
 config.plugins.iptvplayer.infopanel_background = ConfigSelection(default="picture", choices=[("dark", _("Dark")), ("picture", _("Picture of the title, blurred"))])
 
