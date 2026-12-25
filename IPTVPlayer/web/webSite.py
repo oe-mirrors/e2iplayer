@@ -5,7 +5,8 @@
 import os
 import time
 
-from twisted.web import resource, util
+from twisted.web import resource, static, util
+from twisted.web.server import NOT_DONE_YET
 
 from . import webParts
 from .webTools import isActiveHostInitiated, hostDisplayTitle
@@ -122,11 +123,47 @@ class LogsPage(_Page):
 				rotated = list(reversed(_rotatedGlob(path)))
 				path = rotated[n - 1] if n <= len(rotated) else ''
 			if path and os.path.isfile(path):
-				return self._file(req, os.path.basename(path) if n else 'iptv_dbg.txt', open(path, 'rb').read())
+				self._file(req, os.path.basename(path) if n else 'iptv_dbg.txt', b'')
+				# in pieces: the log can be larger than the free RAM. It grows meanwhile, sent is what it had now
+				size = os.path.getsize(path)
+				req.setHeader(b'Content-Length', str(size).encode())
+				static.SingleRangeStaticProducer(req, open(path, 'rb'), 0, size).start()
+				return NOT_DONE_YET
 		elif command == b'support':
-			from Plugins.Extensions.IPTVPlayer.version import IPTV_VERSION
-			return self._file(req, 'e2iplayer-support-%s-%s.txt' % (IPTV_VERSION, time.strftime('%Y%m%d-%H%M')), supportPackage())
+			self._sendSupportPackage(req)
+			return NOT_DONE_YET
 		return _Page.render_GET(self, req)
+
+	def _sendSupportPackage(self, req):
+		# the list of the installed tools comes from an external script: wait for it, but not for ever
+		from twisted.internet import reactor
+		from . import webApi
+		state = {'gone': False, 'tries': 40}
+
+		def _gone(reason):
+			state['gone'] = True
+
+		def _send():
+			if state['gone']:
+				return
+			state['tries'] -= 1
+			try:
+				tools = webApi.apiBinaries(req, {})
+			except Exception as e:
+				tools = {'text': str(e)}
+			if tools.get('pending') and state['tries'] > 0:
+				reactor.callLater(0.5, _send)
+				return
+			from Plugins.Extensions.IPTVPlayer.version import IPTV_VERSION
+			try:
+				data = supportPackage()
+			except Exception as e:
+				data = str(e).encode('utf-8')
+			req.write(self._file(req, 'e2iplayer-support-%s-%s.txt' % (IPTV_VERSION, time.strftime('%Y%m%d-%H%M')), data))
+			req.finish()
+
+		req.notifyFinish().addErrback(_gone)
+		_send()
 
 	@staticmethod
 	def _file(req, name, data):

@@ -141,7 +141,7 @@
 			.then(function (res) {
 				clear(box).classList.remove('muted');
 				if (res.status === 404) {
-					box.appendChild(el('span', {cls: 'badge warn', text: t('Installed version %s has no release tag (local build?)', E.version)}));
+					box.appendChild(el('span', {cls: 'badge warn', text: t('Installed: v%s - no matching release tag (local build?)', E.version)}));
 					return;
 				}
 				var data = res.data;
@@ -151,7 +151,7 @@
 					return;
 				}
 				box.appendChild(el('span', {cls: 'badge info', text: t('%d commits behind %s', data.ahead_by, 'python3')}));
-				box.appendChild(el('div', {cls: 'kv-title', text: t('New since the installed version')}));
+				box.appendChild(el('div', {cls: 'kv-title', text: t('New since installed version')}));
 				box.appendChild(el('ul', {cls: 'plain'}, collapseCommits(data.commits || []).slice(0, 25).map(function (c) {
 					return el('li', null, el('a', {href: c.url, target: '_blank', rel: 'noopener', text: c.title}),
 						el('span', {cls: 'muted', text: '  ' + c.date}));
@@ -306,14 +306,14 @@
 
 	function favouritePicker(fav) {
 		var select = el('select', null, fav.groups.map(function (g) { return el('option', {value: g[0], text: g[1]}); }),
-			el('option', {value: '', text: '+ ' + t('New group')}));
+			el('option', {value: '', text: '+ ' + t('Add new group')}));
 		var name = el('input', {type: 'text', placeholder: t('Name of the new group'), cls: fav.groups.length ? 'hidden' : null});
 		var sync = function () { name.classList.toggle('hidden', select.value !== ''); };
 		select.addEventListener('change', sync);
 		if (!fav.groups.length) { select.value = ''; }
 		var form = el('form', {cls: 'searchform card'}, el('strong', {text: t('Add "%s" to the favourites', fav.title)}),
-			el('label', {cls: 'muted'}, t('Favourites group') + ' '), select, name,
-			el('button', {cls: 'btn primary', type: 'submit', text: t('Add to favourites')}),
+			el('label', {cls: 'muted'}, t('Select favorite group') + ' '), select, name,
+			el('button', {cls: 'btn primary', type: 'submit', text: t('Add item to favorites')}),
 			el('button', {cls: 'btn', type: 'button', text: t('Cancel'), onclick: function () { hostAction({action: 'favouriteCancel'}); }}));
 		form.addEventListener('submit', function (ev) {
 			ev.preventDefault();
@@ -378,7 +378,7 @@
 					el('div', {cls: 'name'}, item.name + ' ', item.pin ? el('span', {cls: 'badge warn', text: t('Protected by PIN')}) : null),
 					item.desc ? el('div', {cls: 'desc', text: item.desc}) : null));
 			if ((s.favTypes || []).indexOf(item.type) >= 0) {
-				row.appendChild(el('button', {cls: 'btn small favbtn', title: t('Add to favourites'), text: '☆', onclick: function (ev) {
+				row.appendChild(el('button', {cls: 'btn small favbtn', title: t('Add item to favorites'), text: '☆', onclick: function (ev) {
 					ev.stopPropagation();
 					hostAction({action: 'favourite', index: item.i});
 				}}));
@@ -605,14 +605,20 @@
 				actions.appendChild(el('button', {cls: 'btn small' + (cls ? ' ' + cls : ''), text: t(label), onclick: function () { dmCmd(params, confirmText); }}));
 			};
 			if (it.href && it.status !== 'waiting') { actions.appendChild(el('a', {cls: 'btn small', href: it.href, text: t('Watch')})); }
-			if (it.status === 'waiting') { add('Move to top', {cmd: 'top', idx: it.idx}); add('Remove from queue', {cmd: 'removeQueued', idx: it.idx}, 'danger'); }
-			else if (it.status === 'downloading') { add('Stop download', {cmd: 'stopItem', idx: it.idx}); }
-			else if (it.status === 'interrupted') { add('Resume download', {cmd: 'resume', idx: it.idx}); add('Delete', {cmd: 'remove', idx: it.idx}, 'danger', t('Delete the file %s?', it.file)); }
-			else if (it.status === 'downloaded' || it.status === 'error') { add('Download again', {cmd: 'retry', idx: it.idx}); add('Delete', {cmd: 'remove', idx: it.idx}, 'danger', t('Delete the file %s?', it.file)); }
+			// only a row with a file of its own deletes one
+			var addRemove = function () {
+				if (it.ownFile) { add('Delete', {cmd: it.status === 'waiting' ? 'removeQueued' : 'remove', idx: it.idx}, 'danger', t('Delete the file %s?', it.file)); }
+				else { add('Remove item', {cmd: 'removeQueued', idx: it.idx}, 'danger'); }
+			};
+			if (it.status === 'waiting') { add('Promote item', {cmd: 'top', idx: it.idx}); addRemove(); }
+			else if (it.status === 'downloading') { add('Stop downloading', {cmd: 'stopItem', idx: it.idx}); }
+			else if (it.status === 'interrupted') { add('Continue downloading', {cmd: 'resume', idx: it.idx}); addRemove(); }
+			else if (it.status === 'downloaded' || it.status === 'error') { add('Download again', {cmd: 'retry', idx: it.idx}); addRemove(); }
 			var progress = it.percent >= 0 && it.status === 'downloading' ? el('div', {cls: 'progress'}, el('div', {style: 'width:' + it.percent + '%'})) : null;
 			box.appendChild(el('div', {cls: 'dmitem'},
 				el('div', {cls: 'body'}, el('div', {cls: 'name'}, it.file + ' ', el('span', {cls: 'badge ' + st[1], text: t(st[0])})),
-					el('div', {cls: 'url', text: it.url}), info ? el('div', {cls: 'stats', text: info}) : null, progress),
+					el('div', {cls: 'url', text: it.url}), info ? el('div', {cls: 'stats', text: info}) : null,
+					it.error ? el('div', {cls: 'stats', text: it.error}) : null, progress),
 				actions));
 		});
 	}
@@ -681,7 +687,7 @@
 	function showRestartHint() {
 		if ($('restartHint')) { return; }
 		$('settingsMsg').appendChild(el('div', {cls: 'notice warn', id: 'restartHint'}, t('Some settings will be applied only after GUI restart.') + '  ',
-			el('button', {cls: 'btn small', text: t('Restart GUI now'), onclick: restartGui})));
+			el('button', {cls: 'btn small', text: t('Restart GUI'), onclick: restartGui})));
 	}
 
 	function saveSetting(name, value, rowNode, reload) {
@@ -689,6 +695,7 @@
 			if (!r.ok) { toast(r.error || t('Error'), true); }
 			else {
 				if (r.restart) { showRestartHint(); }
+				if (r.reopen && !$('reopenHint')) { $('settingsMsg').appendChild(el('div', {cls: 'notice warn', id: 'reopenHint', text: r.reopen})); }
 				if (r.warning) {
 					var hint = notice(r.warning, 'warn', function () { hint.remove(); });
 					$('settingsMsg').appendChild(hint);
