@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PACKAGE VERSION\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-25 10:40+0000\n"
+"POT-Creation-Date: 2026-12-25 16:46+0000\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -65,6 +65,10 @@ msgid "%d added, %d skipped."
 msgstr ""
 
 #, python-format
+msgid "%d commits behind %s"
+msgstr ""
+
+#, python-format
 msgid "%d duplicate entries removed."
 msgstr ""
 
@@ -78,6 +82,10 @@ msgstr ""
 
 #, python-format
 msgid "%d of %d downloaded"
+msgstr ""
+
+#, python-format
+msgid "%d of %d hosts"
 msgstr ""
 
 #, python-format
@@ -245,6 +253,9 @@ msgid "(nothing here yet)"
 msgstr ""
 
 msgid "(reading...)"
+msgstr ""
+
+msgid "(unchanged - type a new one to change it)"
 msgstr ""
 
 msgid "++"
@@ -478,6 +489,10 @@ msgid "Actors:"
 msgstr ""
 
 #, python-format
+msgid "Add \"%s\" to the favourites"
+msgstr ""
+
+#, python-format
 msgid "Add %d items to the download queue?"
 msgstr ""
 
@@ -492,6 +507,9 @@ msgid "Add item to favorites"
 msgstr ""
 
 msgid "Add item to group"
+msgstr ""
+
+msgid "Add link"
 msgstr ""
 
 #, python-format
@@ -514,6 +532,9 @@ msgid "Add to Watchlist"
 msgstr ""
 
 msgid "Add to Watchlist folder..."
+msgstr ""
+
+msgid "Add to downloader"
 msgstr ""
 
 msgid "Added"
@@ -893,6 +914,9 @@ msgstr ""
 msgid "BLUE"
 msgstr ""
 
+msgid "Back"
+msgstr ""
+
 msgid "Backdrop (fanart)"
 msgstr ""
 
@@ -1061,10 +1085,19 @@ msgstr ""
 msgid "Cancelled."
 msgstr ""
 
+msgid "Cancelling - waiting for the host to finish its current request"
+msgstr ""
+
 msgid "Captcha"
 msgstr ""
 
 msgid "Captcha error:"
+msgstr ""
+
+msgid "Captcha skipped"
+msgstr ""
+
+msgid "Captcha solved"
 msgstr ""
 
 msgid ""
@@ -1211,6 +1244,12 @@ msgstr ""
 msgid "Clear the log file at plugin start"
 msgstr ""
 
+msgid "Clear view"
+msgstr ""
+
+msgid "Client connected"
+msgstr ""
+
 #, python-format
 msgid "Clipped by: %s"
 msgstr ""
@@ -1318,6 +1357,9 @@ msgstr ""
 msgid "Confirmation error."
 msgstr ""
 
+msgid "Connecting to server"
+msgstr ""
+
 msgid "Connection to the weeb.tv server failed."
 msgstr ""
 
@@ -1352,6 +1394,9 @@ msgid "Copy"
 msgstr ""
 
 msgid "Copy it to /usr/bin/TorrServer (or a folder on HDD/USB) and make it executable (chmod 755)."
+msgstr ""
+
+msgid "Copy link"
 msgstr ""
 
 #, python-format
@@ -1512,6 +1557,12 @@ msgstr ""
 msgid "Debug file does not exist - nothing to delete"
 msgstr ""
 
+msgid "Debug file does not exist yet, waiting for it"
+msgstr ""
+
+msgid "Debug file has been deleted"
+msgstr ""
+
 msgid "Debug log"
 msgstr ""
 
@@ -1519,6 +1570,9 @@ msgid "Debug logs"
 msgstr ""
 
 msgid "Debug option is disabled - nothing to display"
+msgstr ""
+
+msgid "Debug option set to console - nothing to display"
 msgstr ""
 
 msgid "Debug snapshot"
@@ -1614,6 +1668,9 @@ msgstr ""
 msgid "Delete host order and groups now"
 msgstr ""
 
+msgid "Delete log file"
+msgstr ""
+
 msgid "Delete movie metadata cache after (days, 0 = never)"
 msgstr ""
 
@@ -1639,6 +1696,13 @@ msgid "Delete subtitles cache now"
 msgstr ""
 
 msgid "Delete the cache when the torrent is closed"
+msgstr ""
+
+msgid "Delete the debug log file?"
+msgstr ""
+
+#, python-format
+msgid "Delete the file %s?"
 msgstr ""
 
 #, python-format
@@ -1805,6 +1869,9 @@ msgid ""
 "Status[%s]"
 msgstr ""
 
+msgid "Download log file"
+msgstr ""
+
 msgid "Download manager"
 msgstr ""
 
@@ -1824,7 +1891,7 @@ msgstr ""
 msgid "Download speed limit"
 msgstr ""
 
-msgid "Download subtiles failed."
+msgid "Download subtitles failed."
 msgstr ""
 
 msgid "Download suggested"
@@ -1932,9 +1999,6 @@ msgstr ""
 msgid "E-mail (free TBN GO account):"
 msgstr ""
 
-msgid "E2iPlayer"
-msgstr ""
-
 msgid "E2iPlayer - keyboard settings"
 msgstr ""
 
@@ -1951,6 +2015,9 @@ msgid "E2iPlayer downloader"
 msgstr ""
 
 msgid "E2iPlayer enable/disabled groups"
+msgstr ""
+
+msgid "E2iPlayer is already playing on the TV, please stop that first."
 msgstr ""
 
 msgid "E2iPlayer is only a specialized web browser. It does not host any materials."
@@ -2022,6 +2089,9 @@ msgid "Enable reordering"
 msgstr ""
 
 msgid "Enable reordering mode"
+msgstr ""
+
+msgid "Enabled"
 msgstr ""
 
 msgid "Enabled hosts"
@@ -2189,9 +2259,6 @@ msgstr ""
 msgid "Error saving the Watchlist."
 msgstr ""
 
-msgid "Error while loading watch data"
-msgstr ""
-
 msgid "Error while saving."
 msgstr ""
 
@@ -2240,9 +2307,6 @@ msgid "Extra large"
 msgstr ""
 
 msgid "Extracted subtitle file is empty or missing."
-msgstr ""
-
-msgid "FAILED"
 msgstr ""
 
 msgid "FAST FORWARD"
@@ -2408,6 +2472,9 @@ msgstr ""
 msgid "File might be corrupted (size: %d bytes)."
 msgstr ""
 
+msgid "File name (optional)"
+msgstr ""
+
 msgid "File name cannot be empty!"
 msgstr ""
 
@@ -2491,6 +2558,12 @@ msgstr ""
 msgid "Folder on HDD / USB"
 msgstr ""
 
+msgid "Folders"
+msgstr ""
+
+msgid "Follow"
+msgstr ""
+
 msgid "Followers"
 msgstr ""
 
@@ -2564,12 +2637,6 @@ msgid "From E2 settings"
 msgstr ""
 
 msgid "From the host, else online"
-msgstr ""
-
-msgid "Full description loaded"
-msgstr ""
-
-msgid "Full description not available"
 msgstr ""
 
 msgid "Full screen"
@@ -2656,6 +2723,9 @@ msgid "Get token failed!"
 msgstr ""
 
 msgid "GitHub API error"
+msgstr ""
+
+msgid "GitHub did not answer - please try again later."
 msgstr ""
 
 msgid "Global"
@@ -2754,6 +2824,16 @@ msgid "Hide \"%s\" group"
 msgstr ""
 
 msgid "Hide categories containing (comma separated):"
+msgstr ""
+
+#, python-format
+msgid "Hide site \"%s\""
+msgstr ""
+
+#, python-format
+msgid ""
+"Hide site \"%s\"?\n"
+"It can be switched on again in the hostxxx settings."
 msgstr ""
 
 msgid "Hide the menu (live TV visible)"
@@ -2875,9 +2955,6 @@ msgstr ""
 msgid "INFO window"
 msgstr ""
 
-msgid "INTERRUPTED"
-msgstr ""
-
 msgid "IPTV Portals"
 msgstr ""
 
@@ -2933,6 +3010,12 @@ msgid "Information"
 msgstr ""
 
 msgid "Information about audio tracks not available."
+msgstr ""
+
+msgid "Initial list"
+msgstr ""
+
+msgid "Initialize Download Manager"
 msgstr ""
 
 msgid "Initialize web interface"
@@ -3357,13 +3440,22 @@ msgstr ""
 msgid "Link"
 msgstr ""
 
-msgid "Link is not supported by the gstplayer. Please use the extelayer3 if available."
+msgid "Link (http:// or https://)"
+msgstr ""
+
+msgid "Link copied"
+msgstr ""
+
+msgid "Link is not supported by the gstplayer. Please use the exteplayer3 if available."
 msgstr ""
 
 msgid "Link protected with Google ReCaptcha v2"
 msgstr ""
 
 msgid "Link protected with google recaptcha v2."
+msgstr ""
+
+msgid "Links for"
 msgstr ""
 
 msgid "Links from all files without categories"
@@ -3438,10 +3530,10 @@ msgstr ""
 msgid "Loading %s failed due to following error:"
 msgstr ""
 
-msgid "Loading failed."
+msgid "Loading data, please wait"
 msgstr ""
 
-msgid "Loading watch data..."
+msgid "Loading failed."
 msgstr ""
 
 msgid "Loading..."
@@ -3839,6 +3931,9 @@ msgid ""
 "Please remove special characters."
 msgstr ""
 
+msgid "Name of the new group"
+msgstr ""
+
 msgid "Name:"
 msgstr ""
 
@@ -3955,6 +4050,9 @@ msgstr ""
 msgid "No episodes found."
 msgstr ""
 
+msgid "No favorite site with a search"
+msgstr ""
+
 msgid "No frame"
 msgstr ""
 
@@ -3967,6 +4065,9 @@ msgstr ""
 msgid "No host is open."
 msgstr ""
 
+msgid "No hosts are enabled."
+msgstr ""
+
 msgid ""
 "No item to display. \n"
 "Press OK to refresh.\n"
@@ -3976,6 +4077,9 @@ msgid "No items found"
 msgstr ""
 
 msgid "No matching entries found."
+msgstr ""
+
+msgid "No materials waiting in the downloader queue"
 msgstr ""
 
 msgid "No player found for this title."
@@ -3995,6 +4099,9 @@ msgstr ""
 
 #, python-format
 msgid "No results found for: %s"
+msgstr ""
+
+msgid "No results."
 msgstr ""
 
 msgid "No self-test result yet."
@@ -4038,9 +4145,6 @@ msgstr ""
 msgid "No valid links available."
 msgstr ""
 
-msgid "No video ID available"
-msgstr ""
-
 msgid "None"
 msgstr ""
 
@@ -4078,7 +4182,13 @@ msgstr ""
 msgid "Nothing found on subdl.com."
 msgstr ""
 
+msgid "Nothing found."
+msgstr ""
+
 msgid "Nothing found. This site only finds Russian (Cyrillic) search terms."
+msgstr ""
+
+msgid "Nothing has been downloaded yet."
 msgstr ""
 
 msgid "Nothing open"
@@ -4140,6 +4250,9 @@ msgstr ""
 msgid "Older days"
 msgstr ""
 
+msgid "Older log files"
+msgstr ""
+
 msgid "Older replays"
 msgstr ""
 
@@ -4151,6 +4264,12 @@ msgstr ""
 
 #, python-format
 msgid "Only available in %s"
+msgstr ""
+
+msgid "Only errors and warnings"
+msgstr ""
+
+msgid "Only exact matches"
 msgstr ""
 
 msgid "Only files in the downloads folder can be deleted."
@@ -4183,7 +4302,13 @@ msgstr ""
 msgid "Only unsupported hosters available: %s"
 msgstr ""
 
+msgid "Open a host from the host list."
+msgstr ""
+
 msgid "Open at plugin start"
+msgstr ""
+
+msgid "Open in host"
 msgstr ""
 
 msgid "Open issues"
@@ -4298,6 +4423,9 @@ msgstr ""
 msgid "PLAYED"
 msgstr ""
 
+msgid "POSTPROCESSING"
+msgstr ""
+
 msgid "PREVIOUS/NEXT"
 msgstr ""
 
@@ -4354,6 +4482,9 @@ msgstr ""
 msgid "Patriotism"
 msgstr ""
 
+msgid "Pause"
+msgstr ""
+
 msgid "Pause between the batch lookups of one host [s]"
 msgstr ""
 
@@ -4408,6 +4539,9 @@ msgstr ""
 
 #, python-format
 msgid "Play marked items (%d)"
+msgstr ""
+
+msgid "Play on TV"
 msgstr ""
 
 msgid "Play the first trailer at once"
@@ -4690,6 +4824,9 @@ msgstr ""
 msgid "Promote item"
 msgstr ""
 
+msgid "Protected by PIN"
+msgstr ""
+
 msgid "Protocol errors."
 msgstr ""
 
@@ -4803,6 +4940,9 @@ msgstr ""
 msgid "Recent"
 msgstr ""
 
+msgid "Recent searches"
+msgstr ""
+
 msgid "Recently added"
 msgstr ""
 
@@ -4857,6 +4997,9 @@ msgid "Relevance"
 msgstr ""
 
 msgid "Religion"
+msgstr ""
+
+msgid "Reload list"
 msgstr ""
 
 msgid "Remaining"
@@ -4974,17 +5117,20 @@ msgstr ""
 
 #, python-format
 msgid ""
-"Resolving hCaptcha with %s failed!\n"
-"\n"
-msgstr ""
-
-#, python-format
-msgid ""
 "Resolving reCaptcha with %s failed!\n"
 "\n"
 msgstr ""
 
 msgid "Restart GUI"
+msgstr ""
+
+msgid "Restart the enigma2 GUI now? Running recordings, playbacks and downloads are stopped."
+msgstr ""
+
+msgid "Resume"
+msgstr ""
+
+msgid "Return to hosts list"
 msgstr ""
 
 msgid "Reused entries move back to the top again."
@@ -5052,6 +5198,9 @@ msgstr ""
 
 #, python-format
 msgid "Save subtitles (%s)"
+msgstr ""
+
+msgid "Saved"
 msgstr ""
 
 #, python-format
@@ -5160,7 +5309,14 @@ msgid "Search: %d of %d - now %s (%d found so far)"
 msgstr ""
 
 #, python-format
+msgid "Searching in %s"
+msgstr ""
+
+#, python-format
 msgid "Searching subtitles for \"%s\""
+msgstr ""
+
+msgid "Searching, please wait"
 msgstr ""
 
 msgid "Season"
@@ -5528,6 +5684,10 @@ msgstr ""
 msgid "Sinhala"
 msgstr ""
 
+#, python-format
+msgid "Site \"%s\" could not be switched off."
+msgstr ""
+
 msgid "Site self-test"
 msgstr ""
 
@@ -5590,6 +5750,9 @@ msgid "Solver"
 msgstr ""
 
 msgid "Some changes will be applied only after movie player restart."
+msgstr ""
+
+msgid "Some settings will be applied only after E2iPlayer has been closed and opened again."
 msgstr ""
 
 msgid "Some settings will be applied only after GUI restart."
@@ -5690,6 +5853,9 @@ msgid "Stereo"
 msgstr ""
 
 msgid "Stereo downmix mode for software decoder"
+msgstr ""
+
+msgid "Still running:"
 msgstr ""
 
 msgid "Stop"
@@ -6005,6 +6171,9 @@ msgstr ""
 msgid "The 100 tags with the most videos"
 msgstr ""
 
+msgid "The GUI is restarting ..."
+msgstr ""
+
 msgid "The OpenSubtitles v3 server did not answer. Please try again later."
 msgstr ""
 
@@ -6096,7 +6265,13 @@ msgstr ""
 msgid "The element already exists in User Links."
 msgstr ""
 
+msgid "The favourites, watched status, search history, movie player preferences and host order are not moved to the new folder. To keep them, copy the content of the old folder there yourself."
+msgstr ""
+
 msgid "The feed of these channels could not be read - press OK to try again."
+msgstr ""
+
+msgid "The file could not be deleted."
 msgstr ""
 
 msgid "The helper process ended unexpectedly."
@@ -6147,10 +6322,20 @@ msgstr ""
 msgid "The live stream is not available at the moment."
 msgstr ""
 
+msgid "The log file was started again."
+msgstr ""
+
 msgid "The model is offline or in a private show."
 msgstr ""
 
+#, python-format
+msgid "The name \"%s\" is reserved, please choose another one."
+msgstr ""
+
 msgid "The number of items in the search history"
+msgstr ""
+
+msgid "The older (rotated) log files are deleted too."
 msgstr ""
 
 #, python-format
@@ -6216,6 +6401,9 @@ msgstr ""
 msgid "The service is overloaded. Please try again later."
 msgstr ""
 
+msgid "The settings are protected by a PIN on the receiver - here they can only be viewed."
+msgstr ""
+
 msgid "The settings are protected by a PIN, change them on the receiver."
 msgstr ""
 
@@ -6228,6 +6416,9 @@ msgid "The site did not answer with data (HTTP %s). It may be down or have moved
 msgstr ""
 
 msgid "The site has no player for this video (it only shows a cam advert)."
+msgstr ""
+
+msgid "The site has no video for this entry (\"Video not available\")."
 msgstr ""
 
 msgid "The site refuses all qualities of this video at the moment (HTTP 403). Try again later."
@@ -6287,6 +6478,9 @@ msgstr ""
 msgid "The website did not answer (Cloudflare error %s) - it is probably down. Please try again later."
 msgstr ""
 
+msgid "The whole plugin is protected by a PIN - hosts can only be used on the receiver."
+msgstr ""
+
 msgid "There are no other favorite groups"
 msgstr ""
 
@@ -6314,6 +6508,10 @@ msgstr ""
 msgid ""
 "There is no storage device under \"%s\" (%s free). E2iPlayer will switch this folder back to \"%s\" at the next start.\n"
 "Please choose a folder on a mounted HDD or USB stick."
+msgstr ""
+
+#, python-format
+msgid "There is no storage device under \"%s\". The favourites, watched status, search history and host order saved there are missing until the drive is mounted, and what is saved now is hidden or lost then."
 msgstr ""
 
 #, python-format
@@ -6378,6 +6576,9 @@ msgid "This is only an advert for a paid clip (clips4sale), there is no free vid
 msgstr ""
 
 msgid "This is paid content of PZPN+, it needs a purchase on the website."
+msgstr ""
+
+msgid "This link is no longer in the list."
 msgstr ""
 
 msgid "This mix is only available with a Mixcloud Select subscription."
@@ -6709,9 +6910,6 @@ msgstr ""
 msgid "Types"
 msgstr ""
 
-msgid "UNKNOWN"
-msgstr ""
-
 msgid "URL malformed."
 msgstr ""
 
@@ -6770,10 +6968,16 @@ msgstr ""
 msgid "Unzip error code[%s]."
 msgstr ""
 
+msgid "Up to date"
+msgstr ""
+
 msgid "Upbringing"
 msgstr ""
 
 msgid "Upcoming"
+msgstr ""
+
+msgid "Update check not possible"
 msgstr ""
 
 msgid "Updates"
@@ -7001,10 +7205,19 @@ msgstr ""
 msgid "Volleyball"
 msgstr ""
 
+msgid "Waiting for captcha solving"
+msgstr ""
+
+msgid "Waiting for client connection"
+msgstr ""
+
 msgid "Waiting for the result ..."
 msgstr ""
 
 msgid "War"
+msgstr ""
+
+msgid "Watch"
 msgstr ""
 
 msgid "Watch Videos Online"
@@ -7026,6 +7239,9 @@ msgid "Watchlist (no folder)"
 msgstr ""
 
 msgid "Watchlist folder"
+msgstr ""
+
+msgid "Web interface has been reset."
 msgstr ""
 
 msgid "WebStreamr / AIOStreams manifest URL (your own):"
@@ -7225,6 +7441,9 @@ msgstr ""
 msgid "Your MyE2i extension is outdated or unknown (v%s or newer needed). Please update:"
 msgstr ""
 
+msgid "Your favorite sites and a search over these sites only"
+msgstr ""
+
 msgid "Your own list of videos, in folders of your own (MENU key on a video: \"Add to Watchlist\")"
 msgstr ""
 
@@ -7410,6 +7629,9 @@ msgstr ""
 msgid "enable / disable manual reordering"
 msgstr ""
 
+msgid "entries"
+msgstr ""
+
 msgid "expired"
 msgstr ""
 
@@ -7450,6 +7672,9 @@ msgid "gray"
 msgstr ""
 
 msgid "green"
+msgstr ""
+
+msgid "has been added to the downloading queue."
 msgstr ""
 
 msgid "hd"
@@ -7524,6 +7749,9 @@ msgstr ""
 msgid "line"
 msgstr ""
 
+msgid "lines"
+msgstr ""
+
 msgid "loaded (no version)"
 msgstr ""
 
@@ -7582,6 +7810,9 @@ msgid "movie player preferences"
 msgstr ""
 
 msgid "navy"
+msgstr ""
+
+msgid "needs a GUI restart"
 msgstr ""
 
 msgid "netu/hqq: the player check failed, try again later."
@@ -7685,6 +7916,9 @@ msgid "not installed (urllib is used)"
 msgstr ""
 
 msgid "not installed (wget is used)"
+msgstr ""
+
+msgid "not installed yet"
 msgstr ""
 
 msgid "not loadable"
@@ -7897,6 +8131,9 @@ msgid "the menu has no lists"
 msgstr ""
 
 msgid "the menu is empty"
+msgstr ""
+
+msgid "the old TorrServer did not stop"
 msgstr ""
 
 msgid "the worst"

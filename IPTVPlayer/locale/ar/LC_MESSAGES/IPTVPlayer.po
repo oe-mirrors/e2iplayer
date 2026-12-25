@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: \n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-25 10:40+0000\n"
+"POT-Creation-Date: 2026-12-25 16:46+0000\n"
 "PO-Revision-Date: 2026-11-30 12:45+0200\n"
 "Last-Translator: Mohamed Elsafty [angel_heart150@yahoo.com]\n"
 "Language-Team: \n"
@@ -70,6 +70,10 @@ msgid "%d added, %d skipped."
 msgstr "تمت إضافة %d، وتخطي %d."
 
 #, python-format
+msgid "%d commits behind %s"
+msgstr ""
+
+#, python-format
 msgid "%d duplicate entries removed."
 msgstr "تمت إزالة %d من الإدخالات المكررة."
 
@@ -84,6 +88,10 @@ msgstr "تمت إضافة %d من العناصر إلى قائمة انتظار 
 #, python-format
 msgid "%d of %d downloaded"
 msgstr "تم تنزيل %d من أصل %d"
+
+#, python-format
+msgid "%d of %d hosts"
+msgstr ""
 
 #, python-format
 msgid "%d of %d hosts asked, %d with results"
@@ -253,6 +261,9 @@ msgstr "(لا يوجد شيء هنا حتى الآن)"
 
 msgid "(reading...)"
 msgstr "(جارٍ القراءة...)"
+
+msgid "(unchanged - type a new one to change it)"
+msgstr ""
 
 msgid "++"
 msgstr "++"
@@ -487,6 +498,10 @@ msgid "Actors:"
 msgstr "الممثلون:"
 
 #, python-format
+msgid "Add \"%s\" to the favourites"
+msgstr ""
+
+#, python-format
 msgid "Add %d items to the download queue?"
 msgstr "هل تريد إضافة %d من العناصر إلى قائمة انتظار التنزيل؟"
 
@@ -502,6 +517,9 @@ msgstr "إضافة العنصر إلى المفضلة"
 
 msgid "Add item to group"
 msgstr "إضافة العنصر إلى المجموعة"
+
+msgid "Add link"
+msgstr ""
 
 #, python-format
 msgid "Add marked items to favourites (%d)"
@@ -524,6 +542,9 @@ msgstr "إضافة إلى قائمة المشاهدة"
 
 msgid "Add to Watchlist folder..."
 msgstr "إضافة إلى مجلد قائمة المشاهدة..."
+
+msgid "Add to downloader"
+msgstr ""
 
 msgid "Added"
 msgstr "تمت الإضافة"
@@ -902,6 +923,9 @@ msgstr "الجوائز:"
 msgid "BLUE"
 msgstr "أزرق"
 
+msgid "Back"
+msgstr ""
+
 msgid "Backdrop (fanart)"
 msgstr "الخلفية (فان آرت)"
 
@@ -1073,11 +1097,20 @@ msgstr "إلغاء"
 msgid "Cancelled."
 msgstr "تم الإلغاء."
 
+msgid "Cancelling - waiting for the host to finish its current request"
+msgstr ""
+
 msgid "Captcha"
 msgstr "CAPTCHA"
 
 msgid "Captcha error:"
 msgstr "خطأ في CAPTCHA:"
+
+msgid "Captcha skipped"
+msgstr ""
+
+msgid "Captcha solved"
+msgstr ""
 
 msgid ""
 "Captcha solved.\n"
@@ -1227,6 +1260,12 @@ msgstr ""
 msgid "Clear the log file at plugin start"
 msgstr "مسح ملف السجل عند بدء الإضافة"
 
+msgid "Clear view"
+msgstr ""
+
+msgid "Client connected"
+msgstr ""
+
 #, python-format
 msgid "Clipped by: %s"
 msgstr "تم اقتطاعه بواسطة: %s"
@@ -1334,6 +1373,9 @@ msgstr "تأكيد عنوان الفيلم"
 msgid "Confirmation error."
 msgstr "خطأ في التأكيد."
 
+msgid "Connecting to server"
+msgstr ""
+
 msgid "Connection to the weeb.tv server failed."
 msgstr "فشل الاتصال بخادم weeb.tv."
 
@@ -1369,6 +1411,9 @@ msgstr "نسخ"
 
 msgid "Copy it to /usr/bin/TorrServer (or a folder on HDD/USB) and make it executable (chmod 755)."
 msgstr "انسخه إلى /usr/bin/TorrServer (أو إلى مجلد على القرص الصلب HDD أو وحدة USB)، واجعله قابلاً للتنفيذ باستخدام (chmod 755)."
+
+msgid "Copy link"
+msgstr ""
 
 #, python-format
 msgid "Copying file from \"%s\" to \"%s\" failed.\n"
@@ -1528,6 +1573,12 @@ msgstr "التاريخ"
 msgid "Debug file does not exist - nothing to delete"
 msgstr "ملف التصحيح غير موجود - لا يوجد ما يمكن حذفه"
 
+msgid "Debug file does not exist yet, waiting for it"
+msgstr ""
+
+msgid "Debug file has been deleted"
+msgstr ""
+
 msgid "Debug log"
 msgstr "سجل تصحيح الأخطاء"
 
@@ -1536,6 +1587,9 @@ msgstr "سجلات تصحيح الأخطاء"
 
 msgid "Debug option is disabled - nothing to display"
 msgstr "خيار تصحيح الأخطاء معطّل - لا يوجد ما يمكن عرضه"
+
+msgid "Debug option set to console - nothing to display"
+msgstr ""
 
 msgid "Debug snapshot"
 msgstr "لقطة تصحيح الأخطاء"
@@ -1630,6 +1684,9 @@ msgstr "حذف المجلد"
 msgid "Delete host order and groups now"
 msgstr "حذف ترتيب المضيفين والمجموعات الآن"
 
+msgid "Delete log file"
+msgstr ""
+
 msgid "Delete movie metadata cache after (days, 0 = never)"
 msgstr "حذف ذاكرة التخزين المؤقت لبيانات الأفلام بعد (بالأيام، 0 = أبدًا)"
 
@@ -1656,6 +1713,13 @@ msgstr "حذف ذاكرة التخزين المؤقت للترجمة الآن"
 
 msgid "Delete the cache when the torrent is closed"
 msgstr "حذف ذاكرة التخزين المؤقت عند إغلاق التورنت"
+
+msgid "Delete the debug log file?"
+msgstr ""
+
+#, python-format
+msgid "Delete the file %s?"
+msgstr ""
 
 #, python-format
 msgid "Delete the folder \"%s\"? Its hosts go back to the group."
@@ -1828,6 +1892,9 @@ msgstr ""
 "فشل التنزيل.\n"
 "الحالة [%s]"
 
+msgid "Download log file"
+msgstr ""
+
 msgid "Download manager"
 msgstr "مدير التنزيل"
 
@@ -1847,8 +1914,8 @@ msgstr "مدة إشعار التنزيل"
 msgid "Download speed limit"
 msgstr "الحد الأقصى لسرعة التنزيل"
 
-msgid "Download subtiles failed."
-msgstr "فشل تحميل الترجمة."
+msgid "Download subtitles failed."
+msgstr ""
 
 msgid "Download suggested"
 msgstr "اقتراح التنزيل"
@@ -1967,9 +2034,6 @@ msgstr "هولندي"
 msgid "E-mail (free TBN GO account):"
 msgstr "البريد الإلكتروني (حساب TBN GO مجاني):"
 
-msgid "E2iPlayer"
-msgstr "E2iPlayer"
-
 msgid "E2iPlayer - keyboard settings"
 msgstr "إعدادات لوحة مفاتيح E2iPlayer"
 
@@ -1987,6 +2051,9 @@ msgstr "أداة تنزيل E2iPlayer"
 
 msgid "E2iPlayer enable/disabled groups"
 msgstr "المجموعات المفعّلة/المعطّلة في E2iPlayer"
+
+msgid "E2iPlayer is already playing on the TV, please stop that first."
+msgstr ""
 
 msgid "E2iPlayer is only a specialized web browser. It does not host any materials."
 msgstr "E2iPlayer مجرد متصفح ويب متخصص، ولا يستضيف أي مواد."
@@ -2060,6 +2127,9 @@ msgstr "تفعيل إعادة الترتيب"
 
 msgid "Enable reordering mode"
 msgstr "تفعيل وضع إعادة الترتيب"
+
+msgid "Enabled"
+msgstr ""
 
 msgid "Enabled hosts"
 msgstr "الـ host المفعّلة"
@@ -2234,9 +2304,6 @@ msgstr "حدث خطأ أثناء حفظ المفضلة."
 msgid "Error saving the Watchlist."
 msgstr "حدث خطأ أثناء حفظ قائمة المشاهدة."
 
-msgid "Error while loading watch data"
-msgstr "خطأ أثناء تحميل بيانات المشاهدة"
-
 msgid "Error while saving."
 msgstr "حدث خطأ أثناء الحفظ."
 
@@ -2286,9 +2353,6 @@ msgstr "كبير جداً"
 
 msgid "Extracted subtitle file is empty or missing."
 msgstr "ملف الترجمة المستخرج فارغ أو مفقود."
-
-msgid "FAILED"
-msgstr "فشل"
 
 msgid "FAST FORWARD"
 msgstr "تقديم سريع"
@@ -2453,6 +2517,9 @@ msgstr "تنسيق ملفات الفيديو الفردية (FFmpeg)"
 msgid "File might be corrupted (size: %d bytes)."
 msgstr "قد يكون الملف تالفًا (الحجم: %d بايت)."
 
+msgid "File name (optional)"
+msgstr ""
+
 msgid "File name cannot be empty!"
 msgstr "لا يمكن ترك اسم الملف فارغًا!"
 
@@ -2536,6 +2603,12 @@ msgstr "المجلد المخصص للبيانات المؤقتة"
 msgid "Folder on HDD / USB"
 msgstr "مجلد على القرص الصلب (HDD) أو وحدة USB"
 
+msgid "Folders"
+msgstr ""
+
+msgid "Follow"
+msgstr ""
+
 msgid "Followers"
 msgstr "المتابعون"
 
@@ -2610,12 +2683,6 @@ msgstr "من إعدادات Enigma2"
 
 msgid "From the host, else online"
 msgstr "من المضيف، وإلا عبر الإنترنت"
-
-msgid "Full description loaded"
-msgstr "تم تحميل الوصف الكامل"
-
-msgid "Full description not available"
-msgstr "الوصف الكامل غير متاح"
 
 msgid "Full screen"
 msgstr "ملء الشاشة"
@@ -2702,6 +2769,9 @@ msgstr "فشل في الحصول على التوكن!"
 
 msgid "GitHub API error"
 msgstr "خطأ في GitHub API"
+
+msgid "GitHub did not answer - please try again later."
+msgstr ""
 
 msgid "Global"
 msgstr "عالمي"
@@ -2800,6 +2870,16 @@ msgstr "إخفاء المجموعة \"%s\""
 
 msgid "Hide categories containing (comma separated):"
 msgstr "إخفاء الفئات التي تحتوي على (مفصولة بفاصلة):"
+
+#, python-format
+msgid "Hide site \"%s\""
+msgstr ""
+
+#, python-format
+msgid ""
+"Hide site \"%s\"?\n"
+"It can be switched on again in the hostxxx settings."
+msgstr ""
 
 msgid "Hide the menu (live TV visible)"
 msgstr "إخفاء القائمة (مع بقاء البث التلفزيوني المباشر ظاهرًا)"
@@ -2920,9 +3000,6 @@ msgstr "زر INFO لا يفتح أي نافذة"
 msgid "INFO window"
 msgstr "نافذة المعلومات"
 
-msgid "INTERRUPTED"
-msgstr "تم الإيقاف"
-
 msgid "IPTV Portals"
 msgstr "بوابات IPTV"
 
@@ -2979,6 +3056,12 @@ msgstr "معلومات"
 
 msgid "Information about audio tracks not available."
 msgstr "لا توجد معلومات عن المسارات الصوتية."
+
+msgid "Initial list"
+msgstr ""
+
+msgid "Initialize Download Manager"
+msgstr ""
 
 msgid "Initialize web interface"
 msgstr "تهيئة الواجهة على الإنترنت"
@@ -3410,14 +3493,23 @@ msgstr "تعذرت قراءة %d من الأسطر (أولها: السطر %d م
 msgid "Link"
 msgstr "الرابط"
 
-msgid "Link is not supported by the gstplayer. Please use the extelayer3 if available."
-msgstr "الرابط غير مدعوم بواسطة gstplayer. يُرجى استخدام exteplayer3 إن كان متاحًا."
+msgid "Link (http:// or https://)"
+msgstr ""
+
+msgid "Link copied"
+msgstr ""
+
+msgid "Link is not supported by the gstplayer. Please use the exteplayer3 if available."
+msgstr ""
 
 msgid "Link protected with Google ReCaptcha v2"
 msgstr "الرابط محمي بـ Google ReCaptcha v2"
 
 msgid "Link protected with google recaptcha v2."
 msgstr "الرابط محمي بـ Google ReCaptcha v2."
+
+msgid "Links for"
+msgstr ""
 
 msgid "Links from all files without categories"
 msgstr "روابط من جميع الملفات بدون تصنيفات"
@@ -3491,11 +3583,11 @@ msgstr "جارٍ التحميل"
 msgid "Loading %s failed due to following error:"
 msgstr "فشل تحميل %s بسبب الخطأ التالي:"
 
+msgid "Loading data, please wait"
+msgstr ""
+
 msgid "Loading failed."
 msgstr "فشل التحميل."
-
-msgid "Loading watch data..."
-msgstr "جارٍ تحميل بيانات المشاهدة..."
 
 msgid "Loading..."
 msgstr "جارٍ التحميل..."
@@ -3903,6 +3995,9 @@ msgstr ""
 "الاسم غير صالح.\n"
 "يرجى إزالة الرموز الخاصة."
 
+msgid "Name of the new group"
+msgstr ""
+
 msgid "Name:"
 msgstr "الاسم:"
 
@@ -4019,6 +4114,9 @@ msgstr "لا توجد حلقات متاحة حتى الآن."
 msgid "No episodes found."
 msgstr "لم يتم العثور على حلقات."
 
+msgid "No favorite site with a search"
+msgstr ""
+
 msgid "No frame"
 msgstr "بدون إطار"
 
@@ -4030,6 +4128,9 @@ msgstr "لا توجد فيديوهات مجانية أو بثوث مباشرة �
 
 msgid "No host is open."
 msgstr "لا يوجد host مفتوح."
+
+msgid "No hosts are enabled."
+msgstr ""
 
 msgid ""
 "No item to display. \n"
@@ -4043,6 +4144,9 @@ msgstr "لم يتم العثور على عناصر"
 
 msgid "No matching entries found."
 msgstr "لم يتم العثور على إدخالات مطابقة."
+
+msgid "No materials waiting in the downloader queue"
+msgstr ""
 
 msgid "No player found for this title."
 msgstr "لم يتم العثور على مشغل لهذا العنوان."
@@ -4062,6 +4166,9 @@ msgstr "لا توجد إعادات مشاهدة في هذه الأيام"
 #, python-format
 msgid "No results found for: %s"
 msgstr "لم يتم العثور على نتائج لـ: %s"
+
+msgid "No results."
+msgstr ""
 
 msgid "No self-test result yet."
 msgstr "لا توجد نتيجة للاختبار الذاتي حتى الآن."
@@ -4104,9 +4211,6 @@ msgstr "لم يتم العثور على صلاحية صالحة للمحتوى."
 msgid "No valid links available."
 msgstr "لا توجد روابط صالحة متاحة."
 
-msgid "No video ID available"
-msgstr "معرّف الفيديو غير متاح"
-
 msgid "None"
 msgstr "لا شيء"
 
@@ -4144,8 +4248,14 @@ msgstr "لا يوجد شيء متاح هنا في الوقت الحالي (ال�
 msgid "Nothing found on subdl.com."
 msgstr "لم يتم العثور على شيء في subdl.com."
 
+msgid "Nothing found."
+msgstr ""
+
 msgid "Nothing found. This site only finds Russian (Cyrillic) search terms."
 msgstr "لم يتم العثور على شيء. هذا الموقع يبحث فقط باستخدام مصطلحات البحث الروسية (السيريلية)."
+
+msgid "Nothing has been downloaded yet."
+msgstr ""
 
 msgid "Nothing open"
 msgstr "لا شيء مفتوح"
@@ -4206,6 +4316,9 @@ msgstr "القنوات غير المتصلة"
 msgid "Older days"
 msgstr "الأيام الأقدم"
 
+msgid "Older log files"
+msgstr ""
+
 msgid "Older replays"
 msgstr "إعادات المشاهدة الأقدم"
 
@@ -4218,6 +4331,12 @@ msgstr "وضع الرابط الواحد"
 #, python-format
 msgid "Only available in %s"
 msgstr "متاح فقط في %s"
+
+msgid "Only errors and warnings"
+msgstr ""
+
+msgid "Only exact matches"
+msgstr ""
 
 msgid "Only files in the downloads folder can be deleted."
 msgstr "يمكن حذف الملفات الموجودة في مجلد التنزيلات فقط."
@@ -4249,7 +4368,13 @@ msgstr "المواقع التي فشلت في التشغيل الأخير فقط
 msgid "Only unsupported hosters available: %s"
 msgstr "المستضيفات غير المدعومة فقط متاحة: %s"
 
+msgid "Open a host from the host list."
+msgstr ""
+
 msgid "Open at plugin start"
+msgstr ""
+
+msgid "Open in host"
 msgstr ""
 
 msgid "Open issues"
@@ -4364,6 +4489,9 @@ msgstr "تشغيل"
 msgid "PLAYED"
 msgstr "تم التشغيل"
 
+msgid "POSTPROCESSING"
+msgstr ""
+
 msgid "PREVIOUS/NEXT"
 msgstr "السابق/التالي"
 
@@ -4420,6 +4548,9 @@ msgstr "جولات علم الأمراض"
 msgid "Patriotism"
 msgstr "الوطنية"
 
+msgid "Pause"
+msgstr ""
+
 msgid "Pause between the batch lookups of one host [s]"
 msgstr "مدة التوقف بين عمليات البحث المتتالية للمضيف نفسه [بالثواني]"
 
@@ -4475,6 +4606,9 @@ msgstr "تشغيل الكل من هنا"
 #, python-format
 msgid "Play marked items (%d)"
 msgstr "تشغيل العناصر المحددة (%d)"
+
+msgid "Play on TV"
+msgstr ""
 
 msgid "Play the first trailer at once"
 msgstr "تشغيل أول إعلان تشويقي فورًا"
@@ -4759,6 +4893,9 @@ msgstr "إطار شريط التقدم على شاشة LCD"
 msgid "Promote item"
 msgstr "ترقية العنصر"
 
+msgid "Protected by PIN"
+msgstr ""
+
 msgid "Protocol errors."
 msgstr "أخطاء البروتوكول."
 
@@ -4872,6 +5009,9 @@ msgstr "إعادة التخزين المؤقت"
 msgid "Recent"
 msgstr "حديث"
 
+msgid "Recent searches"
+msgstr ""
+
 msgid "Recently added"
 msgstr "أُضيف مؤخرًا"
 
@@ -4927,6 +5067,9 @@ msgstr "الصلة"
 
 msgid "Religion"
 msgstr "الدين"
+
+msgid "Reload list"
+msgstr ""
 
 msgid "Remaining"
 msgstr "الوقت المتبقي"
@@ -5045,14 +5188,6 @@ msgstr "حد الدقة لـ H.264"
 
 #, python-format
 msgid ""
-"Resolving hCaptcha with %s failed!\n"
-"\n"
-msgstr ""
-"فشل حل hCaptcha باستخدام %s!\n"
-"\n"
-
-#, python-format
-msgid ""
 "Resolving reCaptcha with %s failed!\n"
 "\n"
 msgstr ""
@@ -5061,6 +5196,15 @@ msgstr ""
 
 msgid "Restart GUI"
 msgstr "إعادة تشغيل الواجهة الرسومية"
+
+msgid "Restart the enigma2 GUI now? Running recordings, playbacks and downloads are stopped."
+msgstr ""
+
+msgid "Resume"
+msgstr ""
+
+msgid "Return to hosts list"
+msgstr ""
 
 msgid "Reused entries move back to the top again."
 msgstr "تعود الإدخالات المستخدمة مرة أخرى إلى الأعلى."
@@ -5128,6 +5272,9 @@ msgstr "هل تريد حفظ التغييرات؟"
 #, python-format
 msgid "Save subtitles (%s)"
 msgstr "حفظ الترجمة (%s)"
+
+msgid "Saved"
+msgstr ""
 
 #, python-format
 msgid ""
@@ -5239,8 +5386,15 @@ msgid "Search: %d of %d - now %s (%d found so far)"
 msgstr "البحث: %d من %d - حاليًا %s (تم العثور على %d حتى الآن)"
 
 #, python-format
+msgid "Searching in %s"
+msgstr ""
+
+#, python-format
 msgid "Searching subtitles for \"%s\""
 msgstr "جارٍ البحث عن ترجمة لـ \"%s\""
+
+msgid "Searching, please wait"
+msgstr ""
 
 msgid "Season"
 msgstr "الموسم"
@@ -5609,6 +5763,10 @@ msgstr "بسّط العنوان وحاول مرة أخرى."
 msgid "Sinhala"
 msgstr "السنهالية"
 
+#, python-format
+msgid "Site \"%s\" could not be switched off."
+msgstr ""
+
 msgid "Site self-test"
 msgstr "الاختبار الذاتي للموقع"
 
@@ -5672,6 +5830,9 @@ msgstr "أداة الحل"
 
 msgid "Some changes will be applied only after movie player restart."
 msgstr "سيتم تطبيق بعض التغييرات فقط بعد إعادة تشغيل مشغل الأفلام."
+
+msgid "Some settings will be applied only after E2iPlayer has been closed and opened again."
+msgstr ""
 
 msgid "Some settings will be applied only after GUI restart."
 msgstr "سيتم تطبيق بعض الإعدادات فقط بعد إعادة تشغيل الواجهة الرسومية."
@@ -5772,6 +5933,9 @@ msgstr "ستيريو"
 
 msgid "Stereo downmix mode for software decoder"
 msgstr "وضع خفض القنوات الصوتية إلى ستيريو لفك التشفير البرمجي"
+
+msgid "Still running:"
+msgstr ""
 
 msgid "Stop"
 msgstr "إيقاف"
@@ -6100,6 +6264,9 @@ msgstr "الأداة %s مطلوبة هنا ولكن لم يتم العثور ع
 msgid "The 100 tags with the most videos"
 msgstr "الوسوم المائة التي تحتوي على أكبر عدد من الفيديوهات"
 
+msgid "The GUI is restarting ..."
+msgstr ""
+
 msgid "The OpenSubtitles v3 server did not answer. Please try again later."
 msgstr "لم يستجب خادم OpenSubtitles v3. يرجى المحاولة مرة أخرى لاحقًا."
 
@@ -6196,8 +6363,14 @@ msgstr "مدير التنزيل متوقف، قم بتشغيله من صفحة �
 msgid "The element already exists in User Links."
 msgstr "العنصر موجود بالفعل في روابط المستخدم."
 
+msgid "The favourites, watched status, search history, movie player preferences and host order are not moved to the new folder. To keep them, copy the content of the old folder there yourself."
+msgstr ""
+
 msgid "The feed of these channels could not be read - press OK to try again."
 msgstr "تعذر قراءة موجز هذه القنوات - اضغط OK للمحاولة مرة أخرى."
+
+msgid "The file could not be deleted."
+msgstr ""
 
 msgid "The helper process ended unexpectedly."
 msgstr "انتهت العملية المساعدة بشكل غير متوقع."
@@ -6249,11 +6422,21 @@ msgstr "تغيرت القائمة، يرجى المحاولة مرة أخرى."
 msgid "The live stream is not available at the moment."
 msgstr "البث المباشر غير متاح في الوقت الحالي."
 
+msgid "The log file was started again."
+msgstr ""
+
 msgid "The model is offline or in a private show."
 msgstr "النموذج غير متصل أو في عرض خاص."
 
+#, python-format
+msgid "The name \"%s\" is reserved, please choose another one."
+msgstr ""
+
 msgid "The number of items in the search history"
 msgstr "عدد العناصر في سجل البحث"
+
+msgid "The older (rotated) log files are deleted too."
+msgstr ""
 
 #, python-format
 msgid "The page layout of %s has changed."
@@ -6326,6 +6509,9 @@ msgstr "يحد الخادم من عدد الطلبات. يرجى المحاول�
 msgid "The service is overloaded. Please try again later."
 msgstr "الخدمة محمّلة بشكل زائد. يرجى المحاولة مرة أخرى لاحقًا."
 
+msgid "The settings are protected by a PIN on the receiver - here they can only be viewed."
+msgstr ""
+
 msgid "The settings are protected by a PIN, change them on the receiver."
 msgstr "الإعدادات محمية برمز PIN، قم بتغييرها على جهاز الاستقبال."
 
@@ -6339,6 +6525,9 @@ msgstr "لم يستجب الموقع ببيانات (HTTP %s). قد يكون م�
 
 msgid "The site has no player for this video (it only shows a cam advert)."
 msgstr "لا يحتوي الموقع على مشغل لهذا الفيديو (يعرض فقط إعلان كاميرا)."
+
+msgid "The site has no video for this entry (\"Video not available\")."
+msgstr ""
 
 msgid "The site refuses all qualities of this video at the moment (HTTP 403). Try again later."
 msgstr "يرفض الموقع حاليًا جميع جودات هذا الفيديو (HTTP 403). حاول مرة أخرى لاحقًا."
@@ -6397,6 +6586,9 @@ msgstr "مشغل الفيديو في هذا الموقع (hdvbua.pro) لا يو�
 msgid "The website did not answer (Cloudflare error %s) - it is probably down. Please try again later."
 msgstr ""
 
+msgid "The whole plugin is protected by a PIN - hosts can only be used on the receiver."
+msgstr ""
+
 msgid "There are no other favorite groups"
 msgstr "لا توجد مجموعات مفضلة أخرى"
 
@@ -6427,6 +6619,10 @@ msgid ""
 msgstr ""
 "لا يوجد جهاز تخزين ضمن المسار \"%s\" (المساحة المتاحة %s). سيعيد E2iPlayer هذا المجلد إلى \"%s\" عند التشغيل التالي.\n"
 "يُرجى اختيار مجلد على قرص صلب HDD أو وحدة USB موصولة ومركّبة."
+
+#, python-format
+msgid "There is no storage device under \"%s\". The favourites, watched status, search history and host order saved there are missing until the drive is mounted, and what is saved now is hidden or lost then."
+msgstr ""
 
 #, python-format
 msgid "There is no storage device under \"%s\". TorrServer keeps its cache in RAM until a HDD or USB stick is mounted there."
@@ -6491,6 +6687,9 @@ msgstr "هذا مجرد إعلان لمقطع مدفوع (clips4sale)، ولا �
 
 msgid "This is paid content of PZPN+, it needs a purchase on the website."
 msgstr "هذا محتوى مدفوع من PZPN+، ويتطلب شراءه من الموقع."
+
+msgid "This link is no longer in the list."
+msgstr ""
 
 msgid "This mix is only available with a Mixcloud Select subscription."
 msgstr "هذا المزيج متاح فقط مع اشتراك Mixcloud Select."
@@ -6838,9 +7037,6 @@ msgstr "النوع: %s"
 msgid "Types"
 msgstr "الأنواع"
 
-msgid "UNKNOWN"
-msgstr "غير معروف"
-
 msgid "URL malformed."
 msgstr "عنوان URL غير صالح."
 
@@ -6899,11 +7095,17 @@ msgstr "بروتوكول غير مدعوم."
 msgid "Unzip error code[%s]."
 msgstr "رمز خطأ فك الضغط Unzip [%s]."
 
+msgid "Up to date"
+msgstr ""
+
 msgid "Upbringing"
 msgstr "التربية"
 
 msgid "Upcoming"
 msgstr "القادم"
+
+msgid "Update check not possible"
+msgstr ""
 
 msgid "Updates"
 msgstr "التحديثات"
@@ -7130,11 +7332,20 @@ msgstr "تعليق صوتي"
 msgid "Volleyball"
 msgstr "الكرة الطائرة"
 
+msgid "Waiting for captcha solving"
+msgstr ""
+
+msgid "Waiting for client connection"
+msgstr ""
+
 msgid "Waiting for the result ..."
 msgstr "في انتظار النتيجة..."
 
 msgid "War"
 msgstr "حرب"
+
+msgid "Watch"
+msgstr ""
 
 msgid "Watch Videos Online"
 msgstr "مشاهدة الفيديوهات على الإنترنت"
@@ -7156,6 +7367,9 @@ msgstr "قائمة المشاهدة (بدون مجلد)"
 
 msgid "Watchlist folder"
 msgstr "مجلد قائمة المشاهدة"
+
+msgid "Web interface has been reset."
+msgstr ""
 
 msgid "WebStreamr / AIOStreams manifest URL (your own):"
 msgstr "رابط ملف manifest الخاص بك في WebStreamr / AIOStreams:"
@@ -7354,6 +7568,9 @@ msgstr "قائمة التشغيل الخاصة بك «المشاهدة لاحق�
 msgid "Your MyE2i extension is outdated or unknown (v%s or newer needed). Please update:"
 msgstr "إضافة MyE2i لديك قديمة أو غير معروفة (يلزم الإصدار v%s أو أحدث). يرجى التحديث:"
 
+msgid "Your favorite sites and a search over these sites only"
+msgstr ""
+
 msgid "Your own list of videos, in folders of your own (MENU key on a video: \"Add to Watchlist\")"
 msgstr "قائمة مقاطع الفيديو الخاصة بك، منظمة في مجلدات من اختيارك (اضغط على زر MENU على أحد مقاطع الفيديو واختر \"إضافة إلى قائمة المشاهدة\")"
 
@@ -7539,6 +7756,9 @@ msgstr "تحرير الإدخال المحدد (مثل OK)"
 msgid "enable / disable manual reordering"
 msgstr "تفعيل / تعطيل إعادة الترتيب اليدوي"
 
+msgid "entries"
+msgstr ""
+
 msgid "expired"
 msgstr "منتهي الصلاحية"
 
@@ -7580,6 +7800,9 @@ msgstr "رمادي"
 
 msgid "green"
 msgstr "أخضر"
+
+msgid "has been added to the downloading queue."
+msgstr ""
 
 msgid "hd"
 msgstr "عالي الدقة"
@@ -7653,6 +7876,9 @@ msgstr "ليموني"
 msgid "line"
 msgstr "سطر"
 
+msgid "lines"
+msgstr ""
+
 msgid "loaded (no version)"
 msgstr "تم التحميل (بدون إصدار)"
 
@@ -7712,6 +7938,9 @@ msgstr "تفضيلات مشغل الأفلام"
 
 msgid "navy"
 msgstr "كحلي"
+
+msgid "needs a GUI restart"
+msgstr ""
 
 msgid "netu/hqq: the player check failed, try again later."
 msgstr "netu/hqq: فشل فحص المشغل، حاول مرة أخرى لاحقًا."
@@ -7815,6 +8044,9 @@ msgstr "غير مثبّت (يُستخدم urllib بدلًا منه)"
 
 msgid "not installed (wget is used)"
 msgstr "غير مثبّت (يُستخدم wget بدلًا منه)"
+
+msgid "not installed yet"
+msgstr ""
 
 msgid "not loadable"
 msgstr "غير قابل للتحميل"
@@ -8027,6 +8259,9 @@ msgstr "لا تحتوي القائمة على قوائم"
 
 msgid "the menu is empty"
 msgstr "القائمة فارغة"
+
+msgid "the old TorrServer did not stop"
+msgstr ""
 
 msgid "the worst"
 msgstr "الأسوأ"

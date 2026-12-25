@@ -3,7 +3,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: IPTVPlayer\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-25 10:40+0000\n"
+"POT-Creation-Date: 2026-12-25 16:46+0000\n"
 "PO-Revision-Date: 2026-10-08 20:17+0000\n"
 "Last-Translator: Automatically generated\n"
 "Language-Team: Swedish\n"
@@ -66,6 +66,10 @@ msgid "%d added, %d skipped."
 msgstr "%d tillagda, %d överhoppade."
 
 #, python-format
+msgid "%d commits behind %s"
+msgstr ""
+
+#, python-format
 msgid "%d duplicate entries removed."
 msgstr "%d dubblettposter har tagits bort."
 
@@ -80,6 +84,10 @@ msgstr "%d poster tillagda i nedladdningskön, %d överhoppade."
 #, python-format
 msgid "%d of %d downloaded"
 msgstr "%d av %d nedladdade"
+
+#, python-format
+msgid "%d of %d hosts"
+msgstr ""
 
 #, python-format
 msgid "%d of %d hosts asked, %d with results"
@@ -249,6 +257,9 @@ msgstr "(inget här ännu)"
 
 msgid "(reading...)"
 msgstr "(läser...)"
+
+msgid "(unchanged - type a new one to change it)"
+msgstr ""
 
 msgid "++"
 msgstr "++"
@@ -483,6 +494,10 @@ msgid "Actors:"
 msgstr "Skådespelare:"
 
 #, python-format
+msgid "Add \"%s\" to the favourites"
+msgstr ""
+
+#, python-format
 msgid "Add %d items to the download queue?"
 msgstr "Lägga till %d poster i nedladdningskön?"
 
@@ -498,6 +513,9 @@ msgstr "Lägg till post i favoriter"
 
 msgid "Add item to group"
 msgstr "Lägg till post i grupp"
+
+msgid "Add link"
+msgstr ""
 
 #, python-format
 msgid "Add marked items to favourites (%d)"
@@ -520,6 +538,9 @@ msgstr "Lägg till i bevakningslistan"
 
 msgid "Add to Watchlist folder..."
 msgstr "Lägg till i mapp i bevakningslistan..."
+
+msgid "Add to downloader"
+msgstr ""
 
 msgid "Added"
 msgstr "Tillagd"
@@ -898,6 +919,9 @@ msgstr "Utmärkelser:"
 msgid "BLUE"
 msgstr "BLÅ"
 
+msgid "Back"
+msgstr ""
+
 msgid "Backdrop (fanart)"
 msgstr ""
 
@@ -1069,11 +1093,20 @@ msgstr "Avbryt"
 msgid "Cancelled."
 msgstr "Avbrutet."
 
+msgid "Cancelling - waiting for the host to finish its current request"
+msgstr ""
+
 msgid "Captcha"
 msgstr "Captcha"
 
 msgid "Captcha error:"
 msgstr "Captcha-fel:"
+
+msgid "Captcha skipped"
+msgstr ""
+
+msgid "Captcha solved"
+msgstr ""
 
 msgid ""
 "Captcha solved.\n"
@@ -1223,6 +1256,12 @@ msgstr ""
 msgid "Clear the log file at plugin start"
 msgstr "Rensa loggfilen när pluginet startar"
 
+msgid "Clear view"
+msgstr ""
+
+msgid "Client connected"
+msgstr ""
+
 #, python-format
 msgid "Clipped by: %s"
 msgstr "Klippt av: %s"
@@ -1330,6 +1369,9 @@ msgstr "Bekräfta filmens titel"
 msgid "Confirmation error."
 msgstr "Bekräftelsefel."
 
+msgid "Connecting to server"
+msgstr ""
+
 msgid "Connection to the weeb.tv server failed."
 msgstr "Anslutningen till weeb.tv-servern misslyckades."
 
@@ -1365,6 +1407,9 @@ msgstr "Kopiera"
 
 msgid "Copy it to /usr/bin/TorrServer (or a folder on HDD/USB) and make it executable (chmod 755)."
 msgstr "Kopiera den till /usr/bin/TorrServer (eller en mapp på HDD/USB) och gör den körbar (chmod 755)."
+
+msgid "Copy link"
+msgstr ""
 
 #, python-format
 msgid "Copying file from \"%s\" to \"%s\" failed.\n"
@@ -1524,6 +1569,12 @@ msgstr "Datum"
 msgid "Debug file does not exist - nothing to delete"
 msgstr "Felsökningsfilen finns inte - inget att radera"
 
+msgid "Debug file does not exist yet, waiting for it"
+msgstr ""
+
+msgid "Debug file has been deleted"
+msgstr ""
+
 msgid "Debug log"
 msgstr "Felsökningslogg"
 
@@ -1532,6 +1583,9 @@ msgstr "Felsökningsloggar"
 
 msgid "Debug option is disabled - nothing to display"
 msgstr "Felsökningsalternativet är avstängt - inget att visa"
+
+msgid "Debug option set to console - nothing to display"
+msgstr ""
 
 msgid "Debug snapshot"
 msgstr "Felsökningsögonblicksbild"
@@ -1626,6 +1680,9 @@ msgstr "Radera mapp"
 msgid "Delete host order and groups now"
 msgstr "Radera värdordning och grupper nu"
 
+msgid "Delete log file"
+msgstr ""
+
 msgid "Delete movie metadata cache after (days, 0 = never)"
 msgstr "Radera cache för filmmetadata efter (dagar, 0 = aldrig)"
 
@@ -1652,6 +1709,13 @@ msgstr "Radera undertextcache nu"
 
 msgid "Delete the cache when the torrent is closed"
 msgstr "Radera cachen när torrenten stängs"
+
+msgid "Delete the debug log file?"
+msgstr ""
+
+#, python-format
+msgid "Delete the file %s?"
+msgstr ""
 
 #, python-format
 msgid "Delete the folder \"%s\"? Its hosts go back to the group."
@@ -1824,6 +1888,9 @@ msgstr ""
 "Nedladdningen misslyckades.\n"
 "Status[%s]"
 
+msgid "Download log file"
+msgstr ""
+
 msgid "Download manager"
 msgstr "Nedladdningshanterare"
 
@@ -1843,8 +1910,8 @@ msgstr "Visningstid för nedladdningsavisering"
 msgid "Download speed limit"
 msgstr "Gräns för nedladdningshastighet"
 
-msgid "Download subtiles failed."
-msgstr "Nedladdning av undertexter misslyckades."
+msgid "Download subtitles failed."
+msgstr ""
 
 msgid "Download suggested"
 msgstr "Nedladdning föreslås"
@@ -1963,9 +2030,6 @@ msgstr "Nederländska"
 msgid "E-mail (free TBN GO account):"
 msgstr "E-post (gratis TBN GO-konto):"
 
-msgid "E2iPlayer"
-msgstr "E2iPlayer"
-
 msgid "E2iPlayer - keyboard settings"
 msgstr "E2iPlayer - tangentbordsinställningar"
 
@@ -1983,6 +2047,9 @@ msgstr "E2iPlayer-nedladdare"
 
 msgid "E2iPlayer enable/disabled groups"
 msgstr "E2iPlayer aktiverade/inaktiverade grupper"
+
+msgid "E2iPlayer is already playing on the TV, please stop that first."
+msgstr ""
 
 msgid "E2iPlayer is only a specialized web browser. It does not host any materials."
 msgstr "E2iPlayer är bara en specialiserad webbläsare. Den tillhandahåller inget eget material."
@@ -2056,6 +2123,9 @@ msgstr "Aktivera omordning"
 
 msgid "Enable reordering mode"
 msgstr "Aktivera omordningsläge"
+
+msgid "Enabled"
+msgstr ""
 
 msgid "Enabled hosts"
 msgstr "Aktiverade värdar"
@@ -2230,9 +2300,6 @@ msgstr "Fel vid sparande av favoriter."
 msgid "Error saving the Watchlist."
 msgstr "Fel när bevakningslistan skulle sparas."
 
-msgid "Error while loading watch data"
-msgstr "Fel vid inläsning av visningsdata"
-
 msgid "Error while saving."
 msgstr "Fel vid sparande."
 
@@ -2282,9 +2349,6 @@ msgstr ""
 
 msgid "Extracted subtitle file is empty or missing."
 msgstr "Den extraherade undertextfilen är tom eller saknas."
-
-msgid "FAILED"
-msgstr "MISSLYCKADES"
 
 msgid "FAST FORWARD"
 msgstr "SPOLA FRAMÅT"
@@ -2449,6 +2513,9 @@ msgstr "Filformat för enskilda videofiler (FFmpeg)"
 msgid "File might be corrupted (size: %d bytes)."
 msgstr "Filen kan vara skadad (storlek: %d byte)."
 
+msgid "File name (optional)"
+msgstr ""
+
 msgid "File name cannot be empty!"
 msgstr "Filnamnet får inte vara tomt!"
 
@@ -2532,6 +2599,12 @@ msgstr "Mapp för temporära data"
 msgid "Folder on HDD / USB"
 msgstr "Mapp på HDD / USB"
 
+msgid "Folders"
+msgstr ""
+
+msgid "Follow"
+msgstr ""
+
 msgid "Followers"
 msgstr "Följare"
 
@@ -2606,12 +2679,6 @@ msgstr "Från E2-inställningar"
 
 msgid "From the host, else online"
 msgstr ""
-
-msgid "Full description loaded"
-msgstr "Fullständig beskrivning inläst"
-
-msgid "Full description not available"
-msgstr "Fullständig beskrivning inte tillgänglig"
 
 msgid "Full screen"
 msgstr ""
@@ -2698,6 +2765,9 @@ msgstr "Det gick inte att hämta token!"
 
 msgid "GitHub API error"
 msgstr "GitHub API-fel"
+
+msgid "GitHub did not answer - please try again later."
+msgstr ""
 
 msgid "Global"
 msgstr "Global"
@@ -2795,6 +2865,16 @@ msgid "Hide \"%s\" group"
 msgstr "Dölj gruppen \"%s\""
 
 msgid "Hide categories containing (comma separated):"
+msgstr ""
+
+#, python-format
+msgid "Hide site \"%s\""
+msgstr ""
+
+#, python-format
+msgid ""
+"Hide site \"%s\"?\n"
+"It can be switched on again in the hostxxx settings."
 msgstr ""
 
 msgid "Hide the menu (live TV visible)"
@@ -2916,9 +2996,6 @@ msgstr "INFO öppnar inget fönster"
 msgid "INFO window"
 msgstr "INFO-fönster"
 
-msgid "INTERRUPTED"
-msgstr "AVBRUTEN"
-
 msgid "IPTV Portals"
 msgstr "IPTV-portaler"
 
@@ -2975,6 +3052,12 @@ msgstr "Information"
 
 msgid "Information about audio tracks not available."
 msgstr "Information om ljudspår är inte tillgänglig."
+
+msgid "Initial list"
+msgstr ""
+
+msgid "Initialize Download Manager"
+msgstr ""
 
 msgid "Initialize web interface"
 msgstr "Initiera webbgränssnitt"
@@ -3406,14 +3489,23 @@ msgstr ""
 msgid "Link"
 msgstr "Länk"
 
-msgid "Link is not supported by the gstplayer. Please use the extelayer3 if available."
-msgstr "Länken stöds inte av gstplayer. Använd exteplayer3 om den finns."
+msgid "Link (http:// or https://)"
+msgstr ""
+
+msgid "Link copied"
+msgstr ""
+
+msgid "Link is not supported by the gstplayer. Please use the exteplayer3 if available."
+msgstr ""
 
 msgid "Link protected with Google ReCaptcha v2"
 msgstr "Länken är skyddad med Google ReCaptcha v2"
 
 msgid "Link protected with google recaptcha v2."
 msgstr "Länken är skyddad med Google reCaptcha v2."
+
+msgid "Links for"
+msgstr ""
 
 msgid "Links from all files without categories"
 msgstr "Länkar från alla filer utan kategorier"
@@ -3487,11 +3579,11 @@ msgstr "Läser in"
 msgid "Loading %s failed due to following error:"
 msgstr "Det gick inte att läsa in %s på grund av följande fel:"
 
+msgid "Loading data, please wait"
+msgstr ""
+
 msgid "Loading failed."
 msgstr "Inläsningen misslyckades."
-
-msgid "Loading watch data..."
-msgstr "Läser in visningsdata..."
 
 msgid "Loading..."
 msgstr "Läser in..."
@@ -3899,6 +3991,9 @@ msgstr ""
 "Namnet är ogiltigt.\n"
 "Ta bort specialtecken."
 
+msgid "Name of the new group"
+msgstr ""
+
 msgid "Name:"
 msgstr "Namn:"
 
@@ -4015,6 +4110,9 @@ msgstr "Inga avsnitt tillgängliga än."
 msgid "No episodes found."
 msgstr "Inga avsnitt hittades."
 
+msgid "No favorite site with a search"
+msgstr ""
+
 msgid "No frame"
 msgstr ""
 
@@ -4026,6 +4124,9 @@ msgstr "Inga gratis videor eller liveströmmar här just nu."
 
 msgid "No host is open."
 msgstr "Ingen värd är öppen."
+
+msgid "No hosts are enabled."
+msgstr ""
 
 msgid ""
 "No item to display. \n"
@@ -4039,6 +4140,9 @@ msgstr "Inga poster hittades"
 
 msgid "No matching entries found."
 msgstr "Inga matchande poster hittades."
+
+msgid "No materials waiting in the downloader queue"
+msgstr ""
 
 msgid "No player found for this title."
 msgstr "Ingen spelare hittades för den här titeln."
@@ -4058,6 +4162,9 @@ msgstr "Inga repriser under dessa dagar"
 #, python-format
 msgid "No results found for: %s"
 msgstr "Inga resultat hittades för: %s"
+
+msgid "No results."
+msgstr ""
 
 msgid "No self-test result yet."
 msgstr "Inget självtestresultat än."
@@ -4100,9 +4207,6 @@ msgstr "Ingen giltig behörighet hittades för mediet."
 msgid "No valid links available."
 msgstr "Inga giltiga länkar tillgängliga."
 
-msgid "No video ID available"
-msgstr "Inget video-ID tillgängligt"
-
 msgid "None"
 msgstr "Ingen"
 
@@ -4140,8 +4244,14 @@ msgstr "Inget tillgängligt här just nu (endast kommande sändningar)."
 msgid "Nothing found on subdl.com."
 msgstr "Inget hittades på subdl.com."
 
+msgid "Nothing found."
+msgstr ""
+
 msgid "Nothing found. This site only finds Russian (Cyrillic) search terms."
 msgstr "Inget hittades. Den här webbplatsen hittar endast ryska (kyrilliska) söktermer."
+
+msgid "Nothing has been downloaded yet."
+msgstr ""
 
 msgid "Nothing open"
 msgstr "Inget öppet"
@@ -4202,6 +4312,9 @@ msgstr "Offlinekanaler"
 msgid "Older days"
 msgstr "Äldre dagar"
 
+msgid "Older log files"
+msgstr ""
+
 msgid "Older replays"
 msgstr "Äldre repriser"
 
@@ -4214,6 +4327,12 @@ msgstr "Enkellänksläge"
 #, python-format
 msgid "Only available in %s"
 msgstr "Endast tillgängligt i %s"
+
+msgid "Only errors and warnings"
+msgstr ""
+
+msgid "Only exact matches"
+msgstr ""
 
 msgid "Only files in the downloads folder can be deleted."
 msgstr "Endast filer i nedladdningsmappen kan tas bort."
@@ -4245,7 +4364,13 @@ msgstr "Endast de webbplatser som misslyckades i senaste körningen, samma kontr
 msgid "Only unsupported hosters available: %s"
 msgstr "Endast värdtjänster som inte stöds är tillgängliga: %s"
 
+msgid "Open a host from the host list."
+msgstr ""
+
 msgid "Open at plugin start"
+msgstr ""
+
+msgid "Open in host"
 msgstr ""
 
 msgid "Open issues"
@@ -4360,6 +4485,9 @@ msgstr "PLAY"
 msgid "PLAYED"
 msgstr ""
 
+msgid "POSTPROCESSING"
+msgstr ""
+
 msgid "PREVIOUS/NEXT"
 msgstr "FÖREGÅENDE/NÄSTA"
 
@@ -4416,6 +4544,9 @@ msgstr "Patologironder"
 msgid "Patriotism"
 msgstr "Patriotism"
 
+msgid "Pause"
+msgstr ""
+
 msgid "Pause between the batch lookups of one host [s]"
 msgstr "Paus mellan samlade uppslag för en värd [s]"
 
@@ -4471,6 +4602,9 @@ msgstr "Spela alla härifrån"
 #, python-format
 msgid "Play marked items (%d)"
 msgstr "Spela markerade poster (%d)"
+
+msgid "Play on TV"
+msgstr ""
 
 msgid "Play the first trailer at once"
 msgstr ""
@@ -4755,6 +4889,9 @@ msgstr ""
 msgid "Promote item"
 msgstr "Flytta upp post"
 
+msgid "Protected by PIN"
+msgstr ""
+
 msgid "Protocol errors."
 msgstr "Protokollfel."
 
@@ -4868,6 +5005,9 @@ msgstr ""
 msgid "Recent"
 msgstr "Senaste"
 
+msgid "Recent searches"
+msgstr ""
+
 msgid "Recently added"
 msgstr "Nyligen tillagda"
 
@@ -4923,6 +5063,9 @@ msgstr "Relevans"
 
 msgid "Religion"
 msgstr "Religion"
+
+msgid "Reload list"
+msgstr ""
 
 msgid "Remaining"
 msgstr ""
@@ -5041,14 +5184,6 @@ msgstr ""
 
 #, python-format
 msgid ""
-"Resolving hCaptcha with %s failed!\n"
-"\n"
-msgstr ""
-"Det gick inte att lösa hCaptcha med %s!\n"
-"\n"
-
-#, python-format
-msgid ""
 "Resolving reCaptcha with %s failed!\n"
 "\n"
 msgstr ""
@@ -5057,6 +5192,15 @@ msgstr ""
 
 msgid "Restart GUI"
 msgstr "Starta om GUI"
+
+msgid "Restart the enigma2 GUI now? Running recordings, playbacks and downloads are stopped."
+msgstr ""
+
+msgid "Resume"
+msgstr ""
+
+msgid "Return to hosts list"
+msgstr ""
 
 msgid "Reused entries move back to the top again."
 msgstr "Återanvända poster flyttas tillbaka överst igen."
@@ -5124,6 +5268,9 @@ msgstr "Spara ändringar?"
 #, python-format
 msgid "Save subtitles (%s)"
 msgstr "Spara undertexter (%s)"
+
+msgid "Saved"
+msgstr ""
 
 #, python-format
 msgid ""
@@ -5235,8 +5382,15 @@ msgid "Search: %d of %d - now %s (%d found so far)"
 msgstr "Sökning: %d av %d - nu %s (%d hittade hittills)"
 
 #, python-format
+msgid "Searching in %s"
+msgstr ""
+
+#, python-format
 msgid "Searching subtitles for \"%s\""
 msgstr "Söker undertexter för \"%s\""
+
+msgid "Searching, please wait"
+msgstr ""
 
 msgid "Season"
 msgstr "Säsong"
@@ -5605,6 +5759,10 @@ msgstr "Förenkla titeln och försök igen."
 msgid "Sinhala"
 msgstr ""
 
+#, python-format
+msgid "Site \"%s\" could not be switched off."
+msgstr ""
+
 msgid "Site self-test"
 msgstr "Självtest av webbplatser"
 
@@ -5668,6 +5826,9 @@ msgstr "Lösare"
 
 msgid "Some changes will be applied only after movie player restart."
 msgstr "Vissa ändringar tillämpas först efter omstart av filmspelaren."
+
+msgid "Some settings will be applied only after E2iPlayer has been closed and opened again."
+msgstr ""
 
 msgid "Some settings will be applied only after GUI restart."
 msgstr "Vissa inställningar tillämpas först efter omstart av GUI."
@@ -5768,6 +5929,9 @@ msgstr ""
 
 msgid "Stereo downmix mode for software decoder"
 msgstr "Stereo-nedmixningsläge för mjukvaruavkodare"
+
+msgid "Still running:"
+msgstr ""
 
 msgid "Stop"
 msgstr "Stopp"
@@ -6096,6 +6260,9 @@ msgstr "Verktyget %s krävs här men hittades inte."
 msgid "The 100 tags with the most videos"
 msgstr "De 100 taggarna med flest videor"
 
+msgid "The GUI is restarting ..."
+msgstr ""
+
 msgid "The OpenSubtitles v3 server did not answer. Please try again later."
 msgstr "OpenSubtitles v3-servern svarade inte. Försök igen senare."
 
@@ -6192,8 +6359,14 @@ msgstr "Nedladdningshanteraren är stoppad, starta den på nedladdningssidan."
 msgid "The element already exists in User Links."
 msgstr "Elementet finns redan i Användarlänkar."
 
+msgid "The favourites, watched status, search history, movie player preferences and host order are not moved to the new folder. To keep them, copy the content of the old folder there yourself."
+msgstr ""
+
 msgid "The feed of these channels could not be read - press OK to try again."
 msgstr "Flödet för de här kanalerna kunde inte läsas - tryck OK för att försöka igen."
+
+msgid "The file could not be deleted."
+msgstr ""
 
 msgid "The helper process ended unexpectedly."
 msgstr "Hjälpprocessen avslutades oväntat."
@@ -6245,11 +6418,21 @@ msgstr "Listan har ändrats, försök igen."
 msgid "The live stream is not available at the moment."
 msgstr "Liveströmmen är inte tillgänglig för närvarande."
 
+msgid "The log file was started again."
+msgstr ""
+
 msgid "The model is offline or in a private show."
 msgstr "Modellen är offline eller i en privat show."
 
+#, python-format
+msgid "The name \"%s\" is reserved, please choose another one."
+msgstr ""
+
 msgid "The number of items in the search history"
 msgstr "Antal poster i sökhistoriken"
+
+msgid "The older (rotated) log files are deleted too."
+msgstr ""
 
 #, python-format
 msgid "The page layout of %s has changed."
@@ -6317,6 +6500,9 @@ msgstr "Servern begränsar antalet förfrågningar. Försök igen om några seku
 msgid "The service is overloaded. Please try again later."
 msgstr "Tjänsten är överbelastad. Försök igen senare."
 
+msgid "The settings are protected by a PIN on the receiver - here they can only be viewed."
+msgstr ""
+
 msgid "The settings are protected by a PIN, change them on the receiver."
 msgstr "Inställningarna är skyddade med en PIN, ändra dem på mottagaren."
 
@@ -6330,6 +6516,9 @@ msgstr "Sidan svarade inte med data (HTTP %s). Den kan vara nere eller ha flytta
 
 msgid "The site has no player for this video (it only shows a cam advert)."
 msgstr "Webbplatsen har ingen spelare för den här videon (den visar bara en cam-reklam)."
+
+msgid "The site has no video for this entry (\"Video not available\")."
+msgstr ""
 
 msgid "The site refuses all qualities of this video at the moment (HTTP 403). Try again later."
 msgstr "Webbplatsen nekar för närvarande alla kvaliteter av den här videon (HTTP 403). Försök igen senare."
@@ -6388,6 +6577,9 @@ msgstr "Videospelaren på den här webbplatsen (hdvbua.pro) erbjuder inte den h�
 msgid "The website did not answer (Cloudflare error %s) - it is probably down. Please try again later."
 msgstr ""
 
+msgid "The whole plugin is protected by a PIN - hosts can only be used on the receiver."
+msgstr ""
+
 msgid "There are no other favorite groups"
 msgstr "Det finns inga andra favoritgrupper"
 
@@ -6418,6 +6610,10 @@ msgid ""
 msgstr ""
 "Det finns ingen lagringsenhet under \"%s\" (%s ledigt). E2iPlayer återställer den här mappen till \"%s\" vid nästa start.\n"
 "Välj en mapp på en monterad hårddisk eller ett USB-minne."
+
+#, python-format
+msgid "There is no storage device under \"%s\". The favourites, watched status, search history and host order saved there are missing until the drive is mounted, and what is saved now is hidden or lost then."
+msgstr ""
 
 #, python-format
 msgid "There is no storage device under \"%s\". TorrServer keeps its cache in RAM until a HDD or USB stick is mounted there."
@@ -6482,6 +6678,9 @@ msgstr "Det här är bara reklam för ett betalklipp (clips4sale), det finns ing
 
 msgid "This is paid content of PZPN+, it needs a purchase on the website."
 msgstr "Det här är betalinnehåll från PZPN+, det måste köpas på webbplatsen."
+
+msgid "This link is no longer in the list."
+msgstr ""
 
 msgid "This mix is only available with a Mixcloud Select subscription."
 msgstr "Den här mixen är bara tillgänglig med en Mixcloud Select-prenumeration."
@@ -6829,9 +7028,6 @@ msgstr "Typ: %s"
 msgid "Types"
 msgstr "Typer"
 
-msgid "UNKNOWN"
-msgstr "OKÄND"
-
 msgid "URL malformed."
 msgstr "Felaktig URL."
 
@@ -6890,11 +7086,17 @@ msgstr "Protokollet stöds inte."
 msgid "Unzip error code[%s]."
 msgstr "Unzip-felkod[%s]."
 
+msgid "Up to date"
+msgstr ""
+
 msgid "Upbringing"
 msgstr "Uppfostran"
 
 msgid "Upcoming"
 msgstr "Kommande"
+
+msgid "Update check not possible"
+msgstr ""
 
 msgid "Updates"
 msgstr "Uppdateringar"
@@ -7121,11 +7323,20 @@ msgstr "Voice-over"
 msgid "Volleyball"
 msgstr "Volleyboll"
 
+msgid "Waiting for captcha solving"
+msgstr ""
+
+msgid "Waiting for client connection"
+msgstr ""
+
 msgid "Waiting for the result ..."
 msgstr "Väntar på resultatet ..."
 
 msgid "War"
 msgstr "Krig"
+
+msgid "Watch"
+msgstr ""
 
 msgid "Watch Videos Online"
 msgstr "Titta på videor online"
@@ -7147,6 +7358,9 @@ msgstr "Bevakningslista (ingen mapp)"
 
 msgid "Watchlist folder"
 msgstr "Mapp i bevakningslistan"
+
+msgid "Web interface has been reset."
+msgstr ""
 
 msgid "WebStreamr / AIOStreams manifest URL (your own):"
 msgstr "WebStreamr / AIOStreams-manifest-URL (din egen):"
@@ -7345,6 +7559,9 @@ msgstr "Din spellista \"Titta senare\"."
 msgid "Your MyE2i extension is outdated or unknown (v%s or newer needed). Please update:"
 msgstr "Ditt MyE2i-tillägg är föråldrat eller okänt (v%s eller nyare krävs). Uppdatera:"
 
+msgid "Your favorite sites and a search over these sites only"
+msgstr ""
+
 msgid "Your own list of videos, in folders of your own (MENU key on a video: \"Add to Watchlist\")"
 msgstr "Din egen videolista, i dina egna mappar (MENU-knappen på en video: \"Lägg till i bevakningslistan\")"
 
@@ -7530,6 +7747,9 @@ msgstr "redigera den valda posten (samma som OK)"
 msgid "enable / disable manual reordering"
 msgstr "aktivera / inaktivera manuell omordning"
 
+msgid "entries"
+msgstr ""
+
 msgid "expired"
 msgstr ""
 
@@ -7571,6 +7791,9 @@ msgstr "grå"
 
 msgid "green"
 msgstr "grön"
+
+msgid "has been added to the downloading queue."
+msgstr ""
 
 msgid "hd"
 msgstr "HD"
@@ -7644,6 +7867,9 @@ msgstr "limegrön"
 msgid "line"
 msgstr "linje"
 
+msgid "lines"
+msgstr ""
+
 msgid "loaded (no version)"
 msgstr "laddad (ingen version)"
 
@@ -7703,6 +7929,9 @@ msgstr "inställningar för filmspelaren"
 
 msgid "navy"
 msgstr "marinblå"
+
+msgid "needs a GUI restart"
+msgstr ""
 
 msgid "netu/hqq: the player check failed, try again later."
 msgstr "netu/hqq: spelarkontrollen misslyckades, försök igen senare."
@@ -7805,6 +8034,9 @@ msgid "not installed (urllib is used)"
 msgstr ""
 
 msgid "not installed (wget is used)"
+msgstr ""
+
+msgid "not installed yet"
 msgstr ""
 
 msgid "not loadable"
@@ -8018,6 +8250,9 @@ msgstr "menyn har inga listor"
 
 msgid "the menu is empty"
 msgstr "menyn är tom"
+
+msgid "the old TorrServer did not stop"
+msgstr ""
 
 msgid "the worst"
 msgstr "den sämsta"

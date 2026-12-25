@@ -3,7 +3,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: IPTVPlayer\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-25 10:40+0000\n"
+"POT-Creation-Date: 2026-12-25 16:46+0000\n"
 "PO-Revision-Date: 2026-10-08 20:17+0000\n"
 "Last-Translator: Automatically generated\n"
 "Language-Team: Romanian\n"
@@ -66,6 +66,10 @@ msgid "%d added, %d skipped."
 msgstr "%d adăugate, %d omise."
 
 #, python-format
+msgid "%d commits behind %s"
+msgstr ""
+
+#, python-format
 msgid "%d duplicate entries removed."
 msgstr "%d intrări duplicate au fost eliminate."
 
@@ -80,6 +84,10 @@ msgstr "%d elemente adăugate în coada de descărcare, %d omise."
 #, python-format
 msgid "%d of %d downloaded"
 msgstr "%d din %d descărcate"
+
+#, python-format
+msgid "%d of %d hosts"
+msgstr ""
 
 #, python-format
 msgid "%d of %d hosts asked, %d with results"
@@ -249,6 +257,9 @@ msgstr "(încă nimic aici)"
 
 msgid "(reading...)"
 msgstr "(se citește...)"
+
+msgid "(unchanged - type a new one to change it)"
+msgstr ""
 
 msgid "++"
 msgstr "++"
@@ -483,6 +494,10 @@ msgid "Actors:"
 msgstr "Actori:"
 
 #, python-format
+msgid "Add \"%s\" to the favourites"
+msgstr ""
+
+#, python-format
 msgid "Add %d items to the download queue?"
 msgstr "Adăugați %d elemente în coada de descărcare?"
 
@@ -498,6 +513,9 @@ msgstr "Adăugați elementul la favorite"
 
 msgid "Add item to group"
 msgstr "Adăugați elementul în grup"
+
+msgid "Add link"
+msgstr ""
 
 #, python-format
 msgid "Add marked items to favourites (%d)"
@@ -520,6 +538,9 @@ msgstr "Adăugați în lista de vizionare"
 
 msgid "Add to Watchlist folder..."
 msgstr "Adăugați într-un folder al listei de vizionare..."
+
+msgid "Add to downloader"
+msgstr ""
 
 msgid "Added"
 msgstr "Adăugat"
@@ -898,6 +919,9 @@ msgstr "Premii:"
 msgid "BLUE"
 msgstr "ALBASTRU"
 
+msgid "Back"
+msgstr ""
+
 msgid "Backdrop (fanart)"
 msgstr ""
 
@@ -1069,11 +1093,20 @@ msgstr "Anulare"
 msgid "Cancelled."
 msgstr "Anulat."
 
+msgid "Cancelling - waiting for the host to finish its current request"
+msgstr ""
+
 msgid "Captcha"
 msgstr "Captcha"
 
 msgid "Captcha error:"
 msgstr "Eroare captcha:"
+
+msgid "Captcha skipped"
+msgstr ""
+
+msgid "Captcha solved"
+msgstr ""
 
 msgid ""
 "Captcha solved.\n"
@@ -1223,6 +1256,12 @@ msgstr ""
 msgid "Clear the log file at plugin start"
 msgstr "Ștergeți fișierul jurnal la pornirea pluginului"
 
+msgid "Clear view"
+msgstr ""
+
+msgid "Client connected"
+msgstr ""
+
 #, python-format
 msgid "Clipped by: %s"
 msgstr "Clip realizat de: %s"
@@ -1330,6 +1369,9 @@ msgstr "Confirmați titlul filmului"
 msgid "Confirmation error."
 msgstr "Eroare de confirmare."
 
+msgid "Connecting to server"
+msgstr ""
+
 msgid "Connection to the weeb.tv server failed."
 msgstr "Conectarea la serverul weeb.tv a eșuat."
 
@@ -1365,6 +1407,9 @@ msgstr "Copiere"
 
 msgid "Copy it to /usr/bin/TorrServer (or a folder on HDD/USB) and make it executable (chmod 755)."
 msgstr "Copiați-l în /usr/bin/TorrServer (sau într-un folder de pe HDD/USB) și faceți-l executabil (chmod 755)."
+
+msgid "Copy link"
+msgstr ""
 
 #, python-format
 msgid "Copying file from \"%s\" to \"%s\" failed.\n"
@@ -1524,6 +1569,12 @@ msgstr "Dată"
 msgid "Debug file does not exist - nothing to delete"
 msgstr "Fișierul de depanare nu există - nimic de șters"
 
+msgid "Debug file does not exist yet, waiting for it"
+msgstr ""
+
+msgid "Debug file has been deleted"
+msgstr ""
+
 msgid "Debug log"
 msgstr "Jurnal de depanare"
 
@@ -1532,6 +1583,9 @@ msgstr "Jurnale de depanare"
 
 msgid "Debug option is disabled - nothing to display"
 msgstr "Opțiunea de depanare este dezactivată - nimic de afișat"
+
+msgid "Debug option set to console - nothing to display"
+msgstr ""
 
 msgid "Debug snapshot"
 msgstr "Snapshot de depanare"
@@ -1626,6 +1680,9 @@ msgstr "Ștergeți folderul"
 msgid "Delete host order and groups now"
 msgstr "Ștergeți acum ordinea hosturilor și grupurile"
 
+msgid "Delete log file"
+msgstr ""
+
 msgid "Delete movie metadata cache after (days, 0 = never)"
 msgstr "Ștergeți cache-ul de metadate ale filmelor după (zile, 0 = niciodată)"
 
@@ -1652,6 +1709,13 @@ msgstr "Ștergeți acum cache-ul de subtitrări"
 
 msgid "Delete the cache when the torrent is closed"
 msgstr "Ștergeți cache-ul la închiderea torrentului"
+
+msgid "Delete the debug log file?"
+msgstr ""
+
+#, python-format
+msgid "Delete the file %s?"
+msgstr ""
 
 #, python-format
 msgid "Delete the folder \"%s\"? Its hosts go back to the group."
@@ -1824,6 +1888,9 @@ msgstr ""
 "Descărcarea a eșuat.\n"
 "Stare[%s]"
 
+msgid "Download log file"
+msgstr ""
+
 msgid "Download manager"
 msgstr "Manager de descărcări"
 
@@ -1843,8 +1910,8 @@ msgstr "Durata notificării de descărcare"
 msgid "Download speed limit"
 msgstr "Limita vitezei de descărcare"
 
-msgid "Download subtiles failed."
-msgstr "Descărcarea subtitrărilor a eșuat."
+msgid "Download subtitles failed."
+msgstr ""
 
 msgid "Download suggested"
 msgstr "Descărcare recomandată"
@@ -1963,9 +2030,6 @@ msgstr "Olandeză"
 msgid "E-mail (free TBN GO account):"
 msgstr "E-mail (cont TBN GO gratuit):"
 
-msgid "E2iPlayer"
-msgstr "E2iPlayer"
-
 msgid "E2iPlayer - keyboard settings"
 msgstr "E2iPlayer - setări tastatură"
 
@@ -1983,6 +2047,9 @@ msgstr "Downloader E2iPlayer"
 
 msgid "E2iPlayer enable/disabled groups"
 msgstr "Grupuri activate/dezactivate E2iPlayer"
+
+msgid "E2iPlayer is already playing on the TV, please stop that first."
+msgstr ""
 
 msgid "E2iPlayer is only a specialized web browser. It does not host any materials."
 msgstr "E2iPlayer este doar un browser web specializat. Nu găzduiește niciun material."
@@ -2056,6 +2123,9 @@ msgstr "Activați reordonarea"
 
 msgid "Enable reordering mode"
 msgstr "Activați modul de reordonare"
+
+msgid "Enabled"
+msgstr ""
 
 msgid "Enabled hosts"
 msgstr "Hosturi activate"
@@ -2230,9 +2300,6 @@ msgstr "Eroare la salvarea favoritelor."
 msgid "Error saving the Watchlist."
 msgstr "Eroare la salvarea listei de vizionare."
 
-msgid "Error while loading watch data"
-msgstr "Eroare la încărcarea datelor de vizionare"
-
 msgid "Error while saving."
 msgstr "Eroare la salvare."
 
@@ -2282,9 +2349,6 @@ msgstr ""
 
 msgid "Extracted subtitle file is empty or missing."
 msgstr "Fișierul de subtitrare extras este gol sau lipsește."
-
-msgid "FAILED"
-msgstr "EȘUAT"
 
 msgid "FAST FORWARD"
 msgstr "DERULARE ÎNAINTE"
@@ -2449,6 +2513,9 @@ msgstr "Formatul fișierelor video individuale (FFmpeg)"
 msgid "File might be corrupted (size: %d bytes)."
 msgstr "Fișierul ar putea fi deteriorat (dimensiune: %d octeți)."
 
+msgid "File name (optional)"
+msgstr ""
+
 msgid "File name cannot be empty!"
 msgstr "Numele fișierului nu poate fi gol!"
 
@@ -2532,6 +2599,12 @@ msgstr "Folder pentru datele temporare"
 msgid "Folder on HDD / USB"
 msgstr "Folder pe HDD / USB"
 
+msgid "Folders"
+msgstr ""
+
+msgid "Follow"
+msgstr ""
+
 msgid "Followers"
 msgstr "Urmăritori"
 
@@ -2606,12 +2679,6 @@ msgstr "Din setările E2"
 
 msgid "From the host, else online"
 msgstr ""
-
-msgid "Full description loaded"
-msgstr "Descrierea completă a fost încărcată"
-
-msgid "Full description not available"
-msgstr "Descrierea completă nu este disponibilă"
 
 msgid "Full screen"
 msgstr ""
@@ -2698,6 +2765,9 @@ msgstr "Obținerea tokenului a eșuat!"
 
 msgid "GitHub API error"
 msgstr "Eroare GitHub API"
+
+msgid "GitHub did not answer - please try again later."
+msgstr ""
 
 msgid "Global"
 msgstr "Global"
@@ -2795,6 +2865,16 @@ msgid "Hide \"%s\" group"
 msgstr "Ascundere grup \"%s\""
 
 msgid "Hide categories containing (comma separated):"
+msgstr ""
+
+#, python-format
+msgid "Hide site \"%s\""
+msgstr ""
+
+#, python-format
+msgid ""
+"Hide site \"%s\"?\n"
+"It can be switched on again in the hostxxx settings."
 msgstr ""
 
 msgid "Hide the menu (live TV visible)"
@@ -2916,9 +2996,6 @@ msgstr "INFO nu deschide nicio fereastră"
 msgid "INFO window"
 msgstr "Fereastra INFO"
 
-msgid "INTERRUPTED"
-msgstr "ÎNTRERUPT"
-
 msgid "IPTV Portals"
 msgstr "Portaluri IPTV"
 
@@ -2975,6 +3052,12 @@ msgstr "Informații"
 
 msgid "Information about audio tracks not available."
 msgstr "Informațiile despre pistele audio nu sunt disponibile."
+
+msgid "Initial list"
+msgstr ""
+
+msgid "Initialize Download Manager"
+msgstr ""
 
 msgid "Initialize web interface"
 msgstr "Inițializare interfață web"
@@ -3406,14 +3489,23 @@ msgstr ""
 msgid "Link"
 msgstr "Link"
 
-msgid "Link is not supported by the gstplayer. Please use the extelayer3 if available."
-msgstr "Linkul nu este acceptat de gstplayer. Folosiți exteplayer3, dacă este disponibil."
+msgid "Link (http:// or https://)"
+msgstr ""
+
+msgid "Link copied"
+msgstr ""
+
+msgid "Link is not supported by the gstplayer. Please use the exteplayer3 if available."
+msgstr ""
 
 msgid "Link protected with Google ReCaptcha v2"
 msgstr "Link protejat cu Google ReCaptcha v2"
 
 msgid "Link protected with google recaptcha v2."
 msgstr "Link protejat cu Google reCaptcha v2."
+
+msgid "Links for"
+msgstr ""
 
 msgid "Links from all files without categories"
 msgstr "Linkuri din toate fișierele, fără categorii"
@@ -3487,11 +3579,11 @@ msgstr "Se încarcă"
 msgid "Loading %s failed due to following error:"
 msgstr "Încărcarea %s a eșuat din cauza următoarei erori:"
 
+msgid "Loading data, please wait"
+msgstr ""
+
 msgid "Loading failed."
 msgstr "Încărcarea a eșuat."
-
-msgid "Loading watch data..."
-msgstr "Se încarcă datele de vizionare..."
 
 msgid "Loading..."
 msgstr "Se încarcă..."
@@ -3899,6 +3991,9 @@ msgstr ""
 "Numele nu este valid.\n"
 "Eliminați caracterele speciale."
 
+msgid "Name of the new group"
+msgstr ""
+
 msgid "Name:"
 msgstr "Nume:"
 
@@ -4015,6 +4110,9 @@ msgstr "Încă nu sunt disponibile episoade."
 msgid "No episodes found."
 msgstr "Nu au fost găsite episoade."
 
+msgid "No favorite site with a search"
+msgstr ""
+
 msgid "No frame"
 msgstr ""
 
@@ -4026,6 +4124,9 @@ msgstr "Momentan nu există aici videoclipuri gratuite sau streamuri live."
 
 msgid "No host is open."
 msgstr "Niciun host nu este deschis."
+
+msgid "No hosts are enabled."
+msgstr ""
 
 msgid ""
 "No item to display. \n"
@@ -4039,6 +4140,9 @@ msgstr "Nu au fost găsite elemente"
 
 msgid "No matching entries found."
 msgstr "Nu au fost găsite intrări corespunzătoare."
+
+msgid "No materials waiting in the downloader queue"
+msgstr ""
 
 msgid "No player found for this title."
 msgstr "Nu a fost găsit niciun player pentru acest titlu."
@@ -4058,6 +4162,9 @@ msgstr "Nicio reluare în aceste zile"
 #, python-format
 msgid "No results found for: %s"
 msgstr "Nu au fost găsite rezultate pentru: %s"
+
+msgid "No results."
+msgstr ""
 
 msgid "No self-test result yet."
 msgstr "Încă nu există niciun rezultat al autotestului."
@@ -4100,9 +4207,6 @@ msgstr "Nu a fost găsit niciun drept de acces valid pentru acest conținut."
 msgid "No valid links available."
 msgstr "Nu există linkuri valide disponibile."
 
-msgid "No video ID available"
-msgstr "Nu există niciun ID video disponibil"
-
 msgid "None"
 msgstr "Niciunul"
 
@@ -4140,8 +4244,14 @@ msgstr "Momentan nu este nimic disponibil aici (doar emisiuni viitoare)."
 msgid "Nothing found on subdl.com."
 msgstr "Nu s-a găsit nimic pe subdl.com."
 
+msgid "Nothing found."
+msgstr ""
+
 msgid "Nothing found. This site only finds Russian (Cyrillic) search terms."
 msgstr "Nu s-a găsit nimic. Acest site găsește doar termeni de căutare în rusă (chirilică)."
+
+msgid "Nothing has been downloaded yet."
+msgstr ""
 
 msgid "Nothing open"
 msgstr "Nimic deschis"
@@ -4202,6 +4312,9 @@ msgstr "Canale offline"
 msgid "Older days"
 msgstr "Zile mai vechi"
 
+msgid "Older log files"
+msgstr ""
+
 msgid "Older replays"
 msgstr "Reluări mai vechi"
 
@@ -4214,6 +4327,12 @@ msgstr "Mod cu un singur link"
 #, python-format
 msgid "Only available in %s"
 msgstr "Disponibil doar în %s"
+
+msgid "Only errors and warnings"
+msgstr ""
+
+msgid "Only exact matches"
+msgstr ""
 
 msgid "Only files in the downloads folder can be deleted."
 msgstr "Doar fișierele din folderul de descărcări pot fi șterse."
@@ -4245,7 +4364,13 @@ msgstr "Doar site-urile care au eșuat la ultima rulare, cu aceleași verificăr
 msgid "Only unsupported hosters available: %s"
 msgstr "Sunt disponibili doar hosteri neacceptați: %s"
 
+msgid "Open a host from the host list."
+msgstr ""
+
 msgid "Open at plugin start"
+msgstr ""
+
+msgid "Open in host"
 msgstr ""
 
 msgid "Open issues"
@@ -4360,6 +4485,9 @@ msgstr "PLAY"
 msgid "PLAYED"
 msgstr ""
 
+msgid "POSTPROCESSING"
+msgstr ""
+
 msgid "PREVIOUS/NEXT"
 msgstr "ANTERIOR/URMĂTOR"
 
@@ -4416,6 +4544,9 @@ msgstr "Vizite de patologie"
 msgid "Patriotism"
 msgstr "Patriotism"
 
+msgid "Pause"
+msgstr ""
+
 msgid "Pause between the batch lookups of one host [s]"
 msgstr "Pauză între interogările în lot ale unui host [s]"
 
@@ -4471,6 +4602,9 @@ msgstr "Redați tot de aici"
 #, python-format
 msgid "Play marked items (%d)"
 msgstr "Redați elementele marcate (%d)"
+
+msgid "Play on TV"
+msgstr ""
 
 msgid "Play the first trailer at once"
 msgstr ""
@@ -4755,6 +4889,9 @@ msgstr ""
 msgid "Promote item"
 msgstr "Promovați elementul"
 
+msgid "Protected by PIN"
+msgstr ""
+
 msgid "Protocol errors."
 msgstr "Erori de protocol."
 
@@ -4868,6 +5005,9 @@ msgstr ""
 msgid "Recent"
 msgstr "Recente"
 
+msgid "Recent searches"
+msgstr ""
+
 msgid "Recently added"
 msgstr "Adăugate recent"
 
@@ -4923,6 +5063,9 @@ msgstr "Relevanță"
 
 msgid "Religion"
 msgstr "Religie"
+
+msgid "Reload list"
+msgstr ""
 
 msgid "Remaining"
 msgstr ""
@@ -5041,14 +5184,6 @@ msgstr ""
 
 #, python-format
 msgid ""
-"Resolving hCaptcha with %s failed!\n"
-"\n"
-msgstr ""
-"Rezolvarea hCaptcha cu %s a eșuat!\n"
-"\n"
-
-#, python-format
-msgid ""
 "Resolving reCaptcha with %s failed!\n"
 "\n"
 msgstr ""
@@ -5057,6 +5192,15 @@ msgstr ""
 
 msgid "Restart GUI"
 msgstr "Reporniți GUI"
+
+msgid "Restart the enigma2 GUI now? Running recordings, playbacks and downloads are stopped."
+msgstr ""
+
+msgid "Resume"
+msgstr ""
+
+msgid "Return to hosts list"
+msgstr ""
 
 msgid "Reused entries move back to the top again."
 msgstr "Intrările reutilizate se mută din nou în partea de sus."
@@ -5124,6 +5268,9 @@ msgstr "Salvați modificările?"
 #, python-format
 msgid "Save subtitles (%s)"
 msgstr "Salvați subtitrările (%s)"
+
+msgid "Saved"
+msgstr ""
 
 #, python-format
 msgid ""
@@ -5235,8 +5382,15 @@ msgid "Search: %d of %d - now %s (%d found so far)"
 msgstr "Căutare: %d din %d - acum %s (%d găsite până acum)"
 
 #, python-format
+msgid "Searching in %s"
+msgstr ""
+
+#, python-format
 msgid "Searching subtitles for \"%s\""
 msgstr "Se caută subtitrări pentru \"%s\""
+
+msgid "Searching, please wait"
+msgstr ""
 
 msgid "Season"
 msgstr "Sezon"
@@ -5605,6 +5759,10 @@ msgstr "Simplificați titlul și încercați din nou."
 msgid "Sinhala"
 msgstr ""
 
+#, python-format
+msgid "Site \"%s\" could not be switched off."
+msgstr ""
+
 msgid "Site self-test"
 msgstr "Autotest site-uri"
 
@@ -5668,6 +5826,9 @@ msgstr "Rezolvator"
 
 msgid "Some changes will be applied only after movie player restart."
 msgstr "Unele modificări vor fi aplicate doar după repornirea playerului."
+
+msgid "Some settings will be applied only after E2iPlayer has been closed and opened again."
+msgstr ""
 
 msgid "Some settings will be applied only after GUI restart."
 msgstr "Unele setări vor fi aplicate doar după repornirea GUI."
@@ -5768,6 +5929,9 @@ msgstr ""
 
 msgid "Stereo downmix mode for software decoder"
 msgstr "Mod downmix stereo pentru decodorul software"
+
+msgid "Still running:"
+msgstr ""
 
 msgid "Stop"
 msgstr "Stop"
@@ -6096,6 +6260,9 @@ msgstr "Utilitarul %s este necesar aici, dar nu a fost detectat."
 msgid "The 100 tags with the most videos"
 msgstr "Cele 100 de etichete cu cele mai multe videoclipuri"
 
+msgid "The GUI is restarting ..."
+msgstr ""
+
 msgid "The OpenSubtitles v3 server did not answer. Please try again later."
 msgstr "Serverul OpenSubtitles v3 nu a răspuns. Încercați din nou mai târziu."
 
@@ -6192,8 +6359,14 @@ msgstr "Managerul de descărcări este oprit, porniți-l pe pagina de descărcă
 msgid "The element already exists in User Links."
 msgstr "Elementul există deja în „Linkuri utilizator”."
 
+msgid "The favourites, watched status, search history, movie player preferences and host order are not moved to the new folder. To keep them, copy the content of the old folder there yourself."
+msgstr ""
+
 msgid "The feed of these channels could not be read - press OK to try again."
 msgstr "Feedul acestor canale nu a putut fi citit - apăsați OK pentru a încerca din nou."
+
+msgid "The file could not be deleted."
+msgstr ""
 
 msgid "The helper process ended unexpectedly."
 msgstr "Procesul auxiliar s-a încheiat neașteptat."
@@ -6245,11 +6418,21 @@ msgstr "Lista s-a modificat, încercați din nou."
 msgid "The live stream is not available at the moment."
 msgstr "Transmisiunea live nu este disponibilă momentan."
 
+msgid "The log file was started again."
+msgstr ""
+
 msgid "The model is offline or in a private show."
 msgstr "Modelul este offline sau într-un show privat."
 
+#, python-format
+msgid "The name \"%s\" is reserved, please choose another one."
+msgstr ""
+
 msgid "The number of items in the search history"
 msgstr "Numărul de elemente din istoricul căutărilor"
+
+msgid "The older (rotated) log files are deleted too."
+msgstr ""
 
 #, python-format
 msgid "The page layout of %s has changed."
@@ -6317,6 +6500,9 @@ msgstr "Serverul limitează numărul de cereri. Încercați din nou în câteva 
 msgid "The service is overloaded. Please try again later."
 msgstr "Serviciul este supraîncărcat. Încercați din nou mai târziu."
 
+msgid "The settings are protected by a PIN on the receiver - here they can only be viewed."
+msgstr ""
+
 msgid "The settings are protected by a PIN, change them on the receiver."
 msgstr "Setările sunt protejate printr-un PIN, modificați-le pe receptor."
 
@@ -6330,6 +6516,9 @@ msgstr "Site-ul nu a răspuns cu date (HTTP %s). Este posibil să fie offline sa
 
 msgid "The site has no player for this video (it only shows a cam advert)."
 msgstr "Site-ul nu are player pentru acest videoclip (afișează doar o reclamă cam)."
+
+msgid "The site has no video for this entry (\"Video not available\")."
+msgstr ""
 
 msgid "The site refuses all qualities of this video at the moment (HTTP 403). Try again later."
 msgstr "Site-ul refuză momentan toate calitățile acestui videoclip (HTTP 403). Încercați din nou mai târziu."
@@ -6388,6 +6577,9 @@ msgstr "Playerul video al acestui site (hdvbua.pro) nu oferă acest titlu în ț
 msgid "The website did not answer (Cloudflare error %s) - it is probably down. Please try again later."
 msgstr ""
 
+msgid "The whole plugin is protected by a PIN - hosts can only be used on the receiver."
+msgstr ""
+
 msgid "There are no other favorite groups"
 msgstr "Nu există alte grupuri de favorite"
 
@@ -6418,6 +6610,10 @@ msgid ""
 msgstr ""
 "Nu există niciun dispozitiv de stocare la \"%s\" (%s liber). E2iPlayer va readuce acest folder la \"%s\" la următoarea pornire.\n"
 "Selectați un folder de pe un HDD sau stick USB montat."
+
+#, python-format
+msgid "There is no storage device under \"%s\". The favourites, watched status, search history and host order saved there are missing until the drive is mounted, and what is saved now is hidden or lost then."
+msgstr ""
 
 #, python-format
 msgid "There is no storage device under \"%s\". TorrServer keeps its cache in RAM until a HDD or USB stick is mounted there."
@@ -6482,6 +6678,9 @@ msgstr "Aceasta este doar o reclamă pentru un clip plătit (clips4sale), nu exi
 
 msgid "This is paid content of PZPN+, it needs a purchase on the website."
 msgstr "Acesta este conținut plătit PZPN+, trebuie cumpărat pe site."
+
+msgid "This link is no longer in the list."
+msgstr ""
 
 msgid "This mix is only available with a Mixcloud Select subscription."
 msgstr "Acest mix este disponibil doar cu un abonament Mixcloud Select."
@@ -6829,9 +7028,6 @@ msgstr "Tip: %s"
 msgid "Types"
 msgstr "Tipuri"
 
-msgid "UNKNOWN"
-msgstr "NECUNOSCUT"
-
 msgid "URL malformed."
 msgstr "URL incorect."
 
@@ -6890,11 +7086,17 @@ msgstr "Protocol neacceptat."
 msgid "Unzip error code[%s]."
 msgstr "Cod de eroare Unzip[%s]."
 
+msgid "Up to date"
+msgstr ""
+
 msgid "Upbringing"
 msgstr "Creșterea copiilor"
 
 msgid "Upcoming"
 msgstr "În curând"
+
+msgid "Update check not possible"
+msgstr ""
 
 msgid "Updates"
 msgstr "Actualizări"
@@ -7121,11 +7323,20 @@ msgstr "Voice-over"
 msgid "Volleyball"
 msgstr "Volei"
 
+msgid "Waiting for captcha solving"
+msgstr ""
+
+msgid "Waiting for client connection"
+msgstr ""
+
 msgid "Waiting for the result ..."
 msgstr "Se așteaptă rezultatul ..."
 
 msgid "War"
 msgstr "Război"
+
+msgid "Watch"
+msgstr ""
 
 msgid "Watch Videos Online"
 msgstr "Vizionați videoclipuri online"
@@ -7147,6 +7358,9 @@ msgstr "Listă de vizionare (fără folder)"
 
 msgid "Watchlist folder"
 msgstr "Folderul listei de vizionare"
+
+msgid "Web interface has been reset."
+msgstr ""
 
 msgid "WebStreamr / AIOStreams manifest URL (your own):"
 msgstr "URL-ul manifestului WebStreamr / AIOStreams (al dvs.):"
@@ -7345,6 +7559,9 @@ msgstr "Playlistul dvs. „Vizionați mai târziu”."
 msgid "Your MyE2i extension is outdated or unknown (v%s or newer needed). Please update:"
 msgstr "Extensia dvs. MyE2i este învechită sau necunoscută (este necesară v%s sau mai nouă). Actualizați:"
 
+msgid "Your favorite sites and a search over these sites only"
+msgstr ""
+
 msgid "Your own list of videos, in folders of your own (MENU key on a video: \"Add to Watchlist\")"
 msgstr "Propria dvs. listă de videoclipuri, în propriile foldere (tasta MENU pe un videoclip: \"Adăugați în lista de vizionare\")"
 
@@ -7530,6 +7747,9 @@ msgstr "editare intrare selectată (la fel ca OK)"
 msgid "enable / disable manual reordering"
 msgstr "activare / dezactivare reordonare manuală"
 
+msgid "entries"
+msgstr ""
+
 msgid "expired"
 msgstr ""
 
@@ -7571,6 +7791,9 @@ msgstr "gri"
 
 msgid "green"
 msgstr "verde"
+
+msgid "has been added to the downloading queue."
+msgstr ""
 
 msgid "hd"
 msgstr "hd"
@@ -7644,6 +7867,9 @@ msgstr "verde lime"
 msgid "line"
 msgstr "linie"
 
+msgid "lines"
+msgstr ""
+
 msgid "loaded (no version)"
 msgstr "încărcat (fără versiune)"
 
@@ -7703,6 +7929,9 @@ msgstr "preferințe player video"
 
 msgid "navy"
 msgstr "bleumarin"
+
+msgid "needs a GUI restart"
+msgstr ""
 
 msgid "netu/hqq: the player check failed, try again later."
 msgstr "netu/hqq: verificarea playerului a eșuat, încercați din nou mai târziu."
@@ -7805,6 +8034,9 @@ msgid "not installed (urllib is used)"
 msgstr ""
 
 msgid "not installed (wget is used)"
+msgstr ""
+
+msgid "not installed yet"
 msgstr ""
 
 msgid "not loadable"
@@ -8018,6 +8250,9 @@ msgstr "meniul nu are liste"
 
 msgid "the menu is empty"
 msgstr "meniul este gol"
+
+msgid "the old TorrServer did not stop"
+msgstr ""
 
 msgid "the worst"
 msgstr "cea mai slabă"
