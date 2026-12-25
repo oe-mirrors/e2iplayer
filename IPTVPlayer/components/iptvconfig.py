@@ -608,14 +608,16 @@ config.plugins.iptvplayer.extplayer_subtitle_box_height = ConfigInteger(240, (50
 
 config.plugins.iptvplayer.extplayer_infobanner_clockformat = ConfigSelection(default="", choices=[("", _("None")), ("24", _("24 hour format")), ("12", _("12 hour format"))])
 
-# "modern" is the standard player skin; the former standard skin keeps its folder "default" (other skins and the scaled
-# images fall back to it) and is called "classic"; "modern_small" is its compact variant (a lower infobar)
-config.plugins.iptvplayer.extplayer_skin = ConfigSelection(default="modern", choices=[("modern", _("modern")), ("modern_small", _("modern small")), ("default", _("classic")), ("black", _("black")), ("red", _("red")), ("blue", _("blue")), ("green", _("green")), ("black-white", _("black&white")), ("cobalt", _("cobalt")), ("jersey", _("jersey")), ("navy", _("navy")), ("line", _("line"))])
+# "modern_small" is the standard player skin, the compact variant of "modern" (a lower infobar). The former standard
+# skin keeps its folder "default" (other skins and the scaled images fall back to it) and is called "classic"
+config.plugins.iptvplayer.extplayer_skin = ConfigSelection(default="modern_small", choices=[("modern", _("modern")), ("modern_small", _("modern small")), ("default", _("classic")), ("black", _("black")), ("red", _("red")), ("blue", _("blue")), ("green", _("green")), ("black-white", _("black&white")), ("cobalt", _("cobalt")), ("jersey", _("jersey")), ("navy", _("navy")), ("line", _("line"))])
 # backdrop (fanart) of a title behind the INFO page, the "Select link" list and the player's panels
 # (components/iptvbackdrop.py): the host's own picture, "online" also the one of the metadata services
 config.plugins.iptvplayer.backdrop = ConfigSelection(default="online", choices=[("off", _("Off")), ("host", _("Only from the host")), ("online", _("From the host, else online"))])
 # the backdrop over the paused picture of a film
 config.plugins.iptvplayer.backdrop_pause = ConfigYesNo(default=False)
+# the INFO key in the player: the infobar and the INFO window at once, or the infobar alone first
+config.plugins.iptvplayer.extplayer_info_key = ConfigSelection(default="both", choices=[("both", _("Info bar and INFO window")), ("infobar", _("Info bar first, INFO window on the second press"))])
 # the player's INFO panels: rounded, dark or the title's backdrop / poster under them, blurred and darkened
 config.plugins.iptvplayer.infopanel_background = ConfigSelection(default="picture", choices=[("dark", _("Dark")), ("picture", _("Picture of the title, blurred"))])
 

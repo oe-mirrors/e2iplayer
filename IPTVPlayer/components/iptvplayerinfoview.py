@@ -81,14 +81,15 @@ _PROBE_SCRIPT_PATH = "/tmp/.e2i_sysprobe.sh"
 # "curl-impersonate/2.2.3", the release builds since 2.3.0 say "curl-impersonate/local" and all bring curl 8.23.0.
 # They differ in their libraries (newest first, the first match wins) and 2.4.0 knows the target chrome154 (the
 # probe runs it on file:///dev/null: exit 0, an unknown target exit 43). 2.4.1 only fixed chrome154's trust anchors,
-# its binary looks exactly like 2.4.0's. A new release with newer libraries or a newer curl shows "> <newest>".
+# its binary looks exactly like 2.4.0's. 2.4.2 and 2.5.0 have the same libraries again and know firefox160 (second
+# probe), nothing offline tells these two apart. A new release with newer libraries or a newer curl shows "> <newest>".
 _CURLIMP_LIB_RELEASES = (
     ("2.3.3", {"zlib": (1, 4), "zstd": (1, 6, 0)}),
     ("2.3.2", {"zlib": (1, 3, 2)}),
     ("2.3.1", {"brotli": (1, 2, 1)}),
     ("2.3.0", {}),
 )
-_CURLIMP_NEWEST = ("2.4.0 / 2.4.1", {"zlib": (1, 4), "zstd": (1, 6, 0), "brotli": (1, 2, 1), "c-ares": (1, 34, 9), "curl": (8, 23, 0)})
+_CURLIMP_NEWEST = ("2.4.2 / 2.5.0", {"zlib": (1, 4), "zstd": (1, 6, 0), "brotli": (1, 2, 1), "c-ares": (1, 34, 9), "curl": (8, 23, 0)})
 
 
 def _verTuple(text):
@@ -98,10 +99,10 @@ def _verTuple(text):
         return ()
 
 
-def curlImpersonateRelease(versionLine, opkgLine="", knowsChrome154=None):
+def curlImpersonateRelease(versionLine, opkgLine="", knowsChrome154=None, knowsFirefox160=None):
     """The curl-impersonate release of a binary ('' when unknown): its own "curl-impersonate/<version>", else the
     version of the installed package ("curl-impersonate - 2.3.3-r0"), else told by the libraries of its
-    version line and whether it knows chrome154 (None: not probed)."""
+    version line and whether it knows chrome154 and firefox160 (None: not probed)."""
     line = versionLine or ""
     own = re.search(r"curl-impersonate/(\d+(?:\.\d+)+)", line)
     if own:
@@ -120,8 +121,10 @@ def curlImpersonateRelease(versionLine, opkgLine="", knowsChrome154=None):
     newestName, newestLibs = _CURLIMP_NEWEST
     if any(lib(name) > ver for name, ver in newestLibs.items() if name != "curl" and lib(name)) or curl > newestLibs["curl"]:
         return "> " + newestName.split(" / ")[-1]
-    if knowsChrome154:
+    if knowsFirefox160:
         return newestName
+    if knowsChrome154:
+        return "2.4.0 / 2.4.1"
     for name, libs in _CURLIMP_LIB_RELEASES:
         if all(lib(key) >= ver for key, ver in libs.items()):
             return name
@@ -148,6 +151,7 @@ _PROBE_SCRIPT = (
     'echo "@@curl";        X=/usr/bin/curl;     [ -x $X ] && r 1 $X --version; p $X; '
     'echo "@@curlimp";     C=$(w curl-impersonate); [ "$C" = "-" ] && [ -x /usr/local/bin/curl-impersonate ] && C=/usr/local/bin/curl-impersonate; '
     '  [ "$C" != "-" ] && r 1 "$C" --version && { $T "$C" --impersonate chrome154 -s -o /dev/null file:///dev/null </dev/null >/dev/null 2>&1; echo "@imp154 $?"; '
+    '  $T "$C" --impersonate firefox160 -s -o /dev/null file:///dev/null </dev/null >/dev/null 2>&1; echo "@imp160 $?"; '
     '  opkg list-installed curl-impersonate 2>/dev/null | head -n 1 | sed "s/^/@opkg /"; }; echo "$C"; '
     'echo "@@rtmpdump";    X=/usr/bin/rtmpdump; [ -x $X ] && r 5 $X --help; p $X; '
     'echo "@@exteplayer3"; X=/usr/bin/exteplayer3; [ -x $X ] && r 2 $X; p $X; '
@@ -517,14 +521,14 @@ class _SystemInfo(object):
 
         def curlimp_val(missing):
             # "2.3.3, curl 8.23.0 (/usr/bin/curl-impersonate)": the release (curlImpersonateRelease) before the
-            # curl version its binary prints; the probe adds "@imp154 <exit code>" and "@opkg <package line>"
+            # curl version its binary prints; the probe adds "@imp154 / @imp160 <exit code>" and "@opkg <package line>"
             lines, path, text = state("curlimp", missing)
             if text:
                 return text
             extra = dict((line.split(" ", 1)[0], line.split(" ", 1)[1] if " " in line else "") for line in lines if line.startswith("@"))
             lines = [line for line in lines if not line.startswith("@")]
-            imp154 = extra.get("@imp154")
-            release = curlImpersonateRelease(lines[0] if lines else "", extra.get("@opkg", ""), None if imp154 is None else imp154.strip() == "0")
+            knows = [None if code is None else code.strip() == "0" for code in (extra.get("@imp154"), extra.get("@imp160"))]
+            release = curlImpersonateRelease(lines[0] if lines else "", extra.get("@opkg", ""), *knows)
             ver = " ".join(lines[0].split()).split(" (", 1)[0] if lines else ""
             ver = ver.replace("-IMPERSONATE", "")
             if release:

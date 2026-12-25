@@ -40,7 +40,7 @@ def deprecated_class_name(old_name,
                     # we want to isinstance(new_name(), old_name) and
                     # isinstance(old_name(), new_name) to work
                     frame = inspect.currentframe().f_back
-                    code = inspect.getframeinfo(frame).code_context
+                    code = inspect.getframeinfo(frame).code_context or []  # None without the source (the feed only has .pyc files)
                     if [line for line in code
                             if '{0}('.format(old_name) in line]:
                         _warn()

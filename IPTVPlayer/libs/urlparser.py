@@ -5597,6 +5597,9 @@ class pageParser(CaptchaHelper):
         mid = midMatch.group(1)
         HTTP_HEADER = self.cm.getDefaultHeader()
         HTTP_HEADER["User-Agent"] = UA
+        # fix 251226: the api answers 403 to a page Accept header or a missing Accept-Language
+        HTTP_HEADER["Accept"] = "*/*"
+        HTTP_HEADER["Accept-Language"] = "en-US,en;q=0.9"
         HTTP_HEADER["Referer"] = ref
         HTTP_HEADER["Origin"] = ref[:-1]
 
