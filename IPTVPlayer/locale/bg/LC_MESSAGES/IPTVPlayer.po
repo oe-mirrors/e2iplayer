@@ -3,7 +3,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: IPTVPlayer\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-25 10:40+0000\n"
+"POT-Creation-Date: 2026-12-25 16:46+0000\n"
 "PO-Revision-Date: 2026-10-08 20:17+0000\n"
 "Last-Translator: Automatically generated\n"
 "Language-Team: Bulgarian\n"
@@ -66,6 +66,10 @@ msgid "%d added, %d skipped."
 msgstr "Добавени: %d, пропуснати: %d."
 
 #, python-format
+msgid "%d commits behind %s"
+msgstr ""
+
+#, python-format
 msgid "%d duplicate entries removed."
 msgstr "Премахнати са %d дублирани записа."
 
@@ -80,6 +84,10 @@ msgstr "%d записа са добавени към опашката за из�
 #, python-format
 msgid "%d of %d downloaded"
 msgstr "Изтеглени %d от %d"
+
+#, python-format
+msgid "%d of %d hosts"
+msgstr ""
 
 #, python-format
 msgid "%d of %d hosts asked, %d with results"
@@ -249,6 +257,9 @@ msgstr "(тук все още няма нищо)"
 
 msgid "(reading...)"
 msgstr "(четене...)"
+
+msgid "(unchanged - type a new one to change it)"
+msgstr ""
 
 msgid "++"
 msgstr "++"
@@ -483,6 +494,10 @@ msgid "Actors:"
 msgstr "Актьори:"
 
 #, python-format
+msgid "Add \"%s\" to the favourites"
+msgstr ""
+
+#, python-format
 msgid "Add %d items to the download queue?"
 msgstr "Да се добавят ли %d записа към опашката за изтегляне?"
 
@@ -498,6 +513,9 @@ msgstr "Добавяне на записа към любими"
 
 msgid "Add item to group"
 msgstr "Добавяне на записа към група"
+
+msgid "Add link"
+msgstr ""
 
 #, python-format
 msgid "Add marked items to favourites (%d)"
@@ -520,6 +538,9 @@ msgstr "Добавяне в списъка за гледане"
 
 msgid "Add to Watchlist folder..."
 msgstr "Добавяне в папка на списъка за гледане..."
+
+msgid "Add to downloader"
+msgstr ""
 
 msgid "Added"
 msgstr "Добавено"
@@ -898,6 +919,9 @@ msgstr "Награди:"
 msgid "BLUE"
 msgstr "СИН"
 
+msgid "Back"
+msgstr ""
+
 msgid "Backdrop (fanart)"
 msgstr ""
 
@@ -1069,11 +1093,20 @@ msgstr "Отказ"
 msgid "Cancelled."
 msgstr "Отменено."
 
+msgid "Cancelling - waiting for the host to finish its current request"
+msgstr ""
+
 msgid "Captcha"
 msgstr "Captcha"
 
 msgid "Captcha error:"
 msgstr "Грешка в captcha:"
+
+msgid "Captcha skipped"
+msgstr ""
+
+msgid "Captcha solved"
+msgstr ""
 
 msgid ""
 "Captcha solved.\n"
@@ -1223,6 +1256,12 @@ msgstr ""
 msgid "Clear the log file at plugin start"
 msgstr "Изчистване на лог файла при стартиране на плъгина"
 
+msgid "Clear view"
+msgstr ""
+
+msgid "Client connected"
+msgstr ""
+
 #, python-format
 msgid "Clipped by: %s"
 msgstr "Клип от: %s"
@@ -1330,6 +1369,9 @@ msgstr "Потвърдете заглавието на филма"
 msgid "Confirmation error."
 msgstr "Грешка при потвърждението."
 
+msgid "Connecting to server"
+msgstr ""
+
 msgid "Connection to the weeb.tv server failed."
 msgstr "Връзката със сървъра на weeb.tv е неуспешна."
 
@@ -1365,6 +1407,9 @@ msgstr "Копиране"
 
 msgid "Copy it to /usr/bin/TorrServer (or a folder on HDD/USB) and make it executable (chmod 755)."
 msgstr "Копирайте го в /usr/bin/TorrServer (или в папка на HDD/USB) и го направете изпълним (chmod 755)."
+
+msgid "Copy link"
+msgstr ""
 
 #, python-format
 msgid "Copying file from \"%s\" to \"%s\" failed.\n"
@@ -1524,6 +1569,12 @@ msgstr "Дата"
 msgid "Debug file does not exist - nothing to delete"
 msgstr "Дебъг файлът не съществува - няма нищо за изтриване"
 
+msgid "Debug file does not exist yet, waiting for it"
+msgstr ""
+
+msgid "Debug file has been deleted"
+msgstr ""
+
 msgid "Debug log"
 msgstr "Дебъг лог"
 
@@ -1532,6 +1583,9 @@ msgstr "Дебъг логове"
 
 msgid "Debug option is disabled - nothing to display"
 msgstr "Опцията за дебъг е изключена - няма нищо за показване"
+
+msgid "Debug option set to console - nothing to display"
+msgstr ""
 
 msgid "Debug snapshot"
 msgstr "Дебъг снимка"
@@ -1626,6 +1680,9 @@ msgstr "Изтриване на папката"
 msgid "Delete host order and groups now"
 msgstr "Изтриване на реда на хостовете и групите сега"
 
+msgid "Delete log file"
+msgstr ""
+
 msgid "Delete movie metadata cache after (days, 0 = never)"
 msgstr "Изтриване на кеша с метаданни за филми след (дни, 0 = никога)"
 
@@ -1652,6 +1709,13 @@ msgstr "Изтриване на кеша на субтитрите сега"
 
 msgid "Delete the cache when the torrent is closed"
 msgstr "Изтриване на кеша при затваряне на торента"
+
+msgid "Delete the debug log file?"
+msgstr ""
+
+#, python-format
+msgid "Delete the file %s?"
+msgstr ""
 
 #, python-format
 msgid "Delete the folder \"%s\"? Its hosts go back to the group."
@@ -1824,6 +1888,9 @@ msgstr ""
 "Изтеглянето е неуспешно.\n"
 "Статус[%s]"
 
+msgid "Download log file"
+msgstr ""
+
 msgid "Download manager"
 msgstr "Мениджър на изтеглянията"
 
@@ -1843,8 +1910,8 @@ msgstr "Продължителност на известието за изтег
 msgid "Download speed limit"
 msgstr "Ограничение на скоростта на изтегляне"
 
-msgid "Download subtiles failed."
-msgstr "Изтеглянето на субтитрите е неуспешно."
+msgid "Download subtitles failed."
+msgstr ""
 
 msgid "Download suggested"
 msgstr "Предложено изтегляне"
@@ -1963,9 +2030,6 @@ msgstr "Нидерландски"
 msgid "E-mail (free TBN GO account):"
 msgstr "Имейл (безплатен акаунт в TBN GO):"
 
-msgid "E2iPlayer"
-msgstr "E2iPlayer"
-
 msgid "E2iPlayer - keyboard settings"
 msgstr "E2iPlayer - настройки на клавиатурата"
 
@@ -1983,6 +2047,9 @@ msgstr "Програма за изтегляне на E2iPlayer"
 
 msgid "E2iPlayer enable/disabled groups"
 msgstr "E2iPlayer активирани/деактивирани групи"
+
+msgid "E2iPlayer is already playing on the TV, please stop that first."
+msgstr ""
 
 msgid "E2iPlayer is only a specialized web browser. It does not host any materials."
 msgstr "E2iPlayer е само специализиран уеб браузър. Той не хоства никакви материали."
@@ -2056,6 +2123,9 @@ msgstr "Включване на пренареждането"
 
 msgid "Enable reordering mode"
 msgstr "Включване на режима на пренареждане"
+
+msgid "Enabled"
+msgstr ""
 
 msgid "Enabled hosts"
 msgstr "Активирани хостове"
@@ -2230,9 +2300,6 @@ msgstr "Грешка при запазване на любимите."
 msgid "Error saving the Watchlist."
 msgstr "Грешка при запазване на списъка за гледане."
 
-msgid "Error while loading watch data"
-msgstr "Грешка при зареждане на данните за гледане"
-
 msgid "Error while saving."
 msgstr "Грешка при запазване."
 
@@ -2282,9 +2349,6 @@ msgstr ""
 
 msgid "Extracted subtitle file is empty or missing."
 msgstr "Извлеченият файл със субтитри е празен или липсва."
-
-msgid "FAILED"
-msgstr "НЕУСПЕШНО"
 
 msgid "FAST FORWARD"
 msgstr "ПРЕВЪРТАНЕ НАПРЕД"
@@ -2449,6 +2513,9 @@ msgstr "Файлов формат на единични видео файлов�
 msgid "File might be corrupted (size: %d bytes)."
 msgstr "Файлът може да е повреден (размер: %d байта)."
 
+msgid "File name (optional)"
+msgstr ""
+
 msgid "File name cannot be empty!"
 msgstr "Името на файла не може да бъде празно!"
 
@@ -2532,6 +2599,12 @@ msgstr "Папка за временни данни"
 msgid "Folder on HDD / USB"
 msgstr "Папка на HDD / USB"
 
+msgid "Folders"
+msgstr ""
+
+msgid "Follow"
+msgstr ""
+
 msgid "Followers"
 msgstr "Последователи"
 
@@ -2606,12 +2679,6 @@ msgstr "От настройките на E2"
 
 msgid "From the host, else online"
 msgstr ""
-
-msgid "Full description loaded"
-msgstr "Пълното описание е заредено"
-
-msgid "Full description not available"
-msgstr "Няма пълно описание"
 
 msgid "Full screen"
 msgstr ""
@@ -2698,6 +2765,9 @@ msgstr "Неуспешно получаване на токен!"
 
 msgid "GitHub API error"
 msgstr "Грешка в GitHub API"
+
+msgid "GitHub did not answer - please try again later."
+msgstr ""
 
 msgid "Global"
 msgstr "Глобално"
@@ -2795,6 +2865,16 @@ msgid "Hide \"%s\" group"
 msgstr "Скриване на група \"%s\""
 
 msgid "Hide categories containing (comma separated):"
+msgstr ""
+
+#, python-format
+msgid "Hide site \"%s\""
+msgstr ""
+
+#, python-format
+msgid ""
+"Hide site \"%s\"?\n"
+"It can be switched on again in the hostxxx settings."
 msgstr ""
 
 msgid "Hide the menu (live TV visible)"
@@ -2916,9 +2996,6 @@ msgstr "INFO не отваря прозорец"
 msgid "INFO window"
 msgstr "Прозорец INFO"
 
-msgid "INTERRUPTED"
-msgstr "ПРЕКЪСНАТО"
-
 msgid "IPTV Portals"
 msgstr "IPTV портали"
 
@@ -2975,6 +3052,12 @@ msgstr "Информация"
 
 msgid "Information about audio tracks not available."
 msgstr "Няма информация за аудио пистите."
+
+msgid "Initial list"
+msgstr ""
+
+msgid "Initialize Download Manager"
+msgstr ""
 
 msgid "Initialize web interface"
 msgstr "Инициализиране на уеб интерфейса"
@@ -3406,14 +3489,23 @@ msgstr ""
 msgid "Link"
 msgstr "Връзка"
 
-msgid "Link is not supported by the gstplayer. Please use the extelayer3 if available."
-msgstr "Връзката не се поддържа от gstplayer. Моля, използвайте extelayer3, ако е наличен."
+msgid "Link (http:// or https://)"
+msgstr ""
+
+msgid "Link copied"
+msgstr ""
+
+msgid "Link is not supported by the gstplayer. Please use the exteplayer3 if available."
+msgstr ""
 
 msgid "Link protected with Google ReCaptcha v2"
 msgstr "Връзката е защитена с Google ReCaptcha v2"
 
 msgid "Link protected with google recaptcha v2."
 msgstr "Връзката е защитена с google recaptcha v2."
+
+msgid "Links for"
+msgstr ""
 
 msgid "Links from all files without categories"
 msgstr "Връзки от всички файлове без категории"
@@ -3487,11 +3579,11 @@ msgstr "Зареждане"
 msgid "Loading %s failed due to following error:"
 msgstr "Зареждането на %s е неуспешно поради следната грешка:"
 
+msgid "Loading data, please wait"
+msgstr ""
+
 msgid "Loading failed."
 msgstr "Зареждането е неуспешно."
-
-msgid "Loading watch data..."
-msgstr "Зареждане на данните за гледане..."
 
 msgid "Loading..."
 msgstr "Зареждане..."
@@ -3899,6 +3991,9 @@ msgstr ""
 "Името е невалидно.\n"
 "Моля, премахнете специалните символи."
 
+msgid "Name of the new group"
+msgstr ""
+
 msgid "Name:"
 msgstr "Име:"
 
@@ -4015,6 +4110,9 @@ msgstr "Все още няма налични епизоди."
 msgid "No episodes found."
 msgstr "Не са намерени епизоди."
 
+msgid "No favorite site with a search"
+msgstr ""
+
 msgid "No frame"
 msgstr ""
 
@@ -4026,6 +4124,9 @@ msgstr "В момента тук няма безплатни видеа или �
 
 msgid "No host is open."
 msgstr "Няма отворен хост."
+
+msgid "No hosts are enabled."
+msgstr ""
 
 msgid ""
 "No item to display. \n"
@@ -4039,6 +4140,9 @@ msgstr "Не са намерени записи"
 
 msgid "No matching entries found."
 msgstr "Не са намерени съвпадащи записи."
+
+msgid "No materials waiting in the downloader queue"
+msgstr ""
 
 msgid "No player found for this title."
 msgstr "Не е намерен плейър за това заглавие."
@@ -4058,6 +4162,9 @@ msgstr "Няма записи през тези дни"
 #, python-format
 msgid "No results found for: %s"
 msgstr "Няма намерени резултати за: %s"
+
+msgid "No results."
+msgstr ""
 
 msgid "No self-test result yet."
 msgstr "Все още няма резултат от самотеста."
@@ -4100,9 +4207,6 @@ msgstr "Не е намерено валидно право на достъп з�
 msgid "No valid links available."
 msgstr "Няма налични валидни връзки."
 
-msgid "No video ID available"
-msgstr "Няма наличен ID на видеото"
-
 msgid "None"
 msgstr "Няма"
 
@@ -4140,8 +4244,14 @@ msgstr "В момента тук няма нищо налично (само пр
 msgid "Nothing found on subdl.com."
 msgstr "Нищо не е намерено в subdl.com."
 
+msgid "Nothing found."
+msgstr ""
+
 msgid "Nothing found. This site only finds Russian (Cyrillic) search terms."
 msgstr "Нищо не е намерено. Този сайт намира само руски (кирилски) думи за търсене."
+
+msgid "Nothing has been downloaded yet."
+msgstr ""
 
 msgid "Nothing open"
 msgstr "Нищо не е отворено"
@@ -4202,6 +4312,9 @@ msgstr "Офлайн канали"
 msgid "Older days"
 msgstr "По-стари дни"
 
+msgid "Older log files"
+msgstr ""
+
 msgid "Older replays"
 msgstr "По-стари записи"
 
@@ -4214,6 +4327,12 @@ msgstr "Режим с една връзка"
 #, python-format
 msgid "Only available in %s"
 msgstr "Налично само в %s"
+
+msgid "Only errors and warnings"
+msgstr ""
+
+msgid "Only exact matches"
+msgstr ""
 
 msgid "Only files in the downloads folder can be deleted."
 msgstr "Могат да се изтриват само файлове в папката за изтегляния."
@@ -4245,7 +4364,13 @@ msgstr "Само сайтовете, които са се провалили п�
 msgid "Only unsupported hosters available: %s"
 msgstr "Налични са само неподдържани хостери: %s"
 
+msgid "Open a host from the host list."
+msgstr ""
+
 msgid "Open at plugin start"
+msgstr ""
+
+msgid "Open in host"
 msgstr ""
 
 msgid "Open issues"
@@ -4360,6 +4485,9 @@ msgstr "PLAY"
 msgid "PLAYED"
 msgstr ""
 
+msgid "POSTPROCESSING"
+msgstr ""
+
 msgid "PREVIOUS/NEXT"
 msgstr "ПРЕДИШНО/СЛЕДВАЩО"
 
@@ -4416,6 +4544,9 @@ msgstr "Патологични визитации"
 msgid "Patriotism"
 msgstr "Патриотизъм"
 
+msgid "Pause"
+msgstr ""
+
 msgid "Pause between the batch lookups of one host [s]"
 msgstr "Пауза между груповите заявки на един хост [s]"
 
@@ -4471,6 +4602,9 @@ msgstr "Възпроизвеждане на всички от тук"
 #, python-format
 msgid "Play marked items (%d)"
 msgstr "Възпроизвеждане на маркираните записи (%d)"
+
+msgid "Play on TV"
+msgstr ""
 
 msgid "Play the first trailer at once"
 msgstr ""
@@ -4755,6 +4889,9 @@ msgstr ""
 msgid "Promote item"
 msgstr "Преместване на записа напред"
 
+msgid "Protected by PIN"
+msgstr ""
+
 msgid "Protocol errors."
 msgstr "Грешки в протокола."
 
@@ -4868,6 +5005,9 @@ msgstr ""
 msgid "Recent"
 msgstr "Последни"
 
+msgid "Recent searches"
+msgstr ""
+
 msgid "Recently added"
 msgstr "Наскоро добавени"
 
@@ -4923,6 +5063,9 @@ msgstr "Релевантност"
 
 msgid "Religion"
 msgstr "Религия"
+
+msgid "Reload list"
+msgstr ""
 
 msgid "Remaining"
 msgstr ""
@@ -5041,14 +5184,6 @@ msgstr ""
 
 #, python-format
 msgid ""
-"Resolving hCaptcha with %s failed!\n"
-"\n"
-msgstr ""
-"Решаването на hCaptcha с %s е неуспешно!\n"
-"\n"
-
-#, python-format
-msgid ""
 "Resolving reCaptcha with %s failed!\n"
 "\n"
 msgstr ""
@@ -5057,6 +5192,15 @@ msgstr ""
 
 msgid "Restart GUI"
 msgstr "Рестартиране на GUI"
+
+msgid "Restart the enigma2 GUI now? Running recordings, playbacks and downloads are stopped."
+msgstr ""
+
+msgid "Resume"
+msgstr ""
+
+msgid "Return to hosts list"
+msgstr ""
 
 msgid "Reused entries move back to the top again."
 msgstr "Повторно използваните записи отново се преместват най-горе."
@@ -5124,6 +5268,9 @@ msgstr "Запазване на промените?"
 #, python-format
 msgid "Save subtitles (%s)"
 msgstr "Запазване на субтитрите (%s)"
+
+msgid "Saved"
+msgstr ""
 
 #, python-format
 msgid ""
@@ -5235,8 +5382,15 @@ msgid "Search: %d of %d - now %s (%d found so far)"
 msgstr "Търсене: %d от %d - сега %s (намерени досега: %d)"
 
 #, python-format
+msgid "Searching in %s"
+msgstr ""
+
+#, python-format
 msgid "Searching subtitles for \"%s\""
 msgstr "Търсене на субтитри за \"%s\""
+
+msgid "Searching, please wait"
+msgstr ""
 
 msgid "Season"
 msgstr "Сезон"
@@ -5605,6 +5759,10 @@ msgstr "Опростете заглавието и опитайте отново
 msgid "Sinhala"
 msgstr ""
 
+#, python-format
+msgid "Site \"%s\" could not be switched off."
+msgstr ""
+
 msgid "Site self-test"
 msgstr "Самопроверка на сайтовете"
 
@@ -5668,6 +5826,9 @@ msgstr "Решаване"
 
 msgid "Some changes will be applied only after movie player restart."
 msgstr "Някои промени ще бъдат приложени едва след рестартиране на плейъра."
+
+msgid "Some settings will be applied only after E2iPlayer has been closed and opened again."
+msgstr ""
 
 msgid "Some settings will be applied only after GUI restart."
 msgstr "Някои настройки ще бъдат приложени едва след рестартиране на GUI."
@@ -5768,6 +5929,9 @@ msgstr ""
 
 msgid "Stereo downmix mode for software decoder"
 msgstr "Режим на стерео смесване за софтуерния декодер"
+
+msgid "Still running:"
+msgstr ""
 
 msgid "Stop"
 msgstr "Стоп"
@@ -6096,6 +6260,9 @@ msgstr "Тук е необходима помощната програма %s, �
 msgid "The 100 tags with the most videos"
 msgstr "100-те тага с най-много видеа"
 
+msgid "The GUI is restarting ..."
+msgstr ""
+
 msgid "The OpenSubtitles v3 server did not answer. Please try again later."
 msgstr "Сървърът на OpenSubtitles v3 не отговори. Моля, опитайте отново по-късно."
 
@@ -6192,8 +6359,14 @@ msgstr "Мениджърът на изтеглянията е спрян, ста
 msgid "The element already exists in User Links."
 msgstr "Елементът вече съществува в „Потребителски връзки“."
 
+msgid "The favourites, watched status, search history, movie player preferences and host order are not moved to the new folder. To keep them, copy the content of the old folder there yourself."
+msgstr ""
+
 msgid "The feed of these channels could not be read - press OK to try again."
 msgstr "Емисията на тези канали не можа да бъде прочетена - натиснете OK, за да опитате отново."
+
+msgid "The file could not be deleted."
+msgstr ""
 
 msgid "The helper process ended unexpectedly."
 msgstr "Помощният процес приключи неочаквано."
@@ -6245,11 +6418,21 @@ msgstr "Списъкът е променен, моля, опитайте отн�
 msgid "The live stream is not available at the moment."
 msgstr "Потокът на живо в момента не е наличен."
 
+msgid "The log file was started again."
+msgstr ""
+
 msgid "The model is offline or in a private show."
 msgstr "Моделът е офлайн или в частно шоу."
 
+#, python-format
+msgid "The name \"%s\" is reserved, please choose another one."
+msgstr ""
+
 msgid "The number of items in the search history"
 msgstr "Брой елементи в историята на търсенето"
+
+msgid "The older (rotated) log files are deleted too."
+msgstr ""
 
 #, python-format
 msgid "The page layout of %s has changed."
@@ -6317,6 +6500,9 @@ msgstr "Сървърът ограничава броя на заявките. М
 msgid "The service is overloaded. Please try again later."
 msgstr "Услугата е претоварена. Моля, опитайте отново по-късно."
 
+msgid "The settings are protected by a PIN on the receiver - here they can only be viewed."
+msgstr ""
+
 msgid "The settings are protected by a PIN, change them on the receiver."
 msgstr "Настройките са защитени с ПИН, променете ги на приемника."
 
@@ -6330,6 +6516,9 @@ msgstr "Сайтът не върна данни (HTTP %s). Може да не р
 
 msgid "The site has no player for this video (it only shows a cam advert)."
 msgstr "Сайтът няма плейър за това видео (показва само реклама за камери)."
+
+msgid "The site has no video for this entry (\"Video not available\")."
+msgstr ""
 
 msgid "The site refuses all qualities of this video at the moment (HTTP 403). Try again later."
 msgstr "В момента сайтът отказва всички качества на това видео (HTTP 403). Опитайте отново по-късно."
@@ -6388,6 +6577,9 @@ msgstr "Видеоплейърът на този сайт (hdvbua.pro) не пр
 msgid "The website did not answer (Cloudflare error %s) - it is probably down. Please try again later."
 msgstr ""
 
+msgid "The whole plugin is protected by a PIN - hosts can only be used on the receiver."
+msgstr ""
+
 msgid "There are no other favorite groups"
 msgstr "Няма други групи любими"
 
@@ -6418,6 +6610,10 @@ msgid ""
 msgstr ""
 "Няма устройство за съхранение в \"%s\" (%s свободни). E2iPlayer ще върне тази папка на \"%s\" при следващото стартиране.\n"
 "Моля, изберете папка на монтиран твърд диск или USB флашка."
+
+#, python-format
+msgid "There is no storage device under \"%s\". The favourites, watched status, search history and host order saved there are missing until the drive is mounted, and what is saved now is hidden or lost then."
+msgstr ""
 
 #, python-format
 msgid "There is no storage device under \"%s\". TorrServer keeps its cache in RAM until a HDD or USB stick is mounted there."
@@ -6482,6 +6678,9 @@ msgstr "Това е само реклама за платен клип (clips4sa
 
 msgid "This is paid content of PZPN+, it needs a purchase on the website."
 msgstr "Това е платено съдържание на PZPN+, трябва да бъде закупено на уебсайта."
+
+msgid "This link is no longer in the list."
+msgstr ""
 
 msgid "This mix is only available with a Mixcloud Select subscription."
 msgstr "Този микс е достъпен само с абонамент Mixcloud Select."
@@ -6829,9 +7028,6 @@ msgstr "Тип: %s"
 msgid "Types"
 msgstr "Типове"
 
-msgid "UNKNOWN"
-msgstr "НЕИЗВЕСТНО"
-
 msgid "URL malformed."
 msgstr "Неправилен URL."
 
@@ -6890,11 +7086,17 @@ msgstr "Неподдържан протокол."
 msgid "Unzip error code[%s]."
 msgstr "Unzip код на грешка[%s]."
 
+msgid "Up to date"
+msgstr ""
+
 msgid "Upbringing"
 msgstr "Възпитание"
 
 msgid "Upcoming"
 msgstr "Предстоящи"
+
+msgid "Update check not possible"
+msgstr ""
 
 msgid "Updates"
 msgstr "Актуализации"
@@ -7121,11 +7323,20 @@ msgstr "Озвучаване"
 msgid "Volleyball"
 msgstr "Волейбол"
 
+msgid "Waiting for captcha solving"
+msgstr ""
+
+msgid "Waiting for client connection"
+msgstr ""
+
 msgid "Waiting for the result ..."
 msgstr "Изчакване на резултата ..."
 
 msgid "War"
 msgstr "Военни"
+
+msgid "Watch"
+msgstr ""
 
 msgid "Watch Videos Online"
 msgstr "Гледайте видеа онлайн"
@@ -7147,6 +7358,9 @@ msgstr "Списък за гледане (без папка)"
 
 msgid "Watchlist folder"
 msgstr "Папка в списъка за гледане"
+
+msgid "Web interface has been reset."
+msgstr ""
 
 msgid "WebStreamr / AIOStreams manifest URL (your own):"
 msgstr "URL адрес на манифеста на WebStreamr / AIOStreams (ваш собствен):"
@@ -7345,6 +7559,9 @@ msgstr "Вашият плейлист „За гледане по-късно“.
 msgid "Your MyE2i extension is outdated or unknown (v%s or newer needed). Please update:"
 msgstr "Вашето разширение MyE2i е остаряло или неизвестно (необходима е v%s или по-нова). Моля, актуализирайте:"
 
+msgid "Your favorite sites and a search over these sites only"
+msgstr ""
+
 msgid "Your own list of videos, in folders of your own (MENU key on a video: \"Add to Watchlist\")"
 msgstr "Ваш собствен списък с видеа, в ваши собствени папки (бутон MENU върху видео: \"Добавяне в списъка за гледане\")"
 
@@ -7530,6 +7747,9 @@ msgstr "редактиране на избрания запис (същото к
 msgid "enable / disable manual reordering"
 msgstr "включване / изключване на ръчното пренареждане"
 
+msgid "entries"
+msgstr ""
+
 msgid "expired"
 msgstr ""
 
@@ -7571,6 +7791,9 @@ msgstr "сив"
 
 msgid "green"
 msgstr "зелен"
+
+msgid "has been added to the downloading queue."
+msgstr ""
 
 msgid "hd"
 msgstr "hd"
@@ -7644,6 +7867,9 @@ msgstr "лайм"
 msgid "line"
 msgstr "линия"
 
+msgid "lines"
+msgstr ""
+
 msgid "loaded (no version)"
 msgstr "заредено (без версия)"
 
@@ -7703,6 +7929,9 @@ msgstr "предпочитания за плейъра на филми"
 
 msgid "navy"
 msgstr "предпочитания за плейъра"
+
+msgid "needs a GUI restart"
+msgstr ""
 
 msgid "netu/hqq: the player check failed, try again later."
 msgstr "netu/hqq: проверката на плейъра не бе успешна, опитайте отново по-късно."
@@ -7805,6 +8034,9 @@ msgid "not installed (urllib is used)"
 msgstr ""
 
 msgid "not installed (wget is used)"
+msgstr ""
+
+msgid "not installed yet"
 msgstr ""
 
 msgid "not loadable"
@@ -8018,6 +8250,9 @@ msgstr "менюто няма списъци"
 
 msgid "the menu is empty"
 msgstr "менюто е празно"
+
+msgid "the old TorrServer did not stop"
+msgstr ""
 
 msgid "the worst"
 msgstr "най-лошото"

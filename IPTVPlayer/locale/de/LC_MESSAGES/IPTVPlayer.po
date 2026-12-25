@@ -3,7 +3,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: IPTVPlayer\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-25 10:40+0000\n"
+"POT-Creation-Date: 2026-12-25 16:46+0000\n"
 "PO-Revision-Date: 2026-12-13 15:39+0100\n"
 "Last-Translator: Masta2002\n"
 "Language-Team: oATV Team\n"
@@ -69,6 +69,10 @@ msgid "%d added, %d skipped."
 msgstr "%d hinzugefügt, %d übersprungen."
 
 #, python-format
+msgid "%d commits behind %s"
+msgstr ""
+
+#, python-format
 msgid "%d duplicate entries removed."
 msgstr "%d doppelte Einträge wurden entfernt."
 
@@ -83,6 +87,10 @@ msgstr "%d Einträge zur Download-Warteschlange hinzugefügt, %d übersprungen."
 #, python-format
 msgid "%d of %d downloaded"
 msgstr "%d von %d heruntergeladen"
+
+#, python-format
+msgid "%d of %d hosts"
+msgstr ""
 
 #, python-format
 msgid "%d of %d hosts asked, %d with results"
@@ -252,6 +260,9 @@ msgstr "(hier noch nichts vorhanden)"
 
 msgid "(reading...)"
 msgstr "(wird gelesen...)"
+
+msgid "(unchanged - type a new one to change it)"
+msgstr ""
 
 msgid "++"
 msgstr "++"
@@ -486,6 +497,10 @@ msgid "Actors:"
 msgstr "Darsteller:"
 
 #, python-format
+msgid "Add \"%s\" to the favourites"
+msgstr ""
+
+#, python-format
 msgid "Add %d items to the download queue?"
 msgstr "%d Einträge zur Download-Warteschlange hinzufügen?"
 
@@ -501,6 +516,9 @@ msgstr "Eintrag zu Favoriten hinzufügen"
 
 msgid "Add item to group"
 msgstr "In Gruppe kopieren"
+
+msgid "Add link"
+msgstr ""
 
 #, python-format
 msgid "Add marked items to favourites (%d)"
@@ -523,6 +541,9 @@ msgstr "Zur Watchlist hinzufügen"
 
 msgid "Add to Watchlist folder..."
 msgstr "Zu Watchlist-Ordner hinzufügen..."
+
+msgid "Add to downloader"
+msgstr ""
 
 msgid "Added"
 msgstr "Hinzugefügt"
@@ -901,6 +922,9 @@ msgstr "Auszeichnungen:"
 msgid "BLUE"
 msgstr "BLAU"
 
+msgid "Back"
+msgstr ""
+
 msgid "Backdrop (fanart)"
 msgstr "Hintergrundbild (Fanart)"
 
@@ -1072,11 +1096,20 @@ msgstr "Abbrechen"
 msgid "Cancelled."
 msgstr "Abgebrochen."
 
+msgid "Cancelling - waiting for the host to finish its current request"
+msgstr ""
+
 msgid "Captcha"
 msgstr "Captcha"
 
 msgid "Captcha error:"
 msgstr "Captcha-Fehler:"
+
+msgid "Captcha skipped"
+msgstr ""
+
+msgid "Captcha solved"
+msgstr ""
 
 msgid ""
 "Captcha solved.\n"
@@ -1226,6 +1259,12 @@ msgstr ""
 msgid "Clear the log file at plugin start"
 msgstr "Log-Datei beim Plugin-Start löschen"
 
+msgid "Clear view"
+msgstr ""
+
+msgid "Client connected"
+msgstr ""
+
 #, python-format
 msgid "Clipped by: %s"
 msgstr "Geclippt von: %s"
@@ -1333,6 +1372,9 @@ msgstr "Bestätigen Sie den Titel des Films"
 msgid "Confirmation error."
 msgstr "Fehler bei Bestätigung."
 
+msgid "Connecting to server"
+msgstr ""
+
 msgid "Connection to the weeb.tv server failed."
 msgstr "Verbindung zum weeb.tv-Server ist fehlgeschlagen."
 
@@ -1368,6 +1410,9 @@ msgstr "Kopieren"
 
 msgid "Copy it to /usr/bin/TorrServer (or a folder on HDD/USB) and make it executable (chmod 755)."
 msgstr "Kopieren Sie sie nach /usr/bin/TorrServer (oder in einen Ordner auf HDD/USB) und machen Sie sie ausführbar (chmod 755)."
+
+msgid "Copy link"
+msgstr ""
 
 #, python-format
 msgid "Copying file from \"%s\" to \"%s\" failed.\n"
@@ -1527,6 +1572,12 @@ msgstr "Datum"
 msgid "Debug file does not exist - nothing to delete"
 msgstr "Debug-Datei existiert nicht - nichts zu löschen"
 
+msgid "Debug file does not exist yet, waiting for it"
+msgstr ""
+
+msgid "Debug file has been deleted"
+msgstr ""
+
 msgid "Debug log"
 msgstr "Debug-Log"
 
@@ -1535,6 +1586,9 @@ msgstr "Debug Log-Dateien"
 
 msgid "Debug option is disabled - nothing to display"
 msgstr "Debug-Option ist deaktiviert - nichts zum Anzeigen"
+
+msgid "Debug option set to console - nothing to display"
+msgstr ""
 
 msgid "Debug snapshot"
 msgstr "Debug-Snapshot"
@@ -1629,6 +1683,9 @@ msgstr "Ordner löschen"
 msgid "Delete host order and groups now"
 msgstr "Host-Reihenfolge und Gruppen jetzt löschen"
 
+msgid "Delete log file"
+msgstr ""
+
 msgid "Delete movie metadata cache after (days, 0 = never)"
 msgstr "Film-Metadaten-Cache löschen nach (Tage, 0 = nie)"
 
@@ -1655,6 +1712,13 @@ msgstr "Untertitel-Cache jetzt löschen"
 
 msgid "Delete the cache when the torrent is closed"
 msgstr "Cache löschen, wenn der Torrent geschlossen wird"
+
+msgid "Delete the debug log file?"
+msgstr ""
+
+#, python-format
+msgid "Delete the file %s?"
+msgstr ""
 
 #, python-format
 msgid "Delete the folder \"%s\"? Its hosts go back to the group."
@@ -1827,6 +1891,9 @@ msgstr ""
 "Download fehlgeschlagen.\n"
 "Status[%s]"
 
+msgid "Download log file"
+msgstr ""
+
 msgid "Download manager"
 msgstr "Downloadverwaltung"
 
@@ -1846,8 +1913,8 @@ msgstr "Dauer der Download-Benachrichtigung"
 msgid "Download speed limit"
 msgstr "Download-Geschwindigkeitslimit"
 
-msgid "Download subtiles failed."
-msgstr "Herunterladen von Untertiteln fehlgeschlagen."
+msgid "Download subtitles failed."
+msgstr ""
 
 msgid "Download suggested"
 msgstr "Download vorgeschlagen"
@@ -1966,9 +2033,6 @@ msgstr "Niederländisch"
 msgid "E-mail (free TBN GO account):"
 msgstr "E-Mail (kostenloses TBN GO-Konto):"
 
-msgid "E2iPlayer"
-msgstr "E2iPlayer"
-
 msgid "E2iPlayer - keyboard settings"
 msgstr "E2iPlayer - Tastatur Konfiguration"
 
@@ -1986,6 +2050,9 @@ msgstr "E2iPlayer Downloader"
 
 msgid "E2iPlayer enable/disabled groups"
 msgstr "E2iPlayer aktivierte/deaktivierte Gruppen"
+
+msgid "E2iPlayer is already playing on the TV, please stop that first."
+msgstr ""
 
 msgid "E2iPlayer is only a specialized web browser. It does not host any materials."
 msgstr "E2iPlayer ist nur ein spezialisierter Webbrowser. Er stellt selbst keine Inhalte bereit."
@@ -2059,6 +2126,9 @@ msgstr "Aktiviere Sortiermodus"
 
 msgid "Enable reordering mode"
 msgstr "Aktiviere Sortiermodus"
+
+msgid "Enabled"
+msgstr ""
 
 msgid "Enabled hosts"
 msgstr "Aktivierte Hosts"
@@ -2233,9 +2303,6 @@ msgstr "Fehler beim Speichern der Favoriten."
 msgid "Error saving the Watchlist."
 msgstr "Fehler beim Speichern der Watchlist."
 
-msgid "Error while loading watch data"
-msgstr "Fehler beim Laden der Watchdaten"
-
 msgid "Error while saving."
 msgstr "Fehler beim Speichern."
 
@@ -2285,9 +2352,6 @@ msgstr "Extra groß"
 
 msgid "Extracted subtitle file is empty or missing."
 msgstr "Die extrahierte Untertiteldatei ist leer oder fehlt."
-
-msgid "FAILED"
-msgstr "FEHLGESCHLAGEN"
 
 msgid "FAST FORWARD"
 msgstr "VORSPULEN"
@@ -2452,6 +2516,9 @@ msgstr "Dateiformat für einzelne Videodateien (FFmpeg)"
 msgid "File might be corrupted (size: %d bytes)."
 msgstr "Die Datei ist möglicherweise beschädigt (Größe: %d Bytes)."
 
+msgid "File name (optional)"
+msgstr ""
+
 msgid "File name cannot be empty!"
 msgstr "Der Dateiname darf nicht leer sein!"
 
@@ -2535,6 +2602,12 @@ msgstr "Temp-Verzeichnis"
 msgid "Folder on HDD / USB"
 msgstr "Ordner auf HDD / USB"
 
+msgid "Folders"
+msgstr ""
+
+msgid "Follow"
+msgstr ""
+
 msgid "Followers"
 msgstr "Follower"
 
@@ -2609,12 +2682,6 @@ msgstr "Aus E2 Einstellungen"
 
 msgid "From the host, else online"
 msgstr "Vom Host, sonst online"
-
-msgid "Full description loaded"
-msgstr "Vollständige Beschreibung geladen"
-
-msgid "Full description not available"
-msgstr "Keine vollständige Beschreibung verfügbar"
 
 msgid "Full screen"
 msgstr "Vollbild"
@@ -2701,6 +2768,9 @@ msgstr "Erhalten von Token fehlgeschlagen!"
 
 msgid "GitHub API error"
 msgstr "GitHub-API-Fehler"
+
+msgid "GitHub did not answer - please try again later."
+msgstr ""
 
 msgid "Global"
 msgstr "Global"
@@ -2799,6 +2869,16 @@ msgstr "Verstecke \"%s\" Gruppe"
 
 msgid "Hide categories containing (comma separated):"
 msgstr "Kategorien ausblenden, die Folgendes enthalten (durch Komma getrennt):"
+
+#, python-format
+msgid "Hide site \"%s\""
+msgstr ""
+
+#, python-format
+msgid ""
+"Hide site \"%s\"?\n"
+"It can be switched on again in the hostxxx settings."
+msgstr ""
 
 msgid "Hide the menu (live TV visible)"
 msgstr "Menü ausblenden (Live-TV sichtbar)"
@@ -2919,9 +2999,6 @@ msgstr "INFO öffnet kein Fenster"
 msgid "INFO window"
 msgstr "INFO-Fenster"
 
-msgid "INTERRUPTED"
-msgstr "UNTERBROCHEN"
-
 msgid "IPTV Portals"
 msgstr "IPTV-Portale"
 
@@ -2978,6 +3055,12 @@ msgstr "Information"
 
 msgid "Information about audio tracks not available."
 msgstr "Keine Informationen zu Tonspuren vorhanden."
+
+msgid "Initial list"
+msgstr ""
+
+msgid "Initialize Download Manager"
+msgstr ""
 
 msgid "Initialize web interface"
 msgstr "Initialisiere Web-Interface"
@@ -3409,14 +3492,23 @@ msgstr "Nicht lesbare Zeilen: %d (erste: Zeile %d von %s)"
 msgid "Link"
 msgstr "Link"
 
-msgid "Link is not supported by the gstplayer. Please use the extelayer3 if available."
-msgstr "Link wird nicht vom Gstplayer unterstützt. Bitte nutzen Sie Exteplayer3 falls vorhanden."
+msgid "Link (http:// or https://)"
+msgstr ""
+
+msgid "Link copied"
+msgstr ""
+
+msgid "Link is not supported by the gstplayer. Please use the exteplayer3 if available."
+msgstr ""
 
 msgid "Link protected with Google ReCaptcha v2"
 msgstr "Link ist geschützt mit Google reCaptcha v2"
 
 msgid "Link protected with google recaptcha v2."
 msgstr "Link ist geschützt mit Google reCaptcha v2."
+
+msgid "Links for"
+msgstr ""
 
 msgid "Links from all files without categories"
 msgstr "Links aus allen Dateien ohne Einteilung in Kategorien"
@@ -3490,11 +3582,11 @@ msgstr "Laden"
 msgid "Loading %s failed due to following error:"
 msgstr "Laden von %s durch folgenden Fehler fehlgeschlagen:"
 
+msgid "Loading data, please wait"
+msgstr ""
+
 msgid "Loading failed."
 msgstr "Laden ist fehlgeschlagen."
-
-msgid "Loading watch data..."
-msgstr "Lade Videodaten..."
 
 msgid "Loading..."
 msgstr "Lade..."
@@ -3904,6 +3996,9 @@ msgstr ""
 "Der Name ist ungültig.\n"
 "Bitte entfernen Sie Sonderzeichen."
 
+msgid "Name of the new group"
+msgstr ""
+
 msgid "Name:"
 msgstr "Name:"
 
@@ -4020,6 +4115,9 @@ msgstr "Noch keine Episoden verfügbar."
 msgid "No episodes found."
 msgstr "Keine Episoden gefunden."
 
+msgid "No favorite site with a search"
+msgstr ""
+
 msgid "No frame"
 msgstr "Kein Rahmen"
 
@@ -4031,6 +4129,9 @@ msgstr "Hier gibt es derzeit keine kostenlosen Videos oder Live-Streams."
 
 msgid "No host is open."
 msgstr "Es ist kein Host geöffnet."
+
+msgid "No hosts are enabled."
+msgstr ""
 
 msgid ""
 "No item to display. \n"
@@ -4044,6 +4145,9 @@ msgstr "Keine Einträge gefunden"
 
 msgid "No matching entries found."
 msgstr "Keine passenden Einträge gefunden."
+
+msgid "No materials waiting in the downloader queue"
+msgstr ""
 
 msgid "No player found for this title."
 msgstr "Für diesen Titel wurde kein Player gefunden."
@@ -4063,6 +4167,9 @@ msgstr "Keine Aufzeichnungen an diesen Tagen"
 #, python-format
 msgid "No results found for: %s"
 msgstr "Keine Ergebnisse gefunden für: %s"
+
+msgid "No results."
+msgstr ""
 
 msgid "No self-test result yet."
 msgstr "Noch kein Selbsttest-Ergebnis."
@@ -4105,9 +4212,6 @@ msgstr "Für dieses Medium wurde keine gültige Berechtigung gefunden."
 msgid "No valid links available."
 msgstr "Keine gültigen Links verfügbar."
 
-msgid "No video ID available"
-msgstr "Keine Video-ID verfügbar"
-
 msgid "None"
 msgstr "Keine"
 
@@ -4145,8 +4249,14 @@ msgstr "Hier ist derzeit nichts verfügbar (nur kommende Sendungen)."
 msgid "Nothing found on subdl.com."
 msgstr "Auf subdl.com wurde nichts gefunden."
 
+msgid "Nothing found."
+msgstr ""
+
 msgid "Nothing found. This site only finds Russian (Cyrillic) search terms."
 msgstr "Nichts gefunden. Diese Seite findet nur russische (kyrillische) Suchbegriffe."
+
+msgid "Nothing has been downloaded yet."
+msgstr ""
 
 msgid "Nothing open"
 msgstr "Nichts offen"
@@ -4207,6 +4317,9 @@ msgstr "Offline Kanäle"
 msgid "Older days"
 msgstr "Ältere Tage"
 
+msgid "Older log files"
+msgstr ""
+
 msgid "Older replays"
 msgstr "Ältere Aufzeichnungen"
 
@@ -4219,6 +4332,12 @@ msgstr "Einzellinkmodus"
 #, python-format
 msgid "Only available in %s"
 msgstr "Nur verfügbar in %s"
+
+msgid "Only errors and warnings"
+msgstr ""
+
+msgid "Only exact matches"
+msgstr ""
 
 msgid "Only files in the downloads folder can be deleted."
 msgstr "Nur Dateien im Download-Ordner können gelöscht werden."
@@ -4250,8 +4369,14 @@ msgstr "Nur die Seiten, die im letzten Durchlauf fehlgeschlagen sind, mit densel
 msgid "Only unsupported hosters available: %s"
 msgstr "Nur nicht unterstützte Hoster verfügbar: %s"
 
+msgid "Open a host from the host list."
+msgstr ""
+
 msgid "Open at plugin start"
 msgstr "Beim Plugin-Start öffnen"
+
+msgid "Open in host"
+msgstr ""
 
 msgid "Open issues"
 msgstr "Offene Issues"
@@ -4365,6 +4490,9 @@ msgstr "PLAY"
 msgid "PLAYED"
 msgstr "ABGESPIELT"
 
+msgid "POSTPROCESSING"
+msgstr ""
+
 msgid "PREVIOUS/NEXT"
 msgstr "VORHERIGE/NÄCHSTE"
 
@@ -4421,6 +4549,9 @@ msgstr "Pathologierunden"
 msgid "Patriotism"
 msgstr "Patriotismus"
 
+msgid "Pause"
+msgstr ""
+
 msgid "Pause between the batch lookups of one host [s]"
 msgstr "Pause zwischen den Sammelabfragen eines Hosts [s]"
 
@@ -4476,6 +4607,9 @@ msgstr "Alle ab hier abspielen"
 #, python-format
 msgid "Play marked items (%d)"
 msgstr "Markierte Einträge abspielen (%d)"
+
+msgid "Play on TV"
+msgstr ""
 
 msgid "Play the first trailer at once"
 msgstr "Ersten Trailer sofort abspielen"
@@ -4760,6 +4894,9 @@ msgstr "Rahmen des Fortschrittsbalkens auf dem LCD"
 msgid "Promote item"
 msgstr "Eintrag bevorzugen"
 
+msgid "Protected by PIN"
+msgstr ""
+
 msgid "Protocol errors."
 msgstr "Protokollfehler."
 
@@ -4873,6 +5010,9 @@ msgstr "Neu puffern"
 msgid "Recent"
 msgstr "Neueste"
 
+msgid "Recent searches"
+msgstr ""
+
 msgid "Recently added"
 msgstr "Zuletzt hinzugefügt"
 
@@ -4928,6 +5068,9 @@ msgstr "Relevanz"
 
 msgid "Religion"
 msgstr "Religion"
+
+msgid "Reload list"
+msgstr ""
 
 msgid "Remaining"
 msgstr "Verbleibend"
@@ -5046,14 +5189,6 @@ msgstr "Auflösungsgrenze für H.264"
 
 #, python-format
 msgid ""
-"Resolving hCaptcha with %s failed!\n"
-"\n"
-msgstr ""
-"Das Auflösen von hCaptcha mit %s ist fehlgeschlagen!\n"
-"\n"
-
-#, python-format
-msgid ""
 "Resolving reCaptcha with %s failed!\n"
 "\n"
 msgstr ""
@@ -5062,6 +5197,15 @@ msgstr ""
 
 msgid "Restart GUI"
 msgstr "GUI neu starten"
+
+msgid "Restart the enigma2 GUI now? Running recordings, playbacks and downloads are stopped."
+msgstr ""
+
+msgid "Resume"
+msgstr ""
+
+msgid "Return to hosts list"
+msgstr ""
 
 msgid "Reused entries move back to the top again."
 msgstr "Wiederverwendete Einträge werden wieder an den Anfang verschoben."
@@ -5129,6 +5273,9 @@ msgstr "Änderungen speichern?"
 #, python-format
 msgid "Save subtitles (%s)"
 msgstr "Untertitel speichern (%s)"
+
+msgid "Saved"
+msgstr ""
 
 #, python-format
 msgid ""
@@ -5240,8 +5387,15 @@ msgid "Search: %d of %d - now %s (%d found so far)"
 msgstr "Suche: %d von %d - jetzt %s (bisher %d gefunden)"
 
 #, python-format
+msgid "Searching in %s"
+msgstr ""
+
+#, python-format
 msgid "Searching subtitles for \"%s\""
 msgstr "Suche Untertitel für \"%s\""
+
+msgid "Searching, please wait"
+msgstr ""
 
 msgid "Season"
 msgstr "Staffel"
@@ -5610,6 +5764,10 @@ msgstr "Vereinfachen Sie den Titel und versuchen Sie es erneut."
 msgid "Sinhala"
 msgstr "Singhalesisch"
 
+#, python-format
+msgid "Site \"%s\" could not be switched off."
+msgstr ""
+
 msgid "Site self-test"
 msgstr "Seiten-Selbsttest"
 
@@ -5673,6 +5831,9 @@ msgstr "Löser"
 
 msgid "Some changes will be applied only after movie player restart."
 msgstr "Manche Änderungen werden erst nach Movie Player Neustart angewendet."
+
+msgid "Some settings will be applied only after E2iPlayer has been closed and opened again."
+msgstr ""
 
 msgid "Some settings will be applied only after GUI restart."
 msgstr "Manche Einstellungen werden erst nach GUI Neustart angewendet."
@@ -5773,6 +5934,9 @@ msgstr "Stereo"
 
 msgid "Stereo downmix mode for software decoder"
 msgstr "Stereo Downmix Modus für Softwaredekoder"
+
+msgid "Still running:"
+msgstr ""
 
 msgid "Stop"
 msgstr "Stop"
@@ -6101,6 +6265,9 @@ msgstr "Das Dienstprogramm %s ist hier notwendig, wurde aber nicht erkannt."
 msgid "The 100 tags with the most videos"
 msgstr "Die 100 Tags mit den meisten Videos"
 
+msgid "The GUI is restarting ..."
+msgstr ""
+
 msgid "The OpenSubtitles v3 server did not answer. Please try again later."
 msgstr "Der OpenSubtitles-v3-Server hat nicht geantwortet. Bitte versuchen Sie es später erneut."
 
@@ -6197,8 +6364,14 @@ msgstr "Die Downloadverwaltung ist gestoppt, starten Sie sie auf der Download-Se
 msgid "The element already exists in User Links."
 msgstr "Das Element ist bereits in „Benutzerlinks“ vorhanden."
 
+msgid "The favourites, watched status, search history, movie player preferences and host order are not moved to the new folder. To keep them, copy the content of the old folder there yourself."
+msgstr ""
+
 msgid "The feed of these channels could not be read - press OK to try again."
 msgstr "Der Feed dieser Kanäle konnte nicht gelesen werden - drücken Sie OK, um es erneut zu versuchen."
+
+msgid "The file could not be deleted."
+msgstr ""
 
 msgid "The helper process ended unexpectedly."
 msgstr "Der Hilfsprozess wurde unerwartet beendet."
@@ -6250,11 +6423,21 @@ msgstr "Die Liste hat sich geändert, bitte versuchen Sie es erneut."
 msgid "The live stream is not available at the moment."
 msgstr "Der Live-Stream ist derzeit nicht verfügbar."
 
+msgid "The log file was started again."
+msgstr ""
+
 msgid "The model is offline or in a private show."
 msgstr "Das Model ist offline oder in einer privaten Show."
 
+#, python-format
+msgid "The name \"%s\" is reserved, please choose another one."
+msgstr ""
+
 msgid "The number of items in the search history"
 msgstr "Anzahl der Einträge im Suchverlauf"
+
+msgid "The older (rotated) log files are deleted too."
+msgstr ""
 
 #, python-format
 msgid "The page layout of %s has changed."
@@ -6327,6 +6510,9 @@ msgstr "Der Server begrenzt die Anzahl der Anfragen. Bitte versuchen Sie es in e
 msgid "The service is overloaded. Please try again later."
 msgstr "Der Dienst ist überlastet. Bitte versuchen Sie es später erneut."
 
+msgid "The settings are protected by a PIN on the receiver - here they can only be viewed."
+msgstr ""
+
 msgid "The settings are protected by a PIN, change them on the receiver."
 msgstr "Die Einstellungen sind durch eine PIN geschützt, ändern Sie sie auf dem Receiver."
 
@@ -6340,6 +6526,9 @@ msgstr "Die Seite hat keine Daten geliefert (HTTP %s). Sie ist eventuell offline
 
 msgid "The site has no player for this video (it only shows a cam advert)."
 msgstr "Die Seite hat für dieses Video keinen Player (sie zeigt nur Cam-Werbung)."
+
+msgid "The site has no video for this entry (\"Video not available\")."
+msgstr ""
 
 msgid "The site refuses all qualities of this video at the moment (HTTP 403). Try again later."
 msgstr "Die Seite verweigert derzeit alle Qualitäten dieses Videos (HTTP 403). Versuchen Sie es später erneut."
@@ -6398,6 +6587,9 @@ msgstr "Der Videoplayer dieser Seite (hdvbua.pro) bietet diesen Titel in Ihrem L
 msgid "The website did not answer (Cloudflare error %s) - it is probably down. Please try again later."
 msgstr "Die Website hat nicht geantwortet (Cloudflare-Fehler %s) - sie ist wahrscheinlich nicht erreichbar. Bitte versuchen Sie es später erneut."
 
+msgid "The whole plugin is protected by a PIN - hosts can only be used on the receiver."
+msgstr ""
+
 msgid "There are no other favorite groups"
 msgstr "Keine weiteren Favoriten-Gruppen vorhanden"
 
@@ -6428,6 +6620,10 @@ msgid ""
 msgstr ""
 "Unter \"%s\" ist kein Speichergerät vorhanden (%s frei). E2iPlayer setzt dieses Verzeichnis beim nächsten Start auf \"%s\" zurück.\n"
 "Bitte wählen Sie ein Verzeichnis auf einer eingebundenen Festplatte oder einem USB-Stick."
+
+#, python-format
+msgid "There is no storage device under \"%s\". The favourites, watched status, search history and host order saved there are missing until the drive is mounted, and what is saved now is hidden or lost then."
+msgstr ""
 
 #, python-format
 msgid "There is no storage device under \"%s\". TorrServer keeps its cache in RAM until a HDD or USB stick is mounted there."
@@ -6492,6 +6688,9 @@ msgstr "Das ist nur Werbung für einen kostenpflichtigen Clip (clips4sale), es g
 
 msgid "This is paid content of PZPN+, it needs a purchase on the website."
 msgstr "Dies ist ein kostenpflichtiger Inhalt von PZPN+, er muss auf der Webseite gekauft werden."
+
+msgid "This link is no longer in the list."
+msgstr ""
 
 msgid "This mix is only available with a Mixcloud Select subscription."
 msgstr "Dieser Mix ist nur mit einem Mixcloud-Select-Abonnement verfügbar."
@@ -6839,9 +7038,6 @@ msgstr "Typ: %s"
 msgid "Types"
 msgstr "Typen"
 
-msgid "UNKNOWN"
-msgstr "UNBEKANNT"
-
 msgid "URL malformed."
 msgstr "URL fehlerhaft."
 
@@ -6900,11 +7096,17 @@ msgstr "Nicht unterstütztes Protokoll."
 msgid "Unzip error code[%s]."
 msgstr "Unzip Fehler-Code[%s]."
 
+msgid "Up to date"
+msgstr ""
+
 msgid "Upbringing"
 msgstr "Erziehung"
 
 msgid "Upcoming"
 msgstr "Demnächst"
+
+msgid "Update check not possible"
+msgstr ""
 
 msgid "Updates"
 msgstr "Updates"
@@ -7131,11 +7333,20 @@ msgstr "Voice-over"
 msgid "Volleyball"
 msgstr "Volleyball"
 
+msgid "Waiting for captcha solving"
+msgstr ""
+
+msgid "Waiting for client connection"
+msgstr ""
+
 msgid "Waiting for the result ..."
 msgstr "Warte auf das Ergebnis ..."
 
 msgid "War"
 msgstr "Krieg"
+
+msgid "Watch"
+msgstr ""
 
 msgid "Watch Videos Online"
 msgstr "Videos online ansehen"
@@ -7157,6 +7368,9 @@ msgstr "Watchlist (kein Ordner)"
 
 msgid "Watchlist folder"
 msgstr "Watchlist-Ordner"
+
+msgid "Web interface has been reset."
+msgstr ""
 
 msgid "WebStreamr / AIOStreams manifest URL (your own):"
 msgstr "WebStreamr / AIOStreams-Manifest-URL (Ihre eigene):"
@@ -7355,6 +7569,9 @@ msgstr "Ihre Playlist „Später ansehen“."
 msgid "Your MyE2i extension is outdated or unknown (v%s or newer needed). Please update:"
 msgstr "Ihre MyE2i-Erweiterung ist veraltet oder unbekannt (v%s oder neuer erforderlich). Bitte aktualisieren:"
 
+msgid "Your favorite sites and a search over these sites only"
+msgstr ""
+
 msgid "Your own list of videos, in folders of your own (MENU key on a video: \"Add to Watchlist\")"
 msgstr "Ihre eigene Videoliste, in eigenen Ordnern (MENU-Taste auf einem Video: \"Zur Watchlist hinzufügen\")"
 
@@ -7540,6 +7757,9 @@ msgstr "ausgewählten Eintrag bearbeiten (wie OK)"
 msgid "enable / disable manual reordering"
 msgstr "manuelles Sortieren ein- / ausschalten"
 
+msgid "entries"
+msgstr ""
+
 msgid "expired"
 msgstr "abgelaufen"
 
@@ -7581,6 +7801,9 @@ msgstr "grau"
 
 msgid "green"
 msgstr "grün"
+
+msgid "has been added to the downloading queue."
+msgstr ""
 
 msgid "hd"
 msgstr "HD"
@@ -7654,6 +7877,9 @@ msgstr "limettengrün"
 msgid "line"
 msgstr "Linie"
 
+msgid "lines"
+msgstr ""
+
 msgid "loaded (no version)"
 msgstr "geladen (keine Version)"
 
@@ -7713,6 +7939,9 @@ msgstr "Movie-Player-Einstellungen"
 
 msgid "navy"
 msgstr "navyblau"
+
+msgid "needs a GUI restart"
+msgstr ""
 
 msgid "netu/hqq: the player check failed, try again later."
 msgstr "netu/hqq: Die Player-Prüfung ist fehlgeschlagen, versuchen Sie es später erneut."
@@ -7816,6 +8045,9 @@ msgstr "nicht installiert (urllib wird verwendet)"
 
 msgid "not installed (wget is used)"
 msgstr "nicht installiert (wget wird verwendet)"
+
+msgid "not installed yet"
+msgstr ""
 
 msgid "not loadable"
 msgstr "nicht ladbar"
@@ -8028,6 +8260,9 @@ msgstr "das Menü hat keine Listen"
 
 msgid "the menu is empty"
 msgstr "das Menü ist leer"
+
+msgid "the old TorrServer did not stop"
+msgstr ""
 
 msgid "the worst"
 msgstr "die schlechteste"

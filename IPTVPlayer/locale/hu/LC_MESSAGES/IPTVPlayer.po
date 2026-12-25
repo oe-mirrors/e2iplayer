@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: \n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-25 10:40+0000\n"
+"POT-Creation-Date: 2026-12-25 16:46+0000\n"
 "PO-Revision-Date: 2026-07-27 16:49+0200\n"
 "Last-Translator: Warder <ciksa@seznam.cz>\n"
 "Language-Team: \n"
@@ -71,6 +71,10 @@ msgid "%d added, %d skipped."
 msgstr "%d hozzáadva, %d kihagyva."
 
 #, python-format
+msgid "%d commits behind %s"
+msgstr ""
+
+#, python-format
 msgid "%d duplicate entries removed."
 msgstr "%d ismétlődő bejegyzés eltávolítva."
 
@@ -85,6 +89,10 @@ msgstr "%d elem hozzáadva a letöltési sorhoz, %d kihagyva."
 #, python-format
 msgid "%d of %d downloaded"
 msgstr "%d / %d letöltve"
+
+#, python-format
+msgid "%d of %d hosts"
+msgstr ""
 
 #, python-format
 msgid "%d of %d hosts asked, %d with results"
@@ -254,6 +262,9 @@ msgstr "(itt még nincs semmi)"
 
 msgid "(reading...)"
 msgstr "(olvasás...)"
+
+msgid "(unchanged - type a new one to change it)"
+msgstr ""
 
 msgid "++"
 msgstr "++"
@@ -488,6 +499,10 @@ msgid "Actors:"
 msgstr "Színészek:"
 
 #, python-format
+msgid "Add \"%s\" to the favourites"
+msgstr ""
+
+#, python-format
 msgid "Add %d items to the download queue?"
 msgstr "%d elem hozzáadása a letöltési sorhoz?"
 
@@ -503,6 +518,9 @@ msgstr "Hozzáadás a kedvencekhez"
 
 msgid "Add item to group"
 msgstr "Elem hozzáadása a csoporthoz"
+
+msgid "Add link"
+msgstr ""
 
 #, python-format
 msgid "Add marked items to favourites (%d)"
@@ -525,6 +543,9 @@ msgstr "Hozzáadás a Watchlisthez"
 
 msgid "Add to Watchlist folder..."
 msgstr "Hozzáadás Watchlist-mappához..."
+
+msgid "Add to downloader"
+msgstr ""
 
 msgid "Added"
 msgstr "Hozzáadva"
@@ -903,6 +924,9 @@ msgstr "Díjak:"
 msgid "BLUE"
 msgstr "KÉK"
 
+msgid "Back"
+msgstr ""
+
 msgid "Backdrop (fanart)"
 msgstr ""
 
@@ -1076,11 +1100,20 @@ msgstr "Mégsem"
 msgid "Cancelled."
 msgstr "Megszakítva."
 
+msgid "Cancelling - waiting for the host to finish its current request"
+msgstr ""
+
 msgid "Captcha"
 msgstr "Ellenőrző kód"
 
 msgid "Captcha error:"
 msgstr "Captcha-hiba:"
+
+msgid "Captcha skipped"
+msgstr ""
+
+msgid "Captcha solved"
+msgstr ""
 
 msgid ""
 "Captcha solved.\n"
@@ -1230,6 +1263,12 @@ msgstr ""
 msgid "Clear the log file at plugin start"
 msgstr "Naplófájl törlése a bővítmény indításakor"
 
+msgid "Clear view"
+msgstr ""
+
+msgid "Client connected"
+msgstr ""
+
 #, python-format
 msgid "Clipped by: %s"
 msgstr "Klipet készítette: %s"
@@ -1337,6 +1376,9 @@ msgstr "Erősítse meg a film címét"
 msgid "Confirmation error."
 msgstr "Megerősítési hiba."
 
+msgid "Connecting to server"
+msgstr ""
+
 msgid "Connection to the weeb.tv server failed."
 msgstr "Nem sikerült csatlakozni a weeb.tv szerverhez."
 
@@ -1372,6 +1414,9 @@ msgstr "Másolás"
 
 msgid "Copy it to /usr/bin/TorrServer (or a folder on HDD/USB) and make it executable (chmod 755)."
 msgstr "Másolja a /usr/bin/TorrServer helyre (vagy egy HDD/USB mappába), és tegye futtathatóvá (chmod 755)."
+
+msgid "Copy link"
+msgstr ""
 
 #, python-format
 msgid "Copying file from \"%s\" to \"%s\" failed.\n"
@@ -1531,6 +1576,12 @@ msgstr "Dátum"
 msgid "Debug file does not exist - nothing to delete"
 msgstr "A hibakeresési fájl nem létezik - semmit sem kell törölni"
 
+msgid "Debug file does not exist yet, waiting for it"
+msgstr ""
+
+msgid "Debug file has been deleted"
+msgstr ""
+
 msgid "Debug log"
 msgstr "Hibakeresési napló"
 
@@ -1539,6 +1590,9 @@ msgstr "Hibakeresési naplók"
 
 msgid "Debug option is disabled - nothing to display"
 msgstr "A hibakeresési opció le van tiltva - nincs mit megjeleníteni"
+
+msgid "Debug option set to console - nothing to display"
+msgstr ""
 
 msgid "Debug snapshot"
 msgstr "Hibakeresési pillanatkép"
@@ -1633,6 +1687,9 @@ msgstr "Mappa törlése"
 msgid "Delete host order and groups now"
 msgstr "Host-sorrend és csoportok törlése most"
 
+msgid "Delete log file"
+msgstr ""
+
 msgid "Delete movie metadata cache after (days, 0 = never)"
 msgstr "Film-metaadat gyorsítótár törlése ennyi idő után (nap, 0 = soha)"
 
@@ -1659,6 +1716,13 @@ msgstr "Felirat-gyorsítótár törlése most"
 
 msgid "Delete the cache when the torrent is closed"
 msgstr "Gyorsítótár törlése a torrent bezárásakor"
+
+msgid "Delete the debug log file?"
+msgstr ""
+
+#, python-format
+msgid "Delete the file %s?"
+msgstr ""
 
 #, python-format
 msgid "Delete the folder \"%s\"? Its hosts go back to the group."
@@ -1831,6 +1895,9 @@ msgstr ""
 "A letöltés sikertelen.\n"
 "Állapot[%s]"
 
+msgid "Download log file"
+msgstr ""
+
 msgid "Download manager"
 msgstr "Letöltéskezelő"
 
@@ -1850,8 +1917,8 @@ msgstr "Letöltési értesítés időtartama"
 msgid "Download speed limit"
 msgstr "Letöltési sebességkorlát"
 
-msgid "Download subtiles failed."
-msgstr "A feliratok letöltése sikertelen."
+msgid "Download subtitles failed."
+msgstr ""
 
 msgid "Download suggested"
 msgstr "Letöltés javasolt"
@@ -1970,9 +2037,6 @@ msgstr "Holland"
 msgid "E-mail (free TBN GO account):"
 msgstr "E-mail (ingyenes TBN GO-fiók):"
 
-msgid "E2iPlayer"
-msgstr "E2iPlayer"
-
 msgid "E2iPlayer - keyboard settings"
 msgstr "E2iPlayer - billentyűzet-beállítások"
 
@@ -1990,6 +2054,9 @@ msgstr "E2iPlayer letöltő"
 
 msgid "E2iPlayer enable/disabled groups"
 msgstr "E2iPlayer engedélyezett/letiltott csoportok"
+
+msgid "E2iPlayer is already playing on the TV, please stop that first."
+msgstr ""
 
 msgid "E2iPlayer is only a specialized web browser. It does not host any materials."
 msgstr "Az E2iPlayer csak egy speciális webböngésző. Nem tárol semmilyen tartalmat."
@@ -2063,6 +2130,9 @@ msgstr "Átrendezés engedélyezése"
 
 msgid "Enable reordering mode"
 msgstr "Átrendezési mód engedélyezése"
+
+msgid "Enabled"
+msgstr ""
 
 msgid "Enabled hosts"
 msgstr "Engedélyezett hostok"
@@ -2237,9 +2307,6 @@ msgstr "Hiba a kedvencek mentésénél."
 msgid "Error saving the Watchlist."
 msgstr "Hiba a Watchlist mentésekor."
 
-msgid "Error while loading watch data"
-msgstr "Hiba a megtekintési adatok betöltése közben"
-
 msgid "Error while saving."
 msgstr "Hiba mentés közben."
 
@@ -2289,9 +2356,6 @@ msgstr ""
 
 msgid "Extracted subtitle file is empty or missing."
 msgstr "A kinyert feliratfájl üres vagy hiányzik."
-
-msgid "FAILED"
-msgstr "SIKERTELEN"
 
 msgid "FAST FORWARD"
 msgstr "GYORSTEKERÉS ELŐRE"
@@ -2457,6 +2521,9 @@ msgstr "Egyedi videófájlok fájlformátuma (FFmpeg)"
 msgid "File might be corrupted (size: %d bytes)."
 msgstr "A fájl sérült lehet (méret: %d bájt)."
 
+msgid "File name (optional)"
+msgstr ""
+
 msgid "File name cannot be empty!"
 msgstr "A fájlnév nem lehet üres!"
 
@@ -2540,6 +2607,12 @@ msgstr "Ideiglenes adatok mappája"
 msgid "Folder on HDD / USB"
 msgstr "Mappa HDD-n / USB-n"
 
+msgid "Folders"
+msgstr ""
+
+msgid "Follow"
+msgstr ""
+
 msgid "Followers"
 msgstr "Követők"
 
@@ -2614,12 +2687,6 @@ msgstr "Az E2 beállításaiból"
 
 msgid "From the host, else online"
 msgstr ""
-
-msgid "Full description loaded"
-msgstr "Teljes leírás betöltve"
-
-msgid "Full description not available"
-msgstr "A teljes leírás nem érhető el"
 
 msgid "Full screen"
 msgstr ""
@@ -2706,6 +2773,9 @@ msgstr "Token lekérése sikertelen!"
 
 msgid "GitHub API error"
 msgstr "GitHub API-hiba"
+
+msgid "GitHub did not answer - please try again later."
+msgstr ""
 
 msgid "Global"
 msgstr "Globális"
@@ -2803,6 +2873,16 @@ msgid "Hide \"%s\" group"
 msgstr "„%s” csoport elrejtése"
 
 msgid "Hide categories containing (comma separated):"
+msgstr ""
+
+#, python-format
+msgid "Hide site \"%s\""
+msgstr ""
+
+#, python-format
+msgid ""
+"Hide site \"%s\"?\n"
+"It can be switched on again in the hostxxx settings."
 msgstr ""
 
 msgid "Hide the menu (live TV visible)"
@@ -2924,9 +3004,6 @@ msgstr "Az INFO nem nyit ablakot"
 msgid "INFO window"
 msgstr "INFO ablak"
 
-msgid "INTERRUPTED"
-msgstr "MEGSZAKÍTOTT"
-
 msgid "IPTV Portals"
 msgstr "IPTV portálok"
 
@@ -2983,6 +3060,12 @@ msgstr "Információ"
 
 msgid "Information about audio tracks not available."
 msgstr "A hangsávokkal kapcsolatos információk nem érhetők el."
+
+msgid "Initial list"
+msgstr ""
+
+msgid "Initialize Download Manager"
+msgstr ""
 
 msgid "Initialize web interface"
 msgstr "Webes felület inicializálása"
@@ -3414,14 +3497,23 @@ msgstr ""
 msgid "Link"
 msgstr "Link"
 
-msgid "Link is not supported by the gstplayer. Please use the extelayer3 if available."
-msgstr "A gstplayer nem támogatja a linket. Kérjük, használja az exteplayer3-at, ha elérhető."
+msgid "Link (http:// or https://)"
+msgstr ""
+
+msgid "Link copied"
+msgstr ""
+
+msgid "Link is not supported by the gstplayer. Please use the exteplayer3 if available."
+msgstr ""
 
 msgid "Link protected with Google ReCaptcha v2"
 msgstr "A linket a Google ReCaptcha v2 védi"
 
 msgid "Link protected with google recaptcha v2."
 msgstr "A linket google recaptcha v2 védi."
+
+msgid "Links for"
+msgstr ""
 
 msgid "Links from all files without categories"
 msgstr "Linkek minden kategóriák nélküli fájlból"
@@ -3495,11 +3587,11 @@ msgstr "Betöltés"
 msgid "Loading %s failed due to following error:"
 msgstr "A(z) %s betöltése nem sikerült a következő hiba miatt:"
 
+msgid "Loading data, please wait"
+msgstr ""
+
 msgid "Loading failed."
 msgstr "A betöltés sikertelen."
-
-msgid "Loading watch data..."
-msgstr "Megtekintési adatok betöltése..."
 
 msgid "Loading..."
 msgstr "Betöltés..."
@@ -3907,6 +3999,9 @@ msgstr ""
 "A név érvénytelen.\n"
 "Kérjük, távolítsa el a speciális karaktereket."
 
+msgid "Name of the new group"
+msgstr ""
+
 msgid "Name:"
 msgstr "Név:"
 
@@ -4023,6 +4118,9 @@ msgstr "Még nincsenek elérhető epizódok."
 msgid "No episodes found."
 msgstr "Nem található epizód."
 
+msgid "No favorite site with a search"
+msgstr ""
+
 msgid "No frame"
 msgstr ""
 
@@ -4034,6 +4132,9 @@ msgstr "Jelenleg nincsenek itt ingyenes videók vagy élő adások."
 
 msgid "No host is open."
 msgstr "Nincs megnyitott host."
+
+msgid "No hosts are enabled."
+msgstr ""
 
 msgid ""
 "No item to display. \n"
@@ -4047,6 +4148,9 @@ msgstr "Nem található elem"
 
 msgid "No matching entries found."
 msgstr "Nem található megfelelő bejegyzés."
+
+msgid "No materials waiting in the downloader queue"
+msgstr ""
 
 msgid "No player found for this title."
 msgstr "Ehhez a címhez nem található lejátszó."
@@ -4066,6 +4170,9 @@ msgstr "Ezeken a napokon nincsenek visszajátszások"
 #, python-format
 msgid "No results found for: %s"
 msgstr "Nincs találat a következőre: %s"
+
+msgid "No results."
+msgstr ""
 
 msgid "No self-test result yet."
 msgstr "Még nincs önteszt-eredmény."
@@ -4108,9 +4215,6 @@ msgstr "Nem található érvényes jogosultság ehhez a tartalomhoz."
 msgid "No valid links available."
 msgstr "Nincsenek érvényes linkek."
 
-msgid "No video ID available"
-msgstr "Nincs elérhető videóazonosító"
-
 msgid "None"
 msgstr "Nincs"
 
@@ -4148,8 +4252,14 @@ msgstr "Jelenleg nincs itt semmi elérhető (csak közelgő adások)."
 msgid "Nothing found on subdl.com."
 msgstr "Nem található semmi a subdl.com oldalon."
 
+msgid "Nothing found."
+msgstr ""
+
 msgid "Nothing found. This site only finds Russian (Cyrillic) search terms."
 msgstr "Nincs találat. Ez az oldal csak orosz (cirill betűs) keresőkifejezéseket talál meg."
+
+msgid "Nothing has been downloaded yet."
+msgstr ""
 
 msgid "Nothing open"
 msgstr "Nincs semmi megnyitva"
@@ -4210,6 +4320,9 @@ msgstr "Offline csatornák"
 msgid "Older days"
 msgstr "Korábbi napok"
 
+msgid "Older log files"
+msgstr ""
+
 msgid "Older replays"
 msgstr "Korábbi visszajátszások"
 
@@ -4222,6 +4335,12 @@ msgstr "Egylinkes mód"
 #, python-format
 msgid "Only available in %s"
 msgstr "Csak itt érhető el: %s"
+
+msgid "Only errors and warnings"
+msgstr ""
+
+msgid "Only exact matches"
+msgstr ""
 
 msgid "Only files in the downloads folder can be deleted."
 msgstr "Csak a letöltési mappában lévő fájlok törölhetők."
@@ -4253,7 +4372,13 @@ msgstr "Csak a legutóbbi futtatáskor hibás oldalak, ugyanazokkal az ellenőrz
 msgid "Only unsupported hosters available: %s"
 msgstr "Csak nem támogatott tárhelyszolgáltatók érhetők el: %s"
 
+msgid "Open a host from the host list."
+msgstr ""
+
 msgid "Open at plugin start"
+msgstr ""
+
+msgid "Open in host"
 msgstr ""
 
 msgid "Open issues"
@@ -4368,6 +4493,9 @@ msgstr "LEJÁTSZÁS"
 msgid "PLAYED"
 msgstr ""
 
+msgid "POSTPROCESSING"
+msgstr ""
+
 msgid "PREVIOUS/NEXT"
 msgstr "ELŐZŐ/KÖVETKEZŐ"
 
@@ -4424,6 +4552,9 @@ msgstr "Patológiai körök"
 msgid "Patriotism"
 msgstr "Hazafiság"
 
+msgid "Pause"
+msgstr ""
+
 msgid "Pause between the batch lookups of one host [s]"
 msgstr "Szünet egy host csoportos lekérdezései között [s]"
 
@@ -4479,6 +4610,9 @@ msgstr "Összes lejátszása innen"
 #, python-format
 msgid "Play marked items (%d)"
 msgstr "Megjelölt elemek lejátszása (%d)"
+
+msgid "Play on TV"
+msgstr ""
 
 msgid "Play the first trailer at once"
 msgstr ""
@@ -4763,6 +4897,9 @@ msgstr ""
 msgid "Promote item"
 msgstr "Elem promóciója"
 
+msgid "Protected by PIN"
+msgstr ""
+
 msgid "Protocol errors."
 msgstr "Protokollhibák."
 
@@ -4876,6 +5013,9 @@ msgstr ""
 msgid "Recent"
 msgstr "Legújabb"
 
+msgid "Recent searches"
+msgstr ""
+
 msgid "Recently added"
 msgstr "Nemrég hozzáadott"
 
@@ -4931,6 +5071,9 @@ msgstr "Relevancia"
 
 msgid "Religion"
 msgstr "Vallás"
+
+msgid "Reload list"
+msgstr ""
 
 msgid "Remaining"
 msgstr ""
@@ -5049,14 +5192,6 @@ msgstr ""
 
 #, python-format
 msgid ""
-"Resolving hCaptcha with %s failed!\n"
-"\n"
-msgstr ""
-"A hCaptcha feloldása a(z) %s segítségével sikertelen!\n"
-"\n"
-
-#, python-format
-msgid ""
 "Resolving reCaptcha with %s failed!\n"
 "\n"
 msgstr ""
@@ -5065,6 +5200,15 @@ msgstr ""
 
 msgid "Restart GUI"
 msgstr "GUI újraindítása"
+
+msgid "Restart the enigma2 GUI now? Running recordings, playbacks and downloads are stopped."
+msgstr ""
+
+msgid "Resume"
+msgstr ""
+
+msgid "Return to hosts list"
+msgstr ""
 
 msgid "Reused entries move back to the top again."
 msgstr "Az újra használt bejegyzések ismét a lista elejére kerülnek."
@@ -5132,6 +5276,9 @@ msgstr "Változtatások mentése?"
 #, python-format
 msgid "Save subtitles (%s)"
 msgstr "Feliratok mentése (%s)"
+
+msgid "Saved"
+msgstr ""
 
 #, python-format
 msgid ""
@@ -5243,8 +5390,15 @@ msgid "Search: %d of %d - now %s (%d found so far)"
 msgstr "Keresés: %d / %d - most: %s (eddig %d találat)"
 
 #, python-format
+msgid "Searching in %s"
+msgstr ""
+
+#, python-format
 msgid "Searching subtitles for \"%s\""
 msgstr "Feliratok keresése a következőhöz: „%s”"
+
+msgid "Searching, please wait"
+msgstr ""
 
 msgid "Season"
 msgstr "Évad"
@@ -5613,6 +5767,10 @@ msgstr "Egyszerűsítsd a címet, és próbáld újra."
 msgid "Sinhala"
 msgstr ""
 
+#, python-format
+msgid "Site \"%s\" could not be switched off."
+msgstr ""
+
 msgid "Site self-test"
 msgstr "Oldal-önteszt"
 
@@ -5676,6 +5834,9 @@ msgstr "Megoldó"
 
 msgid "Some changes will be applied only after movie player restart."
 msgstr "Néhány módosítás csak a filmlejátszó újraindítása után lép életbe."
+
+msgid "Some settings will be applied only after E2iPlayer has been closed and opened again."
+msgstr ""
 
 msgid "Some settings will be applied only after GUI restart."
 msgstr "Néhány beállítás csak a grafikus felhasználói felület újraindítása után lép életbe."
@@ -5776,6 +5937,9 @@ msgstr ""
 
 msgid "Stereo downmix mode for software decoder"
 msgstr "Sztereó lekeverési mód szoftveres dekóderhez"
+
+msgid "Still running:"
+msgstr ""
 
 msgid "Stop"
 msgstr "Megállítás"
@@ -6105,6 +6269,9 @@ msgstr "A %s segédprogram szükséges itt, de a rendszer nem észlelte."
 msgid "The 100 tags with the most videos"
 msgstr "A 100 legtöbb videót tartalmazó címke"
 
+msgid "The GUI is restarting ..."
+msgstr ""
+
 msgid "The OpenSubtitles v3 server did not answer. Please try again later."
 msgstr "Az OpenSubtitles v3 szerver nem válaszolt. Kérjük, próbálja újra később."
 
@@ -6201,8 +6368,14 @@ msgstr "A letöltéskezelő le van állítva, indítsa el a letöltési oldalon.
 msgid "The element already exists in User Links."
 msgstr "Az elem már létezik a Felhasználói hivatkozások között."
 
+msgid "The favourites, watched status, search history, movie player preferences and host order are not moved to the new folder. To keep them, copy the content of the old folder there yourself."
+msgstr ""
+
 msgid "The feed of these channels could not be read - press OK to try again."
 msgstr "Ezen csatornák feedje nem olvasható be - nyomja meg az OK gombot az újrapróbáláshoz."
+
+msgid "The file could not be deleted."
+msgstr ""
 
 msgid "The helper process ended unexpectedly."
 msgstr "A segédfolyamat váratlanul leállt."
@@ -6254,11 +6427,21 @@ msgstr "A lista megváltozott, kérjük, próbálja újra."
 msgid "The live stream is not available at the moment."
 msgstr "Az élő adás jelenleg nem érhető el."
 
+msgid "The log file was started again."
+msgstr ""
+
 msgid "The model is offline or in a private show."
 msgstr "A modell offline vagy privát show-ban van."
 
+#, python-format
+msgid "The name \"%s\" is reserved, please choose another one."
+msgstr ""
+
 msgid "The number of items in the search history"
 msgstr "A keresési előzményekben szereplő elemek száma"
+
+msgid "The older (rotated) log files are deleted too."
+msgstr ""
 
 #, python-format
 msgid "The page layout of %s has changed."
@@ -6326,6 +6509,9 @@ msgstr "A szerver korlátozza a kérések számát. Kérjük, próbálja újra n
 msgid "The service is overloaded. Please try again later."
 msgstr "A szolgáltatás túlterhelt. Kérjük, próbálja újra később."
 
+msgid "The settings are protected by a PIN on the receiver - here they can only be viewed."
+msgstr ""
+
 msgid "The settings are protected by a PIN, change them on the receiver."
 msgstr "A beállításokat PIN-kód védi, módosítsa őket a vevőkészüléken."
 
@@ -6339,6 +6525,9 @@ msgstr "Az oldal nem válaszolt adatokkal (HTTP %s). Lehet, hogy nem működik, 
 
 msgid "The site has no player for this video (it only shows a cam advert)."
 msgstr "Az oldalon nincs lejátszó ehhez a videóhoz (csak kamerás reklámot mutat)."
+
+msgid "The site has no video for this entry (\"Video not available\")."
+msgstr ""
 
 msgid "The site refuses all qualities of this video at the moment (HTTP 403). Try again later."
 msgstr "Az oldal jelenleg elutasítja a videó összes minőségét (HTTP 403). Próbálja újra később."
@@ -6397,6 +6586,9 @@ msgstr "Az oldal videolejátszója (hdvbua.pro) nem kínálja ezt a címet az Ö
 msgid "The website did not answer (Cloudflare error %s) - it is probably down. Please try again later."
 msgstr ""
 
+msgid "The whole plugin is protected by a PIN - hosts can only be used on the receiver."
+msgstr ""
+
 msgid "There are no other favorite groups"
 msgstr "Nincsenek más kedvenc csoportok"
 
@@ -6427,6 +6619,10 @@ msgid ""
 msgstr ""
 "A(z) \"%s\" alatt nincs tárolóeszköz (%s szabad). Az E2iPlayer a következő indításkor visszaállítja ezt a mappát erre: \"%s\".\n"
 "Kérjük, válasszon egy mappát egy csatlakoztatott merevlemezen vagy USB-kulcson."
+
+#, python-format
+msgid "There is no storage device under \"%s\". The favourites, watched status, search history and host order saved there are missing until the drive is mounted, and what is saved now is hidden or lost then."
+msgstr ""
 
 #, python-format
 msgid "There is no storage device under \"%s\". TorrServer keeps its cache in RAM until a HDD or USB stick is mounted there."
@@ -6491,6 +6687,9 @@ msgstr "Ez csak egy fizetős klip (clips4sale) reklámja, nincs ingyenes videó.
 
 msgid "This is paid content of PZPN+, it needs a purchase on the website."
 msgstr "Ez a PZPN+ fizetős tartalma, meg kell vásárolni a weboldalon."
+
+msgid "This link is no longer in the list."
+msgstr ""
 
 msgid "This mix is only available with a Mixcloud Select subscription."
 msgstr "Ez a mix csak Mixcloud Select előfizetéssel érhető el."
@@ -6838,9 +7037,6 @@ msgstr "Típus: %s"
 msgid "Types"
 msgstr "Típusok"
 
-msgid "UNKNOWN"
-msgstr "Ismeretlen"
-
 msgid "URL malformed."
 msgstr "Hibás URL."
 
@@ -6899,11 +7095,17 @@ msgstr "Nem támogatott protokoll."
 msgid "Unzip error code[%s]."
 msgstr "Kicsomagoláskor hibakód: [%s]."
 
+msgid "Up to date"
+msgstr ""
+
 msgid "Upbringing"
 msgstr "Nevelés"
 
 msgid "Upcoming"
 msgstr "Hamarosan"
+
+msgid "Update check not possible"
+msgstr ""
 
 msgid "Updates"
 msgstr "Frissítések"
@@ -7130,11 +7332,20 @@ msgstr "Szinkronhang (lektorált)"
 msgid "Volleyball"
 msgstr "Röplabda"
 
+msgid "Waiting for captcha solving"
+msgstr ""
+
+msgid "Waiting for client connection"
+msgstr ""
+
 msgid "Waiting for the result ..."
 msgstr "Várakozás az eredményre ..."
 
 msgid "War"
 msgstr "Háborús"
+
+msgid "Watch"
+msgstr ""
 
 msgid "Watch Videos Online"
 msgstr "Videók online megtekintése"
@@ -7156,6 +7367,9 @@ msgstr "Watchlist (nincs mappa)"
 
 msgid "Watchlist folder"
 msgstr "Watchlist-mappa"
+
+msgid "Web interface has been reset."
+msgstr ""
 
 msgid "WebStreamr / AIOStreams manifest URL (your own):"
 msgstr "WebStreamr / AIOStreams manifest URL (saját):"
@@ -7354,6 +7568,9 @@ msgstr "Az Ön „Megnézés később” lejátszási listája."
 msgid "Your MyE2i extension is outdated or unknown (v%s or newer needed). Please update:"
 msgstr "Az Ön MyE2i bővítménye elavult vagy ismeretlen (v%s vagy újabb szükséges). Kérjük, frissítse:"
 
+msgid "Your favorite sites and a search over these sites only"
+msgstr ""
+
 msgid "Your own list of videos, in folders of your own (MENU key on a video: \"Add to Watchlist\")"
 msgstr "Saját videólista, saját mappákban (MENU gomb egy videón: \"Hozzáadás a Watchlisthez\")"
 
@@ -7539,6 +7756,9 @@ msgstr "kijelölt bejegyzés szerkesztése (mint az OK)"
 msgid "enable / disable manual reordering"
 msgstr "kézi rendezés be- / kikapcsolása"
 
+msgid "entries"
+msgstr ""
+
 msgid "expired"
 msgstr ""
 
@@ -7580,6 +7800,9 @@ msgstr "szürke"
 
 msgid "green"
 msgstr "zöld"
+
+msgid "has been added to the downloading queue."
+msgstr ""
 
 msgid "hd"
 msgstr "hd"
@@ -7653,6 +7876,9 @@ msgstr "limezöld"
 msgid "line"
 msgstr "vonal"
 
+msgid "lines"
+msgstr ""
+
 msgid "loaded (no version)"
 msgstr "betöltve (nincs verzió)"
 
@@ -7712,6 +7938,9 @@ msgstr "filmlejátszó beállításai"
 
 msgid "navy"
 msgstr "sötétkék"
+
+msgid "needs a GUI restart"
+msgstr ""
 
 msgid "netu/hqq: the player check failed, try again later."
 msgstr "netu/hqq: a lejátszó ellenőrzése sikertelen, próbálja újra később."
@@ -7814,6 +8043,9 @@ msgid "not installed (urllib is used)"
 msgstr ""
 
 msgid "not installed (wget is used)"
+msgstr ""
+
+msgid "not installed yet"
 msgstr ""
 
 msgid "not loadable"
@@ -8027,6 +8259,9 @@ msgstr "a menüben nincsenek listák"
 
 msgid "the menu is empty"
 msgstr "a menü üres"
+
+msgid "the old TorrServer did not stop"
+msgstr ""
 
 msgid "the worst"
 msgstr "a legrosszabb"

@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: \n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-25 10:40+0000\n"
+"POT-Creation-Date: 2026-12-25 16:46+0000\n"
 "PO-Revision-Date: 2026-07-27 16:28+0200\n"
 "Last-Translator: Warder <ciksa@seznam.cz>\n"
 "Language-Team: \n"
@@ -71,6 +71,10 @@ msgid "%d added, %d skipped."
 msgstr "%d pridaných, %d preskočených."
 
 #, python-format
+msgid "%d commits behind %s"
+msgstr ""
+
+#, python-format
 msgid "%d duplicate entries removed."
 msgstr "Odstránených duplicitných položiek: %d."
 
@@ -85,6 +89,10 @@ msgstr "Do frontu sťahovania pridaných %d položiek, %d preskočených."
 #, python-format
 msgid "%d of %d downloaded"
 msgstr "Stiahnuté %d z %d"
+
+#, python-format
+msgid "%d of %d hosts"
+msgstr ""
 
 #, python-format
 msgid "%d of %d hosts asked, %d with results"
@@ -254,6 +262,9 @@ msgstr "(zatiaľ tu nič nie je)"
 
 msgid "(reading...)"
 msgstr "(načítava sa...)"
+
+msgid "(unchanged - type a new one to change it)"
+msgstr ""
 
 msgid "++"
 msgstr "++"
@@ -488,6 +499,10 @@ msgid "Actors:"
 msgstr "Herci:"
 
 #, python-format
+msgid "Add \"%s\" to the favourites"
+msgstr ""
+
+#, python-format
 msgid "Add %d items to the download queue?"
 msgstr "Pridať %d položiek do frontu sťahovania?"
 
@@ -503,6 +518,9 @@ msgstr "Pridanie položky do obľúbených"
 
 msgid "Add item to group"
 msgstr "Pridanie položky do skupiny"
+
+msgid "Add link"
+msgstr ""
 
 #, python-format
 msgid "Add marked items to favourites (%d)"
@@ -525,6 +543,9 @@ msgstr "Pridať do zoznamu na pozretie"
 
 msgid "Add to Watchlist folder..."
 msgstr "Pridať do priečinka zoznamu na pozretie..."
+
+msgid "Add to downloader"
+msgstr ""
 
 msgid "Added"
 msgstr "Pridané"
@@ -903,6 +924,9 @@ msgstr "Ocenenia:"
 msgid "BLUE"
 msgstr "MODRÉ"
 
+msgid "Back"
+msgstr ""
+
 msgid "Backdrop (fanart)"
 msgstr ""
 
@@ -1074,11 +1098,20 @@ msgstr "Zrušiť"
 msgid "Cancelled."
 msgstr "Zrušené."
 
+msgid "Cancelling - waiting for the host to finish its current request"
+msgstr ""
+
 msgid "Captcha"
 msgstr "Captcha"
 
 msgid "Captcha error:"
 msgstr "Chyba captcha:"
+
+msgid "Captcha skipped"
+msgstr ""
+
+msgid "Captcha solved"
+msgstr ""
 
 msgid ""
 "Captcha solved.\n"
@@ -1228,6 +1261,12 @@ msgstr ""
 msgid "Clear the log file at plugin start"
 msgstr "Vymazať súbor denníka pri spustení pluginu"
 
+msgid "Clear view"
+msgstr ""
+
+msgid "Client connected"
+msgstr ""
+
 #, python-format
 msgid "Clipped by: %s"
 msgstr "Klip vytvoril: %s"
@@ -1335,6 +1374,9 @@ msgstr "Potvrďte názov filmu"
 msgid "Confirmation error."
 msgstr "Chyba potvrdenia."
 
+msgid "Connecting to server"
+msgstr ""
+
 msgid "Connection to the weeb.tv server failed."
 msgstr "Pripojenie k serveru weeb.tv zlyhalo."
 
@@ -1370,6 +1412,9 @@ msgstr "Kopírovať"
 
 msgid "Copy it to /usr/bin/TorrServer (or a folder on HDD/USB) and make it executable (chmod 755)."
 msgstr "Skopírujte ho do /usr/bin/TorrServer (alebo do priečinka na HDD/USB) a nastavte ho ako spustiteľný (chmod 755)."
+
+msgid "Copy link"
+msgstr ""
 
 #, python-format
 msgid "Copying file from \"%s\" to \"%s\" failed.\n"
@@ -1529,6 +1574,12 @@ msgstr "Dátum"
 msgid "Debug file does not exist - nothing to delete"
 msgstr "Ladiaci súbor neexistuje - nič na odstránenie"
 
+msgid "Debug file does not exist yet, waiting for it"
+msgstr ""
+
+msgid "Debug file has been deleted"
+msgstr ""
+
 msgid "Debug log"
 msgstr "Ladiaci denník"
 
@@ -1537,6 +1588,9 @@ msgstr "Denníky ladenia"
 
 msgid "Debug option is disabled - nothing to display"
 msgstr "Možnosť ladenia je zakázaná - nič na zobrazenie"
+
+msgid "Debug option set to console - nothing to display"
+msgstr ""
 
 msgid "Debug snapshot"
 msgstr "Ladiaci snímok"
@@ -1631,6 +1685,9 @@ msgstr "Odstrániť priečinok"
 msgid "Delete host order and groups now"
 msgstr "Vymazať poradie hostiteľov a skupiny teraz"
 
+msgid "Delete log file"
+msgstr ""
+
 msgid "Delete movie metadata cache after (days, 0 = never)"
 msgstr "Vymazať vyrovnávaciu pamäť metadát filmov po (dni, 0 = nikdy)"
 
@@ -1657,6 +1714,13 @@ msgstr "Vymazať vyrovnávaciu pamäť titulkov teraz"
 
 msgid "Delete the cache when the torrent is closed"
 msgstr "Vymazať vyrovnávaciu pamäť po zatvorení torrentu"
+
+msgid "Delete the debug log file?"
+msgstr ""
+
+#, python-format
+msgid "Delete the file %s?"
+msgstr ""
 
 #, python-format
 msgid "Delete the folder \"%s\"? Its hosts go back to the group."
@@ -1829,6 +1893,9 @@ msgstr ""
 "Sťahovanie zlyhalo.\n"
 "Stav[%s]"
 
+msgid "Download log file"
+msgstr ""
+
 msgid "Download manager"
 msgstr "Správca sťahovania"
 
@@ -1848,8 +1915,8 @@ msgstr "Trvanie upozornenia na sťahovanie"
 msgid "Download speed limit"
 msgstr "Obmedzenie rýchlosti sťahovania"
 
-msgid "Download subtiles failed."
-msgstr "Sťahovanie titulkov zlyhalo."
+msgid "Download subtitles failed."
+msgstr ""
 
 msgid "Download suggested"
 msgstr "Stiahnuť navrhované"
@@ -1968,9 +2035,6 @@ msgstr "Holandčina"
 msgid "E-mail (free TBN GO account):"
 msgstr "E-mail (bezplatný účet TBN GO):"
 
-msgid "E2iPlayer"
-msgstr "E2iPlayer"
-
 msgid "E2iPlayer - keyboard settings"
 msgstr "E2iPlayer - nastavenia klávesnice"
 
@@ -1988,6 +2052,9 @@ msgstr "Sťahovač E2iPlayeru"
 
 msgid "E2iPlayer enable/disabled groups"
 msgstr "E2iPlayer povolené/zakázané skupiny"
+
+msgid "E2iPlayer is already playing on the TV, please stop that first."
+msgstr ""
 
 msgid "E2iPlayer is only a specialized web browser. It does not host any materials."
 msgstr "E2iPlayer je iba špecializovaný webový prehliadač. Sám neposkytuje žiadny obsah."
@@ -2061,6 +2128,9 @@ msgstr "Povoliť zmenu poradia"
 
 msgid "Enable reordering mode"
 msgstr "Povoliť režim zmeny poradia"
+
+msgid "Enabled"
+msgstr ""
 
 msgid "Enabled hosts"
 msgstr "Povolení hostitelia"
@@ -2235,9 +2305,6 @@ msgstr "Chyba pri ukladaní obľúbených položiek."
 msgid "Error saving the Watchlist."
 msgstr "Chyba pri ukladaní zoznamu na pozretie."
 
-msgid "Error while loading watch data"
-msgstr "Chyba pri načítavaní údajov o sledovaní"
-
 msgid "Error while saving."
 msgstr "Chyba pri ukladaní."
 
@@ -2287,9 +2354,6 @@ msgstr ""
 
 msgid "Extracted subtitle file is empty or missing."
 msgstr "Extrahovaný súbor s titulkami je prázdny alebo chýba."
-
-msgid "FAILED"
-msgstr "ZLYHALO"
 
 msgid "FAST FORWARD"
 msgstr "PREVÍJANIE DOPREDU"
@@ -2454,6 +2518,9 @@ msgstr "Formát jednotlivých video súborov (FFmpeg)"
 msgid "File might be corrupted (size: %d bytes)."
 msgstr "Súbor môže byť poškodený (veľkosť: %d bajtov)."
 
+msgid "File name (optional)"
+msgstr ""
+
 msgid "File name cannot be empty!"
 msgstr "Názov súboru nemôže byť prázdny!"
 
@@ -2537,6 +2604,12 @@ msgstr "Priečinok pre dočasné údaje"
 msgid "Folder on HDD / USB"
 msgstr "Priečinok na HDD / USB"
 
+msgid "Folders"
+msgstr ""
+
+msgid "Follow"
+msgstr ""
+
 msgid "Followers"
 msgstr "Sledovatelia"
 
@@ -2611,12 +2684,6 @@ msgstr "Z nastavení E2"
 
 msgid "From the host, else online"
 msgstr ""
-
-msgid "Full description loaded"
-msgstr "Úplný popis načítaný"
-
-msgid "Full description not available"
-msgstr "Úplný popis nie je k dispozícii"
 
 msgid "Full screen"
 msgstr ""
@@ -2703,6 +2770,9 @@ msgstr "Získanie tokenu zlyhalo!"
 
 msgid "GitHub API error"
 msgstr "Chyba GitHub API"
+
+msgid "GitHub did not answer - please try again later."
+msgstr ""
 
 msgid "Global"
 msgstr "Globálne"
@@ -2800,6 +2870,16 @@ msgid "Hide \"%s\" group"
 msgstr "Skryť skupinu \"%s\""
 
 msgid "Hide categories containing (comma separated):"
+msgstr ""
+
+#, python-format
+msgid "Hide site \"%s\""
+msgstr ""
+
+#, python-format
+msgid ""
+"Hide site \"%s\"?\n"
+"It can be switched on again in the hostxxx settings."
 msgstr ""
 
 msgid "Hide the menu (live TV visible)"
@@ -2921,9 +3001,6 @@ msgstr "INFO neotvára okno"
 msgid "INFO window"
 msgstr "Okno INFO"
 
-msgid "INTERRUPTED"
-msgstr "PRERUŠENÉ"
-
 msgid "IPTV Portals"
 msgstr "IPTV portály"
 
@@ -2980,6 +3057,12 @@ msgstr "Informácie"
 
 msgid "Information about audio tracks not available."
 msgstr "Informácie o zvukových stopách nie sú k dispozícii."
+
+msgid "Initial list"
+msgstr ""
+
+msgid "Initialize Download Manager"
+msgstr ""
 
 msgid "Initialize web interface"
 msgstr "Inicializácia webového rozhrania"
@@ -3412,14 +3495,23 @@ msgstr ""
 msgid "Link"
 msgstr "Odkaz"
 
-msgid "Link is not supported by the gstplayer. Please use the extelayer3 if available."
-msgstr "Gstplayer odkaz nepodporuje. Použite extelayer3, ak je k dispozícii."
+msgid "Link (http:// or https://)"
+msgstr ""
+
+msgid "Link copied"
+msgstr ""
+
+msgid "Link is not supported by the gstplayer. Please use the exteplayer3 if available."
+msgstr ""
 
 msgid "Link protected with Google ReCaptcha v2"
 msgstr "Odkaz chránený pomocou služby Google ReCaptcha v2"
 
 msgid "Link protected with google recaptcha v2."
 msgstr "Odkaz chránený pomocou služby Google Recaptcha v2."
+
+msgid "Links for"
+msgstr ""
 
 msgid "Links from all files without categories"
 msgstr "Odkazy zo všetkých súborov bez kategórií"
@@ -3493,11 +3585,11 @@ msgstr "Načítava sa"
 msgid "Loading %s failed due to following error:"
 msgstr "Načítanie %s zlyhalo z dôvodu nasledujúcej chyby:"
 
+msgid "Loading data, please wait"
+msgstr ""
+
 msgid "Loading failed."
 msgstr "Načítanie zlyhalo."
-
-msgid "Loading watch data..."
-msgstr "Načítavajú sa údaje o sledovaní..."
 
 msgid "Loading..."
 msgstr "Načítava sa..."
@@ -3908,6 +4000,9 @@ msgstr ""
 "Meno nie je platné.\n"
 "Odstráňte špeciálne znaky."
 
+msgid "Name of the new group"
+msgstr ""
+
 msgid "Name:"
 msgstr "Meno:"
 
@@ -4024,6 +4119,9 @@ msgstr "Zatiaľ nie sú k dispozícii žiadne epizódy."
 msgid "No episodes found."
 msgstr "Nenašli sa žiadne epizódy."
 
+msgid "No favorite site with a search"
+msgstr ""
+
 msgid "No frame"
 msgstr ""
 
@@ -4035,6 +4133,9 @@ msgstr "Momentálne tu nie sú žiadne bezplatné videá ani živé prenosy."
 
 msgid "No host is open."
 msgstr "Nie je otvorený žiadny hostiteľ."
+
+msgid "No hosts are enabled."
+msgstr ""
 
 msgid ""
 "No item to display. \n"
@@ -4048,6 +4149,9 @@ msgstr "Nenašli sa žiadne položky"
 
 msgid "No matching entries found."
 msgstr "Nenašli sa žiadne zodpovedajúce položky."
+
+msgid "No materials waiting in the downloader queue"
+msgstr ""
 
 msgid "No player found for this title."
 msgstr "Pre tento titul sa nenašiel žiadny prehrávač."
@@ -4067,6 +4171,9 @@ msgstr "V týchto dňoch nie sú žiadne záznamy"
 #, python-format
 msgid "No results found for: %s"
 msgstr "Nenašli sa žiadne výsledky pre: %s"
+
+msgid "No results."
+msgstr ""
 
 msgid "No self-test result yet."
 msgstr "Zatiaľ žiadny výsledok autotestu."
@@ -4109,9 +4216,6 @@ msgstr "Pre dielo sa nenašiel žiadny platný nárok."
 msgid "No valid links available."
 msgstr "Nie sú k dispozícii žiadne platné odkazy."
 
-msgid "No video ID available"
-msgstr "Nie je k dispozícii žiadne ID videa"
-
 msgid "None"
 msgstr "Žiadne"
 
@@ -4149,8 +4253,14 @@ msgstr "Momentálne tu nie je nič dostupné (iba nadchádzajúce vysielania)."
 msgid "Nothing found on subdl.com."
 msgstr "Na subdl.com sa nič nenašlo."
 
+msgid "Nothing found."
+msgstr ""
+
 msgid "Nothing found. This site only finds Russian (Cyrillic) search terms."
 msgstr "Nič sa nenašlo. Táto stránka vyhľadáva iba ruské (cyrilické) výrazy."
+
+msgid "Nothing has been downloaded yet."
+msgstr ""
 
 msgid "Nothing open"
 msgstr "Nič nie je otvorené"
@@ -4211,6 +4321,9 @@ msgstr "Offline kanály"
 msgid "Older days"
 msgstr "Staršie dni"
 
+msgid "Older log files"
+msgstr ""
+
 msgid "Older replays"
 msgstr "Staršie záznamy"
 
@@ -4223,6 +4336,12 @@ msgstr "Režim jedného odkazu"
 #, python-format
 msgid "Only available in %s"
 msgstr "Dostupné iba v %s"
+
+msgid "Only errors and warnings"
+msgstr ""
+
+msgid "Only exact matches"
+msgstr ""
 
 msgid "Only files in the downloads folder can be deleted."
 msgstr "Odstrániť je možné iba súbory v priečinku sťahovaní."
@@ -4254,7 +4373,13 @@ msgstr "Iba stránky, ktoré zlyhali v poslednom behu, s rovnakými kontrolami."
 msgid "Only unsupported hosters available: %s"
 msgstr "K dispozícii sú iba nepodporovaní hosteri: %s"
 
+msgid "Open a host from the host list."
+msgstr ""
+
 msgid "Open at plugin start"
+msgstr ""
+
+msgid "Open in host"
 msgstr ""
 
 msgid "Open issues"
@@ -4369,6 +4494,9 @@ msgstr "PREHRAŤ"
 msgid "PLAYED"
 msgstr ""
 
+msgid "POSTPROCESSING"
+msgstr ""
+
 msgid "PREVIOUS/NEXT"
 msgstr "PREDCHÁDZAJÚCE/ĎALŠIE"
 
@@ -4425,6 +4553,9 @@ msgstr "Patologické vizity"
 msgid "Patriotism"
 msgstr "Vlastenectvo"
 
+msgid "Pause"
+msgstr ""
+
 msgid "Pause between the batch lookups of one host [s]"
 msgstr "Pauza medzi hromadnými dopytmi jedného hostiteľa [s]"
 
@@ -4480,6 +4611,9 @@ msgstr "Prehrať všetko odtiaľto"
 #, python-format
 msgid "Play marked items (%d)"
 msgstr "Prehrať označené položky (%d)"
+
+msgid "Play on TV"
+msgstr ""
 
 msgid "Play the first trailer at once"
 msgstr ""
@@ -4765,6 +4899,9 @@ msgstr ""
 msgid "Promote item"
 msgstr "Uprednostniť položku"
 
+msgid "Protected by PIN"
+msgstr ""
+
 msgid "Protocol errors."
 msgstr "Chyby protokolu."
 
@@ -4878,6 +5015,9 @@ msgstr ""
 msgid "Recent"
 msgstr "Najnovšie"
 
+msgid "Recent searches"
+msgstr ""
+
 msgid "Recently added"
 msgstr "Nedávno pridané"
 
@@ -4933,6 +5073,9 @@ msgstr "Relevantnosť"
 
 msgid "Religion"
 msgstr "Náboženstvo"
+
+msgid "Reload list"
+msgstr ""
 
 msgid "Remaining"
 msgstr ""
@@ -5051,14 +5194,6 @@ msgstr ""
 
 #, python-format
 msgid ""
-"Resolving hCaptcha with %s failed!\n"
-"\n"
-msgstr ""
-"Riešenie hCaptcha s %s zlyhalo!\n"
-"\n"
-
-#, python-format
-msgid ""
 "Resolving reCaptcha with %s failed!\n"
 "\n"
 msgstr ""
@@ -5067,6 +5202,15 @@ msgstr ""
 
 msgid "Restart GUI"
 msgstr "Reštartovať GUI"
+
+msgid "Restart the enigma2 GUI now? Running recordings, playbacks and downloads are stopped."
+msgstr ""
+
+msgid "Resume"
+msgstr ""
+
+msgid "Return to hosts list"
+msgstr ""
 
 msgid "Reused entries move back to the top again."
 msgstr "Znova použité položky sa opäť presunú na začiatok."
@@ -5134,6 +5278,9 @@ msgstr "Uložiť zmeny?"
 #, python-format
 msgid "Save subtitles (%s)"
 msgstr "Uložiť titulky (%s)"
+
+msgid "Saved"
+msgstr ""
 
 #, python-format
 msgid ""
@@ -5245,8 +5392,15 @@ msgid "Search: %d of %d - now %s (%d found so far)"
 msgstr "Hľadanie: %d z %d - teraz %s (zatiaľ nájdené: %d)"
 
 #, python-format
+msgid "Searching in %s"
+msgstr ""
+
+#, python-format
 msgid "Searching subtitles for \"%s\""
 msgstr "Vyhľadávanie titulkov pre \"%s\""
+
+msgid "Searching, please wait"
+msgstr ""
 
 msgid "Season"
 msgstr "Sezóna"
@@ -5615,6 +5769,10 @@ msgstr "Zjednodušte názov a skúste to znova."
 msgid "Sinhala"
 msgstr ""
 
+#, python-format
+msgid "Site \"%s\" could not be switched off."
+msgstr ""
+
 msgid "Site self-test"
 msgstr "Autotest stránok"
 
@@ -5678,6 +5836,9 @@ msgstr "Riešiteľ"
 
 msgid "Some changes will be applied only after movie player restart."
 msgstr "Niektoré zmeny sa použijú až po reštartovaní prehrávača videozáznamov."
+
+msgid "Some settings will be applied only after E2iPlayer has been closed and opened again."
+msgstr ""
 
 msgid "Some settings will be applied only after GUI restart."
 msgstr "Niektoré nastavenia sa použijú až po reštarte grafického rozhrania."
@@ -5778,6 +5939,9 @@ msgstr ""
 
 msgid "Stereo downmix mode for software decoder"
 msgstr "Režim stereo downmixu pre softvérový dekodér"
+
+msgid "Still running:"
+msgstr ""
 
 msgid "Stop"
 msgstr "Zastaviť"
@@ -6106,6 +6270,9 @@ msgstr "Pomôcka %s je tu potrebná, ale nebola zistená."
 msgid "The 100 tags with the most videos"
 msgstr "100 tagov s najväčším počtom videí"
 
+msgid "The GUI is restarting ..."
+msgstr ""
+
 msgid "The OpenSubtitles v3 server did not answer. Please try again later."
 msgstr "Server OpenSubtitles v3 neodpovedal. Skúste to neskôr."
 
@@ -6202,8 +6369,14 @@ msgstr "Správca sťahovania je zastavený, spustite ho na stránke sťahovania.
 msgid "The element already exists in User Links."
 msgstr "Prvok už existuje v Používateľských odkazoch."
 
+msgid "The favourites, watched status, search history, movie player preferences and host order are not moved to the new folder. To keep them, copy the content of the old folder there yourself."
+msgstr ""
+
 msgid "The feed of these channels could not be read - press OK to try again."
 msgstr "Feed týchto kanálov sa nepodarilo načítať - stlačte OK pre nový pokus."
+
+msgid "The file could not be deleted."
+msgstr ""
 
 msgid "The helper process ended unexpectedly."
 msgstr "Pomocný proces sa neočakávane ukončil."
@@ -6255,11 +6428,21 @@ msgstr "Zoznam sa zmenil, skúste to znova."
 msgid "The live stream is not available at the moment."
 msgstr "Živý stream momentálne nie je dostupný."
 
+msgid "The log file was started again."
+msgstr ""
+
 msgid "The model is offline or in a private show."
 msgstr "Modelka je offline alebo v súkromnej šou."
 
+#, python-format
+msgid "The name \"%s\" is reserved, please choose another one."
+msgstr ""
+
 msgid "The number of items in the search history"
 msgstr "Počet položiek v histórii vyhľadávania"
+
+msgid "The older (rotated) log files are deleted too."
+msgstr ""
 
 #, python-format
 msgid "The page layout of %s has changed."
@@ -6327,6 +6510,9 @@ msgstr "Server obmedzuje počet požiadaviek. Skúste to znova o niekoľko sekú
 msgid "The service is overloaded. Please try again later."
 msgstr "Služba je preťažená. Skúste to neskôr."
 
+msgid "The settings are protected by a PIN on the receiver - here they can only be viewed."
+msgstr ""
+
 msgid "The settings are protected by a PIN, change them on the receiver."
 msgstr "Nastavenia sú chránené PIN-om, zmeňte ich na prijímači."
 
@@ -6340,6 +6526,9 @@ msgstr "Stránka neodpovedala údajmi (HTTP %s). Môže byť nedostupná alebo p
 
 msgid "The site has no player for this video (it only shows a cam advert)."
 msgstr "Stránka nemá pre toto video prehrávač (zobrazuje iba reklamu na kamery)."
+
+msgid "The site has no video for this entry (\"Video not available\")."
+msgstr ""
 
 msgid "The site refuses all qualities of this video at the moment (HTTP 403). Try again later."
 msgstr "Stránka momentálne odmieta všetky kvality tohto videa (HTTP 403). Skúste to neskôr."
@@ -6398,6 +6587,9 @@ msgstr "Videoprehrávač tejto stránky (hdvbua.pro) neponúka tento titul vo va
 msgid "The website did not answer (Cloudflare error %s) - it is probably down. Please try again later."
 msgstr ""
 
+msgid "The whole plugin is protected by a PIN - hosts can only be used on the receiver."
+msgstr ""
+
 msgid "There are no other favorite groups"
 msgstr "Neexistujú žiadne iné obľúbené skupiny"
 
@@ -6428,6 +6620,10 @@ msgid ""
 msgstr ""
 "Pod \"%s\" nie je žiadne úložné zariadenie (%s voľných). E2iPlayer pri ďalšom spustení prepne tento priečinok späť na \"%s\".\n"
 "Zvoľte priečinok na pripojenom HDD alebo USB kľúči."
+
+#, python-format
+msgid "There is no storage device under \"%s\". The favourites, watched status, search history and host order saved there are missing until the drive is mounted, and what is saved now is hidden or lost then."
+msgstr ""
 
 #, python-format
 msgid "There is no storage device under \"%s\". TorrServer keeps its cache in RAM until a HDD or USB stick is mounted there."
@@ -6492,6 +6688,9 @@ msgstr "Toto je iba reklama na platený klip (clips4sale), nie je tu žiadne bez
 
 msgid "This is paid content of PZPN+, it needs a purchase on the website."
 msgstr "Toto je platený obsah PZPN+, je potrebné ho zakúpiť na webovej stránke."
+
+msgid "This link is no longer in the list."
+msgstr ""
 
 msgid "This mix is only available with a Mixcloud Select subscription."
 msgstr "Tento mix je k dispozícii iba s predplatným Mixcloud Select."
@@ -6839,9 +7038,6 @@ msgstr "Typ: %s"
 msgid "Types"
 msgstr "Typy"
 
-msgid "UNKNOWN"
-msgstr "NEZNÁME"
-
 msgid "URL malformed."
 msgstr "Chybná URL."
 
@@ -6900,11 +7096,17 @@ msgstr "Nepodporovaný protokol."
 msgid "Unzip error code[%s]."
 msgstr "Kód chyby dekomprimovania[%s]."
 
+msgid "Up to date"
+msgstr ""
+
 msgid "Upbringing"
 msgstr "Výchova"
 
 msgid "Upcoming"
 msgstr "Pripravované"
+
+msgid "Update check not possible"
+msgstr ""
 
 msgid "Updates"
 msgstr "Aktualizácie"
@@ -7131,11 +7333,20 @@ msgstr "Hlasový komentár"
 msgid "Volleyball"
 msgstr "Volejbal"
 
+msgid "Waiting for captcha solving"
+msgstr ""
+
+msgid "Waiting for client connection"
+msgstr ""
+
 msgid "Waiting for the result ..."
 msgstr "Čaká sa na výsledok ..."
 
 msgid "War"
 msgstr "Vojnový"
+
+msgid "Watch"
+msgstr ""
 
 msgid "Watch Videos Online"
 msgstr "Pozrite si videá online"
@@ -7157,6 +7368,9 @@ msgstr "Zoznam na pozretie (bez priečinka)"
 
 msgid "Watchlist folder"
 msgstr "Priečinok zoznamu na pozretie"
+
+msgid "Web interface has been reset."
+msgstr ""
 
 msgid "WebStreamr / AIOStreams manifest URL (your own):"
 msgstr "URL manifestu WebStreamr / AIOStreams (vaša vlastná):"
@@ -7355,6 +7569,9 @@ msgstr "Váš zoznam skladieb 'Pozrieť neskôr'."
 msgid "Your MyE2i extension is outdated or unknown (v%s or newer needed). Please update:"
 msgstr "Vaše rozšírenie MyE2i je zastarané alebo neznáme (vyžaduje sa v%s alebo novšie). Aktualizujte ho:"
 
+msgid "Your favorite sites and a search over these sites only"
+msgstr ""
+
 msgid "Your own list of videos, in folders of your own (MENU key on a video: \"Add to Watchlist\")"
 msgstr "Váš vlastný zoznam videí vo vlastných priečinkoch (tlačidlo MENU na videu: \"Pridať do zoznamu na pozretie\")"
 
@@ -7540,6 +7757,9 @@ msgstr "upraviť vybranú položku (ako OK)"
 msgid "enable / disable manual reordering"
 msgstr "zapnúť / vypnúť ručnú zmenu poradia"
 
+msgid "entries"
+msgstr ""
+
 msgid "expired"
 msgstr ""
 
@@ -7581,6 +7801,9 @@ msgstr "sivá"
 
 msgid "green"
 msgstr "zelená"
+
+msgid "has been added to the downloading queue."
+msgstr ""
 
 msgid "hd"
 msgstr "hd"
@@ -7654,6 +7877,9 @@ msgstr "limetková"
 msgid "line"
 msgstr "riadok"
 
+msgid "lines"
+msgstr ""
+
 msgid "loaded (no version)"
 msgstr "načítané (bez verzie)"
 
@@ -7713,6 +7939,9 @@ msgstr "predvoľby prehrávača filmov"
 
 msgid "navy"
 msgstr "námornícka modrá"
+
+msgid "needs a GUI restart"
+msgstr ""
 
 msgid "netu/hqq: the player check failed, try again later."
 msgstr "netu/hqq: Kontrola prehrávača zlyhala, skúste to znova neskôr."
@@ -7815,6 +8044,9 @@ msgid "not installed (urllib is used)"
 msgstr ""
 
 msgid "not installed (wget is used)"
+msgstr ""
+
+msgid "not installed yet"
 msgstr ""
 
 msgid "not loadable"
@@ -8028,6 +8260,9 @@ msgstr "menu nemá žiadne zoznamy"
 
 msgid "the menu is empty"
 msgstr "menu je prázdne"
+
+msgid "the old TorrServer did not stop"
+msgstr ""
 
 msgid "the worst"
 msgstr "najhoršie"
