@@ -5,7 +5,6 @@ import os
 import io
 from Plugins.Extensions.IPTVPlayer.components.iptvplayerinit import TranslateTXT as _
 from Plugins.Extensions.IPTVPlayer.tools.iptvtools import printDBG, printExc, getReorderOnReuseEnabled, setReorderOnReuseEnabled, findT9JumpIndex, AtomicWriteText
-from Plugins.Extensions.IPTVPlayer.p2p3.manipulateStrings import ensure_str
 
 from enigma import gRGB
 
@@ -22,15 +21,6 @@ from Plugins.Extensions.IPTVPlayer.components.iptvlcd import infoSummaryIfWanted
 from Tools.NumericalTextInput import NumericalTextInput
 from Tools.LoadPixmap import LoadPixmap
 
-try:
-    text_type = unicode
-    binary_type = str
-    PY2 = True
-except NameError:
-    text_type = str
-    binary_type = bytes
-    PY2 = False
-
 TYPE_SEP = u'|--TYPE--|'
 
 
@@ -38,34 +28,12 @@ def toUnicode(value):
     try:
         if value is None:
             return u''
-        if isinstance(value, text_type):
-            return value
-        if isinstance(value, binary_type):
+        if isinstance(value, bytes):
             return value.decode('utf-8', 'ignore')
-        return text_type(value)
+        return str(value)
     except Exception:
-        try:
-            if PY2:
-                return text_type(str(value), 'utf-8', 'ignore')
-            return text_type(value)
-        except Exception:
-            printExc()
-            return u''
-
-
-def guiSafeStr(value):
-    try:
-        if value is None:
-            return ''
-        return ensure_str(toUnicode(value))
-    except Exception:
-        try:
-            if PY2 and isinstance(value, text_type):
-                return value.encode('utf-8')
-            return str(value)
-        except Exception:
-            printExc()
-            return ''
+        printExc()
+        return u''
 
 
 class HistoryEntry(object):
@@ -247,7 +215,7 @@ class SearchHistoryEditor(Screen):
         self['list'] = IPTVMainNavigatorList()
         lcdFollowList(self)  # LCD: the marked search
 
-        self.setTitle(guiSafeStr(_(u'Edit search history')))
+        self.setTitle(toUnicode(_(u'Edit search history')))
         self.safeSetText(self['key_red'], _(u'Delete'))
         # GREEN toggles manual reordering directly; A-Z/Z-A/reset live in
         # the MENU popup instead. Its label follows the same enable/
@@ -314,7 +282,7 @@ class SearchHistoryEditor(Screen):
 
     def safeSetText(self, widget, value):
         try:
-            widget.setText(guiSafeStr(value))
+            widget.setText(toUnicode(value))
         except Exception:
             printExc()
 
@@ -323,7 +291,7 @@ class SearchHistoryEditor(Screen):
         # __init__ for why (circular import via ihost.py)
         from Plugins.Extensions.IPTVPlayer.components.ihost import CDisplayListItem
         return [
-            (CDisplayListItem(name=guiSafeStr(entry.displayText()), type=CDisplayListItem.TYPE_SEARCH_HISTORY),)
+            (CDisplayListItem(name=toUnicode(entry.displayText()), type=CDisplayListItem.TYPE_SEARCH_HISTORY),)
             for entry in self.entries
         ]
 
@@ -530,7 +498,7 @@ class SearchHistoryEditor(Screen):
             self.session.openWithCallback(
                 self.keyResetSortConfirmed,
                 MessageBox,
-                guiSafeStr(_(u'Reverting to unsorted order will discard unsaved changes. Continue?')),
+                toUnicode(_(u'Reverting to unsorted order will discard unsaved changes. Continue?')),
                 type=MessageBox.TYPE_YESNO,
                 default=False
             )
@@ -568,6 +536,7 @@ class SearchHistoryEditor(Screen):
             else:
                 mode = 0
                 self.entries = self.loadEntriesFromFile()
+                self.reorderOnReuse = getReorderOnReuseEnabled(self.historyFile)
                 removed = self.removeDuplicates()
 
             self.sortMode = mode
@@ -581,10 +550,10 @@ class SearchHistoryEditor(Screen):
 
     def fixJumpTargetAfterSort(self):
         # sorting is a deliberate, explicit ordering - don't let a later
-        # casual reuse (MRU bump-to-top) undo it silently
+        # casual reuse (MRU bump-to-top) undo it silently; written to disk
+        # together with the new order (keySave())
         if self.reorderOnReuse:
             self.reorderOnReuse = False
-            setReorderOnReuseEnabled(self.historyFile, False)
             return True
         return False
 
@@ -634,8 +603,7 @@ class SearchHistoryEditor(Screen):
         if self.manualReorderItemPicked:
             self.showCarryingStatus(idx)
         else:
-            self.dirty = True
-            self.updateStatus()
+            self.updateStatus()  # moveCursor() has set self.dirty if the entry was moved
         printDBG('SearchHistoryEditor.keyManualPickOrDrop pickedAfter=%s' % self.manualReorderItemPicked)
 
     def _getMenuOptionsHeight(self, numItems):
@@ -732,7 +700,7 @@ class SearchHistoryEditor(Screen):
         # fine since nothing in THAT early chain ever imports
         # iptvfavouriteswidgets.py - this file's own case is different
         # because ihost.py imports it directly.
-        from Plugins.Extensions.IPTVPlayer.components.iptvchoicebox import IPTVChoiceBoxWidget, IPTVChoiceBoxItem, openChoiceBox
+        from Plugins.Extensions.IPTVPlayer.components.iptvchoicebox import IPTVChoiceBoxItem, openChoiceBox
         printDBG('SearchHistoryEditor.keyMenu manualReorderMode=%s' % self.manualReorderMode)
         try:
             if self.manualReorderMode:
@@ -783,7 +751,7 @@ class SearchHistoryEditor(Screen):
         self.session.openWithCallback(
             self.addNewCallback,
             virtualKeyboard,
-            title=guiSafeStr(_(u'New entry')),
+            title=toUnicode(_(u'New entry')),
             text=''
         )
 
@@ -836,8 +804,8 @@ class SearchHistoryEditor(Screen):
         self.session.openWithCallback(
             lambda newTitle=None: self.renameCallback(idx, newTitle),
             virtualKeyboard,
-            title=guiSafeStr(_(u'Edit title')),
-            text=guiSafeStr(entry.title)
+            title=toUnicode(_(u'Edit title')),
+            text=toUnicode(entry.title)
         )
 
     def renameCallback(self, idx, newTitle):
@@ -876,7 +844,7 @@ class SearchHistoryEditor(Screen):
         self.session.openWithCallback(
             lambda ret=None: self.deleteCallback(ret, idx),
             MessageBox,
-            guiSafeStr(message),
+            toUnicode(message),
             type=MessageBox.TYPE_YESNO
         )
 
@@ -892,15 +860,18 @@ class SearchHistoryEditor(Screen):
     def keySave(self, closeAfter=False):
         # closeAfter: EXIT -> "Save now?" -> yes; the editor closes when the info box is gone (closing it
         # while the info box is still on top would close a non-current screen)
+        # After a failed write it stays open, the changes would be lost otherwise.
         callback = self.closeAfterSave if closeAfter else None
         if self.manualReorderMode:
-            return
+            self.keyStopManualSort()
         try:
             removed = self.removeDuplicates()
             sts = writeHistoryFile(self.historyFile, self.entries, self.reverseForWrite)
 
             if sts:
                 self.dirty = False
+                if self.reorderOnReuse != getReorderOnReuseEnabled(self.historyFile):
+                    setReorderOnReuseEnabled(self.historyFile, self.reorderOnReuse)
                 self.setEntriesList(self.buildDisplayList(), self.getCurrentIndex())
                 self.updateStatus()
 
@@ -911,10 +882,10 @@ class SearchHistoryEditor(Screen):
                 else:
                     self.openInfoMessage(_(u'Search history saved.'), callback=callback)
             else:
-                self.openInfoMessage(_(u'Error while saving.'), MessageBox.TYPE_ERROR, callback=callback)
+                self.openInfoMessage(_(u'Error while saving.'), MessageBox.TYPE_ERROR)
         except Exception:
             printExc()
-            self.openInfoMessage(_(u'Error while saving.'), MessageBox.TYPE_ERROR, callback=callback)
+            self.openInfoMessage(_(u'Error while saving.'), MessageBox.TYPE_ERROR)
 
     def closeAfterSave(self, ret=None):
         self.close(None)
@@ -922,9 +893,9 @@ class SearchHistoryEditor(Screen):
     def openInfoMessage(self, text, msgType=MessageBox.TYPE_INFO, timeout=4, callback=None):
         try:
             if callback:
-                self.session.openWithCallback(callback, MessageBox, guiSafeStr(text), type=msgType, timeout=timeout)
+                self.session.openWithCallback(callback, MessageBox, toUnicode(text), type=msgType, timeout=timeout)
             else:
-                self.session.open(MessageBox, guiSafeStr(text), type=msgType, timeout=timeout)
+                self.session.open(MessageBox, toUnicode(text), type=msgType, timeout=timeout)
         except Exception:
             printExc()
             if callback:
@@ -938,7 +909,7 @@ class SearchHistoryEditor(Screen):
             self.session.openWithCallback(
                 self.exitCallback,
                 MessageBox,
-                guiSafeStr(_(u'There are unsaved changes. Save now?')),
+                toUnicode(_(u'There are unsaved changes. Save now?')),
                 type=MessageBox.TYPE_YESNO
             )
         else:

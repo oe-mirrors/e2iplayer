@@ -230,7 +230,7 @@ class ArticleContent:
         "quality": "Quality:",
         "subtitles": "Subtitles:",
         "country": "Country:",
-        "language": "Language",
+        "language": "Language:",
         "year": "Year:",
         "released": "Released:",
         "broadcast": "Broadcast:",
@@ -679,7 +679,7 @@ class CHostBase(IHost):
         if self.withSearchHistrory:
             self.setSearchPattern()
             try:
-                if len(self.searchPattern):
+                if len(self.searchPattern) and self.searchPattern != CSearchHistoryHelper.lastPattern:
                     sts, prevPattern = CSearchHistoryHelper.loadLastPattern()
                     if sts and prevPattern != self.searchPattern:
                         CSearchHistoryHelper.saveLastPattern(self.searchPattern)
@@ -792,7 +792,6 @@ class CHostBase(IHost):
             return self.host.getFullIconUrl(url)
 
     def converItem(self, cItem, needUrlResolve=1, needUrlSeparateRequest=1):
-        hostList = []
         hostLinks = []
         type = CDisplayListItem.TYPE_UNKNOWN
         possibleTypesOfSearch = None
@@ -1223,9 +1222,18 @@ class CBaseHostClass:
         if 2 == refresh:  # refresh for more items
             currList = self.currList
             self.currList = self.beforeMoreItemList
+            # only rows with the same type, title and url can be equal: no need to compare with the whole list
+
+            def rowKey(item):
+                return (item.get('type'), str(item.get('title')), str(item.get('url')))
+            known = {}
+            for item in self.beforeMoreItemList + self.afterMoreItemList:
+                known.setdefault(rowKey(item), []).append(item)
             for item in currList:
-                if 'more' == item['type'] or (item not in self.beforeMoreItemList and item not in self.afterMoreItemList):
+                sameKey = known.setdefault(rowKey(item), [])
+                if 'more' == item['type'] or item not in sameKey:
                     self.currList.append(item)
+                    sameKey.append(item)
             self.currList.extend(self.afterMoreItemList)
             self.beforeMoreItemList = []
             self.afterMoreItemList = []

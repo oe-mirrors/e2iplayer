@@ -180,7 +180,7 @@ class IPTVMainNavigatorList(IPTVListComponentBase):
         if skinRow:
             try:
                 self.skinRowHeight = self.l.getItemSize().height()
-                if self.skinRowHeight > 0 and skinchrome.listFontScale() != 1.0:
+                if self.skinRowHeight > 0:
                     self.applyListFont()
             except Exception:
                 printExc()
@@ -534,7 +534,46 @@ class IPTVMoviePlayerChoiceBoxList(IPTVMainNavigatorList):
         return res
 
 
-class IPTVActionChoiceBoxList(IPTVMainNavigatorList):
+class _ActionIconChoiceBoxList(IPTVMainNavigatorList):
+    # an options popup with an icon per option: the subclass brings the table (option id -> icon file) and, when
+    # its privateData is not the plain id, how the id is read from it; an unknown option has no icon
+    ACTION_ICON_MAP = {}
+
+    def __init__(self):
+        IPTVMainNavigatorList.__init__(self)
+        self.actionIconPIX = {}
+
+    def onDestroy(self):
+        IPTVMainNavigatorList.onDestroy(self)
+        self.actionIconPIX = {}
+
+    def _iconFilename(self, privateData):
+        return self.ACTION_ICON_MAP.get(privateData) if isinstance(privateData, str) else None
+
+    def _iconForItem(self, item):
+        filename = self._iconFilename(getattr(item, 'privateData', None))
+        if not filename:
+            return None
+        if filename not in self.actionIconPIX:
+            try:
+                self.actionIconPIX[filename] = LoadPixmap(cached=True, path=GetIconDir(filename))
+            except Exception:
+                self.actionIconPIX[filename] = None
+        return self.actionIconPIX[filename]
+
+    def buildEntry(self, item):
+        width = self.l.getItemSize().width()
+        height = self.l.getItemSize().height()
+        icon = self._iconForItem(item)
+        textX = self.ICON_X + self.ICON_W + 5 if icon is not None else 5
+        res = [None, (eListboxPythonMultiContent.TYPE_TEXT, textX, 0, width - textX, height, 1, RT_HALIGN_LEFT | RT_VALIGN_CENTER, item.name)]
+        if icon is not None:
+            x, y, w, h = fitPixmapInBox(icon, self.ICON_X, self.ICON_Y, self.ICON_W, self.ICON_H)
+            res.append(MultiContentEntryPixmapAlphaBlend(pos=(x, y), size=(w, h), png=icon, flags=BT_SCALE))
+        return res
+
+
+class IPTVActionChoiceBoxList(_ActionIconChoiceBoxList):
     # used for the "Select action" popup (iptvplayerwidget.py's
     # menu_pressed()/requestCustomActionFromHost()): options come from two
     # sources - the core itself adds "Add/Remove favorites"
@@ -580,48 +619,13 @@ class IPTVActionChoiceBoxList(IPTVMainNavigatorList):
         'umount_iso_file': 'RemoveItem.png',
     }
 
-    def __init__(self):
-        IPTVMainNavigatorList.__init__(self)
-        self.actionIconPIX = {}
-
-    def onCreate(self):
-        IPTVMainNavigatorList.onCreate(self)
-        self.actionIconPIX = {}
-        allFilenames = set(self.ICON_MAP.values()) | set(self.ACTION_ICON_MAP.values())
-        for filename in allFilenames:
-            try:
-                self.actionIconPIX[filename] = LoadPixmap(cached=True, path=GetIconDir(filename))
-            except Exception:
-                self.actionIconPIX[filename] = None
-
-    def onDestroy(self):
-        IPTVMainNavigatorList.onDestroy(self)
-        self.actionIconPIX = {}
-
-    def _iconForItem(self, item):
-        privateData = getattr(item, 'privateData', None)
+    def _iconFilename(self, privateData):
         if not isinstance(privateData, dict):
             return None
-        filename = self.ICON_MAP.get(privateData.get('e2i_menu_action'))
-        if filename is None:
-            filename = self.ACTION_ICON_MAP.get(privateData.get('action'))
-        if filename is None:
-            return None
-        return self.actionIconPIX.get(filename)
-
-    def buildEntry(self, item):
-        width = self.l.getItemSize().width()
-        height = self.l.getItemSize().height()
-        icon = self._iconForItem(item)
-        textX = self.ICON_X + self.ICON_W + 5 if icon is not None else 5
-        res = [None, (eListboxPythonMultiContent.TYPE_TEXT, textX, 0, width - textX, height, 1, RT_HALIGN_LEFT | RT_VALIGN_CENTER, item.name)]
-        if icon is not None:
-            x, y, w, h = fitPixmapInBox(icon, self.ICON_X, self.ICON_Y, self.ICON_W, self.ICON_H)
-            res.append(MultiContentEntryPixmapAlphaBlend(pos=(x, y), size=(w, h), png=icon, flags=BT_SCALE))
-        return res
+        return self.ICON_MAP.get(privateData.get('e2i_menu_action')) or self.ACTION_ICON_MAP.get(privateData.get('action'))
 
 
-class IPTVDMActionChoiceBoxList(IPTVMainNavigatorList):
+class IPTVDMActionChoiceBoxList(_ActionIconChoiceBoxList):
     # used for iptvdmui.py's IPTVDMWidget.ok_pressed() "Select action"
     # popup - unlike IPTVActionChoiceBoxList above (host-specific,
     # dict-shaped privateData), every option here comes from the same
@@ -656,45 +660,11 @@ class IPTVDMActionChoiceBoxList(IPTVMainNavigatorList):
         'DELETE_MARKED': 'DeleteMarkedItem.png',
     }
 
-    def __init__(self):
-        IPTVMainNavigatorList.__init__(self)
-        self.actionIconPIX = {}
-
-    def onCreate(self):
-        IPTVMainNavigatorList.onCreate(self)
-        self.actionIconPIX = {}
-        for filename in set(self.ACTION_ICON_MAP.values()):
-            try:
-                self.actionIconPIX[filename] = LoadPixmap(cached=True, path=GetIconDir(filename))
-            except Exception:
-                self.actionIconPIX[filename] = None
-
-    def onDestroy(self):
-        IPTVMainNavigatorList.onDestroy(self)
-        self.actionIconPIX = {}
-
-    def _iconForItem(self, item):
-        privateData = getattr(item, 'privateData', None)
-        if not isinstance(privateData, tuple) or not privateData:
-            return None
-        filename = self.ACTION_ICON_MAP.get(privateData[0])
-        if filename is None:
-            return None
-        return self.actionIconPIX.get(filename)
-
-    def buildEntry(self, item):
-        width = self.l.getItemSize().width()
-        height = self.l.getItemSize().height()
-        icon = self._iconForItem(item)
-        textX = self.ICON_X + self.ICON_W + 5 if icon is not None else 5
-        res = [None, (eListboxPythonMultiContent.TYPE_TEXT, textX, 0, width - textX, height, 1, RT_HALIGN_LEFT | RT_VALIGN_CENTER, item.name)]
-        if icon is not None:
-            x, y, w, h = fitPixmapInBox(icon, self.ICON_X, self.ICON_Y, self.ICON_W, self.ICON_H)
-            res.append(MultiContentEntryPixmapAlphaBlend(pos=(x, y), size=(w, h), png=icon, flags=BT_SCALE))
-        return res
+    def _iconFilename(self, privateData):
+        return self.ACTION_ICON_MAP.get(privateData[0]) if isinstance(privateData, tuple) and privateData else None
 
 
-class IPTVPlayerSelectOptionChoiceBoxList(IPTVMainNavigatorList):
+class IPTVPlayerSelectOptionChoiceBoxList(_ActionIconChoiceBoxList):
     # used for iptvplayerwidget.py's E2iPlayerWidget.blue_pressed()
     # "Select option" popup (BLUE in the main host/category list) -
     # privateData here is a plain string (the option id itself, e.g.
@@ -755,49 +725,13 @@ class IPTVPlayerSelectOptionChoiceBoxList(IPTVMainNavigatorList):
     # share this one fallback icon instead of getting their own entries
     HOST_ACTION_ICON = 'CustomItem.png'
 
-    def __init__(self):
-        IPTVMainNavigatorList.__init__(self)
-        self.actionIconPIX = {}
-
-    def onCreate(self):
-        IPTVMainNavigatorList.onCreate(self)
-        self.actionIconPIX = {}
-        filenames = set(self.ACTION_ICON_MAP.values())
-        filenames.add(self.HOST_ACTION_ICON)
-        for filename in filenames:
-            try:
-                self.actionIconPIX[filename] = LoadPixmap(cached=True, path=GetIconDir(filename))
-            except Exception:
-                self.actionIconPIX[filename] = None
-
-    def onDestroy(self):
-        IPTVMainNavigatorList.onDestroy(self)
-        self.actionIconPIX = {}
-
-    def _iconForItem(self, item):
-        privateData = getattr(item, 'privateData', None)
-        if not isinstance(privateData, str):
-            return None
-        filename = self.ACTION_ICON_MAP.get(privateData)
-        if filename is None and privateData.startswith('HostAction:'):
-            filename = self.HOST_ACTION_ICON
-        if filename is None:
-            return None
-        return self.actionIconPIX.get(filename)
-
-    def buildEntry(self, item):
-        width = self.l.getItemSize().width()
-        height = self.l.getItemSize().height()
-        icon = self._iconForItem(item)
-        textX = self.ICON_X + self.ICON_W + 5 if icon is not None else 5
-        res = [None, (eListboxPythonMultiContent.TYPE_TEXT, textX, 0, width - textX, height, 1, RT_HALIGN_LEFT | RT_VALIGN_CENTER, item.name)]
-        if icon is not None:
-            x, y, w, h = fitPixmapInBox(icon, self.ICON_X, self.ICON_Y, self.ICON_W, self.ICON_H)
-            res.append(MultiContentEntryPixmapAlphaBlend(pos=(x, y), size=(w, h), png=icon, flags=BT_SCALE))
-        return res
+    def _iconFilename(self, privateData):
+        if isinstance(privateData, str) and privateData.startswith('HostAction:'):
+            return self.HOST_ACTION_ICON
+        return _ActionIconChoiceBoxList._iconFilename(self, privateData)
 
 
-class IPTVPlayerSelectorContextMenuChoiceBoxList(IPTVMainNavigatorList):
+class IPTVPlayerSelectorContextMenuChoiceBoxList(_ActionIconChoiceBoxList):
     # used for playerselector.py's shared _PlayerSelectorListMode.
     # openContextMenu() "Select option" popup (BLUE in PlayerSelectorWidget) -
     # privateData is a plain string again (the option id, e.g.
@@ -845,40 +779,3 @@ class IPTVPlayerSelectorContextMenuChoiceBoxList(IPTVMainNavigatorList):
         'FOLDER_ICON': 'PictureItem.png',
         'FOLDER_OUT': 'RemoveItem.png',
     }
-
-    def __init__(self):
-        IPTVMainNavigatorList.__init__(self)
-        self.actionIconPIX = {}
-
-    def onCreate(self):
-        IPTVMainNavigatorList.onCreate(self)
-        self.actionIconPIX = {}
-        for filename in set(self.ACTION_ICON_MAP.values()):
-            try:
-                self.actionIconPIX[filename] = LoadPixmap(cached=True, path=GetIconDir(filename))
-            except Exception:
-                self.actionIconPIX[filename] = None
-
-    def onDestroy(self):
-        IPTVMainNavigatorList.onDestroy(self)
-        self.actionIconPIX = {}
-
-    def _iconForItem(self, item):
-        privateData = getattr(item, 'privateData', None)
-        if not isinstance(privateData, str):
-            return None
-        filename = self.ACTION_ICON_MAP.get(privateData)
-        if filename is None:
-            return None
-        return self.actionIconPIX.get(filename)
-
-    def buildEntry(self, item):
-        width = self.l.getItemSize().width()
-        height = self.l.getItemSize().height()
-        icon = self._iconForItem(item)
-        textX = self.ICON_X + self.ICON_W + 5 if icon is not None else 5
-        res = [None, (eListboxPythonMultiContent.TYPE_TEXT, textX, 0, width - textX, height, 1, RT_HALIGN_LEFT | RT_VALIGN_CENTER, item.name)]
-        if icon is not None:
-            x, y, w, h = fitPixmapInBox(icon, self.ICON_X, self.ICON_Y, self.ICON_W, self.ICON_H)
-            res.append(MultiContentEntryPixmapAlphaBlend(pos=(x, y), size=(w, h), png=icon, flags=BT_SCALE))
-        return res

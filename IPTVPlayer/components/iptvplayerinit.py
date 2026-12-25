@@ -3,7 +3,7 @@
 ###################################################
 # LOCAL import
 ###################################################
-from Plugins.Extensions.IPTVPlayer.__init__ import _
+from Plugins.Extensions.IPTVPlayer import _
 ###################################################
 # FOREIGN import
 ###################################################
@@ -34,13 +34,28 @@ def IPTVPlayerNeedInit(value=None):
     return gInitIPTVPlayer
 
 
+def _hasOwnHostError():
+    # threads that run a host beside the list on the TV (web interface, batch download, the helpers of the group
+    # search - they collect the messages, asynccall.MainSessionWrapper) keep their error to themselves
+    return getattr(threading.current_thread(), 'e2iWebNotices', None) is not None
+
+
 def SetIPTVPlayerLastHostError(value=""):
     global gSetIPTVPlayerLastHostError
-    gSetIPTVPlayerLastHostError = value
+    if _hasOwnHostError():
+        threading.current_thread().e2iLastHostError = value
+    else:
+        gSetIPTVPlayerLastHostError = value
 
 
 def GetIPTVPlayerLastHostError(clear=True):
     global gSetIPTVPlayerLastHostError
+    if _hasOwnHostError():
+        thread = threading.current_thread()
+        tmp = getattr(thread, 'e2iLastHostError', "")
+        if clear:
+            thread.e2iLastHostError = ""
+        return tmp
     tmp = gSetIPTVPlayerLastHostError
     if clear:
         gSetIPTVPlayerLastHostError = ""

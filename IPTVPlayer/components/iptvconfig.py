@@ -12,7 +12,7 @@
 # LOCAL import
 ###################################################
 from Plugins.Extensions.IPTVPlayer.tools.iptvtools import printExc, GetSkinsList, GetHostsList
-from Plugins.Extensions.IPTVPlayer.__init__ import _
+from Plugins.Extensions.IPTVPlayer import _
 ###################################################
 
 ###################################################
@@ -40,8 +40,6 @@ class ConfigIPTVFileSelection(ConfigDirectory):
 ###################################################
 config.plugins.iptvplayer = ConfigSubsection()
 
-config.plugins.iptvplayer.exteplayer3path = ConfigText(default="", fixed_size=False)
-config.plugins.iptvplayer.set_curr_title = ConfigYesNo(default=False)
 config.plugins.iptvplayer.curr_title_file = ConfigText(default="", fixed_size=False)
 
 config.plugins.iptvplayer.showcover = ConfigYesNo(default=True)
@@ -116,7 +114,6 @@ config.plugins.iptvplayer.IPTVDMNotificationDuration = ConfigSelection(default="
     ("8", "8 " + _("seconds")), ("9", "9 " + _("seconds")), ("10", "10 " + _("seconds"))
 ])
 
-config.plugins.iptvplayer.sortuj = ConfigYesNo(default=True)
 config.plugins.iptvplayer.IPTVWebIterface = ConfigYesNo(default=False)
 config.plugins.iptvplayer.plugin_autostart = ConfigYesNo(default=False)
 config.plugins.iptvplayer.plugin_autostart_method = ConfigSelection(default="wizard", choices=[("wizard", "wizard"), ("infobar", "infobar")])
@@ -193,9 +190,6 @@ config.plugins.iptvplayer.vkcom_password = ConfigSecret(default="", fixed_size=F
 
 config.plugins.iptvplayer.fichiercom_login = ConfigLogin(default="", fixed_size=False)
 config.plugins.iptvplayer.fichiercom_password = ConfigSecret(default="", fixed_size=False)
-
-config.plugins.iptvplayer.iptvplayer_login = ConfigLogin(default="", fixed_size=False)
-config.plugins.iptvplayer.iptvplayer_password = ConfigSecret(default="", fixed_size=False)
 
 config.plugins.iptvplayer.useSubtitlesParserExtension = ConfigYesNo(default=True)
 config.plugins.iptvplayer.subsourceapi = ConfigSecret(default="", fixed_size=False)

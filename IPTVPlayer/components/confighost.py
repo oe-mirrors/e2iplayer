@@ -40,10 +40,6 @@ class ConfigHostMenu(ConfigBaseWidget):
     def __del__(self):
         printDBG("ConfigHostMenu.__del__ ")
 
-    def __onClose(self):
-        printDBG("ConfigHostMenu.__onClose ")
-        ConfigBaseWidget.__onClose(self)
-
     def layoutFinished(self):
         ConfigBaseWidget.layoutFinished(self)
         self.setTitle("E2iPlayer " + (_("[%s] - configuration") % self.hostName))
@@ -140,10 +136,6 @@ class ConfigHostsMenu(ConfigBaseWidget):
     def __del__(self):
         printDBG("ConfigHostsMenu.__del__ ")
 
-    def __onClose(self):
-        printDBG("ConfigHostsMenu.__onClose ")
-        ConfigBaseWidget.__onClose(self)
-
     def layoutFinished(self):
         ConfigBaseWidget.layoutFinished(self)
         self.setTitle(_("%s services configuration") % ('E2iPlayer'))
@@ -168,7 +160,8 @@ class ConfigHostsMenu(ConfigBaseWidget):
     def isOkActive(self):
         curIndex = self["config"].getCurrentIndex()
         if curIndex < len(self.hostsConfigsAvailableList):
-            return self.hostsConfigsAvailableList[curIndex]
+            # same condition as in keyOK()
+            return self.hostsConfigsAvailableList[curIndex] and IsHostEnabled(self.listOfHostsNames[curIndex], switchOnly=True)
         return False
 
     def setOKLabel(self):
@@ -280,7 +273,7 @@ class ConfigHostsMenu(ConfigBaseWidget):
     def changedEntry(self):
         # the host on/off list has no sub options: keep ConfigBaseWidget.changedEntry() (sub option
         # rebuild) out of it (this used to hold the legal warning of the ipla host, now in Backup)
-        pass
+        self.onSelectionChanged()  # only a switched on host has settings: OK hint
 
     def __preparHostsConfigs(self, listOfHostsNames):
         '''

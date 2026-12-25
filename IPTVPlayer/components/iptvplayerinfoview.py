@@ -19,7 +19,7 @@
 #  LogSystemInfoAtStartup() is called from plugin start: it runs the probe
 #  once and writes the full snapshot (incl. binary versions) near the top
 #  of the debug log, so it is already in any log a user shares for
-#  support. The screen reuses that cached result.
+#  support. The screen probes again each time it is opened.
 #
 import os
 import re
@@ -38,7 +38,7 @@ from Plugins.Extensions.IPTVPlayer.components import skinchrome
 from Plugins.Extensions.IPTVPlayer.tools.iptvtools import (
     printDBG, printExc, iptv_system, eConnectCallback, formatBytes, GetImageName,
     GetIPTVPlayerVersion, GetIPTVPlayerComitStamp, GetShortPythonVersion,
-    GetConfigDir, GetTmpDir, GetGstIfdSrc,
+    GetConfigDir, GetTmpDir, GetGstIfdSrc, getDebugMode,
 )
 try:
     from Plugins.Extensions.IPTVPlayer.tools.iptvtools import GetDebugLogPath
@@ -179,7 +179,7 @@ def _log_snapshot(si):
     """Write the full system snapshot into the debug log, at most once per
     log (reset when the log is cleared)."""
     global _SNAPSHOT_LOGGED
-    if _SNAPSHOT_LOGGED:
+    if _SNAPSHOT_LOGGED or not getDebugMode():
         return
     _SNAPSHOT_LOGGED = True
     try:
@@ -658,12 +658,13 @@ class _SystemInfo(object):
 
     # ------------------------------------------------------------- probe
 
-    def runProbe(self, onDone):
+    def runProbe(self, onDone, fresh=False):
         """Fill self._systemBinaries (async) then call onDone(). Uses the
-        module-level cache, so it only ever actually probes once."""
+        module-level cache; fresh=True probes again (a tool may have been
+        installed meanwhile)."""
         global _PROBE_KEEPALIVE
         self._systemBinaries = ""
-        if _PROBE_CACHE:
+        if _PROBE_CACHE and not fresh:
             self._systemBinaries = _PROBE_CACHE
             onDone()
             return
@@ -736,6 +737,7 @@ class IPTVPlayerInfoView(_SystemInfo, Screen):
         self._aboutText = aboutText or self._buildAbout()
         self._systemText = ""
         self._logAutoRefresh = True
+        self._logShown = None  # path, size and time of the log on the page
         self._closed = False
 
         self["text"] = ScrollLabel(" ")
@@ -767,7 +769,7 @@ class IPTVPlayerInfoView(_SystemInfo, Screen):
     # ---------------------------------------------------------------- lifecycle
 
     def _onStart(self):
-        self.runProbe(self._finishSystem)
+        self.runProbe(self._finishSystem, fresh=True)
         self._showPage()
 
     def _onClose(self):
@@ -814,6 +816,7 @@ class IPTVPlayerInfoView(_SystemInfo, Screen):
 
     def _showPage(self):
         self._logTimer.stop()
+        self._logShown = None
         name = PAGE_NAMES.get(self._page, lambda: "")()
         self.setTitle("E2iPlayer - %s  (%d/3)" % (name, self._page + 1))
         self._setSplit()
@@ -861,6 +864,14 @@ class IPTVPlayerInfoView(_SystemInfo, Screen):
         if not logp:
             self["text"].setText(_("The debug log is disabled or set to console output.\n\nEnable it in the E2iPlayer configuration (Debug -> log to file) and reproduce the problem, then come back here."))
             return
+        try:
+            st = os.stat(logp)
+            shown = (logp, st.st_size, st.st_mtime)
+        except Exception:
+            shown = None
+        if shown and shown == self._logShown:
+            return
+        self._logShown = shown
         text = self._tail(logp, LOG_TAIL_BYTES)
         if not text:
             text = _("The debug log file is empty:\n%s") % logp
@@ -905,8 +916,16 @@ class IPTVPlayerInfoView(_SystemInfo, Screen):
         if not logp or not os.path.exists(logp):
             self.session.open(MessageBox, _("The debug log is not active."), type=MessageBox.TYPE_INFO, timeout=6)
             return
-        self.session.openWithCallback(self._clearLogConfirmed, MessageBox,
-                                      _("Clear the debug log file?\n%s") % logp, type=MessageBox.TYPE_YESNO)
+        text = _("Clear the debug log file?\n%s") % logp
+        if self._rotatedLogs(logp):
+            text += "\n\n" + _("The older (rotated) log files are deleted too.")
+        self.session.openWithCallback(self._clearLogConfirmed, MessageBox, text, type=MessageBox.TYPE_YESNO)
+
+    @staticmethod
+    def _rotatedLogs(logp):
+        import glob
+        base, ext = os.path.splitext(logp)
+        return glob.glob(base + "-*" + ext)
 
     def _clearLogConfirmed(self, answer):
         global _SNAPSHOT_LOGGED
@@ -919,9 +938,7 @@ class IPTVPlayerInfoView(_SystemInfo, Screen):
         except Exception:
             printExc()
         try:
-            import glob
-            base, ext = os.path.splitext(logp)
-            for f in glob.glob(base + "-*" + ext):
+            for f in self._rotatedLogs(logp):
                 try:
                     os.remove(f)
                 except Exception:
@@ -964,8 +981,8 @@ def LogSystemInfoAtStartup(force=False):
     global _STARTUP_KEEPALIVE, _SNAPSHOT_LOGGED
     if force:
         _SNAPSHOT_LOGGED = False
-    if _SNAPSHOT_LOGGED:
-        return
+    if _SNAPSHOT_LOGGED or not getDebugMode():
+        return  # nothing to write: the INFO screen and the web interface probe for themselves
     si = _SystemInfo()
     _STARTUP_KEEPALIVE = si
 

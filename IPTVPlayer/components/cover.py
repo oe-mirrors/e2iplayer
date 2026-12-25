@@ -172,7 +172,7 @@ class Cover(Pixmap):
     # ptrPixmap - decoded pixelmap to set
     # filename  - path to image corresponding to pixelmap
     def updatePixmap(self, ptrPixmap, filename):
-        printDBG("updatePixmap %s=%s" % (filename, self.currIcon["FileName"]))
+        printDBG("updatePixmap %s=%s" % (filename, self.currIcon.get("FileName", '')))
         if ptrPixmap is not None:
             self.instance.setPixmap(ptrPixmap)
 
@@ -184,7 +184,12 @@ class Cover(Pixmap):
         self.decoding = False
         ptr = self.picload.getData()
         if '' != self.waitIcon.get('FileName', '') and self.waitIcon.get('FileName', '') != self.currIcon.get('FileName', ''):
-            self.decodeCover(self.waitIcon['FileName'], self.waitIcon['CallBackFun'], self.waitIcon['Ident'])
+            waiting = self.waitIcon
+            if -1 == self.decodeCover(waiting['FileName'], waiting['CallBackFun'], waiting['Ident']):
+                # the picture just decoded was not shown, asked for again it has to be decoded again
+                self.currIcon = {}
+                if waiting['CallBackFun'] is not None:
+                    waiting['CallBackFun']({"Changed": True, "Pixmap": None, "FileName": waiting['FileName'], "Ident": waiting['Ident']})
         elif None is not self.currIcon.get("CallBackFun", None):
             self.currIcon["CallBackFun"]({"Changed": True, "Pixmap": ptr, "FileName": self.currIcon['FileName'], "Ident": self.currIcon["Ident"]})
     # end decodeCallBack(self, picInfo=None):

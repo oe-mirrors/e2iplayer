@@ -30,6 +30,7 @@ from Components.Sources.StaticText import StaticText
 from Components.Input import Input
 from Tools.LoadPixmap import LoadPixmap
 from skin import parseColor
+from xml.sax.saxutils import quoteattr
 ###################################################
 
 
@@ -130,13 +131,13 @@ class IPTVMultipleInputBox(Screen):
         # key bindings: "back" maps to keyCancel same as "red")
         screenHeight = pY + skinchrome.footer_height(1.0)
         self.skin = """
-        <screen name="IPTVMultipleInputBox" position="center,center" size="%d,%d" resolution="1280,720" title="%s" backgroundColor="#34111112" flags="wfNoBorder">
+        <screen name="IPTVMultipleInputBox" position="center,center" size="%d,%d" resolution="1280,720" title=%s backgroundColor="#34111112" flags="wfNoBorder">
             %s
             %s
             %s
         </screen>
         """ % (
-            maxWidth, screenHeight, title,
+            maxWidth, screenHeight, quoteattr(title),
             skinchrome.build_header_auto(iconBase=iconBase),
             skinItems,
             skinchrome.build_footer_auto(screenHeight, iconBase=iconBase, keys=('red', 'green'), showNav=False, showOk=True, showExit=False),
@@ -310,11 +311,6 @@ class IPTVMultipleInputBox(Screen):
         rcinput = eRCInput.getInstance()
         printDBG("setKeyboardMode current_mode[%r] ASCI[%r] none[%r] type_text[%r] intput_type[%r]" % (rcinput.getKeyboardMode(), rcinput.kmAscii, rcinput.kmNone, Input.TEXT, self[self.activeInput].type))
         rcinput.setKeyboardMode(rcinput.kmNone)
-        return
-        if self[self.activeInput].type == Input.TEXT:
-            rcinput.setKeyboardMode(rcinput.kmAscii)
-        else:
-            rcinput.setKeyboardMode(rcinput.kmNone)
 
     def gotAsciiCode(self):
         if self.activeInput == '':

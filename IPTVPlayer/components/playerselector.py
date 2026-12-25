@@ -5,6 +5,7 @@
 #  $Id$
 #  Page Punkte weiter ausseinander - 132
 #  Version dazu gebaut , skin 14 , 227-229
+from os import stat as os_stat
 from os.path import isfile
 from sys import modules
 
@@ -24,14 +25,14 @@ from Tools.Directories import SCOPE_PLUGINS, resolveFilename
 from Tools.LoadPixmap import LoadPixmap
 from Tools.NumericalTextInput import NumericalTextInput
 
-from Plugins.Extensions.IPTVPlayer.__init__ import GRIDSUPPORT, _
+from Plugins.Extensions.IPTVPlayer import GRIDSUPPORT, _
 from Plugins.Extensions.IPTVPlayer.components import skinchrome
 from Plugins.Extensions.IPTVPlayer.components.cover import Cover3
 from Plugins.Extensions.IPTVPlayer.components.iptvchoicebox import IPTVChoiceBoxItem, IPTVChoiceBoxWidget, openChoiceBox
 from Plugins.Extensions.IPTVPlayer.components.iptvlcd import infoSummaryIfWanted, lcdSetInfo, listSummaryIfWanted
 from Plugins.Extensions.IPTVPlayer.components.iptvlist import IPTVPlayerSelectorContextMenuChoiceBoxList, IPTVRadioButtonList, fitPixmapInBox
 from Plugins.Extensions.IPTVPlayer.tools.iptvhostgroups import IsFolderKey
-from Plugins.Extensions.IPTVPlayer.tools.iptvtools import GetAvailableIconSize, GetHostInfo, GetHostListTitle, GetHostOrderDir, GetHostTitle, GetIPTVPlayerVersion, GetIconDir, GetLogoDir, findT9JumpIndex, printDBG, printExc
+from Plugins.Extensions.IPTVPlayer.tools.iptvtools import GetAvailableIconSize, GetHostInfo, GetHostListTitle, GetHostOrderDir, GetHostTitle, GetIPTVPlayerVersion, GetIconDir, GetLogoDir, findT9JumpIndex, getHostsPath, printDBG, printExc
 
 # icons a folder inside a group can get (group icons of PlayerSelector/groups/), "folder" is the plain one
 _FOLDER_ICONS = ('folder', 'moviesandseries', 'cartoonsandanime', 'documentary', 'sport', 'music', 'live', 'news', 'iptv', 'science', 'worldwide', 'others')
@@ -378,23 +379,34 @@ def _getPlayerSelectorLogoPath(key):
     return logoPath
 
 
-_HOST_INFO_CACHE = {}
+_HOST_INFO_CACHE = {}  # host -> (stamp of its file, GetHostInfo())
+
+
+def _hostFileStamp(key):
+    for ext in ('.py', '.pyc'):
+        try:
+            st = os_stat(getHostsPath('host' + key + ext))
+            return (ext, st.st_mtime, st.st_size)
+        except OSError:
+            continue
+    return None
 
 
 def _getHostInfoText(key):
     # "Host: <key>, Last Modified: dd.mm.yyyy[, Version: x]" for the line
     # above the host URL. Date and version come from GetHostInfo() (the host
     # file, or its .pyc on .pyc-only installs); hostxxx's
-    # Host.XXXversion of the loaded module wins when it is loaded. Cached per
-    # session; empty for groups and "config".
-    if key in _HOST_INFO_CACHE:
-        return _HOST_INFO_CACHE[key]
+    # Host.XXXversion of the loaded module wins when it is loaded. The file is
+    # read again when it was replaced; empty for groups and "config".
     if IsFolderKey(key):
         return ""
     text = ""
     try:
         parts = []
-        info = GetHostInfo(key)
+        stamp = _hostFileStamp(key)
+        if key not in _HOST_INFO_CACHE or _HOST_INFO_CACHE[key][0] != stamp:
+            _HOST_INFO_CACHE[key] = (stamp, GetHostInfo(key))
+        info = _HOST_INFO_CACHE[key][1]
         if info.get('modified'):
             parts.append(_("Last Modified: %s") % info['modified'])
         version = getattr(getattr(modules.get('Plugins.Extensions.IPTVPlayer.hosts.host' + key), 'Host', None), 'XXXversion', None) or info.get('version')
@@ -404,7 +416,6 @@ def _getHostInfoText(key):
             text = ", ".join([_("Host: %s") % key] + parts)
     except Exception:
         printExc()
-    _HOST_INFO_CACHE[key] = text
     return text
 
 
@@ -673,6 +684,8 @@ class _PlayerSelectorListMode:
         if not self.currList:
             return
         idx = self["grid"].getSelectedIndex()
+        if idx >= len(self.currList):
+            return
         # kept in sync for the Legacy class's other list-mode methods
         # that still read self.lastSelection directly (harmless extra
         # assignment for the GRIDSUPPORT class, which only reads it
@@ -879,6 +892,42 @@ class _PlayerSelectorListMode:
         TextMSG += '\n\n' + _("Skinners:") + " " + "\n"
         TextMSG += ", ".join(('stein17', 'and others'))
         self.session.open(MessageBox, TextMSG, type=MessageBox.TYPE_INFO)
+
+    def _loadIcon(self, key, iconSize):
+        # Enigma2 keeps 256 pictures: a longer list would push out all others (this screen holds its icons itself)
+        return LoadPixmap(self._itemIcon(key, iconSize), cached=self.numOfItems <= 200)
+
+    def _isLockedItem(self, item):
+        # the entries after the groups of the group list, they stay there (numOfLockedItems)
+        return self.numOfLockedItems > 0 and item[1] in ('config', 'all')
+
+    def _endReordering(self):
+        # before something else changes the list: a picked up entry is dropped where it is
+        if self.reorderingMode:
+            self.changeReorderingMode()
+
+    def _sortByName(self):
+        self._endReordering()
+
+        def sortKey(idx):
+            item = self.currList[idx]
+            return (1, idx) if self._isLockedItem(item) else (0, self._sortKey(item))
+        order = sorted(range(len(self.currList)), key=sortKey)
+        if order != list(range(len(self.currList))):
+            self._markLayoutDirty()
+            self.currList = [self.currList[idx] for idx in order]
+            self.pixmapList = [self.pixmapList[idx] for idx in order]
+        self._entriesChanged()
+
+    def _entriesChanged(self):
+        self.reInitDisplayList()
+        if GRIDSUPPORT or self.listMode:
+            # the cursor keeps its place, so there is no selection event: show the texts of the entry that is there now
+            if self.currList:
+                self.selectionChanged()
+            else:
+                self["statustext"].setText("")
+                self["hostinfo"].setText("")
 
     def _markLayoutDirty(self):
         # in-session flag so "Reset to defaults" (openContextMenu) shows up
@@ -1270,8 +1319,7 @@ class _PlayerSelectorListMode:
         screenwidth = getDesktop(0).size().width()
         FHD = screenwidth and screenwidth == 1920
         WQHD = screenwidth and screenwidth >= 2560
-        self.inList = list(inList)
-        self.currList = self.inList
+        self.currList = list(inList)
         self.numOfItems = len(self.currList)
         self.outList = outList
         self._initGroupContext(groupName, groupObj, folderKey)
@@ -1343,11 +1391,8 @@ class _PlayerSelectorListMode:
         # doesn't exist (each PlayerSelectorWidget class still has its own
         # separate __onClose(), genuinely different between the two -
         # GRIDSUPPORT's reads self["grid"].getSelectedIndex(), Legacy's
-        # reads self.lastSelection and also removes its own __event nav
-        # listener). Each caller registers its own right after calling
-        # this method instead - same reasoning for Legacy's
-        # self.session.nav.event.append(self.__event), which GRIDSUPPORT
-        # has no __event() to call at all.
+        # reads self.lastSelection). Each caller registers its own right
+        # after calling this method instead.
         self.onLayoutFinish.append(self.layoutFinished)
         self.onShown.append(self.updateLcd)
 
@@ -1401,8 +1446,7 @@ if GRIDSUPPORT:
             screenwidth = getDesktop(0).size().width()
             FHD = screenwidth and screenwidth == 1920
             WQHD = screenwidth and screenwidth >= 2560
-            self.inList = list(inList)
-            self.currList = self.inList
+            self.currList = list(inList)
             self.numOfItems = len(self.currList)
             self.outList = outList
 
@@ -1414,10 +1458,7 @@ if GRIDSUPPORT:
             self.lastSelection = PlayerSelectorWidget.LAST_SELECTION.get(self.lastSelectionKey, 0)
 
             # load icons
-            self.pixmapList = []
-            for idx in range(self.numOfItems):
-                icon = self._itemIcon(self.currList[idx][1], self.iconSize)
-                self.pixmapList.append(LoadPixmap(icon))
+            self.pixmapList = [self._loadIcon(item[1], self.iconSize) for item in self.currList]
 
             # grid content geometry (statustext/categorytext/grid position,
             # <templates> pixel sizes) is deliberately NOT auto-scaled and
@@ -1489,9 +1530,6 @@ if GRIDSUPPORT:
         def __onClose(self):
             self.onClose.remove(self.__onClose)
             try:
-                if self.reorderingMode and self.numOfLockedItems > 0:
-                    self.currList.extend(self.inList[len(self.inList) - self.numOfLockedItems:])
-
                 if self.outList != self.currList:
                     for item in self.currList:
                         self.outList.append(item)
@@ -1559,17 +1597,7 @@ if GRIDSUPPORT:
             if ret:
                 ret = ret.privateData
                 if ret == "SORT_NAME":
-                    self.moveIndex = -1
-                    self.reorderingMode = False
-                    beforeOrder = [x[1] for x in self.currList]
-                    self.currList = sorted(self.currList, key=self._sortKey)
-                    if [x[1] for x in self.currList] != beforeOrder:
-                        self._markLayoutDirty()
-                    self.pixmapList = []
-                    for idx in range(self.numOfItems):
-                        icon = self._itemIcon(self.currList[idx][1], self.iconSize)
-                        self.pixmapList.append(LoadPixmap(icon))
-                    self.reInitDisplayList()
+                    self._sortByName()
                 elif ret in ("CHANGE_REORDERING_MODE:ON", "CHANGE_REORDERING_MODE:OFF"):
                     self.changeReorderingMode()
                 elif ret == "IPTVDM":
@@ -1641,11 +1669,12 @@ if GRIDSUPPORT:
                 self.selectionChanged()
 
         def deleteItemAt(self, idx):
+            self._endReordering()
             if idx < self.numOfItems:
                 del self.currList[idx]
                 del self.pixmapList[idx]
                 self._markLayoutDirty()
-                self.reInitDisplayList()
+                self._entriesChanged()
 
         def getSelectedItem(self):
             printDBG(">> PlayerSelectorWidget.getSelectedItem")
@@ -1819,8 +1848,7 @@ else:
             self.listMode = config.plugins.iptvplayer.hostsListType.value in ("S", "P")
             self.simpleListMode = config.plugins.iptvplayer.hostsListType.value == "P"
 
-            self.inList = list(inList)
-            self.currList = self.inList
+            self.currList = list(inList)
             self.outList = outList
             self.numOfItems = len(self.currList)
 
@@ -1840,13 +1868,7 @@ else:
             if self.listMode:
                 # unified with the GRIDSUPPORT class above - see
                 # _PlayerSelectorListMode._initListMode()'s own comment.
-                # self.session.nav.event.append(self.__event) is a no-op
-                # leftover (__event() below just does `pass`) only this
-                # class's icon-grid mode/__onClose() still reference -
-                # kept here rather than in the shared method, which the
-                # GRIDSUPPORT class has no __event() to call at all.
                 self._initListMode(session, inList, outList, numOfLockedItems, groupName, groupObj, groupDisplayName, folderKey)
-                self.session.nav.event.append(self.__event)
                 self.onClose.append(self.__onClose)
                 return
 
@@ -2111,14 +2133,12 @@ else:
             self.skinName = skinchrome.forceInternalSkinName(["PlayerSelectorLegacyGridScreen", "PlayerSelectorScreen", "PlayerSelectorWidget"])
             self.setTitle("E2iPlayer %s" % GetIPTVPlayerVersion())
 
-            self.session.nav.event.append(self.__event)
             self.onClose.append(self.__onClose)
 
-            # load icons
-            self.pixmapList = []
-            for idx in range(0, self.numOfItems):
-                icon = self._itemIcon(self.currList[idx][1], self.IconsSize)
-                self.pixmapList.append(LoadPixmap(icon))
+            # loaded when their page is shown (_getPixmap)
+            self.pixmapList = [None] * self.numOfItems
+            # the entries of numOfLockedItems (with their icons) while the others are reordered
+            self.lockedEntries = []
 
             self.markerPixmap = LoadPixmap(GetIconDir('PlayerSelector/marker/marker%i.png' % self.MarkerSize))
             self.markerPixmapSel = LoadPixmap(GetIconDir('PlayerSelector/marker/markerSel%i.png' % self.MarkerSize))
@@ -2152,7 +2172,7 @@ else:
                     self[strIndex] = Cover3()
                     self["label_%s%s" % (x, y)] = Label("")
 
-            self["statustext"] = Label(self.currList[0][0])
+            self["statustext"] = Label(self.currList[0][0] if self.currList else "")
             self["hostinfo"] = Label("")
 
             self.onLayoutFinish.append(self.onStart)
@@ -2170,11 +2190,10 @@ else:
             printDBG("PlayerSelectorWidget.__del__ --------------------------")
 
         def __onClose(self):
-            self.session.nav.event.remove(self.__event)
             self.onClose.remove(self.__onClose)
             try:
-                if self.reorderingMode and self.numOfLockedItems > 0:
-                    self.currList.extend(self.inList[len(self.inList) - self.numOfLockedItems:])
+                if self.reorderingMode and not self.listMode:
+                    self.currList.extend([item for item, _pixmap in self.lockedEntries])
 
                 if self.outList != self.currList:
                     for item in self.currList:
@@ -2276,6 +2295,11 @@ else:
             self.dispX = 0
             self.dispY = 0
 
+        def _getPixmap(self, idx):
+            if self.pixmapList[idx] is None:
+                self.pixmapList[idx] = self._loadIcon(self.currList[idx][1], self.IconsSize)
+            return self.pixmapList[idx]
+
         def updateIconsList(self, rangeList):
             idx = int(self.currPage * (self.numOfCol * self.numOfRow))
             for y in range(1, self.numOfRow + 1):
@@ -2283,7 +2307,7 @@ else:
                     if idx >= rangeList[0] and idx <= rangeList[1]:
                         strIndex = "cover_%s%s" % (x, y)
                         printDBG("updateIconsList [%s]" % strIndex)
-                        self[strIndex].setPixmap(self.pixmapList[idx])
+                        self[strIndex].setPixmap(self._getPixmap(idx))
                         self["label_%s%s" % (x, y)].setText(self._itemLabel(self.currList[idx][1]))
                     idx += 1
 
@@ -2298,7 +2322,7 @@ else:
                     strIndex = "cover_%s%s" % (x, y)
                     printDBG("updateIcon for self[%s]" % strIndex)
                     if idx < self.numOfItems:
-                        self[strIndex].setPixmap(self.pixmapList[idx])
+                        self[strIndex].setPixmap(self._getPixmap(idx))
                         self[strIndex].show()
                         self["label_%s%s" % (x, y)].setText(self._itemLabel(self.currList[idx][1]))
                         idx += 1
@@ -2310,8 +2334,7 @@ else:
             self["page_marker"].instance.move(ePoint(int(x), y))
 
         def setIdx(self, selIdx):
-            if selIdx > self.numOfItems:
-                selIdx = self.numOfItems
+            selIdx = max(0, min(selIdx, self.numOfItems - 1))
 
             self.dispX = selIdx % self.numOfCol
             self.currLine = int(selIdx / self.numOfCol)
@@ -2350,6 +2373,13 @@ else:
             return
 
         def moveMarker(self, prev_idx=0):
+            if not self.currList:
+                # the last host was removed from the group
+                self.currLine = self.dispX = 0
+                self["marker"].hide()
+                self["statustext"].setText("")
+                self["hostinfo"].setText("")
+                return
             new_idx = int(self.currLine * self.numOfCol + self.dispX)
 
             if self.reorderingItemSelected:
@@ -2443,18 +2473,7 @@ else:
             if ret:
                 ret = ret.privateData
                 if ret == "SORT_NAME":
-                    self.moveIndex = -1
-                    self.reorderingMode = False
-                    beforeOrder = [x[1] for x in self.currList]
-                    self.currList = sorted(self.currList, key=self._sortKey)
-                    if [x[1] for x in self.currList] != beforeOrder:
-                        self._markLayoutDirty()
-                    if not self.listMode:
-                        self.pixmapList = []
-                        for idx in range(self.numOfItems):
-                            icon = self._itemIcon(self.currList[idx][1], self.IconsSize)
-                            self.pixmapList.append(LoadPixmap(icon))
-                    self.reInitDisplayList()
+                    self._sortByName()
                 elif ret in ("CHANGE_REORDERING_MODE:ON", "CHANGE_REORDERING_MODE:OFF"):
                     self.changeReorderingMode()
                 elif ret == "IPTVDM":
@@ -2488,6 +2507,7 @@ else:
             # except list mode still needs its self.lastSelection
             # bookkeeping kept in bounds since it (unlike grid mode's
             # self.pixmapList) isn't index-parallel with self.currList
+            self._endReordering()
             if idx < self.numOfItems:
                 del self.currList[idx]
                 if not self.listMode:
@@ -2506,7 +2526,7 @@ else:
                     if self.lastSelection > 0:
                         self.lastSelection -= 1
                 self._markLayoutDirty()
-                self.reInitDisplayList()
+                self._entriesChanged()
 
         def changeReorderingMode(self):
             printDBG(">> PlayerSelectorWidget.changeReorderingMode")
@@ -2536,22 +2556,16 @@ else:
             if not self.reorderingMode:
                 # entering reordering only makes sense if there's
                 # something left to reorder (numOfItems - locked items >
-                # 0). The exit branch below must only run when reordering
-                # was actually active - it APPENDS self.inList's own
-                # trailing numOfLockedItems items onto self.currList,
-                # which is only correct to undo an earlier "enter" that
-                # actually removed them. Running it unconditionally
-                # (whenever entering wasn't possible) would duplicate
-                # those reserved rows in self.currList, and since
-                # PlayerSelectorWidget.__onClose() copies currList
-                # straight into outList, that duplication could end up
-                # getting persisted as if the reserved rows were real
-                # groups too (see selectGroupCallback()'s own comment in
-                # iptvplayerwidget.py for the save-side half of this fix).
+                # 0). The locked ones are taken out by their key, not by
+                # their place, and put back at the end below.
                 if (self.numOfItems - self.numOfLockedItems) > 0:
                     self.reorderingMode = True
-                    if self.numOfLockedItems > 0:
-                        self.currList = self.currList[:self.numOfLockedItems * -1]
+                    locked = [idx for idx, item in enumerate(self.currList) if self._isLockedItem(item)]
+                    if locked:
+                        self.lockedEntries = [(self.currList[idx], self.pixmapList[idx]) for idx in locked]
+                        for idx in reversed(locked):
+                            del self.currList[idx]
+                            del self.pixmapList[idx]
                         self.reInitDisplayList()
                 else:
                     return
@@ -2559,22 +2573,12 @@ else:
                 if self.reorderingItemSelected:
                     self["marker"].setPixmap(self.markerPixmap)
                 self.reorderingMode = False
-                if self.numOfLockedItems > 0:
-                    self.currList.extend(self.inList[len(self.inList) - self.numOfLockedItems:])
+                # before the list is built again: that moves the marker, and a picked up entry with it
+                self.reorderingItemSelected = False
+                if self.lockedEntries:
+                    self.currList.extend([item for item, _pixmap in self.lockedEntries])
+                    self.pixmapList.extend([pixmap for _item, pixmap in self.lockedEntries])
+                    self.lockedEntries = []
                     self.reInitDisplayList()
 
             self.reorderingItemSelected = False
-
-        def hideWindow(self):
-            self.visible = False
-            self.hide()
-
-        def showWindow(self):
-            self.visible = True
-            self.show()
-
-        def Error(self, error=None):
-            pass
-
-        def __event(self, ev):
-            pass

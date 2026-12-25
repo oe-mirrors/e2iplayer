@@ -73,7 +73,7 @@ from Plugins.Extensions.IPTVPlayer.tools.iptvtools import FreeSpace as iptvtools
                                                           GetE2VideoMode, SetE2VideoMode, TestTmpCookieDir, TestTmpJSCacheDir, \
                                                           ClearTmpCookieDir, ClearTmpJSCacheDir, SetTmpCookieDir, SetTmpJSCacheDir, \
                                                           GetEnabledHostsList, SaveHostsOrderList, formatBytes, getExcMSG, clearExcMSG, \
-                                                          findT9JumpIndex, GetHostLoadInfo
+                                                          findT9JumpIndex, GetHostLoadInfo, SetBackgroundThreadExc
 from Plugins.Extensions.IPTVPlayer.tools.iptvhostgroups import IPTVHostsGroups, IsFolderKey
 from Plugins.Extensions.IPTVPlayer.components.iptvhostpin import AskHostPin, ClearUnlockedHosts, HostNeedsPin, IsHostUnlocked
 from Plugins.Extensions.IPTVPlayer.iptvdm.iptvbuffui import E2iPlayerBufferingWidget
@@ -105,7 +105,7 @@ import Plugins.Extensions.IPTVPlayer.components.asynccall as asynccall
 from Plugins.Extensions.IPTVPlayer.components.playerselector import PlayerSelectorWidget
 from Plugins.Extensions.IPTVPlayer.components.e2ivkselector import GetVirtualKeyboard
 from Plugins.Extensions.IPTVPlayer.components.e2ivk import E2iVKOptionsList, GetKeyHelpItem
-from Plugins.Extensions.IPTVPlayer.__init__ import GRIDSUPPORT
+from Plugins.Extensions.IPTVPlayer import GRIDSUPPORT
 ######################################################
 gDownloadManager = None
 
@@ -708,17 +708,7 @@ class E2iPlayerWidget(Screen):
 
         self.showMessageNoFreeSpaceForIcon = False
         self.iconMenager = None
-        if config.plugins.iptvplayer.showcover.value:
-            if not os_path.exists(config.plugins.iptvplayer.CacheDir.value):
-                iptvtools_mkdirs(config.plugins.iptvplayer.CacheDir.value)
-
-            if iptvtools_FreeSpace(config.plugins.iptvplayer.CacheDir.value, 10):
-                self.iconMenager = IconMenager(downloadNew=True)
-            else:
-                self.showMessageNoFreeSpaceForIcon = True
-                self.iconMenager = IconMenager(downloadNew=False)
-            self.iconMenager.setUpdateCallBack(self.checkIconCallBack)
-            self["list"].setPosterSource(self.getCoverPathOfUrl, self.posterNotShown, Cover.getErrorCoverPath())
+        self._setupIconMenager()
         self.showHostsErrorMessage = True
 
         # the captcha windows (MyE2i) name the host their request comes from
@@ -756,6 +746,7 @@ class E2iPlayerWidget(Screen):
         # see _rememberHistorySelection()/_restoreHistorySelection()
         self._lastHistorySelection = None
         self._isLoadingList = False
+        self._downloadMarkersJob = None
 
         self.visible = True
         self.bufferSize = config.plugins.iptvplayer.requestedBuffSize.value * 1024 * 1024
@@ -1030,9 +1021,9 @@ class E2iPlayerWidget(Screen):
             return
         if None is self["key_nav_icon"].instance:
             # not laid out yet - updateDownloadButton() can run before
-            # onLayoutFinish via the initial list population; the skin's
-            # own declared position already matches the "everything
-            # visible" default, so there's nothing to correct yet
+            # onLayoutFinish via the initial list population; the
+            # positions in the skin already match the state before the
+            # first call, so there's nothing to correct yet
             return
         # memoization guard: self.downloadable affects this layout too
         # (green key slot/color-key start offset below), not just the 4
@@ -1149,14 +1140,13 @@ class E2iPlayerWidget(Screen):
         if self.trailer is not None:
             self.trailer.close()
             self.trailer = None
+        self._abortHostCall()
         self.session.nav.playService(self.currentService)
         self["list"].disconnectSelChanged(self.onSelectionChanged)
+        self._downloadMarkersJob = None
         if None is not self.checkUpdateConsole:
             self.checkUpdateConsole.terminate()
-        if None is not self.iconMenager:
-            self.iconMenager.setUpdateCallBack(None)
-            self.iconMenager.clearDQueue()
-            self.iconMenager = None
+        self._dropIconMenager()
         self.mainTimer_conn = None
         self.mainTimer = None
         self.decodeCoverTimer_conn = None
@@ -1176,12 +1166,44 @@ class E2iPlayerWidget(Screen):
         try:
             asynccall.gMainFunctionsQueueTab[0].setProcFun(None)
             asynccall.gMainFunctionsQueueTab[0].clearQueue()
-            with open("/proc/sys/vm/drop_caches", "w") as f:
-                f.write("1")
         except Exception:
             printExc()
         self.activePlayer = None
         self.stopTorrServer()
+
+    def _setupIconMenager(self):
+        # at the start and after the settings: "Display thumbnails" or the cache folder can have changed
+        wanted = config.plugins.iptvplayer.showcover.value
+        cacheDir = config.plugins.iptvplayer.CacheDir.value
+        if self.iconMenager is not None:
+            if wanted and self.iconMenager.DOWNLOADED_IMAGE_PATH_BASE == cacheDir:
+                return
+            self._dropIconMenager()
+            self["list"].setPosterSource(None)
+            self["cover"].hide()
+        if wanted:
+            if not os_path.exists(cacheDir):
+                iptvtools_mkdirs(cacheDir)
+
+            if iptvtools_FreeSpace(cacheDir, 10):
+                self.iconMenager = IconMenager(downloadNew=True)
+            else:
+                self.showMessageNoFreeSpaceForIcon = True
+                self.iconMenager = IconMenager(downloadNew=False)
+            self.iconMenager.setUpdateCallBack(self.checkIconCallBack)
+            self["list"].setPosterSource(self.getCoverPathOfUrl, self.posterNotShown, Cover.getErrorCoverPath())
+
+    def _dropIconMenager(self):
+        if None is not self.iconMenager:
+            self.iconMenager.setUpdateCallBack(None)
+            self.iconMenager.clearDQueue()
+            self.iconMenager = None
+
+    def _clearIconQueue(self):
+        # a new list: the pictures of the one before are not waited for
+        if self.iconMenager is not None:
+            self.iconMenager.clearDQueue()
+            self["list"].forgetPending()
 
     def stopTorrServer(self):
         # only the TorrServer E2iPlayer started, and not while the download manager still fetches from it
@@ -1190,8 +1212,11 @@ class E2iPlayerWidget(Screen):
         try:
             from Plugins.Extensions.IPTVPlayer.libs import torrserver
             baseUrl = torrserver.getBaseUrl()
-            if gDownloadManager is not None and any(str(item.url).startswith(baseUrl) for item in gDownloadManager.queueUD + gDownloadManager.queueDQ):
-                return
+            if gDownloadManager is not None:
+                for item in gDownloadManager.queueUD + gDownloadManager.queueDQ + gDownloadManager.queueRS:
+                    # (without a url: its link is looked up when its turn comes, it can be one of TorrServer)
+                    if not item.url or str(item.url).startswith(baseUrl):
+                        return
             torrserver.stopOwnServer()
         except Exception:
             printExc()
@@ -1366,10 +1391,7 @@ class E2iPlayerWidget(Screen):
         try:
             hostResult = item.retValue[0] is not None and self.workThread == item.retValue[0]
             if None is item.retValue[0] or self.workThread == item.retValue[0]:
-                if isinstance(item.retValue[1], asynccall.CPQParamsWrapper):
-                    getattr(self, item.clientFunName)(*item.retValue[1])
-                else:
-                    getattr(self, item.clientFunName)(item.retValue[1])
+                getattr(self, item.clientFunName)(item.retValue[1])
             else:
                 printDBG('doProcessProxyQueueItem callback from old workThread[%r][%s]' % (self.workThread, item.retValue))
         except Exception:
@@ -1389,12 +1411,29 @@ class E2iPlayerWidget(Screen):
     def callbackGetList(self, addParam, thread, ret):
         asynccall.gMainFunctionsQueueTab[0].addToQueue("reloadList", [thread, {'add_param': addParam, 'ret': ret}])
 
-    def _requestAbortedList(self):
+    def _abortHostCall(self):
+        # another host or the end of E2iPlayer: the request still running must not fill the next host's list
+        try:
+            if self.isInWorkThread():
+                self.workThread.kill()
+                # a page CH- preset for a Jump that was cut off must not reach a later jump
+                iptvpaging.presetJumpPage(None)
+        except Exception:
+            printExc()
+        # also a result that is waiting in the queue already is dropped by this (doProcessProxyQueueItem)
+        self.workThread = None
+
+    def _requestAbortedList(self, abortedCall=None):
         # EXIT cut a list call off: a host with getAbortedList() (hostxxx: the global search over many sites) may list
         # what it found until then; nothing to show (ERROR) keeps "Operation aborted!" and the hidden list as before
         getAbortedList = getattr(self.host, 'getAbortedList', None)
         if callable(getAbortedList):
-            self.workThread = asynccall.AsyncMethod(getAbortedList, self._abortedListCallback, True)()
+            def abortedList():
+                if abortedCall is not None:
+                    # both use the same host object: the cut off call gets the time to end first
+                    abortedCall.join(1)
+                return getAbortedList()
+            self.workThread = asynccall.AsyncMethod(abortedList, self._abortedListCallback, True)()
 
     def _abortedListCallback(self, thread, ret):
         if ret is not None and ret.status == RetHost.OK and ret.value:
@@ -1425,19 +1464,6 @@ class E2iPlayerWidget(Screen):
         return
 
     def blue_pressed(self):
-        # For Keyboard test
-        # if False:
-        # from Plugins.Extensions.IPTVPlayer.components.e2ivksuggestion import AutocompleteSearch
-        # from Plugins.Extensions.IPTVPlayer.suggestions.google import SuggestionsProvider
-        # self.session.open(GetVirtualKeyboard(), additionalParams={'autocomplete':AutocompleteSearch(SuggestionsProvider(True))})
-        # return
-
-        # For subtitles test
-        if False:
-            from Plugins.Extensions.IPTVPlayer.components.iptvsubdownloader import IPTVSubDownloaderWidget
-            self.session.open(IPTVSubDownloaderWidget, params={'movie_title': 'elementary s02e03'})
-            return
-
         self.stopAutoPlaySequencer()
         if self.host is None or self.activePlayer is None:  # no host loaded (loadHost() failed)
             return
@@ -1692,7 +1718,7 @@ class E2iPlayerWidget(Screen):
             elif ret[1] == 'EDIT_FAV':
                 self.session.openWithCallback(self.editFavouritesCallback, IPTVFavouritesMainWidget)
             elif ret[1] == 'DELETE_FAV':
-                self.session.openWithCallback(self.deleteFavouriteItem, MessageBox, _('Definitely remove from favorites?'), type=MessageBox.TYPE_YESNO, timeout=10)
+                self.session.openWithCallback(self.deleteFavouriteItem, MessageBox, _('Definitely remove from favorites?'), type=MessageBox.TYPE_YESNO, default=False)
             elif ret[1] == 'ADD_USER_LINK':
                 try:
                     currSelIndex = self._getSelHostIndex()
@@ -2036,9 +2062,11 @@ class E2iPlayerWidget(Screen):
 
         # Display icon
         if selItem and '' != selItem.iconimage:
-            self.iconMenager.addToDQueue([selItem.iconimage])
             # check if we have this icon and get the path to this icon on disk
             iconPath = self.getCoverPath(selItem)
+            if ret is None and iconPath in ('', Cover.getErrorCoverPath()):
+                # not on disk yet, or failed (the IconMenager decides when it is tried again)
+                self.iconMenager.addToDQueue([selItem.iconimage])
             printDBG('displayIcon -> getCoverPath: %s' % IconLogName(selItem.iconimage))
             if '' != iconPath and not self["cover"].checkDecodeNeeded(iconPath):
                 self["cover"].show()
@@ -2124,6 +2152,8 @@ class E2iPlayerWidget(Screen):
         # a poster of the grid: like getCoverPath(); a picture that is not on disk yet is downloaded, the
         # IconMenager's callback then reaches the grid through displayIcon()
         if self.iconMenager.isIconFailed(url):
+            # tried again after a while (the IconMenager decides when)
+            self.iconMenager.addToDQueue([url])
             return Cover.getErrorCoverPath()
         path = self.iconMenager.getIconPathFromAAueue(url)
         if not path:
@@ -2273,12 +2303,13 @@ class E2iPlayerWidget(Screen):
             return
         try:
             if self.isInWorkThread():
-                if self.workThread.kill():
+                abortedCall = self.workThread
+                if abortedCall.kill():
                     self.workThread = None
                     self.setStatusTex(_("Operation aborted!"))
                     # a page CH- preset for a Jump that was cut off must not reach a later jump
                     iptvpaging.presetJumpPage(None)
-                    self._requestAbortedList()
+                    self._requestAbortedList(abortedCall)
                 return
         except Exception:
             return
@@ -2949,9 +2980,9 @@ class E2iPlayerWidget(Screen):
                 elif isinstance(item, str):
                     linkList.append(CUrlItem(item, item, 0))
                 else:
-                    printExc("selectResolvedVideoLinks: wrong resolved url type!")
+                    printDBG("selectResolvedVideoLinks: wrong resolved url type!")
         else:
-            printExc()
+            printDBG("selectResolvedVideoLinks: no links, status[%s] message[%s]" % (ret.status, ret.message))
 
         resolvingLink = self._resolvingLinkItem
         self._resolvingLinkItem = None
@@ -3106,6 +3137,7 @@ class E2iPlayerWidget(Screen):
             self.selectGroup()
 
     def _resetHostSelection(self):
+        self._abortHostCall()
         # self.groupObj = None
         self.groupDisplayName = None
         self.group = None
@@ -3336,16 +3368,6 @@ class E2iPlayerWidget(Screen):
                 if title is None:
                     brokenHostList.append('host' + hostName)
                     continue
-
-                # The 'http...' in host titles is annoying on regular choiceBox and impacts sorting.
-                # To simplify choiceBox usage and clearly show service is a webpage, list is build using the "<service name> (<service URL>)" schema.
-                """
-                if (config.plugins.iptvplayer.ListaGraficzna.value is False or 0 == GetAvailableIconSize()) and title[:4] == 'http':
-                    try:
-                        title = ('%s   (%s)') % ('.'.join(title.replace('://', '.').replace('www.', '').split('.')[1:-1]), title)
-                    except Exception:
-                        pass
-                """
                 self.displayHostsList.append((title, hostName))
         self._logHostListBuilt(startTime, 'single list')
         # if there is no order hosts list use old behavior
@@ -3512,6 +3534,7 @@ class E2iPlayerWidget(Screen):
                 failCallBackFun()
 
     def loadHost(self, ret=None):
+        self._abortHostCall()
         self.hostFavTypes = []
         # used / failed link marks only live as long as the host stays open
         self._usedLinkUrls = set()
@@ -4342,9 +4365,7 @@ class E2iPlayerWidget(Screen):
             # always-empty `[]` - hosturllist.py even still has its
             # intended real entries ("Filmy"/"Seriale") commented out -
             # so this branch never actually fires today, but it's real,
-            # reachable code a host could turn back on, unlike
-            # displayListOfHosts()'s dead "Select service" ChoiceBox
-            # above (removed, that one was unreachable text, not code).
+            # reachable code a host could turn back on.
             choiceItems = [IPTVChoiceBoxItem(name=opt[0], privateData=opt[1]) for opt in searchTypes]
             height = self._getMoviePlayerPickerHeight(len(choiceItems))
             openChoiceBox(self.session, {'width': 600, 'height': height, 'current_idx': 0, 'title': _("Search type"), 'options': choiceItems, 'chrome': True, 'footerMargin': 136}, self.selectSearchTypeCallback)
@@ -4447,6 +4468,10 @@ class E2iPlayerWidget(Screen):
         # "List font size" may have changed: this screen's list was built before the settings were opened
         try:
             self["list"].applyListFont()
+        except Exception:
+            printExc()
+        try:
+            self._setupIconMenager()
         except Exception:
             printExc()
         self.selectHost()
@@ -4592,6 +4617,7 @@ class E2iPlayerWidget(Screen):
             # a host may hand out its cached rows again (WatchedFlagHostMixin.getCurrentList): no old marks on them
             listselection.clearMarks(self.currList)
         self._updateRowMarkers()
+        self._clearIconQueue()
         self["list"].setList([(x,) for x in self.currList])
 
         if self.categoryList and isinstance(self.categoryList[-1], CategoryPathEntry):
@@ -4886,8 +4912,10 @@ class E2iPlayerWidget(Screen):
 
     def _updateRowMarkers(self):
         # sets the markers at the end of the rows of the current list: item is already in the
-        # favourites, download state. Cheap: the favourites are read again only when they changed.
+        # favourites, download state. Cheap: the favourites are read again only when they changed, the marker files
+        # and downloads on the disk (it may sleep) are looked up by a thread, applyDownloadMarkers() adds them.
         # "Mark favourite items" / "Mark downloaded items" off: no marker and no colour of that kind.
+        self._downloadMarkersJob = job = []
         try:
             favKeys = frozenset()
             if 'favourites' != self.hostName and config.plugins.iptvplayer.hostfavourites.value and config.plugins.iptvplayer.mark_favourite_items.value:
@@ -4902,16 +4930,46 @@ class E2iPlayerWidget(Screen):
                 idx = item.itemIdx if -1 < item.itemIdx else pos
                 # a host with favourites of its own (hostxxx: favourite sites) sets hostFavourite on the row
                 item.isFavourite = bool(markFavourites and getattr(item, 'hostFavourite', False))
-                item.downloadState = ''
+                prevState, item.downloadState = item.downloadState, iptvdownloaded.STATE_NONE
                 if favKeys and (item.isGoodForFavourites or item.type in self.hostFavTypes):
                     data = self.host.getFavouriteDataOfRow(idx)
                     if data is not None:
                         item.isFavourite = item.isFavourite or IPTVFavourites.getItemIdentityKey(self._getRowsHostName(), self._getRowsHostName(), data) in favKeys
                 if markDownloads and self.isDownloadableType(item.type):
                     hostName, url = self._getRowSource(idx, item)
-                    item.downloadState = iptvdownloaded.getState(iptvdownloaded.getItemKey(hostName, url, item.name), activeKeys)
+                    key = iptvdownloaded.getItemKey(hostName, url, item.name)
+                    if key == '':
+                        continue
+                    if key in activeKeys:
+                        item.downloadState = iptvdownloaded.STATE_ACTIVE
+                        continue
+                    if prevState != iptvdownloaded.STATE_ACTIVE:
+                        item.downloadState = prevState  # until the thread knows better
+                    job.append((item, key))
+            if job:
+                asynccall.AsyncMethod(self._readDownloadMarkers)(job)
         except Exception:
             printExc()
+
+    def _readDownloadMarkers(self, job):
+        SetBackgroundThreadExc()
+        changed = []
+        for item, key in job:
+            if self._downloadMarkersJob is not job:
+                return  # another list or a newer look at this one
+            state = iptvdownloaded.getState(key)
+            if state != item.downloadState:
+                changed.append((item, state))
+        if changed:
+            asynccall.gMainFunctionsQueueTab[0].addToQueue("applyDownloadMarkers", [None, (job, changed)])
+
+    def applyDownloadMarkers(self, params):
+        job, changed = params
+        if self._downloadMarkersJob is not job:
+            return
+        for item, state in changed:
+            item.downloadState = state
+        self["list"].l.invalidate()
 
     def refreshRowMarkers(self, *args):
         # after something changed that the markers show (favourite added/removed, download queued)
@@ -5408,10 +5466,10 @@ class E2iPlayerWidget(Screen):
                 self.requestListFromHost('ForFavItem', currSelIndex, '')
                 return
             elif menuAction == 'REMOVE_FAV_HOST':
-                self.session.openWithCallback(boundFunction(self.removeFavouriteOfHostItem, ret.privateData), MessageBox, _('Definitely remove from favorites?'), type=MessageBox.TYPE_YESNO, timeout=10)
+                self.session.openWithCallback(boundFunction(self.removeFavouriteOfHostItem, ret.privateData), MessageBox, _('Definitely remove from favorites?'), type=MessageBox.TYPE_YESNO, default=False)
                 return
             elif menuAction == 'DELETE_FAV':
-                self.session.openWithCallback(self.deleteFavouriteItem, MessageBox, _('Definitely remove from favorites?'), type=MessageBox.TYPE_YESNO, timeout=10)
+                self.session.openWithCallback(self.deleteFavouriteItem, MessageBox, _('Definitely remove from favorites?'), type=MessageBox.TYPE_YESNO, default=False)
                 return
             elif menuAction == 'TRAILER':
                 self.startTrailer()

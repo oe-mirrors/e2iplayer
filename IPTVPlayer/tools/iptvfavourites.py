@@ -20,7 +20,8 @@ from os import listdir as os_listdir, path as os_path, remove as os_remove, stat
 
 class IPTVFavourites:
     FILE_NAME_MACRO = 'iptv_%s.fav'
-    GROUPS_FILE_NAME = FILE_NAME_MACRO % 'groups'
+    RESERVED_GROUP_ID = 'groups'  # its item file would be the list of all groups
+    GROUPS_FILE_NAME = FILE_NAME_MACRO % RESERVED_GROUP_ID
     # fields of a host's item dict that differ between two listings of the same item, or between the
     # folder of a movie and the movie inside it (the host copies the folder's dict, only "type" is
     # then video instead of category) - the film in a favourite folder counts as the favourite too.
@@ -40,25 +41,22 @@ class IPTVFavourites:
         return self.lastError
 
     def load(self, groupsOnly=False):
+        # False only when the list of groups cannot be read. A group whose own file is broken does not hide the
+        # others: it stays without items, save() leaves its file alone and getLastError() names it
+        self.lastError = ''
         ret = self._loadGroups()
-        if not ret:
-            lastError = self.lastError
-        else:
-            lastError = ''
+        lastError = self.lastError
         if ret and not groupsOnly:
             for idx in range(len(self.groups)):
-                tmpRet = self._loadItems(idx)
-                if tmpRet:
+                if self._loadItems(idx):
                     self.loadedGroups[self.groups[idx]['group_id']] = True
                 else:
-                    ret = False
                     lastError += self.lastError
-        if not ret:
-            self.lastError = lastError
+        self.lastError = lastError
         return ret
 
     def save(self, groupsOnly=False):
-        ret = self._saveGroups()
+        ret = groupsSaved = self._saveGroups()
         if not ret:
             lastError = self.lastError
         else:
@@ -70,7 +68,8 @@ class IPTVFavourites:
                     if not tmpRet:
                         ret = False
                         lastError += self.lastError
-            for key in self.delGroups:
+            # not while the stored list of groups still names them
+            for key in self.delGroups if groupsSaved else ():
                 if self.delGroups[key]:
                     tmpRet = self._delItems(key)
                     if not tmpRet:
@@ -90,7 +89,17 @@ class IPTVFavourites:
     def getGroups(self):
         return self.groups
 
+    @classmethod
+    def isReservedGroupId(cls, group_id):
+        return str(group_id).lower() == cls.RESERVED_GROUP_ID
+
+    def getReservedGroupError(self, group_id):
+        return _("The name \"%s\" is reserved, please choose another one.") % group_id
+
     def addGroup(self, group):
+        if self.isReservedGroupId(group['group_id']):
+            self.lastError = self.getReservedGroupError(group['group_id'])
+            return False
         idx = self._getGroupIdx(group['group_id'])
         if -1 == idx:
             if 'items' not in group:
@@ -140,7 +149,11 @@ class IPTVFavourites:
     def getGroupItems(self, group_id):
         idx = self._getGroupIdx(group_id)
         if -1 != idx:
-            return True, self.groups[idx].get('items', [])
+            if 'items' not in self.groups[idx]:
+                # not loaded, or its file is broken
+                self.lastError = self._getReadError(self._getItemsFilePath(group_id))
+                return False, []
+            return True, self.groups[idx]['items']
         return False, []
 
     def loadGroupItems(self, group_id, force=False):
@@ -157,7 +170,9 @@ class IPTVFavourites:
     def addGroupItem(self, item, group_id):
         idx = self._getGroupIdx(group_id)
         if -1 != idx:
-            items = self.groups[idx].get('items', [])
+            sts, items = self.getGroupItems(group_id)
+            if not sts:
+                return False
             exists = False
             for tmp in items:
                 if tmp.getAsDict() == item.getAsDict():
@@ -165,7 +180,6 @@ class IPTVFavourites:
                     break
             if not exists:
                 items.append(item)
-                self.groups[idx]['items'] = items
                 return True
             else:
                 self.lastError = _("The same item already exists in this group.")
@@ -254,13 +268,19 @@ class IPTVFavourites:
         self.lastError = _("Group with id[%s] not found.") % group_id
         return -1
 
+    def _getItemsFilePath(self, group_id):
+        return os_path.join(self.favDir, IPTVFavourites.FILE_NAME_MACRO % group_id)
+
+    def _getReadError(self, filePath):
+        return _("Error reading file \"%s\".\n") % filePath
+
     def _loadItems(self, groupIdx):
         ret = True
-        filePath = os_path.join(self.favDir, IPTVFavourites.FILE_NAME_MACRO % self.groups[groupIdx]['group_id'])
+        filePath = self._getItemsFilePath(self.groups[groupIdx]['group_id'])
         if os_path.isfile(filePath):
             try:
                 data = self._loadFromFile(filePath)
-                printDBG(data)
+                printDBG("IPTVFavourites._loadItems [%s] length[%d]" % (filePath, len(data)))
                 data = json_loads(data)
                 favItems = []
                 for item in data:
@@ -268,7 +288,7 @@ class IPTVFavourites:
                 self.groups[groupIdx]['items'] = favItems
             except Exception:
                 printExc()
-                self.lastError = _("Error reading file \"%s\".\n") % filePath
+                self.lastError = self._getReadError(filePath)
                 ret = False
         else:
             self.groups[groupIdx]['items'] = []
@@ -280,20 +300,34 @@ class IPTVFavourites:
         if os_path.isfile(filePath):
             try:
                 data = self._loadFromFile(filePath)
-                printDBG(data)
+                printDBG("IPTVFavourites._loadGroups [%s] length[%d]" % (filePath, len(data)))
                 data = json_loads(data)
-                self.groups = data
+                if not isinstance(data, list):
+                    raise ValueError('list of groups expected')
+                self.groups = []
+                for group in data:
+                    # entries that are no group (the file was overwritten by the items of a group named like it)
+                    if not isinstance(group, dict) or not group.get('group_id') or self.isReservedGroupId(group['group_id']):
+                        printDBG("IPTVFavourites._loadGroups entry without a usable group_id left out")
+                        self.lastError = self._getReadError(filePath)
+                        continue
+                    if not group.get('title'):
+                        group['title'] = str(group['group_id'])
+                    self.groups.append(group)
             except Exception:
                 printExc()
-                self.lastError = _("Error reading file \"%s\".\n") % filePath
+                self.lastError = self._getReadError(filePath)
                 ret = False
         else:
             self.groups = []
+        if ret:
+            self.loadedGroups = {}
+            self.delGroups = {}
         return ret
 
     def _delItems(self, groupId):
         ret = True
-        filePath = os_path.join(self.favDir, IPTVFavourites.FILE_NAME_MACRO % groupId)
+        filePath = self._getItemsFilePath(groupId)
         if os_path.isfile(filePath):
             try:
                 os_remove(filePath)
@@ -306,14 +340,15 @@ class IPTVFavourites:
     def _saveItems(self, groupIdx):
         ret = True
         group = self.groups[groupIdx]
-        printDBG("%s" % group)
-        filePath = os_path.join(self.favDir, IPTVFavourites.FILE_NAME_MACRO % group['group_id'])
+        filePath = self._getItemsFilePath(group['group_id'])
         try:
             items = []
             for favItem in group['items']:
                 items.append(favItem.getAsDict())
             data = json_dumps(items)
-            self._saveToFile(filePath, data)
+            printDBG("IPTVFavourites._saveItems [%s] items[%d]" % (filePath, len(items)))
+            if not self._isStored(filePath, data):
+                self._saveToFile(filePath, data)
         except Exception:
             printExc()
             self.lastError = _("Error writing file \"%s\".\n") % filePath
@@ -322,18 +357,25 @@ class IPTVFavourites:
 
     def _saveGroups(self):
         ret = True
+        filePath = os_path.join(self.favDir, IPTVFavourites.GROUPS_FILE_NAME)
         try:
-            from copy import deepcopy
-            groups = deepcopy(self.groups)
-            for item in groups:
-                item.pop("items", None)
-            filePath = os_path.join(self.favDir, IPTVFavourites.GROUPS_FILE_NAME)
+            groups = [{key: value for key, value in group.items() if key != 'items'} for group in self.groups]
             data = json_dumps(groups)
-            self._saveToFile(filePath, data)
+            if not self._isStored(filePath, data):
+                self._saveToFile(filePath, data)
         except Exception:
+            printExc()
             self.lastError = _("Error writing file \"%s\".\n") % filePath
             ret = False
         return ret
+
+    def _isStored(self, filePath, data):
+        # save() goes over every group, most of them unchanged: each write is synced to the flash
+        try:
+            return os_path.isfile(filePath) and self._loadFromFile(filePath) == data
+        except Exception:
+            printExc()
+        return False
 
     def _saveToFile(self, filePath, data, encoding='utf-8'):
         AtomicWriteText(filePath, data, encoding)

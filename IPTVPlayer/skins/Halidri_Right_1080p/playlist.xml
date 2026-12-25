@@ -10,7 +10,7 @@
 	<widget name="headertext" position="80,70" zPosition="1" size="1400,36" font="Regular;22" transparent="1" backgroundColor="background" foregroundColor="#aaffff"/>
 	<widget name="statustext" position="453,240" zPosition="1" size="960,150" font="Regular;20" halign="center" valign="center" transparent="1" backgroundColor="black"/>
 	<widget name="list" position="35,120" zPosition="2" size="1440,680" scrollbarMode="showOnDemand" enableWrapAround="1" transparent="1" backgroundColor="background"/>
-	<widget name="console" position="55,830" zPosition="1" size="1840,340" font="Regular; 22" transparent="1" backgroundColor="background" foregroundColor="white"/>
+	<widget name="console" position="55,830" zPosition="1" size="1840,200" font="Regular; 22" transparent="1" backgroundColor="background" foregroundColor="white"/>
 	<widget name="cover" zPosition="2" position="1550,280" size="240,360" alphatest="blend" borderWidth="2" borderColor="white" backgroundColor="black"/>
 	<widget name="playerlogo" zPosition="4" position="1610,220" size="120,40" alphatest="blend"/>
 	<ePixmap position="35,110" zPosition="4" size="1850,2" pixmap="/usr/lib/enigma2/python/Plugins/Extensions/IPTVPlayer/skins/Halidri_Right_1080p/icons/line2.png" transparent="1"/>

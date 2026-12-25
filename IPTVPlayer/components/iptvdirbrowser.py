@@ -14,7 +14,7 @@ from Plugins.Extensions.IPTVPlayer.tools.iptvtools import printDBG, printExc, mk
 from Plugins.Extensions.IPTVPlayer.components.e2ivkselector import GetVirtualKeyboard
 from Plugins.Extensions.IPTVPlayer.components import skinchrome
 ###################################################
-from Plugins.Extensions.IPTVPlayer.p2p3.manipulateStrings import ensure_str
+from Plugins.Extensions.IPTVPlayer.p2p3.manipulateStrings import ensure_binary
 from Plugins.Extensions.IPTVPlayer.iptvdm.downloaderhelpers import shellQuote
 ###################################################
 # FOREIGN import
@@ -27,6 +27,7 @@ from Components.Label import Label
 from Components.ActionMap import ActionMap
 from Components.Sources.StaticText import StaticText
 from Tools.BoundFunction import boundFunction
+from codecs import getincrementaldecoder
 from os import path as os_path
 ###################################################
 
@@ -147,6 +148,7 @@ class IPTVDirectorySelectorWidget(Screen):
 
         self.tmpData = ''
         self.tmpList = []
+        self.decoder = None
 
     def __del__(self):
         printDBG("IPTVDirectorySelectorWidget.__del__ -------------------------------")
@@ -164,6 +166,7 @@ class IPTVDirectorySelectorWidget(Screen):
         self.onLayoutFinish.remove(self.layoutFinished)
 
     def _iptvDoClose(self, ret=None):
+        self.underClosing = True
         if self.console:
             self.console.sendCtrlC()
         self.close(ret)
@@ -194,6 +197,7 @@ class IPTVDirectorySelectorWidget(Screen):
         printDBG("IPTVDirectorySelectorWidget.currDirChanged")
         self.currDir = self.getCurrentDirectory()
         self["curr_dir"].setText(self.currDir)
+        self.currList = []  # an OK before the new listing is there must not act on the previous folder
         self["list"].setList([])
         self.requestRefresh()
 
@@ -212,6 +216,9 @@ class IPTVDirectorySelectorWidget(Screen):
             deferredAction = self.deferredAction
             self.deferredAction = None
             deferredAction()
+            # the listing was stopped for the action: start it again (does nothing when the action
+            # closed the screen or has already started the listing of another folder)
+            self.requestRefresh()
         else:
             printDBG("IPTVDirectorySelectorWidget.refreshFinished fill list")
             # sort list and set
@@ -225,7 +232,8 @@ class IPTVDirectorySelectorWidget(Screen):
             self.tmpData = ''
 
     def refreshNewData(self, data):
-        self.tmpData += ensure_str(data)
+        # a chunk can end inside a multi-byte character, the decoder keeps the rest for the next one
+        self.tmpData += self.decoder.decode(ensure_binary(data))
         newItems = self.tmpData.split('\n')
         if self.tmpData.endswith('\n'):
             self.tmpData = ''
@@ -269,6 +277,7 @@ class IPTVDirectorySelectorWidget(Screen):
         self.underRefreshing = True
         self.tmpList = []
         self.tmpData = ''
+        self.decoder = getincrementaldecoder('utf-8')('ignore')
         cmd = self.prepareCmd()
         printDBG("IPTVDirectorySelectorWidget.requestRefresh cmd[%s]" % cmd)
         if hasattr(self.console, "setNice"):
@@ -324,7 +333,7 @@ class IPTVDirectorySelectorWidget(Screen):
             else:
                 msg = _("Invalid name.")
             if sts:
-                self.requestRefresh()
+                self.doAction(self.requestRefresh)  # a listing still running may miss the new folder
             else:
                 self.session.open(MessageBox, msg, type=MessageBox.TYPE_INFO, timeout=5)
 

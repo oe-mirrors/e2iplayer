@@ -1,4 +1,4 @@
-<screen position="center,center" size="1920,1081" title="E2iPlayer" flags="wfBorder">
+<screen position="center,center" size="1920,1080" title="E2iPlayer" flags="wfBorder">
 	<widget source="global.CurrentTime" render="Label" position="1573,14" size="120,32" font="Regular; 30" backgroundColor="background" transparent="1" foregroundColor="#bbff" halign="center" zPosition="1" valign="center">
 		<convert type="ClockToText">Default</convert>
 	</widget>
@@ -16,6 +16,6 @@
 	<widget name="spinner_4" zPosition="2" position="873,540" size="16,16" transparent="1" alphatest="blend"/>
 	<widget name="cover" zPosition="2" position="1447,243" size="387,560" alphatest="blend" borderWidth="8" borderColor="white"/>
 	<widget name="playerlogo" zPosition="4" position="1547,137" size="120,40" alphatest="blend"/>
-	<ePixmap pixmap="/usr/lib/enigma2/python/Plugins/Extensions/IPTVPlayer/skins/Estuary_1080p/icons/back-iptv4.png" position="0,0" size="1920,1081" zPosition="-1" alphatest="on" transparent="0"/>
+	<ePixmap pixmap="/usr/lib/enigma2/python/Plugins/Extensions/IPTVPlayer/skins/Estuary_1080p/icons/back-iptv4.png" position="0,0" size="1920,1080" zPosition="-1" alphatest="on" transparent="0"/>
 	<ePixmap pixmap="/usr/lib/enigma2/python/Plugins/Extensions/IPTVPlayer/skins/Estuary_1080p/icons/cover.png" position="1458,256" size="384,544" alphatest="blend" transparent="1" zPosition="4"/>
 </screen>

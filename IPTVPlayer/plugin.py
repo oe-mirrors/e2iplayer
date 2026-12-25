@@ -101,7 +101,7 @@ def runSetup(session):
 def main(session, **kwargs):
     if config.plugins.iptvplayer.pluginProtectedByPin.value:
         from Plugins.Extensions.IPTVPlayer.components.iptvpin import IPTVPinWidget
-        session.openWithCallback(boundFunction(pinCallback, session, runMain, ''), IPTVPinWidget, title=_("Enter pin") + " - " + _("E2iPlayer"))
+        session.openWithCallback(boundFunction(pinCallback, session, runMain, ''), IPTVPinWidget, title=_("Enter pin") + " - E2iPlayer")
     else:
         runMain(session)
 
@@ -116,7 +116,7 @@ class pluginAutostart(Screen):
         self.onShow.remove(self.onStart)
         if config.plugins.iptvplayer.pluginProtectedByPin.value:
             from Plugins.Extensions.IPTVPlayer.components.iptvpin import IPTVPinWidget
-            self.session.openWithCallback(self.iptvPinCallback, IPTVPinWidget, title=_("Enter pin") + " - " + _("E2iPlayer"))
+            self.session.openWithCallback(self.iptvPinCallback, IPTVPinWidget, title=_("Enter pin") + " - E2iPlayer")
         else:
             runMain(self.session, self.iptvDoRunMain)
 
