@@ -5,10 +5,11 @@
 # LOCAL import
 ###################################################
 from Plugins.Extensions.IPTVPlayer.tools.iptvtools import printDBG, printExc, eConnectCallback, rm
-from Plugins.Extensions.IPTVPlayer.tools.iptvtypes import enum, strwithmeta
+from Plugins.Extensions.IPTVPlayer.tools.iptvtypes import strwithmeta
 from Plugins.Extensions.IPTVPlayer.iptvdm.basedownloader import BaseDownloader
 from Plugins.Extensions.IPTVPlayer.iptvdm.iptvdh import DMHelper
 from Plugins.Extensions.IPTVPlayer.iptvdm.downloaderhelpers import ensureText, fsPath, shellQuote, executeConsoleCmd, terminateToolsOfFile, SidecarMixin, H264_FIX_OPTS, h264FixRefused, fixMkvH264Header
+from Plugins.Extensions.IPTVPlayer.libs.pCommon import maskSecrets
 ###################################################
 
 ###################################################
@@ -16,9 +17,6 @@ from Plugins.Extensions.IPTVPlayer.iptvdm.downloaderhelpers import ensureText, f
 ###################################################
 from Components.config import config
 from enigma import eConsoleAppContainer, eTimer
-from time import sleep
-import re
-import datetime
 import os
 try:
     try:
@@ -270,7 +268,7 @@ class HLSDownloader(BaseDownloader, SidecarMixin):
         # ffmpeg's warnings / errors go to the debug log when the remux fails (_remuxLogText)
         cmd += ' -f %s "%s" >"%s" 2>&1 ' % (fmt, shellQuote(self.tempRemuxPath), shellQuote(self._getRemuxLogPath()))
 
-        printDBG("HLSDownloader doStartPostProcess cmd[%s]" % cmd)
+        printDBG("HLSDownloader doStartPostProcess cmd[%s]" % maskSecrets(cmd))
 
         self.console = eConsoleAppContainer()
         self.console_appClosed_conn = eConnectCallback(self.console.appClosed, self._cmdFinished)
@@ -390,7 +388,7 @@ class HLSDownloader(BaseDownloader, SidecarMixin):
         # after it fails the whole call ("No files passed", exit 0 without any output)
         cmd = DMHelper.getBaseHLSDLCmd(self.downloaderParams) + addParams + (' -o "%s"' % shellQuote(self.filePath)) + (' "%s"' % shellQuote(url)) + ' > /dev/null'
 
-        printDBG("HLSDownloader::start cmd[%s]" % cmd)
+        printDBG("HLSDownloader::start cmd[%s]" % maskSecrets(cmd))
 
         self.console = eConsoleAppContainer()
         self.console_appClosed_conn = eConnectCallback(self.console.appClosed, self._cmdFinished)
@@ -456,6 +454,8 @@ class HLSDownloader(BaseDownloader, SidecarMixin):
             fallback = FFMPEGDownloader()
             fallback.allowFinalRename = self.allowFinalRename
             fallback.subscribeFor_Finish(self._fallbackFinished)
+            # it fetches the subtitles itself
+            self._terminateSidecar()
             if fallback.start(self.url, self.filePath, self.downloaderParams) != BaseDownloader.CODE_OK:
                 return False
             printDBG("HLSDownloader hlsdl cannot mux this fMP4 stream -> FFMPEGDownloader takes over")
@@ -565,9 +565,14 @@ class HLSDownloader(BaseDownloader, SidecarMixin):
             return
 
         if terminated:
-            self.status = DMHelper.STS.INTERRUPTED
+            # stopped during the remux: what hlsdl wrote is complete, it keeps the name of its container
+            complete = self.status == DMHelper.STS.POSTPROCESSING and self.localFileSize > 0
+            self.status = DMHelper.STS.DOWNLOADED if complete else DMHelper.STS.INTERRUPTED
             # an aborted remux leaves its half written temp file behind otherwise
             self._cleanUp()
+            if complete:
+                self._renameToContainer(self._detectContainer())
+                self._writeTxtSidecar(self.filePath)
         elif self.status == DMHelper.STS.POSTPROCESSING:
             targetPath = self._getTargetPath(self._getRemuxFormat()[1])
             remuxSize = DMHelper.getFileSize(fsPath(self.tempRemuxPath))
@@ -627,12 +632,11 @@ class HLSDownloader(BaseDownloader, SidecarMixin):
     def _isIncompleteDownload(self, code):
         if self.liveStream:
             return False
-        if self.lastErrorCode:
-            return True
-        if code != 0:
-            # some hlsdl builds exit 1 after the last segment of a complete download
+        if code != 0 or self.lastErrorCode:
+            # some hlsdl builds exit 1 after the last segment of a complete download, and a reported error may be
+            # one it recovered from
             if self._reportedComplete():
-                printDBG("HLSDownloader hlsdl exit code[%r] after the whole duration -> counted as complete" % code)
+                printDBG("HLSDownloader hlsdl exit code[%r] error[%r] after the whole duration -> counted as complete" % (code, self.lastErrorCode))
                 return False
             return True
         # hlsdl exited 0 but the downloaded duration is far short of the playlist
@@ -691,6 +695,8 @@ class HLSDownloader(BaseDownloader, SidecarMixin):
     def getLastError(self):
         if self.fallback is not None:
             return self.fallback.getLastError()
+        if self.lastErrorCode:
+            return self.lastErrorCode, self.lastErrorMsg
         return BaseDownloader.getLastError(self)
 
     def getMimeType(self):

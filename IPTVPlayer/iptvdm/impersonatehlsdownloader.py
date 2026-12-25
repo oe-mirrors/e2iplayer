@@ -17,6 +17,7 @@ from Plugins.Extensions.IPTVPlayer.iptvdm.basedownloader import BaseDownloader
 from Plugins.Extensions.IPTVPlayer.iptvdm.iptvdh import DMHelper
 from Plugins.Extensions.IPTVPlayer.iptvdm.downloaderhelpers import ensureText, fsPath, shellQuote, executeConsoleCmd, terminateToolsOfFile, SidecarMixin
 from Plugins.Extensions.IPTVPlayer.libs import curlimpersonate
+from Plugins.Extensions.IPTVPlayer.libs.pCommon import maskSecrets
 ###################################################
 
 ###################################################
@@ -147,7 +148,7 @@ class ImpersonateHLSDownloader(BaseDownloader, SidecarMixin):
         cmd = '%s "%s" --binary "%s" --tmp "%s" -k%s -o "%s" "%s"' % (getHelperPython(), shellQuote(getHelperScript()),
                                                                      shellQuote(curlimpersonate.getImpersonateBinary()), shellQuote(GetTmpDir()),
                                                                      headerOptions, shellQuote(self.filePath), shellQuote(str(url)))
-        printDBG("ImpersonateHLSDownloader::start cmd[%s]" % cmd)
+        printDBG("ImpersonateHLSDownloader::start cmd[%s]" % maskSecrets(cmd))
 
         self.console = eConsoleAppContainer()
         self.console_appClosed_conn = eConnectCallback(self.console.appClosed, self._cmdFinished)

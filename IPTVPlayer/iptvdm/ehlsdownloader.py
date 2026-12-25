@@ -8,22 +8,19 @@
 ###################################################
 # LOCAL import
 ###################################################
-from Plugins.Extensions.IPTVPlayer.tools.iptvtools import printDBG, printExc, iptv_system, eConnectCallback
-from Plugins.Extensions.IPTVPlayer.tools.iptvtypes import enum, strwithmeta
+from Plugins.Extensions.IPTVPlayer.tools.iptvtools import printDBG, eConnectCallback
+from Plugins.Extensions.IPTVPlayer.tools.iptvtypes import strwithmeta
 from Plugins.Extensions.IPTVPlayer.iptvdm.basedownloader import BaseDownloader
 from Plugins.Extensions.IPTVPlayer.iptvdm.iptvdh import DMHelper
 from Plugins.Extensions.IPTVPlayer.iptvdm.downloaderhelpers import ensureText
 from Plugins.Extensions.IPTVPlayer.iptvdm.hlsdownloader import HLSDownloader
+from Plugins.Extensions.IPTVPlayer.libs.pCommon import maskSecrets
 ###################################################
 
 ###################################################
 # FOREIGN import
 ###################################################
-from Tools.BoundFunction import boundFunction
 from enigma import eConsoleAppContainer
-from time import sleep, time
-import re
-import datetime
 ###################################################
 
 ###################################################
@@ -60,8 +57,8 @@ class EHLSDownloader(HLSDownloader):
         self.em3i8_params = params
 
         printDBG("===================EHLSDownloader===================")
-        printDBG(self.em3u8_url.meta)
-        printDBG(self.em3u8_url.meta.get('iptv_refresh_cmd', ''))
+        printDBG(maskSecrets(self.em3u8_url.meta))
+        printDBG(maskSecrets(self.em3u8_url.meta.get('iptv_refresh_cmd', '')))
         printDBG("=====================================================")
         self.EM3U8linkProv.execute(self.em3u8_url.meta.get('iptv_refresh_cmd', ''))
 
@@ -94,12 +91,20 @@ class EHLSDownloader(HLSDownloader):
                         self.m3u8Url = url
                 self.EM3U8ListData = ''
 
-    def _terminate(self):
-        printDBG("HLSDownloader._terminate")
+    def _cmdFinished(self, code, terminated=False):
+        # hlsdl has ended: nobody needs fresh links any more
+        self._stopLinkProvider()
+        HLSDownloader._cmdFinished(self, code, terminated)
+
+    def _stopLinkProvider(self):
         if self.EM3U8linkProv:
             self.EM3U8linkProv_appClosed_conn = None
             # self.EM3U8linkProv_stdoutAvail_conn = None
             self.EM3U8linkProv_stderrAvail_conn = None
             self.EM3U8linkProv.sendCtrlC()
             self.EM3U8linkProv = None
+
+    def _terminate(self):
+        printDBG("EHLSDownloader._terminate")
+        self._stopLinkProvider()
         return HLSDownloader._terminate(self)

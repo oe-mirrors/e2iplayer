@@ -160,7 +160,7 @@ def env(tmp_path):
 
     _stubModule(PKG + ".components.iptvplayerinit", TranslateTXT=lambda t: t, GetIPTVPlayerLastHostError=getLastHostError)
     _stubModule(PKG + ".components.ihost", RetHost=RetHost, CUrlItem=CUrlItem, CFavItem=CFavItem, IHost=IHost)
-    _stubModule(PKG + ".libs.pCommon", common=types.SimpleNamespace(HOST='UA'))
+    _stubModule(PKG + ".libs.pCommon", maskSecrets=lambda value: value, common=types.SimpleNamespace(HOST='UA'))
 
     def decorateUrl(url, metaParams={}):
         url = strwithmeta(url, dict(getattr(url, 'meta', {})))

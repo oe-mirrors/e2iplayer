@@ -82,6 +82,7 @@ from Plugins.Extensions.IPTVPlayer.iptvdm.iptvdh import DMHelper
 from Plugins.Extensions.IPTVPlayer.iptvdm.downloaderhelpers import SidecarMixin, shellQuote, h264FixOpts, h264FixRefused, fixMkvH264Header, fixMkvH264HeaderWhenDone, MKV_LANG_CODES
 from Plugins.Extensions.IPTVPlayer.components.iptvplayerinit import TranslateTXT as _
 from Plugins.Extensions.IPTVPlayer.libs import dashmpd
+from Plugins.Extensions.IPTVPlayer.libs.pCommon import maskSecrets
 ###################################################
 from Plugins.Extensions.IPTVPlayer.p2p3.manipulateStrings import strDecode
 ###################################################
@@ -475,7 +476,7 @@ class FFMPEGDownloader(BaseDownloader, SidecarMixin):
 
         cmd = '/usr/bin/cmdwrap' + (' "%s" "|" %s ' % (shellQuote(self.fileCmdPath), GetNice() + 2))
 
-        printDBG("FFMPEGDownloader::start cmd[%s]" % cmd)
+        printDBG("FFMPEGDownloader::start cmd[%s]" % maskSecrets(cmd))
 
         self.console = eConsoleAppContainer()
         self.console_appClosed_conn = eConnectCallback(self.console.appClosed, self._cmdFinished)
@@ -827,9 +828,9 @@ class FFMPEGDownloader(BaseDownloader, SidecarMixin):
         return False
 
     def _looksComplete(self, code=None):
-        # unknown duration (livestream / no header) -> nothing to compare against
+        # unknown duration (livestream / no header) -> nothing to compare against, only the exit code
         if self.totalDuration <= 0:
-            return True
+            return code in (0, None) or bool(self._isLiveRecording())
         needed = self.totalDuration * self.DURATION_COMPLETE_RATIO
         if self.downloadDuration >= needed:
             return True
@@ -912,7 +913,7 @@ class FFMPEGDownloader(BaseDownloader, SidecarMixin):
 
         def liveCheck():
             state['live'] = manifestIsLive(url)
-            printDBG("FFMPEGDownloader live check [%s]: %r" % (str(url)[:120], state['live']))
+            printDBG("FFMPEGDownloader live check [%s]: %r" % (maskSecrets(str(url))[:120], state['live']))
 
         from Plugins.Extensions.IPTVPlayer.components.asynccall import AsyncMethod
         AsyncMethod(liveCheck)()

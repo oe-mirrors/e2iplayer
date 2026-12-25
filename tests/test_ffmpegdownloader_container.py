@@ -67,6 +67,7 @@ def ff():
                 "Plugins.Extensions.IPTVPlayer.libs"):
         _stubModule(pkg)
     # the local filtered MPD of a DASH link with a chosen quality
+    _stubModule("Plugins.Extensions.IPTVPlayer.libs.pCommon", maskSecrets=lambda value: value)
     _stubModule("Plugins.Extensions.IPTVPlayer.libs.dashmpd",
                 localManifestUrl=lambda url, startDelay=0: "http://127.0.0.1:8001/dash/t%s.mpd" % (startDelay or "") if getattr(url, "meta", {}).get("iptv_dash_sel") else None)
     types_mod = _load("Plugins.Extensions.IPTVPlayer.tools.iptvtypes", os.path.join(ROOT, "tools", "iptvtypes.py"))

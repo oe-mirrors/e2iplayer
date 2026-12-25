@@ -134,6 +134,7 @@ def _setUp():
     for pkg in ("Components", "Tools", "Plugins", "Plugins.Extensions", PKG, PKG + ".tools", PKG + ".iptvdm",
                 PKG + ".components", PKG + ".p2p3", PKG + ".libs"):
         _stubModule(pkg)
+    _stubModule(PKG + ".libs.pCommon", maskSecrets=lambda value: value)
     _stubModule(PKG + ".tools.iptvtools", printDBG=lambda *a: None, printExc=lambda *a: None, iptv_system=None,
                 eConnectCallback=lambda *a: None, rm=lambda p: None, WriteTextFile=lambda *a: None, GetNice=lambda: 0,
                 KeepDebugArtifact=lambda *a: False)

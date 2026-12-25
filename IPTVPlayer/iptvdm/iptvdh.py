@@ -9,18 +9,15 @@
 # LOCAL import
 ###################################################
 from Plugins.Extensions.IPTVPlayer.tools.iptvtypes import strwithmeta
-from Plugins.Extensions.IPTVPlayer.tools.iptvtools import printDBG, printExc, IsExecutable
+from Plugins.Extensions.IPTVPlayer.tools.iptvtools import printDBG, printExc
 from Plugins.Extensions.IPTVPlayer.tools.iptvtypes import enum
-from Plugins.Extensions.IPTVPlayer.libs.pCommon import common
+from Plugins.Extensions.IPTVPlayer.libs.pCommon import common, maskSecrets
 ###################################################
 
 ###################################################
 # FOREIGN import
 ###################################################
-from Components.config import config
-from Tools.Directories import resolveFilename, SCOPE_PLUGINS
 from Tools.Directories import fileExists
-import datetime
 import os
 import re
 ###################################################
@@ -73,9 +70,6 @@ class DMItemBase:
 
 
 class DMHelper:
-    STATUS_FILE_PATH = '/tmp/iptvdownload'
-    STATUS_FILE_EXT = '.txt'
-
     STS = enum(WAITING='STS_WAITING',
                 DOWNLOADING='STS_DOWNLOADING',
                 DOWNLOADED='STS_DOWNLOADED',
@@ -87,9 +81,6 @@ class DMHelper:
     DOWNLOAD_TYPE = enum(INITIAL='INIT_DOWNLOAD',
                           CONTINUE='CONTINUE_DOWNLOAD',
                           RETRY='RETRY_DOWNLOAD')
-    #
-    DOWNLOADER_TYPE = enum(WGET='WGET_DOWNLOADER',
-                            F4F='F4F_DOWNLOADER')
 
     HEADER_PARAMS = [{'marker': 'Host=', 'name': 'Host'},
                      {'marker': 'Accept=', 'name': 'Accept'},
@@ -226,6 +217,15 @@ class DMHelper:
             return False
 
     @staticmethod
+    def hasResumeFiles(filePath):
+        # what removeResumeFiles() would remove: hlsdl's resume sidecar, the DASH downloader's resume state and parts
+        try:
+            return bool(filePath) and any(os.path.isfile(path) for path in [DMHelper._hlsdlResumeFiles(filePath)[0]] + DMHelper.dashPartFiles(filePath))
+        except Exception:
+            printExc()
+            return False
+
+    @staticmethod
     def removeHlsdlResumeFiles(filePath):
         try:
             if filePath:
@@ -262,27 +262,21 @@ class DMHelper:
     def GET_RTMPDUMP_PATH():
         return '/usr/bin/rtmpdump'
 
-    @staticmethod
-    def getDownloaderType(url):
-        if url.endswith(".f4m"):
-            return DMHelper.DOWNLOADER_TYPE.F4F
-        else:
-            return DMHelper.DOWNLOADER_TYPE.WGET
-
-    @staticmethod
-    def getDownloaderCMD(downItem):
-        if downItem.downloaderType == DMHelper.DOWNLOADER_TYPE.F4F:
-            return DMHelper.getF4fCMD(downItem)
-        else:
-            return DMHelper.getWgetCMD(downItem)
-
     # the containers a video download may end up in (the FFmpeg/HLS downloaders rename e.g. .mp4 -> .ts afterwards)
     VIDEO_FILE_EXTS = ('.mp4', '.mkv', '.ts', '.webm', '.mov', '.flv', '.avi', '.m4v')
 
     @staticmethod
-    def makeUnikalFileName(fileName, withTmpFileName=True, addDateToFileName=False, videoSiblings=False):
+    def nameKey(fileName):
+        # two paths with the same key are one download name: "Name.mp4" becomes "Name.ts" or "Name.mkv" when it is done
+        fileName = str(fileName or '').replace('\\', '/').replace('//', '/')
+        stem, ext = os.path.splitext(fileName)
+        return (stem if ext.lower() in DMHelper.VIDEO_FILE_EXTS else fileName).lower()
+
+    @staticmethod
+    def makeUnikalFileName(fileName, withTmpFileName=True, addDateToFileName=False, videoSiblings=False, taken=()):
         # videoSiblings: a name counts as taken when the same name exists with any video extension - the downloader
         # may still rename the file to its real container, "Name 2.mp4" must not become "Name 2 2.ts" then
+        # taken: names (nameKey) of other downloads whose file is not on the disk yet
         baseName = os.path.basename(fileName).replace('\\', '')
 
         printDBG("DMHelper::makeUnikalFileName(%s, %s, %s, %s) baseName: %s" % (fileName, withTmpFileName, addDateToFileName, videoSiblings, baseName))
@@ -298,7 +292,7 @@ class DMHelper:
                 else:
                     uniqueID = ''
                 newFileName = os.path.dirname(fileName) + os.sep + name + uniqueID + ext
-                if fileExists(newFileName):
+                if fileExists(newFileName) or DMHelper.nameKey(newFileName) in taken:
                     continue
                 if videoSiblings and ext.lower() in DMHelper.VIDEO_FILE_EXTS:
                     stem = os.path.dirname(fileName) + os.sep + name + uniqueID
@@ -368,7 +362,7 @@ class DMHelper:
     def getDownloaderParamFromUrlWithMeta(url, httpHeadersOnly=False):
         # DownloaderCreator also gets plain str urls (article covers, picture player)
         meta = getattr(url, 'meta', None) or {}
-        printDBG("DMHelper.getDownloaderParamFromUrlWithMeta url[%s], url.meta[%r]" % (url, meta))
+        printDBG("DMHelper.getDownloaderParamFromUrlWithMeta url[%s], url.meta[%r]" % (maskSecrets(str(url)), maskSecrets(meta)))
         downloaderParams = {}
         for key in meta:
             if key in DMHelper.HANDLED_HTTP_HEADER_PARAMS:
@@ -404,7 +398,7 @@ class DMHelper:
 
     @staticmethod
     def getBaseWgetCmd(downloaderParams={}):
-        printDBG("getBaseWgetCmd downloaderParams[%r]" % downloaderParams)
+        printDBG("getBaseWgetCmd downloaderParams[%r]" % maskSecrets(downloaderParams))
         from Plugins.Extensions.IPTVPlayer.iptvdm.downloaderhelpers import shellQuote
         headerOptions = ''
         proxyOptions = ''
@@ -440,14 +434,14 @@ class DMHelper:
             wgetContinue = ' --start-pos="%s" ' % shellQuote(downloaderParams['start_pos'])
 
         cmd = DMHelper.GET_WGET_PATH() + wgetContinue + defaultHeader + ' --no-check-certificate ' + headerOptions + proxyOptions
-        printDBG("getBaseWgetCmd return cmd[%s]" % cmd)
+        printDBG("getBaseWgetCmd return cmd[%s]" % maskSecrets(cmd))
         return cmd
 
     @staticmethod
     def getBaseCurlCmd(downloaderParams={}, retries=0):
         # counterpart of getBaseWgetCmd for CurlDownloader, takes the same iptv_wget_* params
         from Plugins.Extensions.IPTVPlayer.iptvdm.downloaderhelpers import shellQuote
-        printDBG("getBaseCurlCmd downloaderParams[%r]" % downloaderParams)
+        printDBG("getBaseCurlCmd downloaderParams[%r]" % maskSecrets(downloaderParams))
         headerOptions = ''
         proxyOptions = ''
         userAgent = ' -A "%s" ' % common.HOST
@@ -478,13 +472,13 @@ class DMHelper:
             options += ' -C - '
 
         cmd = DMHelper.GET_CURL_PATH() + options + userAgent + headerOptions + proxyOptions
-        printDBG("getBaseCurlCmd return cmd[%s]" % cmd)
+        printDBG("getBaseCurlCmd return cmd[%s]" % maskSecrets(cmd))
         return cmd
 
     @staticmethod
     def getBaseHLSDLCmd(downloaderParams={}):
         from Plugins.Extensions.IPTVPlayer.iptvdm.downloaderhelpers import shellQuote
-        printDBG("getBaseHLSDLCmd downloaderParams[%r]" % downloaderParams)
+        printDBG("getBaseHLSDLCmd downloaderParams[%r]" % maskSecrets(downloaderParams))
         headerOptions = ''
         proxyOptions = ''
 
@@ -507,5 +501,5 @@ class DMHelper:
             # stream's DEFAULT one (the plugin has no audio language option of its own)
             from Plugins.Extensions.IPTVPlayer.tools.iptvtools import GetDefaultLang
             cmd += ' -A "%s" ' % shellQuote(GetDefaultLang())
-        printDBG("getBaseHLSDLCmd return cmd[%s]" % cmd)
+        printDBG("getBaseHLSDLCmd return cmd[%s]" % maskSecrets(cmd))
         return cmd

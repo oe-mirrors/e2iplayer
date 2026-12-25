@@ -9,10 +9,11 @@
 # LOCAL import
 ###################################################
 from Plugins.Extensions.IPTVPlayer.tools.iptvtools import printDBG, printExc, iptv_system, eConnectCallback, GetNice, E2PrioFix
-from Plugins.Extensions.IPTVPlayer.tools.iptvtypes import enum, strwithmeta
+from Plugins.Extensions.IPTVPlayer.tools.iptvtypes import strwithmeta
 from Plugins.Extensions.IPTVPlayer.iptvdm.basedownloader import BaseDownloader
 from Plugins.Extensions.IPTVPlayer.iptvdm.iptvdh import DMHelper
 from Plugins.Extensions.IPTVPlayer.iptvdm.downloaderhelpers import ensureText, shellQuote, shellSingleQuote, terminateToolsOfFile
+from Plugins.Extensions.IPTVPlayer.libs.pCommon import maskSecrets
 ###################################################
 
 ###################################################
@@ -20,9 +21,6 @@ from Plugins.Extensions.IPTVPlayer.iptvdm.downloaderhelpers import ensureText, s
 ###################################################
 from Tools.BoundFunction import boundFunction
 from enigma import eConsoleAppContainer
-from time import sleep
-import re
-import datetime
 try:
     try:
         import json
@@ -78,7 +76,7 @@ class F4mDownloader(BaseDownloader):
 
         cmd = DMHelper.GET_F4M_PATH() + ' ' + shellSingleQuote(baseWgetCmd) + (' "%s"' % shellQuote(self.url)) + (' "%s"' % shellQuote(self.filePath)) + (' "%s"' % shellQuote(self.streamSelector)) + ' > /dev/null'
 
-        printDBG("F4mDownloader::start cmd[%s]" % cmd)
+        printDBG("F4mDownloader::start cmd[%s]" % maskSecrets(cmd))
 
         self.console = eConsoleAppContainer()
         self.console_appClosed_conn = eConnectCallback(self.console.appClosed, self._cmdFinished)

@@ -8,7 +8,7 @@
 ###################################################
 # LOCAL import
 ###################################################
-from Plugins.Extensions.IPTVPlayer.tools.iptvtools import printDBG, printExc, iptv_system
+from Plugins.Extensions.IPTVPlayer.tools.iptvtools import printExc, iptv_system
 from Plugins.Extensions.IPTVPlayer.iptvdm.iptvdh import DMHelper
 from Plugins.Extensions.IPTVPlayer.libs.pCommon import common
 ###################################################
@@ -59,6 +59,11 @@ class BaseDownloader:
         # temporary data to calculate download speed
         self.lastUpadateTime = None
         self.prevLocalFileSize = 0
+
+        # set by the download manager: "Download again" of a file that is still there, and the names
+        # (DMHelper.nameKey) of the downloads running at the same time
+        self.replaceExisting = False
+        self.runningNames = ()
 
     def getName(self):
         return "Base"

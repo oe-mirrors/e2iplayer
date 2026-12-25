@@ -18,6 +18,7 @@ from Plugins.Extensions.IPTVPlayer.iptvdm.basedownloader import BaseDownloader
 from Plugins.Extensions.IPTVPlayer.iptvdm.iptvdh import DMHelper
 from Plugins.Extensions.IPTVPlayer.iptvdm.downloaderhelpers import ensureText, fsPath, shellQuote, writeUtf8TextFile, terminateToolsOfFile, SidecarMixin, MKV_LANG_CODES
 from Plugins.Extensions.IPTVPlayer.libs.chapters import parseChapters
+from Plugins.Extensions.IPTVPlayer.libs.pCommon import maskSecrets
 ###################################################
 # FOREIGN import
 ###################################################
@@ -27,10 +28,7 @@ import re
 import datetime
 import os
 import struct
-try:
-    from urllib.parse import urlparse, parse_qs
-except ImportError:
-    from urlparse import urlparse, parse_qs
+from urllib.parse import urlparse, parse_qs
 ###################################################
 
 ###################################################
@@ -55,6 +53,7 @@ class MergeDownloader(BaseDownloader, SidecarMixin):
         self._initSidecarState()
 
         self.knownDurationMs = -1
+        self.replacedPath = ''
 
         self.multi = {'urls': [], 'files': [], 'remote_size': [], 'remote_content_type': [], 'local_size': []}
         self.currIdx = 0
@@ -106,7 +105,8 @@ class MergeDownloader(BaseDownloader, SidecarMixin):
             self._safeRm(basePath + '.chapters.ffmeta')
             # also remove a stale MKV target from a previous aborted run so ffmpeg never
             # has to prompt "Overwrite? [y/N]" on a leftover file (hangs/exits 1 without -y)
-            self._safeRm(basePath + '.mkv')
+            if not self.replacedPath:
+                self._safeRm(basePath + '.mkv')
         except Exception:
             printExc()
 
@@ -126,6 +126,12 @@ class MergeDownloader(BaseDownloader, SidecarMixin):
 
     def getName(self):
         return "MergeDownloader"
+
+    def getFullFileName(self):
+        if self.replacedPath and self.status == DMHelper.STS.INTERRUPTED and os.path.isfile(fsPath(self.replacedPath)):
+            # "Download again" failed: the file of the first time is still there
+            return self.replacedPath
+        return self.filePath
 
     def isWorkingCorrectly(self, callBackFun):
         # merging needs wget too
@@ -334,7 +340,7 @@ class MergeDownloader(BaseDownloader, SidecarMixin):
         self.probeOutData = ''
         inPath = shellQuote(filePath)
         cmd = DMHelper.GET_FFMPEG_PATH() + ' -y -i "{0}"'.format(inPath)
-        printDBG("MergeDownloader _startDurationProbe cmd[%s]" % cmd)
+        printDBG("MergeDownloader _startDurationProbe cmd[%s]" % maskSecrets(cmd))
         self.console = eConsoleAppContainer()
         self.console_appClosed_conn = eConnectCallback(self.console.appClosed, self._cmdFinished)
         self.console_stderrAvail_conn = eConnectCallback(self.console.stderrAvail, self._probeDataAvail)
@@ -485,7 +491,19 @@ class MergeDownloader(BaseDownloader, SidecarMixin):
 
         self.filePath = self._applyDownloadChannelToFilePath(self.originalFilePath)
 
+        if DMHelper.nameKey(self.filePath) in self.runningNames:
+            # with the channel name it is the name of a download that is running: that one's part files would go
+            self.filePath = DMHelper.makeUnikalFileName(self.filePath, False, False, videoSiblings=True, taken=self.runningNames)
+
         presentPath = self._downloadAlreadyPresent(self.filePath)
+        self.replacedPath = ''
+        if presentPath and self.replaceExisting:
+            # "Download again": the file of the first time stays until the new one is complete
+            self.replacedPath = presentPath
+            if self.filePath.lower().endswith('.mkv'):
+                # that was the chapters MKV, the merged file is an MP4 first
+                self.filePath = self._getBasePath(self.filePath) + '.mp4'
+            presentPath = ''
         if presentPath:
             printDBG("MergeDownloader download already present [%s]" % presentPath)
             # the finished file can be the chapters MKV instead of the requested name
@@ -523,7 +541,7 @@ class MergeDownloader(BaseDownloader, SidecarMixin):
 
         if not self.multi['urls'] or len(self.multi['urls']) != len(self.multi['files']):
             # broken merge:// meta - nothing to download
-            printDBG("MergeDownloader wrong merge url [%s]" % self.url)
+            printDBG("MergeDownloader wrong merge url [%s]" % maskSecrets(str(self.url)))
             self.multi = {'urls': [], 'files': [], 'remote_size': [], 'remote_content_type': [], 'local_size': []}
             self.status = DMHelper.STS.ERROR
             self._clearSubtitleData()
@@ -543,7 +561,7 @@ class MergeDownloader(BaseDownloader, SidecarMixin):
         retries = 0
 
         cmd = DMHelper.getBaseWgetCmd(self.downloaderParams) + (' %s -t %d ' % (info, retries)) + '"' + shellQuote(url) + '" -O "' + shellQuote(filePath) + '" > /dev/null'
-        printDBG("doStartDownload cmd[%s]" % cmd)
+        printDBG("doStartDownload cmd[%s]" % maskSecrets(cmd))
 
         self.console = eConsoleAppContainer()
         self.console_appClosed_conn = eConnectCallback(self.console.appClosed, self._cmdFinished)
@@ -577,7 +595,7 @@ class MergeDownloader(BaseDownloader, SidecarMixin):
                 cmd += ' -metadata:s:a:%d title="%s"' % (n, shellQuote(title))
             cmd += ' -disposition:a:%d %s' % (n, 'default' if n == 0 else '0')
         cmd += ' -vcodec copy -acodec copy "{0}" '.format(shellQuote(self.tempMergePath))
-        printDBG("doStartPostProcess cmd[%s]" % cmd)
+        printDBG("doStartPostProcess cmd[%s]" % maskSecrets(cmd))
         self.console = eConsoleAppContainer()
         self.console_appClosed_conn = eConnectCallback(self.console.appClosed, self._cmdFinished)
         self.console_stderrAvail_conn = eConnectCallback(self.console.stderrAvail, self._ffmpegErrDataAvail)
@@ -592,7 +610,7 @@ class MergeDownloader(BaseDownloader, SidecarMixin):
         self.ffmpegErrData = ''
         mkvPath = self._getMkvPath()
         cmd = DMHelper.GET_FFMPEG_PATH() + ' -y -i "{0}" -i "{1}" -map 0 -c copy -map_metadata 1 "{2}" '.format(shellQuote(self.tempMergePath), shellQuote(self.chapterMetaPath), shellQuote(mkvPath))
-        printDBG("MergeDownloader _startMkvChapterMux cmd[%s]" % cmd)
+        printDBG("MergeDownloader _startMkvChapterMux cmd[%s]" % maskSecrets(cmd))
         self.console = eConsoleAppContainer()
         self.console_appClosed_conn = eConnectCallback(self.console.appClosed, self._cmdFinished)
         self.console_stderrAvail_conn = eConnectCallback(self.console.stderrAvail, self._ffmpegErrDataAvail)
@@ -609,6 +627,8 @@ class MergeDownloader(BaseDownloader, SidecarMixin):
         if self.localFileSize > 0:
             self.remoteFileSize = self.localFileSize
             self.status = DMHelper.STS.DOWNLOADED
+            if self.replacedPath and fsPath(self.replacedPath) != fsPath(finalPath):
+                self._safeRm(self.replacedPath)
 
             self._writeTxtSidecar(finalPath)
 

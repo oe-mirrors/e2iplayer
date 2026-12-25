@@ -16,13 +16,14 @@
 # LOCAL import
 ###################################################
 from Plugins.Extensions.IPTVPlayer.tools.iptvtools import printDBG, printExc, eConnectCallback, GetNice, E2PrioFix, GetTmpDir, GetDefaultLang, AtomicWriteBytes
-from Plugins.Extensions.IPTVPlayer.libs.pCommon import common
+from Plugins.Extensions.IPTVPlayer.libs.pCommon import common, maskSecrets
 ###################################################
 # FOREIGN import
 ###################################################
 from Tools.BoundFunction import boundFunction
 from Components.config import config
 from enigma import eConsoleAppContainer
+import glob
 import os
 import re
 import signal
@@ -31,15 +32,6 @@ import threading
 import time
 import zlib
 ###################################################
-
-try:
-    text_type = unicode
-    binary_type = str
-    string_types = (basestring,)
-except NameError:
-    text_type = str
-    binary_type = bytes
-    string_types = (str, bytes)
 
 # H.264 whose SPS sets constraint_set4 + constraint_set5 ("Constrained High", BongaCams rooms ...): the Broadcom
 # decoders of the boxes give sound without a picture. ffmpeg's h264_metadata filter (ffmpeg 5.0+) sets both flags to 0
@@ -260,10 +252,10 @@ def ensureText(data, encoding='utf-8'):
     if data is None:
         return u''
 
-    if isinstance(data, text_type):
+    if isinstance(data, str):
         return data
 
-    if isinstance(data, binary_type):
+    if isinstance(data, bytes):
         try:
             return data.decode(encoding)
         except Exception:
@@ -276,22 +268,13 @@ def ensureText(data, encoding='utf-8'):
                     return u''
 
     try:
-        return text_type(data)
+        return str(data)
     except Exception:
-        try:
-            return text_type(str(data))
-        except Exception:
-            return u''
+        return u''
 
 
 def fsPath(path):
-    path = ensureText(path)
-    try:
-        if text_type is not str:
-            return path.encode('utf-8')
-    except Exception:
-        pass
-    return path
+    return ensureText(path)
 
 
 def executeConsoleCmd(console, cmd):
@@ -311,9 +294,9 @@ def terminateToolsOfFile(filePath, tools=('hlsdl', 'wget', 'curl', 'ffmpeg')):
     killed = []
     try:
         needle = fsPath(filePath)
-        if not isinstance(needle, binary_type):
+        if not isinstance(needle, bytes):
             needle = needle.encode('utf-8', 'replace')
-        toolNames = [t if isinstance(t, binary_type) else t.encode('utf-8') for t in tools]
+        toolNames = [t if isinstance(t, bytes) else t.encode('utf-8') for t in tools]
         if not needle:
             return killed
         myPid = os.getpid()
@@ -678,6 +661,32 @@ def subtitleSidecarFiles(basePath):
     except Exception:
         printExc()
     return sorted(found)
+
+
+def isTempDownloadName(fileName):
+    # the output of a mux still running ("x.iptv.merge.tmp.mp4", "x.iptv.remux.tmp.mkv"): no entry of a file list
+    return re.search(r'\.iptv\.(?:merge|remux)\.tmp\.', fileName) is not None
+
+
+def removeDownloadFiles(fileName):
+    # the file of a download with what was saved for it: .txt, cover, subtitles, ffmpeg's kept command file, the temp
+    # file of a mux cut off by a crash. Never another video of the same base name ("x.mkv" when "x.mp4" goes) - that
+    # one keeps the .txt / cover / subtitles too, they carry the base name only
+    fileName = ensureText(fileName)
+    baseName = os.path.splitext(fileName)[0]
+    candidates = [fileName]
+    videoExts = ('.mp4', '.mkv', '.ts', '.webm', '.mov', '.flv', '.avi', '.m4v')
+    if not any(os.path.isfile(fsPath(baseName + ext)) for ext in videoExts if baseName + ext != fileName):
+        candidates.extend(baseName + ext for ext in ('.txt', '.jpg', '.jpeg'))
+        # "<the path ffmpeg was asked to write>.iptv.cmd" (KeepDebugArtifact()): the download may have been renamed to
+        # its real container since, so any extension
+        pattern = glob.escape(baseName)
+        candidates.extend(glob.glob(pattern + '.*.iptv.cmd') + glob.glob(pattern + '.iptv.remux.tmp.*'))
+        candidates.extend(subtitleSidecarFiles(baseName))
+    for path in candidates:
+        if os.path.isfile(fsPath(path)):
+            printDBG("removeDownloadFiles [%s]" % path)
+            safeRemoveFile(path)
 
 
 class SidecarMixin(object):
@@ -1206,8 +1215,9 @@ class SidecarMixin(object):
             tmpPath = jpgPath + '.new'
             self.sidecarImgTmpPath = tmpPath
 
-            cmd = 'wget --header "User-Agent: %s" --no-check-certificate "%s" -O "%s" > /dev/null 2>&1' % (common.HOST, shellQuote(self.sidecarImg), shellQuote(tmpPath))
-            printDBG("%s sidecar JPG cmd[%s]" % (self.__class__.__name__, cmd))
+            # the download waits for it: a server that hangs must not hold it back (wget: 20 tries of 15 minutes)
+            cmd = 'wget -T 20 -t 2 --header "User-Agent: %s" --no-check-certificate "%s" -O "%s" > /dev/null 2>&1' % (common.HOST, shellQuote(self.sidecarImg), shellQuote(tmpPath))
+            printDBG("%s sidecar JPG cmd[%s]" % (self.__class__.__name__, maskSecrets(cmd)))
 
             self.waitingForSidecar = True
             self.sidecarConsole = eConsoleAppContainer()
