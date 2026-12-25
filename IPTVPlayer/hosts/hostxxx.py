@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-LAST_MODIFIED = "20.12.2026"
+LAST_MODIFIED = "25.12.2026"
 ###################################################
 from Plugins.Extensions.IPTVPlayer.components.ihost import IHost, CDisplayListItem, RetHost, CUrlItem, CBaseHostClass, ArticleContent
 from Plugins.Extensions.IPTVPlayer.libs import ph
@@ -83,8 +83,6 @@ LEMONCAMS_PROVIDERS_URL = (('stripchat', ('https://stripchat.com/%s', 'https://s
 						('cam4', ('https://www.cam4.com/%s', 'https://www.cam4.com')), ('myfreecams', ('https://www.myfreecams.com/#%s', 'https://www.myfreecams.com')))
 
 
-black, white, gray = r'\c00000000', r'\c00??????', r'\c00808080'
-blue, green, red = r'\c000000??', r'\c0000??00', r'\c00??0000'
 yellow, cyan, magenta = r'\c00????00', r'\c0000????', r'\c00??00??'
 ###################################################
 # Config options for HOST
@@ -203,8 +201,17 @@ def loadWatchlist():
 		if stamp is not None:
 			try:
 				with open(path, 'r') as f:
-					loaded = ensure_str_deep(json.loads(f.read()))
-				if isinstance(loaded, dict):
+					text = f.read()
+				try:
+					loaded = ensure_str_deep(json.loads(text))
+				except ValueError:
+					loaded = None
+				if not isinstance(loaded, dict):
+					# (edited by hand, a full disk): kept as .bak, the next change would write an empty list over it
+					printDBG('XXX WATCHLIST: %s cannot be read, kept as .bak' % path)
+					os.rename(path, path + '.bak')
+					stamp = None
+				else:
 					data['root'] = _watchlistEntries(loaded.get('root'))
 					folders = loaded.get('folders')
 					data['folders'] = dict((k, _watchlistEntries(v)) for k, v in folders.items()) if isinstance(folders, dict) else {}
@@ -1934,7 +1941,10 @@ def _infoText(value):
 		value = ', '.join(_infoText(v) for v in value if v)
 	elif isinstance(value, dict):
 		value = value.get('name') or value.get('@id') or ''
+		if '://' in '%s' % value:
+			value = ''  # only a reference to another object
 	value = decodeHtml(re.sub(r'<[^>]+>', ' ', ensure_str('%s' % value)))  # Py2: json.loads() gives unicode
+	value = re.sub(r'</?[A-Za-z][^<>]*>', ' ', value)  # tags that were escaped (TABOOTUBE: "&lt;p&gt;Watch ...")
 	return re.sub(r'\s+', ' ', value).strip()
 
 
@@ -2058,6 +2068,13 @@ def parseVideoPageInfo(data):
 			except Exception:
 				continue
 		objects = obj if isinstance(obj, list) else (obj.get('@graph') or [obj]) if isinstance(obj, dict) else []
+		named = dict((o['@id'], o) for o in objects if isinstance(o, dict) and o.get('@id') and o.get('name'))
+
+		def resolved(value):
+			# [{"@id": "https://.../#person"}] -> the objects of the same block with their names
+			values = value if isinstance(value, list) else [value]
+			return [named.get(v.get('@id'), v) if isinstance(v, dict) and not v.get('name') else v for v in values]
+
 		for o in objects:
 			if not isinstance(o, dict) or 'Video' not in '%s' % o.get('@type', ''):
 				continue
@@ -2079,16 +2096,17 @@ def parseVideoPageInfo(data):
 			if isinstance(rating, dict) and rating.get('ratingValue') not in (None, ''):
 				best = rating.get('bestRating')
 				info.setdefault('rating', ('%s/%s' % (rating['ratingValue'], best)) if best not in (None, '', 100, '100') else ('%s' % rating['ratingValue']) + ('%' if best in (100, '100') else ''))
-			info.setdefault('actors', _infoNames(o.get('actor') or o.get('actors') or []))
+			info.setdefault('actors', _infoNames(resolved(o.get('actor') or o.get('actors') or [])))
 			info.setdefault('categories', _infoNames(o.get('genre') or []))
 			info.setdefault('tags', _infoNames(o.get('keywords') or []))
 			author = o.get('author') or o.get('productionCompany') or ''
-			info.setdefault('production', _infoText(author[0] if isinstance(author, list) and author else author))
+			info.setdefault('production', _infoText(resolved(author)[0] if author else ''))
 			break
 
 	def meta(prop, multi=False):
-		found = [decodeHtml(v) for v in re.findall(r'''<meta[^>]+(?:property|name)=["']%s["'][^>]+content=["']([^"']*)["']''' % re.escape(prop), data)]
-		found += [decodeHtml(v) for v in re.findall(r'''<meta[^>]+content=["']([^"']*)["'][^>]+(?:property|name)=["']%s["']''' % re.escape(prop), data)]
+		# (up to the quote the value started with: "Tom's ..." is no end)
+		found = [decodeHtml(v[1]) for v in re.findall(r'''<meta[^>]+(?:property|name)=["']%s["'][^>]+content=(["'])((?:(?!\1)[\s\S])*)\1''' % re.escape(prop), data)]
+		found += [decodeHtml(v[1]) for v in re.findall(r'''<meta[^>]+content=(["'])((?:(?!\1)[\s\S])*)\1[^>]+(?:property|name)=["']%s["']''' % re.escape(prop), data)]
 		return found if multi else (found[0].strip() if found else '')
 
 	if not info.get('description'):
@@ -3525,11 +3543,15 @@ class IPTVHost(IHost):
 			if not ret or not ret[0]:
 				return RetHost(RetHost.NOT_IMPLEMENTED, value=[])
 			(data['folders'][parent] if parent else data['root']).extend(data['folders'].pop(folderName, []))
-			# its subfolders one level up, merged with a folder of the same name there
-			for old in sorted(watchlistTree(data, folderName)):
-				path = (parent + '/' if parent else '') + old[len(folderName) + 1:]
-				path = watchlistFolderName(data, path) or path  # (the spelling of a folder there, which may differ in case)
-				data['folders'].setdefault(path, []).extend(data['folders'].pop(old))
+			# its subfolders one level up, merged with a folder of the same name there; all taken out first: below a
+			# subfolder named like the deleted folder ("Anna/anna/x") the names would match the ones not moved yet
+			for old, entries in [(old, data['folders'].pop(old)) for old in sorted(watchlistTree(data, folderName))]:
+				path = parent
+				for part in old[len(folderName) + 1:].split('/'):
+					path = path + '/' + part if path else part
+					path = watchlistFolderName(data, path) or path  # (the spelling of a folder there, which may differ in case)
+				watchlistMakeFolder(data, path)
+				data['folders'][path].extend(entries)
 		elif op in ('rename', 'delfolder'):
 			# the folder is gone meanwhile: show the Watchlist as it is now
 			self.currList = self.markWatchedRows(self.currList)
@@ -3632,7 +3654,7 @@ class IPTVHost(IHost):
 		else:
 			options = [IPTVChoiceBoxItem(_('Add item to favorites'), "", {'action': 'host_fav_add', 'xxx_favorite': siteName})]
 		# a site that does not work here: its own switch in the hostxxx settings set to off (on again there)
-		options.append(IPTVChoiceBoxItem('Hide site "%s"' % siteName, "", {'action': 'host_site_hide', 'xxx_hide': siteName}))
+		options.append(IPTVChoiceBoxItem(_('Hide site "%s"') % siteName, "", {'action': 'host_site_hide', 'xxx_hide': siteName}))
 		return RetHost(RetHost.OK, value=options)
 
 	def performCustomAction(self, privateData):
@@ -3649,11 +3671,11 @@ class IPTVHost(IHost):
 			return RetHost(RetHost.OK if done else RetHost.ERROR, value=['refresh'] if done else [])
 		hideName = privateData.get('xxx_hide', '') if isinstance(privateData, dict) else ''
 		if hideName:
-			ret = self.host.sessionEx.waitForFinishOpen(MessageBox, 'Hide site "%s"?\nIt can be switched on again in the hostxxx settings.' % hideName, type=MessageBox.TYPE_YESNO, default=True)
+			ret = self.host.sessionEx.waitForFinishOpen(MessageBox, _('Hide site "%s"?\nIt can be switched on again in the hostxxx settings.') % hideName, type=MessageBox.TYPE_YESNO, default=True)
 			if not ret or not ret[0]:
 				return RetHost(RetHost.NOT_IMPLEMENTED, value=[])
 			if not self.host.hideSite(hideName):
-				return RetHost(RetHost.ERROR, value=['Site "%s" could not be switched off.' % hideName])
+				return RetHost(RetHost.ERROR, value=[_('Site "%s" could not be switched off.') % hideName])
 			return RetHost(RetHost.OK, value=['refresh'])
 		siteName = privateData.get('xxx_favorite', '') if isinstance(privateData, dict) else ''
 		if not siteName:
@@ -4334,7 +4356,7 @@ class _SelfTestSession(object):
 
 
 class Host(CBaseHostClass, XXXParser):
-	XXXversion = "2026.12.20.1"
+	XXXversion = "2026.12.25.1"
 	# a Host of a helper thread of the global search (newSearchWorker()): no retries, no "not found" menu
 	searchWorker = False
 	# while the site self-test runs: the time the current site's requests stop (SELFTEST_SITE_SECONDS), 0 otherwise
@@ -4381,6 +4403,9 @@ class Host(CBaseHostClass, XXXParser):
 		self.favFolderList = []
 		# the HTML pages fetched while a list is built (NEXT_FROM_PAGE reads the pager from them)
 		self.listPages = []
+		# the last page request: None = none yet, True = answered, else its HTTP status (0 = no answer)
+		self.lastRequest = None
+		self.listError = ''
 		# SiteGuarding AntiBot (WordPress): its "Checking your browser" page names the cookie value it wants
 		# (xxxfree.watch answers IPv4 clients with it, box log 10.2026) - per host, sent with every later request
 		self.antibotCookies = {}
@@ -4410,6 +4435,7 @@ class Host(CBaseHostClass, XXXParser):
 			return fetch(url, withAntibot(url, addParams), post_data)
 
 		def getPage(url, addParams={}, post_data=None):
+			self.lastRequest = 0
 			sts, data = fetchPage(url, addParams, post_data)
 			if sts and isinstance(data, basestring) and 'SGAntiBot' in data and ('%s' % url).count('/') >= 2:
 				value = re.search(r'''antibot\s*==\s*window\.atob\(["']([A-Za-z0-9+/=]+)["']\)''', data)
@@ -4421,6 +4447,7 @@ class Host(CBaseHostClass, XXXParser):
 						printExc()
 			if sts and isinstance(data, basestring) and '<a' in data:
 				self.listPages = (self.listPages + [(url, data)])[-3:]
+			self.lastRequest = True if sts else (getattr(self.cm, 'meta', None) or {}).get('status_code') or 0
 			return sts, data
 		self.cm.getPage = getPage
 		self.HTTP_HEADER = self.cm.getDefaultHeader(browser='chrome')
@@ -4444,6 +4471,43 @@ class Host(CBaseHostClass, XXXParser):
 		self.currList = self.mainMenuList = self.listsItems(-1, '', 'main-menu')
 		printDBG('Host getInitList end')
 		return self.currList
+
+	def requestError(self):
+		# the reason when the last page request failed, '' when it was answered or there was none
+		if self.lastRequest is None or self.lastRequest is True:
+			return ''
+		return _('The site did not answer with data (HTTP %s). It may be down or have moved.') % (self.lastRequest or _('no answer'))
+
+	@staticmethod
+	def setHostError(reason):
+		# a reason set by the handler, the parser or pCommon (blocked country, unsupported hoster) says more and stays
+		try:
+			from Plugins.Extensions.IPTVPlayer.components.iptvplayerinit import GetIPTVPlayerLastHostError
+			if GetIPTVPlayerLastHostError(clear=False):
+				return
+		except ImportError:
+			pass
+		SetIPTVPlayerLastHostError(reason)
+
+	def listRows(self, Index, url, handler, site):
+		# listsItems() for the screen, always a list: a handler stopped by a changed page, or one that gives up without a
+		# list, left the user in a "try again" loop. site '' = several sites at once, no single one to blame
+		self.lastRequest, self.listError = None, ''
+		failed = False
+		try:
+			valTab = self.listsItems(Index, url, handler)
+		except Exception:
+			printExc()
+			valTab, failed = [], True
+		if not isinstance(valTab, list):
+			valTab = []
+		if site and not valTab:
+			self.listError = self.requestError()
+			if failed and self.lastRequest is True:
+				self.listError = _('The page layout of %s has changed.') % site
+			if self.listError:
+				self.setHostError(self.listError)
+		return valTab
 
 	def getListForItem(self, Index=0, refresh=0, selItem=None):
 		printDBG('Host getListForItem begin')
@@ -4474,7 +4538,8 @@ class Host(CBaseHostClass, XXXParser):
 			self.MAIN_URL = siteMain
 		multiSearch = (handler == 'SEARCH' and self.SEARCH_proc in ('main-menu', 'FAVORITES-search')) or handler == 'XXXSEARCH-NEW'
 		try:
-			valTab = addListInfo(fixListImages(self.listsItems(Index, url, handler)), self.listPages)
+			valTab = self.listRows(Index, url, handler, '' if multiSearch else ('%s' % handler).split('-')[0])
+			valTab = addListInfo(fixListImages(valTab), self.listPages)
 		finally:
 			self.currList[Index] = sel
 		self.addSiteNextPage(valTab, handler)
@@ -4489,6 +4554,9 @@ class Host(CBaseHostClass, XXXParser):
 			self.addPageItems(valTab, sel, url, page)
 			nextPageLast(valTab)
 			addMenuRow(valTab)
+			if valTab and self.listError:
+				# a later page that failed: only First / Previous Page and Jump are left, the screen names no reason then
+				valTab.insert(0, CDisplayListItem(self.listError, self.listError, CDisplayListItem.TYPE_ARTICLE, [''], '', '', None))
 		if siteMain and isinstance(valTab, list):
 			# the next lists of a search result (its page 2, a category, a Jump) keep the result's site
 			self.keepSiteMain(valTab, siteMain)
@@ -4508,7 +4576,7 @@ class Host(CBaseHostClass, XXXParser):
 		return len([favName for favName in loadFavorites() if favName in self.mainMenuSites])
 
 	def favoritesRow(self, favCount):
-		return CDisplayListItem('+++ ' + _('Favorites') + ' +++ (%d)' % favCount, 'Your favorite sites and a search over these sites only', CDisplayListItem.TYPE_CATEGORY, [''], 'FAVORITES', '', None)
+		return CDisplayListItem('+++ ' + _('Favorites') + ' +++ (%d)' % favCount, _('Your favorite sites and a search over these sites only'), CDisplayListItem.TYPE_CATEGORY, [''], 'FAVORITES', '', None)
 
 	def watchlistRow(self):
 		desc = _('Your own list of videos, in folders of your own (MENU key on a video: "Add to Watchlist")')
@@ -4590,13 +4658,13 @@ class Host(CBaseHostClass, XXXParser):
 		folder = self.favFolderList
 		if folder:
 			# building the folder sets up its search: the search of the site the switch was chosen in stays
-			searchProc, oldName = self.SEARCH_proc, getattr(self, 'oldName', '')
+			searchProc = self.SEARCH_proc
 			try:
 				folder[:] = self.listsItems(-1, '', 'FAVORITES')
 			except Exception:
 				printExc()
 			self.favFolderList = folder
-			self.SEARCH_proc, self.oldName = searchProc, oldName
+			self.SEARCH_proc = searchProc
 
 	def hideSite(self, siteName):
 		# MENU "Hide site" on a site row: the site's own switch of the hostxxx settings goes off and is saved; the main menu
@@ -4613,7 +4681,7 @@ class Host(CBaseHostClass, XXXParser):
 			printExc()
 			return False
 		printDBG('XXX: site "%s" switched off by the user (MENU Hide site)' % siteName)
-		searchProc, oldName = self.SEARCH_proc, getattr(self, 'oldName', '')
+		searchProc = self.SEARCH_proc
 		try:
 			if self.mainMenuList:
 				self.mainMenuList[:] = self.listsItems(-1, '', 'main-menu')
@@ -4621,7 +4689,7 @@ class Host(CBaseHostClass, XXXParser):
 				self.favFolderList[:] = self.listsItems(-1, '', 'FAVORITES')
 		except Exception:
 			printExc()
-		self.SEARCH_proc, self.oldName = searchProc, oldName
+		self.SEARCH_proc = searchProc
 		return True
 
 	def keepSiteMain(self, items, siteMain):
@@ -4787,12 +4855,16 @@ class Host(CBaseHostClass, XXXParser):
 		if siteMain:
 			self.MAIN_URL = siteMain
 		try:
-			return XXXParser.getResolvedURL(self, url)
+			self.lastRequest = None
+			link = XXXParser.getResolvedURL(self, url)
+			if not link and self.requestError():
+				self.setHostError(self.requestError())
+			return link
 		except Exception:
 			# a page without what the site's parser looks for (CAMHUB: dead embed, Kamikaze24 29.10.2026) is no link,
 			# not a crash of the whole host
 			printExc()
-			SetIPTVPlayerLastHostError(_('Video link not found.'))
+			self.setHostError(self.requestError() or _('Video link not found.'))
 			return ''
 
 	def getSearchResults(self, pattern, searchType=None):
@@ -4801,12 +4873,13 @@ class Host(CBaseHostClass, XXXParser):
 		valTab = []
 		self.listPages = []
 		searchProc = self.SEARCH_proc
-		valTab = fixListImages(self.listsItems(-1, pattern, 'SEARCH'))
+		multiSearch = searchProc in ('main-menu', 'FAVORITES-search')
+		valTab = fixListImages(self.listRows(-1, pattern, 'SEARCH', '' if multiSearch else ('%s' % searchProc).split('-')[0]))
 		# one site: its result page is the source of the list info; a global search mixes the pages of many sites, there
 		# only the empty "Views:" / "[] Title" leftovers are cleaned up
-		valTab = addListInfo(valTab, [] if searchProc in ('main-menu', 'FAVORITES-search') else self.listPages)
+		valTab = addListInfo(valTab, [] if multiSearch else self.listPages)
 		self.addSiteNextPage(valTab, self.searchListHandler(searchProc))
-		if searchProc not in ('main-menu', 'FAVORITES-search'):
+		if not multiSearch:
 			# one site: Jump and "Next page" last; global search over several sites (also the favorites): no Jump / First Page
 			# over the results of all sites, each "Next page" stays below its own site
 			# "First Page" on the following result pages runs this search again (term -> the site's search handler)
@@ -4961,8 +5034,7 @@ class Host(CBaseHostClass, XXXParser):
 		if nextUrl and nextUrl.split('#')[0].rstrip('/') != ('%s' % pageUrl).rstrip('/'):
 			for item in own:
 				valTab.remove(item)
-			number = self.cm.ph.getSearchGroups(nextUrl, r'(?:page|from[a-z_]*|[?&]p)[=/:]?([0-9]+)|/([0-9]+)/?(?:\?|$)|-([0-9]+)\.html', 3, True)
-			valTab.append(self.getNextItem(''.join(n for n in number if n) or _('Next page'), nextUrl, handler))
+			valTab.append(self.getNextItem(self.pageOfUrl(nextUrl) or _('Next page'), nextUrl, handler))
 
 	def addPageItems(self, valTab, sel, url, page):
 		# First Page, Previous Page, Jump and Last Page for every list with a "Next page" entry whose URL carries the
@@ -4994,6 +5066,7 @@ class Host(CBaseHostClass, XXXParser):
 			if page is None:
 				return
 		nxt.listPage, nxt.firstItem = page + 1, first
+		nxt.description = _('Page:') + ' %d' % (page + 1)
 		template = None
 		if ('%s' % nxt.urlSeparateRequest).split('-')[0] not in NO_AUTO_JUMP:
 			template = pageUrlTemplate(url, nxt.urlItems[0] if nxt.urlItems else '', page)
@@ -5041,6 +5114,49 @@ class Host(CBaseHostClass, XXXParser):
 			self.addJumpItem(valTab, template, nxt, first, page, maxPage)
 		if getattr(nxt, 'jumpTemplate', None):
 			self.addStepItems(valTab, nxt.jumpTemplate, nxt, first, page, maxPage, nxt.jumpStep)
+
+	@staticmethod
+	def pageOfUrl(url):
+		# the page number in a list address, '' when it shows none
+		found = re.search(r'(?:page|from[a-z_]*|[?&]p)[=/:]?([0-9]+)|/([0-9]+)/?(?:\?|$)|-([0-9]+)\.html', '%s' % url, re.I)
+		return (found.group(1) or found.group(2) or found.group(3)) if found else ''
+
+	def listedPage(self, Index):
+		# the page of the list being opened, from the chosen row: 1 for a list opened from a menu or a search. A counter
+		# kept in the Host ran on over other lists, "Previous Page", EXIT and the rows of the global search
+		sel = self.currList[Index] if 0 <= Index < len(self.currList) else None
+		if getattr(sel, 'imageType', '') not in ('NEXT', 'JUMP', 'FIRST', 'PREVIOUS', 'LAST'):
+			return 1
+		page = getattr(sel, 'listPage', None)
+		if not page:
+			# (a "Next page" of the global search has no listPage, its description names the page)
+			number = re.search(r'(\d+)\s*$', '%s' % sel.description)
+			page = int(number.group(1)) if number else 1
+		return page
+
+	@staticmethod
+	def nextPathUrl(url, nextPage):
+		# the next page of a "<list>/N/" address, '' without a page number. Only a last part that is the page shown now gives
+		# way to it: numbers of the list itself (/18-year-old/, /categories/69/) stay, a query goes behind the page
+		if not ('%s' % nextPage).isdigit():
+			return ''
+		base, mark, query = ('%s' % url).partition('?')
+		base = base.rstrip('/')
+		head, _sep, last = base.rpartition('/')
+		if last.isdigit() and int(last) == int(nextPage) - 1:
+			base = head
+		return '%s/%d/%s' % (base, int(nextPage), mark + query)
+
+	def apiNextPage(self, valTab, url, name, pages=0):
+		# "Next page" of the TXXX network's list API (/api/json/videos/86400/str/latest-updates/60.<filter>.<page>.all...json):
+		# the page is part of the address; none behind the last page the answer names or a list without videos
+		numbers = list(re.finditer(r'\.([0-9]+)\.(?=all\.)', url))
+		if not valTab or not numbers:
+			return
+		page = int(numbers[-1].group(1))
+		if ('%s' % (pages or '')).isdigit() and page >= int(pages):
+			return
+		valTab.append(self.getNextItem(str(page + 1), url[:numbers[-1].start(1)] + str(page + 1) + url[numbers[-1].end(1):], name))
 
 	def addFirstPageItem(self, valTab, first, page):
 		if page and page >= 2 and first is not None and first.urlItems and not any(getattr(i, 'imageType', '') == 'FIRST' for i in valTab):
@@ -5430,12 +5546,16 @@ class Host(CBaseHostClass, XXXParser):
 		return strwithmeta(image, meta)
 
 	def getNextItem(self, nextPage, url, name, nextLink=None):
-		return CDisplayListItem(_("Next page"), _('Page:') + " " + nextPage, CDisplayListItem.TYPE_CATEGORY, [url], name, '', nextLink, imageType="NEXT")
+		return self.getMoreItem(_("Next page"), nextPage, url, name, nextLink)
 
 	def getMoreCatsItem(self, morePage, url, name, moreLink=None):
-		return CDisplayListItem(_("More Categories"), _('Page:') + " " + morePage, CDisplayListItem.TYPE_CATEGORY, [url], name, '', moreLink, imageType="NEXT")
+		return self.getMoreItem(_("More Categories"), morePage, url, name, moreLink)
 
 	def getMoreItem(self, title, morePage, url, name, moreLink=None):
+		if re.match(r'https?:|/|\?', morePage):
+			morePage = self.pageOfUrl(morePage)  # (many handlers hand over the address, not the page)
+		if '&amp;' in url:
+			url = url.replace('&amp;', '&')
 		return CDisplayListItem(title, _('Page:') + " " + morePage, CDisplayListItem.TYPE_CATEGORY, [url], name, '', moreLink, imageType="NEXT")
 
 	def getFirstItem(self, firstPage, url, name, firstLink='root'):
@@ -5916,7 +6036,7 @@ class Host(CBaseHostClass, XXXParser):
 		# XXXversion are marked: the feed update has not brought them yet
 		commits = self._changelogCommits()
 		if commits is None:
-			msg = 'GitHub did not answer - please try again later.'
+			msg = _('GitHub did not answer - please try again later.')
 			return [CDisplayListItem(msg, msg, CDisplayListItem.TYPE_ARTICLE, [''], '', '', None)]
 		try:
 			installedDay = '%04d-%02d-%02d' % tuple(int(part) for part in self.XXXversion.split('.')[:3])
@@ -5931,7 +6051,7 @@ class Host(CBaseHostClass, XXXParser):
 			day = ensure_str(commit.get('date', ''))[:10]  # UTC, a day of the XXXversion (local) is not marked
 			name = '%s  %s' % (day, title)
 			if day > installedDay:
-				name += '  (not installed yet)'
+				name += '  (%s)' % _('not installed yet')
 			item = CDisplayListItem(name, text or title, CDisplayListItem.TYPE_ARTICLE, [''], 'XXXCHANGELOG-entry', '', None, imageType='INFO')
 			item.changelogTitle = title
 			valTab.append(item)
@@ -5991,6 +6111,11 @@ class Host(CBaseHostClass, XXXParser):
 			jump.pageTemplate, jump.pageSource, jump.pageStep, jump.currentPage = template, nextItem, step, curPage
 			jump.knownLastPage = lastPage
 			valTab.append(jump)
+
+	def zbiornikNextPage(self, data):
+		# the last link of a ZBIORNIKMINI pager, '' without one
+		links = self.RE_HREF_SIMPLE.findall(self.cm.ph.getDataBeetwenMarkers(data, '<ul class="pager">', '</ul>', False)[1])
+		return urljoin('https://mini.zbiornik.com', links[-1]) if links else ''
 
 	def analpornvidsPage(self, url):
 		# Cloudflare keeps "Internal server error" answers of this site (HTTP 200; /newest/, page 2, search ...): with a
@@ -6083,7 +6208,6 @@ class Host(CBaseHostClass, XXXParser):
 		def searchItems(valtab, sname=False):
 			if sname:
 				self.SEARCH_proc = name + "-search"
-			self.oldName = name
 			valtab.insert(0, CDisplayListItem(_('Delete search history'), _('Delete search history'), CDisplayListItem.TYPE_SEARCH_HISTORY_DELETE, [''], 'HISTORYDELETE', '', None))
 			valtab.insert(0, CDisplayListItem(_('Edit search history'), _('Edit search history'), CDisplayListItem.TYPE_SEARCH_HISTORY_EDITOR, [''], 'HISTORYEDIT', hostImage() + 'searchhistory.png', None))
 			valtab.insert(0, CDisplayListItem(_('Search history'), _('Search history'), CDisplayListItem.TYPE_SEARCH_HISTORY, [''], 'HISTORY', hostImage() + 'searchhistory.png', None))
@@ -6142,7 +6266,7 @@ class Host(CBaseHostClass, XXXParser):
 					if getattr(config.plugins.iptvplayer, nameLower).value not in (False, "0"):
 						hosts.append((sname, _search or get_base_url(_url), get_base_url(_url)))
 			if not hosts:
-				msg = 'No favorite site with a search'
+				msg = _('No favorite site with a search')
 				return [CDisplayListItem(msg, msg, CDisplayListItem.TYPE_ARTICLE, [''], '', '', None)]
 			valTab = self.searchSites(hosts, url)
 			self.SEARCH_proc = 'FAVORITES-search'
@@ -6269,10 +6393,6 @@ class Host(CBaseHostClass, XXXParser):
 				valTab.append(CDisplayListItem(_('Last result') + ': %s' % self._selfTestSummary(last), _('Report file') + ': ' + self._selfTestReportPath(), CDisplayListItem.TYPE_CATEGORY, ['result'], 'XXXTEST', '', None, imageType='CUSTOM'))
 			return valTab
 
-		if 'HISTORYDELETE' == name:
-			self.delHistory()
-			self.listsItems(-1, '', self.oldName)
-			return []
 		if 'HISTORY' == name:
 			for histItem in self.history.getHistoryList():
 				# TYPE_SEARCH_HISTORY (not TYPE_CATEGORY): lets
@@ -6314,7 +6434,9 @@ class Host(CBaseHostClass, XXXParser):
 							cfgItem = getattr(config.plugins.iptvplayer, nameLower)
 							if cfgItem.value not in [False, "0"]:
 								baseurl = _search or get_base_url(_url)
-								valTab.append(CDisplayListItem(key, baseurl, CDisplayListItem.TYPE_CATEGORY, [url], 'SELECTSEARCH-' + sname, hostImage() + nameLower + '.png', None))
+								row = CDisplayListItem(key, baseurl, CDisplayListItem.TYPE_CATEGORY, [url], 'SELECTSEARCH-' + sname, hostImage() + nameLower + '.png', None)
+								row.siteMain = get_base_url(_url)  # the handler builds the links of the hits with it
+								valTab.append(row)
 					return valTab
 
 			return self.listsItems(-1, url, self.SEARCH_proc)
@@ -6411,7 +6533,7 @@ class Host(CBaseHostClass, XXXParser):
 			parse = re.search('"categories":(.*?),"more_links"', data, re.S)
 			if not parse:
 				return valTab
-			result = json.loads(parse.group(1))
+			result = byteify(json.loads(parse.group(1)))
 			if result:
 				for item in result:
 					phUrl = str(item["url"].replace(r'\/', '/'))
@@ -6792,8 +6914,7 @@ class Host(CBaseHostClass, XXXParser):
 				if phTime:
 					valTab.append(CDisplayListItem(decodeHtml(phTitle), '[' + phTime + '] ' + decodeHtml(phTitle), CDisplayListItem.TYPE_VIDEO, [CUrlItem('', phUrl, 1)], 0, phImage, None))
 			if next:
-				next = pageUrl + next + '/'
-				valTab.append(self.getNextItem(next.split('/')[-2], next, name, "next"))
+				valTab.append(self.getNextItem(next, self.nextPathUrl(pageUrl or url, next), name, "next"))
 			return valTab
 
 		if 'DEFINEBABE' == name:
@@ -7012,29 +7133,14 @@ class Host(CBaseHostClass, XXXParser):
 			valTab.insert(0, CDisplayListItem(menuHeader(_('Most popular')), _('Most popular'), CDisplayListItem.TYPE_CATEGORY, [self.MAIN_URL + '/most-popular/'], 'XOZILLA-clips', siteLogo, None))
 			return searchItems(valTab, True)
 		if 'XOZILLA-clips' == name:
-			catUrl = self.currList[Index].possibleTypesOfSearch
 			self.MAIN_URL = 'https://www.xozilla.com'
 			self.defaultParams = self.cookieParams('xozilla.cookie', return_data=True)
 			sts, data = self.cm.getPage(url, self.defaultParams)
 			if not sts:
 				return valTab
 			last = self.cm.ph.getSearchGroups(data, '''class="last.+from[:]([^"^']+?)['"]>Last''', 1, True)[0]
-			if not last or last == '':
+			if not last:
 				last = self.cm.ph.getSearchGroups(data, '''class="last.+from.+[:]([^"^']+?)['"]>Last''', 1, True)[0]
-			if not last or last == '':
-				return
-			last = int(last)
-			next = url
-			if catUrl is None:
-				self.next_page = 1
-			if catUrl != 'next':
-				self.next_page = 1
-			if "/" + str(self.next_page) not in url:
-				url = url + (str(self.next_page))
-			if url.endswith('?'):
-				url = url.replace('?', '1')
-			printDBG('URL value=' + url)
-			printDBG('SELF NEXT PAGE value: ' + (str(self.next_page)))
 			data = self.cm.ph.getDataBeetwenMarkers(data, '<div class="list-videos">', '<div class="pagination-holder">', False)[1]
 			data = data.split('<a href')
 			if len(data):
@@ -7047,16 +7153,10 @@ class Host(CBaseHostClass, XXXParser):
 				phImage = self.cm.ph.getSearchGroups(item, '''data-original=["](.+?)["]''', 1, True)[0]
 				phTime = self.cm.ph.getSearchGroups(item, '''duration"[>](.+?)[<]''', 1, True)[0]
 				valTab.append(CDisplayListItem(decodeHtml(phTitle), '[' + phTime + '] ' + decodeHtml(phTitle), CDisplayListItem.TYPE_VIDEO, [CUrlItem('', phUrl, 1)], 0, phImage, None))
-			next_page = url.replace(str(self.next_page), str(self.next_page + 1))
-			printDBG('Next page=' + str(next_page))
-			self.next_page += 1
-			printDBG('Next page 2.=' + str(self.next_page))
-			next_page = next_page.replace('?sort_by=post_date/', '')
-			printDBG('Last value=' + str(last))
-			if last >= self.next_page:
-				if not next_page.endswith('/'):
-					next_page = next_page + '/'
-				valTab.append(self.getNextItem(str(next_page), next_page, name, "next"))
+			# (no "Last" link: a list of one page)
+			page = self.listedPage(Index)
+			if last.isdigit() and int(last) > page:
+				valTab.append(self.getNextItem(str(page + 1), self.nextPathUrl(url, page + 1), name, "next"))
 			return valTab
 
 		if 'XOZILLA-api' == name:
@@ -7065,7 +7165,7 @@ class Host(CBaseHostClass, XXXParser):
 			sts, data = self.cm.getPage(url, self.defaultParams)
 			if not sts:
 				return ''
-			result = json.loads(data)
+			result = byteify(json.loads(data))
 			for item in result["data"]:
 				phTitle = str(item["title"])
 				phUrl = str(item["video_page"]).replace(r"\/", "/")
@@ -7098,7 +7198,7 @@ class Host(CBaseHostClass, XXXParser):
 				valTab.append(CDisplayListItem(phTitle, phTitle, CDisplayListItem.TYPE_CATEGORY, [phUrl], 'OHSEXFILM-clips', phImage, None))
 			valTab.sort(key=lambda poz: poz.name)
 			valTab.insert(0, CDisplayListItem(menuHeader(_('New')), _('New'), CDisplayListItem.TYPE_CATEGORY, [self.MAIN_URL + '/sex-filme/'], 'OHSEXFILM-clips', siteLogo, None))
-			valTab.insert(0, CDisplayListItem(menuHeader(_('Top')), _('Top'), CDisplayListItem.TYPE_CATEGORY, [self.MAIN_URL], 'OHSEXFILM-clips', siteLogo, None))
+			valTab.insert(0, CDisplayListItem(menuHeader(_('Home')), _('Home'), CDisplayListItem.TYPE_CATEGORY, [self.MAIN_URL], 'OHSEXFILM-clips', siteLogo, None))
 			valTab.insert(0, CDisplayListItem(menuHeader(_('Top')), _('Top'), CDisplayListItem.TYPE_CATEGORY, [self.MAIN_URL + '/top-sexfilme/'], 'OHSEXFILM-clips', siteLogo, None))
 			valTab.insert(0, CDisplayListItem(menuHeader(_('Most viewed')), _('Most viewed'), CDisplayListItem.TYPE_CATEGORY, [self.MAIN_URL + '/besten-angesehen-sexfilme/'], 'OHSEXFILM-clips', siteLogo, None))
 			return searchItems(valTab, True)
@@ -7266,9 +7366,7 @@ class Host(CBaseHostClass, XXXParser):
 				Videos = self.cm.ph.getSearchGroups(item, '''videos"[>]([^"^']+?)[<]/div''', 1, True)[0]
 				valTab.append(CDisplayListItem(decodeHtml(phTitle), decodeHtml(phTitle) + '\n' + Videos, CDisplayListItem.TYPE_CATEGORY, [phUrl], 'TOPVIDS-clips', phImage, None))
 			if next.isdigit() and (not Last.isdigit() or int(next) <= int(Last)):
-				# same page scheme as the video lists (the old replace('//', '/') broke "https://")
-				next = re.sub(r'/\d+/$', '/', (baseUrl or url).rstrip('/') + '/') + next + '/'
-				valTab.append(self.getNextItem(next.split('/')[-2], next, name, "next"))
+				valTab.append(self.getNextItem(next, self.nextPathUrl(baseUrl or url, next), name, "next"))
 			return valTab
 
 		if 'EVERYCAMGIRL' == name:
@@ -7306,6 +7404,9 @@ class Host(CBaseHostClass, XXXParser):
 			data = data.split('<div class="ecg-card">')
 			if len(data):
 				del data[0]
+			if '/search?' in url and int(self.cm.ph.getSearchGroups(url, r'[?&]page=([0-9]+)', 1, True)[0] or 1) > 1:
+				# the search pages are windows of 56 rooms with a step of 28: the first half of a page was the second half of the previous one
+				del data[:len(data) // 2]
 			for item in data:
 				phUrl = self.cm.ph.getSearchGroups(item, r'''class="name"\s+href=['"]([^"^']+?)['"]''', 1, True)[0]
 				if phUrl.startswith('/'):
@@ -7318,9 +7419,6 @@ class Host(CBaseHostClass, XXXParser):
 				phViews = self.cm.ph.getSearchGroups(item, r'''view.*\s.+span[>]([^>]+?)[<]/span''', 1, True)[0].strip()
 				if 'bongacams' not in phUrl:
 					valTab.append(CDisplayListItem(decodeHtml(phTitle), '[Views: ' + phViews + '] ' + decodeHtml(phTitle), CDisplayListItem.TYPE_VIDEO, [CUrlItem('', phUrl, 1)], 0, phImage, None))
-			if '/search?' in url and int(self.cm.ph.getSearchGroups(url, r'[?&]page=([0-9]+)', 1, True)[0] or 1) > 1:
-				# the search pages are windows of 56 rooms with a step of 28: the first half of a page was the second half of the previous one
-				del valTab[:len(valTab) // 2]
 			if next:
 				valTab.append(self.getNextItem(next.split('=')[-1], next, name))
 			return valTab
@@ -7644,15 +7742,8 @@ class Host(CBaseHostClass, XXXParser):
 			sts, data = self.get_Page(url)
 			if not sts:
 				return valTab
-			catUrl = self.currList[Index].possibleTypesOfSearch
-			next = url
-			if catUrl is None:
-				self.next_page = 1
-			if catUrl != 'next':
-				self.next_page = 1
-			if "/" + str(self.next_page) not in url:
-				url = url + '/'
-				url = url + (str(self.next_page))
+			page = self.listedPage(Index)
+			nextFound = findNextPage(url, data)
 			data = data.split('<div class="item  ">')
 			if len(data):
 				del data[0]
@@ -7671,14 +7762,14 @@ class Host(CBaseHostClass, XXXParser):
 				phImage = strwithmeta(phImage, {'Referer': self.MAIN_URL})
 				if phTitle:
 					valTab.append(CDisplayListItem(decodeHtml(phTitle), decodeHtml(phTitle) + '\n' + Views + ' Views', CDisplayListItem.TYPE_VIDEO, [CUrlItem('', phUrl, 1)], 0, phImage, None))
-			next_page = url.replace(str(self.next_page), str(self.next_page + 1))
-			self.next_page += 1
-			printDBG(self.next_page)
-			next_page = next_page.replace("///", "/") + "/"
-			next_page = next_page.replace("///", "/")
-			sts, data = self.get_Page(next_page, self.defaultParams)
-			if data:
-				valTab.append(self.getNextItem("", next_page, name, "next"))
+			next_page = self.nextPathUrl(url, page + 1)
+			if valTab and not nextFound:
+				# (a pager without a "Next": asked whether the page is there; it is not the page of this list)
+				listPages = self.listPages
+				nextFound = self.get_Page(next_page, self.defaultParams)[0]
+				self.listPages = listPages
+			if valTab and nextFound:
+				valTab.append(self.getNextItem(str(page + 1), next_page, name, "next"))
 			return valTab
 
 		if 'CAMWHORESBAY' == name:
@@ -7709,7 +7800,6 @@ class Host(CBaseHostClass, XXXParser):
 			sts, data = self.getPage(url, 'camwhoresbay.cookie', 'camwhoresbay.com', self.defaultParams)
 			if not sts:
 				return valTab
-			catUrl = self.currList[Index].possibleTypesOfSearch
 			baseUrl = strwithmeta(url).split('?')[0]
 			printDBG('baseurl: ' + baseUrl)
 			next = self.cm.ph.getSearchGroups(data, '''from.{0,25}[:]([^"^']+?)['"]>Next''', 1, True)[0]
@@ -7729,7 +7819,7 @@ class Host(CBaseHostClass, XXXParser):
 				if 'search' in url:
 					next_page = baseUrl + "?mode=async&function=get_block&block_id=list_videos_videos_list_search_result&from_videos=" + next
 				else:
-					next_page = baseUrl + next + '/'
+					next_page = self.nextPathUrl(baseUrl, next)
 				valTab.append(self.getNextItem(next, next_page, name, "next"))
 			return valTab
 
@@ -7846,8 +7936,7 @@ class Host(CBaseHostClass, XXXParser):
 				phViews = self.cm.ph.getSearchGroups(item, r'''items">\s.+item"[>]([^"^']+?)[<]/li''', 1, True)[0].strip()
 				valTab.append(CDisplayListItem(decodeHtml(phTitle), '[' + phTime + '] ' + decodeHtml(phTitle) + '\n' + phViews, CDisplayListItem.TYPE_VIDEO, [CUrlItem('', phUrl, 1)], 0, phImage, None))
 			if next:
-				next = currUrl + next
-				valTab.append(self.getNextItem(next.split('/')[-2], next, name))
+				valTab.append(self.getNextItem(next, self.nextPathUrl(currUrl or url, next), name))
 			return valTab
 
 		if 'SHAMELESS-models' == name:
@@ -7870,9 +7959,7 @@ class Host(CBaseHostClass, XXXParser):
 				phVideos = self.cm.ph.getSearchGroups(item, r'''items">\s.+item"[>]([^"^']+?)[<]/li''', 1, True)[0]
 				valTab.append(CDisplayListItem(decodeHtml(phTitle), decodeHtml(phTitle) + '\nVideos:' + phVideos + ' ', CDisplayListItem.TYPE_CATEGORY, [phUrl], 'SHAMELESS-clips', phImage, phImage))
 			if next:
-				next = currUrl + next + '/'
-				valTab.append(self.getMoreItem(_("More Pornstars"), next.split('/')[-2], next, name))
-				printDBG('Next issue=' + next)
+				valTab.append(self.getMoreItem(_("More Pornstars"), next, self.nextPathUrl(currUrl or url, next), name))
 			return valTab
 
 		if 'xvideos' == name:
@@ -7932,7 +8019,7 @@ class Host(CBaseHostClass, XXXParser):
 			if not sts:
 				return valTab
 			try:
-				data = json.loads(data)
+				data = byteify(json.loads(data))
 			except Exception:
 				printExc()
 				return valTab
@@ -7987,8 +8074,6 @@ class Host(CBaseHostClass, XXXParser):
 			sts, data = self.get_Page(url)
 			if not sts:
 				return valTab
-			query_data = {'url': url, 'use_host': False, 'use_cookie': False, 'use_post': False, 'return_data': True}
-			result = self.cm.getURLRequestData(query_data)
 			next = self.cm.ph.getDataBeetwenMarkers(data, '"active" href=', '</ul></div>', False)[1]
 			if not next:
 				# 11.2026 /lang/<language> pages: <div class="pagination "><a class="current" href="" data-page="0">1</a><a class="can_hide" href="/lang/deutsch/1"
@@ -8000,14 +8085,9 @@ class Host(CBaseHostClass, XXXParser):
 			else:
 				data = self.cm.ph.getAllItemsBeetwenMarkers(data, 'id="video', '</p></div>')
 			for item in data:
-				replacemap = {'É': '&Eacute;', 'é': '&eacute;', 'Í': '&Iacute;', 'í': '&iacute;', 'Ó': '&oacute;', 'ó': '&oacute;', '&#039;': "'", 'á': '&aacute;', 'Á': '&Aacute;'}
-				phTitle = self.RE_TITLE.findall(item)
-				for titel in phTitle:
-					if 'Verified' not in titel:
-						phTitle = titel
-						break
-				if not phTitle:
-					phTitle = 'VIDEO'
+				replacemap = {'É': '&Eacute;', 'é': '&eacute;', 'Í': '&Iacute;', 'í': '&iacute;', 'Ó': '&Oacute;', 'ó': '&oacute;', '&#039;': "'", 'á': '&aacute;', 'Á': '&Aacute;'}
+				titles = self.RE_TITLE.findall(item)
+				phTitle = ([titel for titel in titles if 'Verified' not in titel] or titles or ['VIDEO'])[0]
 				for key in replacemap:
 					phTitle = phTitle.replace(replacemap[key], key)
 				# promoted cards carry the page JS template /<id>/THUMBNUM/<slug> - a plain number is served (404 otherwise)
@@ -8046,9 +8126,10 @@ class Host(CBaseHostClass, XXXParser):
 			valTab.insert(0, CDisplayListItem(menuHeader(_('New')), _('New'), CDisplayListItem.TYPE_CATEGORY, [self.MAIN_URL], 'hentaigasm-clips', '', None))
 			return searchItems(valTab, True)
 		if 'hentaigasm-clips' == name:
+			self.defaultParams = self.cookieParams('hentaigasm.cookie', header=self.cm.getDefaultHeader(browser='chrome'))
 			sts, data = self.get_Page(url)
 			if not sts:
-				return
+				return valTab
 			# the list ends at the pager: the widget blocks below it (New, Exclusive, 3D ...) are the same on every page
 			# one block per card: a card without the fields cannot make the search run through the whole page
 			phMovies = [re.search(r'title="([^"]*)" href="([^"]*)".*?<img src="([^"]*)"', item, re.S) for item in data.split('<div class="loop-nav', 1)[0].split('<div class="thumb">')[1:]]
@@ -8082,7 +8163,7 @@ class Host(CBaseHostClass, XXXParser):
 			if not sts:
 				return valTab
 			try:
-				jdata = json.loads(data)
+				jdata = byteify(json.loads(data))
 			except Exception:
 				printExc()
 				return valTab
@@ -8122,7 +8203,7 @@ class Host(CBaseHostClass, XXXParser):
 				else:
 					sep = '&' if '?' in api_url else '?'
 					nextUrl = api_url + sep + 'offset=%d' % nextOffset
-				valTab.append(self.getNextItem(str(nextOffset), nextUrl, 'BEEG'))
+				valTab.append(self.getNextItem(str(nextOffset // 24 + 1), nextUrl, 'BEEG'))
 			return valTab
 
 		if 'BEEG-categories' == name:
@@ -8171,19 +8252,22 @@ class Host(CBaseHostClass, XXXParser):
 			blocks = data.split('<div class="well well-sm">')
 			if len(blocks):
 				del blocks[0]
+			videoCount = 0
 			for item in blocks:
 				phUrl = self.cm.ph.getSearchGroups(item, r'''href="(/video/[0-9]+/[^"]*)"''', 1, True)[0]
 				if not phUrl:
 					continue
+				videoCount += 1
 				phUrl = self.MAIN_URL + phUrl
 				phTitle = self.cm.ph.getSearchGroups(item, r'''class="video-title[^"]*"[^>]*>([^<]+)<''', 1, True)[0].strip()
 				if not phTitle:
 					phTitle = self.cm.ph.getSearchGroups(item, r'''title="([^"]+)"''', 1, True)[0]
+				if isBlockedContent(phTitle):
+					continue
 				phImage = self.cm.ph.getSearchGroups(item, r'''<img[^>]+src="([^"]+)"''', 1, True)[0]
 				phDuration = self.cm.ph.getSearchGroups(item, r'''class="duration">\s*([0-9:]+)\s*<''', 1, True)[0]
 				title = decodeHtml(phTitle) or 'Video'
 				valTab.append(CDisplayListItem(title, title + ('\n' + phDuration if phDuration else ''), CDisplayListItem.TYPE_VIDEO, [CUrlItem('', phUrl, 1)], 0, phImage or siteLogo, None))
-			videoCount = sum(1 for it in valTab if it.type == CDisplayListItem.TYPE_VIDEO)
 			if videoCount >= 20:
 				m = re.search(r'page=([0-9]+)', url)
 				curPage = int(m.group(1)) if m else 1
@@ -8224,28 +8308,26 @@ class Host(CBaseHostClass, XXXParser):
 			blocks = data.split('<div class="item')
 			if len(blocks):
 				del blocks[0]
+			videoCount = 0
 			for item in blocks:
 				if '/videos/' not in item:
 					continue
 				phUrl = self.cm.ph.getSearchGroups(item, r'''href="([^"]*/videos/[0-9]+/[^"]*)"''', 1, True)[0]
 				if not phUrl:
 					continue
+				videoCount += 1
 				phTitle = self.cm.ph.getSearchGroups(item, r'''title="([^"]*)"''', 1, True)[0]
+				if isBlockedContent(phTitle):
+					continue
 				phImage = self.cm.ph.getSearchGroups(item, r'''data-original="([^"]+)"''', 1, True)[0]
 				phDuration = self.cm.ph.getSearchGroups(item, r'''class="duration">([^<]+)<''', 1, True)[0]
 				title = decodeHtml(phTitle) or 'Video'
 				valTab.append(CDisplayListItem(title, title + ('\n' + phDuration if phDuration else ''), CDisplayListItem.TYPE_VIDEO, [CUrlItem('', phUrl, 1)], 0, phImage or siteLogo, None))
-			videoCount = sum(1 for it in valTab if it.type == CDisplayListItem.TYPE_VIDEO)
 			if videoCount >= 18:
 				base = url.rstrip('/')
-				m = re.search(r'/([0-9]+)$', base)
-				if m:
-					nextPage = int(m.group(1)) + 1
-					nextUrl = re.sub(r'/[0-9]+$', '/%d/' % nextPage, base)
-				else:
-					nextPage = 2
-					nextUrl = base + '/2/'
-				valTab.append(self.getNextItem(str(nextPage), nextUrl, 'HENTAIMOON'))
+				m = re.search(r'(?<!/search)/([0-9]+)$', base)  # (/search/2024/ is a search for a number)
+				nextPage = int(m.group(1)) + 1 if m else 2
+				valTab.append(self.getNextItem(str(nextPage), self.nextPathUrl(base, nextPage), 'HENTAIMOON'))
 			return valTab
 
 		if 'HENTAIMOON-categories' == name:
@@ -8257,7 +8339,7 @@ class Host(CBaseHostClass, XXXParser):
 				return valTab
 			for m in re.finditer(r'<a href="(https://hentai-moon\.com/categories/[^"]+/)">([^<]+)<span', data):
 				catUrl, catTitle = m.group(1), decodeHtml(m.group(2))
-				if 'shota' in catUrl.lower() or 'loli' in catTitle.lower():
+				if isBlockedContent(catTitle + ' ' + catUrl):
 					continue
 				valTab.append(CDisplayListItem(catTitle, catTitle, CDisplayListItem.TYPE_CATEGORY, [catUrl], 'HENTAIMOON', siteLogo, None))
 			return valTab
@@ -8432,7 +8514,8 @@ class Host(CBaseHostClass, XXXParser):
 				seen.add(m.group(1))
 				phTitle = '%s - %s' % (seriesTitle, m.group(1).rstrip('/').split('/')[-1].replace('-', ' ').title())
 				valTab.append(CDisplayListItem(phTitle, phTitle, CDisplayListItem.TYPE_VIDEO, [CUrlItem('', m.group(1), 1)], 0, phImage, None))
-			valTab.sort(key=lambda poz: poz.name)
+			# (episode 10 behind episode 9)
+			valTab.sort(key=lambda poz: [int(part) if part.isdigit() else part for part in re.split('([0-9]+)', poz.name)])
 			return valTab
 
 		if 'HSTREAM' == name:
@@ -8497,17 +8580,20 @@ class Host(CBaseHostClass, XXXParser):
 			blocks = data.split('<div class="outer-item">')
 			if len(blocks):
 				del blocks[0]
+			videoCount = 0
 			for item in blocks:
 				phUrl = self.cm.ph.getSearchGroups(item, r'''href="([^"]*/video/[^"]+\.html)" class="thumb-img''', 1, True)[0]
 				if not phUrl:
 					continue
+				videoCount += 1
 				phUrl = re.sub(r'/click/[^/]+/video/', '/video/', phUrl)
 				phTitle = self.cm.ph.getSearchGroups(item, r'''class="video-title[^"]*"[^>]*title="([^"]*)"''', 1, True)[0]
+				if isBlockedContent(phTitle):
+					continue
 				phImage = self.cm.ph.getSearchGroups(item, r'''<img[^>]+src="([^"]+)"''', 1, True)[0]
 				phDuration = self.cm.ph.getSearchGroups(item, r'''class="time">([^<]+)<''', 1, True)[0]
 				title = decodeHtml(phTitle) or 'Video'
 				valTab.append(CDisplayListItem(title, title + ('\n' + phDuration if phDuration else ''), CDisplayListItem.TYPE_VIDEO, [CUrlItem('', phUrl, 1)], 0, phImage or siteLogo, None))
-			videoCount = sum(1 for it in valTab if it.type == CDisplayListItem.TYPE_VIDEO)
 			if videoCount >= 20:
 				if '/search/video/' in url:
 					sm = re.search(r'^(.*/search/video/[^/]+)(?:/([0-9]+))?/?$', url)
@@ -8534,7 +8620,7 @@ class Host(CBaseHostClass, XXXParser):
 				return valTab
 			for m in re.finditer(r'''href="(/videos/straight/[a-z0-9-]+-popular\.html)">([^<]+)<''', data):
 				catTitle = decodeHtml(m.group(2))
-				if 'shota' in catTitle.lower() or 'loli' in catTitle.lower():
+				if isBlockedContent(catTitle):
 					continue
 				valTab.append(CDisplayListItem(catTitle, catTitle, CDisplayListItem.TYPE_CATEGORY, [self.MAIN_URL + m.group(1)], 'HENTAICITY', siteLogo, None))
 			return valTab
@@ -8591,7 +8677,7 @@ class Host(CBaseHostClass, XXXParser):
 				if phImage:
 					phImage = urlparser.decorateUrl(phImage, {'Referer': self.MAIN_URL + '/'})  # pix-cdn77 posters answer 403 without it
 				phUrl = self.cm.ph.getSearchGroups(item, '''href=['"]([^"^']+?)['"]''', 1, True)[0].replace("&amp;", "&")
-				phRuntime = self.cm.ph.getSearchGroups(item, r'<span>\s*([0-9]{1,2}:[0-9]{2})\s*</span>', 1, True)[0]
+				phRuntime = self.cm.ph.getSearchGroups(item, r'<span>\s*((?:[0-9]{1,2}:)?[0-9]{1,2}:[0-9]{2})\s*</span>', 1, True)[0]
 				if phUrl.startswith('/'):
 					phUrl = 'https://www.youporn.com' + phUrl
 				if len(phUrl) > 5 and phTitle:
@@ -8680,6 +8766,7 @@ class Host(CBaseHostClass, XXXParser):
 		if 'redtube-clips' == name:
 			self.MAIN_URL = 'https://www.redtube.com'
 			COOKIEFILE = join(GetCookieDir(), 'redtube.cookie')
+			self.HTTP_HEADER = self.cm.getDefaultHeader(browser='chrome')
 			self.defaultParams = {'header': self.HTTP_HEADER, 'use_cookie': True, 'load_cookie': True, 'save_cookie': True, 'cookiefile': COOKIEFILE}
 			sts, data = self.get_Page(url)
 			if not sts:
@@ -8725,7 +8812,7 @@ class Host(CBaseHostClass, XXXParser):
 			if not sts:
 				return valTab
 			try:
-				result = json.loads(data)
+				result = byteify(json.loads(data))
 				deTab = []
 				otherTab = []
 				for item in result.get("models", []):
@@ -9031,15 +9118,8 @@ class Host(CBaseHostClass, XXXParser):
 
 		if 'AHME' == name:
 			self.MAIN_URL = 'https://www.ah-me.com'
-			header = {'Referer': url, 'User-Agent': USER_AGENT, 'Accept': 'text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8'}
-			query_data = {'url': url, 'use_host': False, 'use_cookie': False, 'use_post': False, 'return_data': True}
-			try:
-				data = self.cm.getURLRequestData(query_data)
-			except Exception as e:
-				printExc()
-				msg = _('Last error: "%s"') % str(e)
-				GetIPTVNotify().push('%s' % msg, 'error', 20)
-				printDBG('Host listsItems query error url:' + url)
+			sts, data = self.cm.getPage(url, {'return_data': True})
+			if not sts:
 				return valTab
 			data = self.cm.ph.getDataBeetwenMarkers(data, '<div class="list-tags">', 'footer-margin"></div>', False)[1]
 			data = data.split('<a href')
@@ -9059,11 +9139,8 @@ class Host(CBaseHostClass, XXXParser):
 		if 'AHME-clips' == name:
 			catUrl = self.currList[Index].possibleTypesOfSearch
 			self.MAIN_URL = 'https://www.ah-me.com'
-			query_data = {'url': url, 'use_host': False, 'use_cookie': False, 'use_post': False, 'return_data': True}
-			try:
-				data = self.cm.getURLRequestData(query_data)
-			except Exception:
-				printDBG('Host listsItems query error url: ' + url)
+			sts, data = self.cm.getPage(url, {'return_data': True})
+			if not sts:
 				return valTab
 			next = self.cm.ph.getSearchGroups(data, '''next"><a.href=['"]([^"^']+?)['"]''', 1, True)[0]
 			if next.startswith('/'):
@@ -9102,19 +9179,13 @@ class Host(CBaseHostClass, XXXParser):
 
 		if 'FOTKA' == name:
 			self.MAIN_URL = url
-			query_data = {'url': url, 'use_host': False, 'use_cookie': False, 'use_post': False, 'return_data': True}
-			try:
-				data = self.cm.getURLRequestData(query_data)
-			except Exception as e:
-				printExc()
-				msg = _('Last error: "%s"') % str(e)
-				GetIPTVNotify().push('%s' % msg, 'error', 20)
-				printDBG('Host listsItems query error url: ' + url)
+			sts, data = self.cm.getPage(url, {'return_data': True})
+			if not sts:
 				return valTab
 			parse = re.search('"rooms":(.*?),"status":"OK"', data, re.S)
 			if not parse:
 				return valTab
-			result = json.loads(parse.group(1))
+			result = byteify(json.loads(parse.group(1)))
 			if result:
 				for item in result:
 					if 'name' not in item:
@@ -9186,9 +9257,10 @@ class Host(CBaseHostClass, XXXParser):
 				if pgPath and pgNext:
 					pgQuery = [self.cm.ph.getSearchGroups(data, '''pgjs-box['"][^>]*?data-%s=['"]([^"^']+?)['"]''' % x, 1, True)[0] for x in ('q', 't')]
 					next = self.MAIN_URL + pgPath + '?' + '&'.join([x for x in pgQuery if x] + ['p=' + pgNext])
-			data = self.cm.ph.getDataBeetwenMarkers(data, 'duration.buttons_container', ' class="run-pic', False)[1]
+			page = data
+			data = self.cm.ph.getDataBeetwenMarkers(page, 'duration.buttons_container', ' class="run-pic', False)[1]
 			if not data:
-				data = self.cm.ph.getDataBeetwenMarkers(data, 'class="thumbs-back">', "//console.log('c1exec: ', c1exec);", False)[1]
+				data = self.cm.ph.getDataBeetwenMarkers(page, 'class="thumbs-back">', "//console.log('c1exec: ', c1exec);", False)[1]
 			data = data.split('class="cur">')
 			if len(data):
 				del data[0]
@@ -9211,11 +9283,7 @@ class Host(CBaseHostClass, XXXParser):
 				if phTime:
 					valTab.append(CDisplayListItem(decodeHtml(phTitle), '[' + phTime + ']  ' + decodeHtml(phTitle), CDisplayListItem.TYPE_VIDEO, [CUrlItem('', phUrl, 1)], 0, phImage, None))
 			if next:
-				if '/search?' in next:
-					next_number = next.split('=')[-2].replace('&search', '')
-				else:
-					next_number = next.split('=')[-1]
-				valTab.append(self.getNextItem(next_number, next, name))
+				valTab.append(self.getNextItem(next, next, name))
 			return valTab
 
 		if 'TEENTUBER' == name:
@@ -9287,12 +9355,7 @@ class Host(CBaseHostClass, XXXParser):
 				if phTime:
 					valTab.append(CDisplayListItem(decodeHtml(phTitle), '[' + phTime + ']  ' + decodeHtml(phTitle), CDisplayListItem.TYPE_VIDEO, [CUrlItem('', phUrl, 1)], 0, phImage, None))
 			if next:
-				if '/search?' in next:
-					next_number = next.split('=')[-2].replace('&search', '')
-					printDBG('Next search number: ' + next_number)
-				else:
-					next_number = next.split('=')[-1]
-				valTab.append(self.getNextItem(next_number, next, name))
+				valTab.append(self.getNextItem(next, next, name))
 			return valTab
 
 		if 'PORN7' == name:
@@ -9368,11 +9431,7 @@ class Host(CBaseHostClass, XXXParser):
 				page = int(self.cm.ph.getSearchGroups(url, r'[?&]p=(\d+)', 1, True)[0] or 1)
 				next = setUrlParam(url, 'p', page + 1)
 			if next:
-				if '/search?' in next:
-					next_number = next.split('=')[-2].replace('&search', '')
-				else:
-					next_number = next.split('=')[-1]
-				valTab.append(self.getNextItem(next_number, next, name))
+				valTab.append(self.getNextItem(next, next, name))
 			return valTab
 
 		if 'THEPORNAREA' == name:
@@ -9403,15 +9462,6 @@ class Host(CBaseHostClass, XXXParser):
 			sts, data = self.cm.getPage(url, self.defaultParams)
 			if not sts:
 				return valTab
-			catUrl = self.currList[Index].possibleTypesOfSearch
-			Border = "/"
-			next = url
-			if catUrl is None:
-				self.next_page = 1
-			if catUrl != 'next':
-				self.next_page = 1
-			if "/" + str(self.next_page) not in url:
-				url = url + (str(self.next_page))
 			data = data.split('class="th item">')
 			if len(data):
 				del data[0]
@@ -9425,13 +9475,9 @@ class Host(CBaseHostClass, XXXParser):
 				phTime = self.cm.ph.getSearchGroups(item, '''time"[>]([^a-z^_]+?)[<]''', 1, True)[0].strip()
 				if phTitle:
 					valTab.append(CDisplayListItem(decodeHtml(phTitle), '[' + phTime + ']  ' + decodeHtml(phTitle), CDisplayListItem.TYPE_VIDEO, [CUrlItem('', phUrl, 1)], 0, phImage, None))
-			next_page = url.replace(str(self.next_page), str(self.next_page + 1))
-			self.next_page += 1
-			printDBG(self.next_page)
-			if next_page[-1] != "/":
-				next_page = next_page + Border
-			if "search" not in next_page:
-				valTab.append(self.getNextItem(str(next_page), next_page, name, "next"))
+			if valTab and "/search/" not in url:
+				page = self.listedPage(Index)
+				valTab.append(self.getNextItem(str(page + 1), self.nextPathUrl(url, page + 1), name, "next"))
 			return valTab
 
 		if 'XXXSHAKE' == name:
@@ -9461,14 +9507,6 @@ class Host(CBaseHostClass, XXXParser):
 			sts, data = self.cm.getPage(url, self.defaultParams)
 			if not sts:
 				return valTab
-			catUrl = self.currList[Index].possibleTypesOfSearch
-			next = url
-			if catUrl is None:
-				self.next_page = 1
-			if catUrl != 'next':
-				self.next_page = 1
-			if "/" + str(self.next_page) not in url:
-				url = url + (str(self.next_page))
 			data = data.split('<div class="item')
 			if len(data):
 				del data[0]
@@ -9482,16 +9520,9 @@ class Host(CBaseHostClass, XXXParser):
 				phTime = self.cm.ph.getSearchGroups(item, '''duration"[>]([^a-z^_]+?)[<]''', 1, True)[0].strip()
 				if phTitle:
 					valTab.append(CDisplayListItem(decodeHtml(phTitle), '[' + phTime + ']  ' + decodeHtml(phTitle), CDisplayListItem.TYPE_VIDEO, [CUrlItem('', phUrl, 1)], 0, phImage, None))
-			if "18yo/" in url:
-				url = url.replace("18yo/", "xxyo/")
-			next_page = url.replace(str(self.next_page), str(self.next_page + 1))
-			self.next_page += 1
-			printDBG(self.next_page)
-			next_page = next_page.replace("xxyo/", "18yo/")
-			if next_page.endswith("18yo/"):
-				next_page = next_page + "2"
-			if "search" not in next_page:
-				valTab.append(self.getNextItem(str(next_page), next_page, name, "next"))
+			if valTab and "/search/" not in url:
+				page = self.listedPage(Index)
+				valTab.append(self.getNextItem(str(page + 1), self.nextPathUrl(url, page + 1).rstrip('/'), name, "next"))
 			return valTab
 
 		if 'YOUJIZZ' == name:
@@ -9575,7 +9606,10 @@ class Host(CBaseHostClass, XXXParser):
 			return searchItems(valTab, True)
 		if 'PORNHAT-clips' == name:
 			self.MAIN_URL = 'https://www.pornhat.com'
+			self.defaultParams = self.cookieParams('pornhat.cookie')
 			sts, data = self.getPage(url, 'pornhat.cookie', 'pornhat.com', self.defaultParams)
+			if not sts:
+				return valTab
 			next_page = self.cm.ph.getDataBeetwenMarkers(data, '<li class="pagination-next"><a href="', '">Next</a></li>', False)[1]
 			if next_page.startswith('/'):
 				next_page = self.MAIN_URL + next_page
@@ -9590,7 +9624,6 @@ class Host(CBaseHostClass, XXXParser):
 				if phTitle and phUrl:
 					valTab.append(CDisplayListItem(decodeHtml(phTitle), decodeHtml(phTitle), CDisplayListItem.TYPE_VIDEO, [CUrlItem('', phUrl, 1)], 0, phImage, None))
 			if next_page:
-				number = next_page.split('/')[-1]
 				valTab.append(self.getNextItem(next_page, next_page, name))
 			return valTab
 
@@ -9653,7 +9686,7 @@ class Host(CBaseHostClass, XXXParser):
 				phUrl = self.cm.ph.getSearchGroups(item, '''href=['"]([^"^']+?)['"]''', 1, True)[0]
 				if phUrl.startswith('/'):
 					phUrl = 'https://www.drtuber.com' + phUrl
-				phRuntime = self.cm.ph.getSearchGroups(item, r'''([\d]?\d\d:\d\d)''', 1, True)[0]
+				phRuntime = self.cm.ph.getSearchGroups(item, r'''((?:\d{1,2}:)?\d{2,3}:\d\d)''', 1, True)[0]
 				valTab.append(CDisplayListItem(decodeHtml(phTitle), '[' + phRuntime + '] ' + decodeHtml(phTitle), CDisplayListItem.TYPE_VIDEO, [CUrlItem('', phUrl, 1)], 0, phImage, None))
 			if next:
 				if next.startswith('/'):
@@ -9683,7 +9716,7 @@ class Host(CBaseHostClass, XXXParser):
 			sts, data = self.getPage(url, 'pornheed.cookie', 'pornheed.com', self.defaultParams)
 			if not sts:
 				return valTab
-			next = self.cm.ph.getSearchGroups(data, '''current'>.?</a><a href=['"]([^"^']+?)['"]''', 1, True)[0]
+			next = self.cm.ph.getSearchGroups(data, '''current'>[0-9]*</a><a href=['"]([^"^']+?)['"]''', 1, True)[0]
 			data = self.cm.ph.getDataBeetwenMarkers(data, '<a href="/categories">Categories</a>', 'div class="pagelist', False)[1]
 			data = self.cm.ph.getAllItemsBeetwenMarkers(data, '<li id=', '</li>')
 			for item in data:
@@ -9702,14 +9735,8 @@ class Host(CBaseHostClass, XXXParser):
 
 		if 'TNAFLIX' == name:
 			self.MAIN_URL = 'https://www.tnaflix.com'
-			query_data = {'url': url, 'use_host': False, 'use_cookie': False, 'use_post': False, 'return_data': True}
-			try:
-				data = self.cm.getURLRequestData(query_data)
-			except Exception as e:
-				printExc()
-				msg = _('Last error: "%s"') % str(e)
-				GetIPTVNotify().push('%s' % msg, 'error', 20)
-				printDBG('Host listsItems query error url:' + url)
+			sts, data = self.cm.getPage(url, {'return_data': True})
+			if not sts:
 				return valTab
 			data = data.split('<a class="thumb bg-dark')
 			if len(data):
@@ -9731,11 +9758,8 @@ class Host(CBaseHostClass, XXXParser):
 			valTab.insert(0, CDisplayListItem(menuHeader(_('New')), _('New'), CDisplayListItem.TYPE_CATEGORY, ["https://www.tnaflix.com/new/?d=all&period=all"], 'TNAFLIX-clips', siteLogo, None))
 			return searchItems(valTab, True)
 		if 'TNAFLIX-clips' == name:
-			query_data = {'url': url, 'use_host': False, 'use_cookie': False, 'use_post': False, 'return_data': True}
-			try:
-				data = self.cm.getURLRequestData(query_data)
-			except Exception:
-				printDBG('Host listsItems query error url: ' + url)
+			sts, data = self.cm.getPage(url, {'return_data': True})
+			if not sts:
 				return valTab
 			next = self.cm.ph.getSearchGroups(data, r'''next.+\s.+href=['"]([^"^']+?)['"]>''', 1, True)[0]
 			data = data.split('data-num=')
@@ -9872,17 +9896,12 @@ class Host(CBaseHostClass, XXXParser):
 				valTab.append(CDisplayListItem(title, title, CDisplayListItem.TYPE_CATEGORY, [title], 'XXXLIST-clips', '', None))
 			return valTab
 		if 'XXXLIST-clips' == name:
-			desc = ''
-			icon = ''
 			tmpList = self.currFileHost.getAllItems(self.sortList)
 			for item in tmpList:
 				if item['group'] == url:
 					Title = item['title_in_group']
 					Url = item['url']
-					if item.get('icon', '') != '':
-						icon = item.get('icon', '')
-					if item.get('desc', '') != '':
-						desc = item['desc']
+					icon, desc = item.get('icon', ''), item.get('desc', '')
 					if Url.endswith('.mjpg') or Url.endswith('.cgi'):
 						valTab.append(CDisplayListItem(Title, Url, CDisplayListItem.TYPE_PICTURE, [CUrlItem('', Url, 1)], 0, '', None))
 					else:
@@ -9890,10 +9909,7 @@ class Host(CBaseHostClass, XXXParser):
 				elif url == (_("Other")) and item['group'] == '':
 					Title = item['full_title']
 					Url = item['url']
-					if item.get('icon', '') != '':
-						icon = item.get('icon', '')
-					if item.get('desc', '') != '':
-						desc = item['desc']
+					icon, desc = item.get('icon', ''), item.get('desc', '')
 					if Url.endswith('.mjpg') or Url.endswith('.cgi'):
 						valTab.append(CDisplayListItem(Title, Url, CDisplayListItem.TYPE_PICTURE, [CUrlItem('', Url, 1)], 0, '', None))
 					else:
@@ -9935,7 +9951,7 @@ class Host(CBaseHostClass, XXXParser):
 				self.sessionEx.waitForFinishOpen(MessageBox, _('Nothing found. This site only finds Russian (Cyrillic) search terms.'), type=MessageBox.TYPE_INFO, timeout=10)
 			return valTab
 		if 'RUSPORN-clips' == name:
-			catUrl = self.currList[Index].possibleTypesOfSearch
+			self.defaultParams = self.cookieParams('rusporn.cookie', header=self.cm.getDefaultHeader(browser='chrome'))
 			sts, data = self.get_Page(url)
 			if not sts:
 				return valTab
@@ -9963,7 +9979,6 @@ class Host(CBaseHostClass, XXXParser):
 			sts, data = self.cm.getPage(url, self.defaultParams)
 			if not sts:
 				return valTab
-			self.page = 0
 			# the page lists the categories twice (A-Z and the popular ones): each once
 			data = data.split('<a class="item')
 			if len(data):
@@ -10052,8 +10067,8 @@ class Host(CBaseHostClass, XXXParser):
 
 			_add_item('Best Of', self.MAIN_URL + '/best', 'GLAVMATURES-best')
 			_add_item('Hits', self.MAIN_URL + '/hits', 'GLAVMATURES-hits')
-			_add_item('Tags', self.MAIN_URL + '/tags', 'GLAVMATURES-tags')
-			_add_item('Pornstars', self.MAIN_URL + '/pornstars', 'GLAVMATURES-pornstars')
+			_add_item(_('Tags'), self.MAIN_URL + '/tags', 'GLAVMATURES-tags')
+			_add_item(_('Pornstars'), self.MAIN_URL + '/pornstars', 'GLAVMATURES-pornstars')
 
 			return searchItems(valTab, True)
 
@@ -10380,7 +10395,7 @@ class Host(CBaseHostClass, XXXParser):
 				return valTab
 
 			try:
-				obj = json.loads(data)
+				obj = byteify(json.loads(data))
 			except Exception as e:
 				printDBG('GLAVMATURES PORNSTAR VIDEOS JSON ERROR: ' + str(e))
 				printDBG('GLAVMATURES PORNSTAR VIDEOS RAW: ' + data[:2000])
@@ -10417,7 +10432,7 @@ class Host(CBaseHostClass, XXXParser):
 			if nb_per_page > 0 and (current_page + 1) * nb_per_page < nb_videos:
 				next_page = current_page + 1
 				next_url = self.MAIN_URL + '/pornstar/' + slug + '/videos/best/straight/' + str(next_page)
-				valTab.append(self.getNextItem(str(next_page), next_url, 'GLAVMATURES-pornstar-videos'))
+				valTab.append(self.getNextItem(str(next_page + 1), next_url, 'GLAVMATURES-pornstar-videos'))
 
 			printDBG('GLAVMATURES PORNSTAR VIDEOS PARSED: ' + str(len(valTab)))
 			return valTab
@@ -10802,7 +10817,7 @@ class Host(CBaseHostClass, XXXParser):
 			sts, data = self.cm.getPage(url, self.defaultParams)
 			if not sts:
 				return valTab
-			next_page = self.cm.ph.getSearchGroups(data, '''next.*href=['"]([^"^']+?)['"]''', 1, True)[0].capitalize()
+			next_page = self.cm.ph.getSearchGroups(data, '''next.*href=['"]([^"^']+?)['"]''', 1, True)[0]
 			if next_page.startswith('/'):
 				next_page = self.MAIN_URL + next_page
 			data = self.cm.ph.getDataBeetwenMarkers(data, 'class="list-models">', 'class="page-current">', False)[1]
@@ -10920,7 +10935,6 @@ class Host(CBaseHostClass, XXXParser):
 			return valTab
 
 		if 'PERFECTGIRLS' == name:
-			self.past_number = '1'
 			self.MAIN_URL = 'https://www.perfectgirls.xxx'
 			self.defaultParams = self.cookieParams('perfectgirls.cookie')
 			sts, data = self.getPage(url, 'perfectgirls.cookie', 'perfectgirls.xxx', self.defaultParams)
@@ -11006,11 +11020,10 @@ class Host(CBaseHostClass, XXXParser):
 			sts, data = self.getPage(url, 'tubepornclassic.cookie', 'tubepornclassic.com', self.defaultParams)
 			if not sts:
 				return valTab
-			self.page = 1
 			try:
 				result = byteify(json.loads(data))
 				for item in result["categories"]:
-					phUrl = 'https://tubepornclassic.com/api/json/videos/86400/str/latest-updates/60/categories.%s.%s.all..day.json' % (str(item["dir"]), str(self.page))
+					phUrl = 'https://tubepornclassic.com/api/json/videos/86400/str/latest-updates/60/categories.%s.1.all..day.json' % str(item["dir"])
 					phTitle = str(item["title"])
 					valTab.append(CDisplayListItem(phTitle, phTitle, CDisplayListItem.TYPE_CATEGORY, [phUrl], 'TUBEPORNCLASSIC-clips', '', None))
 			except Exception:
@@ -11019,19 +11032,14 @@ class Host(CBaseHostClass, XXXParser):
 			return searchItems(valTab, True)
 		if 'TUBEPORNCLASSIC-clips' == name:
 			self.MAIN_URL = 'https://tubepornclassic.com'
-			catUrl = self.currList[Index].possibleTypesOfSearch if Index >= 0 else None  # a new search starts at page 1
-			next = url
-			if catUrl is None:
-				self.page = 1
-			else:
-				# the page the chosen row leads to (hostxxx's pager sets it): counting on is wrong after going back with CH-
-				self.page = getattr(self.currList[Index], 'listPage', None) or self.page + 1
 			self.defaultParams = self.cookieParams('tubepornclassic.cookie')
 			sts, data = self.getPage(url, 'tubepornclassic.cookie', 'tubepornclassic.com', self.defaultParams)
 			if not sts:
-				return ''
+				return valTab
+			pages = 0
 			try:
 				result = byteify(json.loads(data))
+				pages = result.get("pages") or 0
 				for item in result.get("videos") or []:  # a search without results has no "videos"
 					phTitle = str(item["title"])
 					video_id = str(item["video_id"])
@@ -11042,8 +11050,7 @@ class Host(CBaseHostClass, XXXParser):
 					valTab.append(CDisplayListItem(decodeHtml(phTitle), '[' + phTime + ']  ' + decodeHtml(phTitle) + '\nAdded: ' + added, CDisplayListItem.TYPE_VIDEO, [CUrlItem('', phUrl, 1)], 0, scr, None))
 			except Exception:
 				printExc()
-			next_page = url.replace('.' + str(self.page) + '.', '.' + str(self.page + 1) + '.')
-			valTab.append(self.getNextItem(str(self.page + 1), next_page, name, "next"))
+			self.apiNextPage(valTab, url, name, pages)
 			return valTab
 
 		if 'KOLOPORNO' == name:
@@ -11116,7 +11123,7 @@ class Host(CBaseHostClass, XXXParser):
 				if phUrl.startswith('/'):
 					phUrl = self.MAIN_URL + phUrl
 				phImage = checkhttp(phImage)
-				valTab.append(CDisplayListItem(decodeHtml(phTitle), decodeHtml(phTitle), CDisplayListItem.TYPE_CATEGORY, [phUrl], 'KOLOPORNO-clips', '', None))
+				valTab.append(CDisplayListItem(decodeHtml(phTitle), decodeHtml(phTitle), CDisplayListItem.TYPE_CATEGORY, [phUrl], 'KOLOPORNO-clips', phImage, None))
 			if next_page:
 				number = next_page.split('/')[-1]
 				valTab.append(self.getNextItem(number, next_page, name))
@@ -11178,7 +11185,7 @@ class Host(CBaseHostClass, XXXParser):
 				if match:
 					next_page = self.MAIN_URL + match[-1]
 					printDBG('Host listsItems next_page: ' + next_page)
-					valTab.append(self.getNextItem(next_page, next_page, name))
+					valTab.append(self.getNextItem(next_page, next_page, name, catUrl))
 			return valTab
 		if 'PLAYVIDS-channels' == name:
 			self.MAIN_URL = 'https://www.playvids.com'
@@ -11352,11 +11359,8 @@ class Host(CBaseHostClass, XXXParser):
 			return self.listsItems(-1, self.MAIN_URL + '/search/%s' % url.replace(' ', '+'), 'MOVIEFAP-clips')
 		if 'MOVIEFAP-clips' == name:
 			self.MAIN_URL = 'https://www.moviefap.com'
-			query_data = {'url': url, 'use_host': False, 'use_cookie': False, 'use_post': False, 'return_data': True}
-			try:
-				data = self.cm.getURLRequestData(query_data)
-			except Exception:
-				printDBG('Host listsItems query error url: ' + url)
+			sts, data = self.cm.getPage(url, {'return_data': True})
+			if not sts:
 				return valTab
 			next = self.cm.ph.getDataBeetwenMarkers(data, 'class="current"', 'next', False)[1]
 			next_page = self.cm.ph.getSearchGroups(next, '''href=['"]([^"^']+?)['"]''', 1, True)[0]
@@ -11483,7 +11487,7 @@ class Host(CBaseHostClass, XXXParser):
 				if phUrl.startswith('/'):
 					phUrl = self.MAIN_URL + phUrl
 				if phImage.startswith('/'):
-					phImage = 'https:' + phImage
+					phImage = urljoin('https://www.katestube.com', phImage)
 				valTab.append(CDisplayListItem(phTitle, '[' + phTime + ']  ' + phTitle + '\n' + Views + ' views\nAdded: ' + Added, CDisplayListItem.TYPE_VIDEO, [CUrlItem('', phUrl, 1)], 0, phImage, None))
 			if next_page:
 				next = self.cm.ph.getSearchGroups(next_page[-1], '''href=['"]([^"^']+?)['"]''', 1, True)[0]
@@ -11521,11 +11525,7 @@ class Host(CBaseHostClass, XXXParser):
 			sts, data = self.get_Page(url)
 			if not sts:
 				return valTab
-			next_page = self.cm.ph.getDataBeetwenMarkers(data, '<ul class="pager">', '</ul>', False)[1]
-			if next_page:
-				next_page = self.RE_HREF_SIMPLE.findall(next_page)
-				if next_page[-1].startswith('/'):
-					next_page = 'https://mini.zbiornik.com' + next_page[-1]
+			next_page = self.zbiornikNextPage(data)
 			data = self.cm.ph.getAllItemsBeetwenMarkers(data, '<div class="search-profile-box">', '</h5>')
 			for item in data:
 				phImage = self.cm.ph.getSearchGroups(item, r'''url\(['"]([^"^']+?)['"]''', 1, True)[0].replace('&amp;', '&')
@@ -11544,11 +11544,7 @@ class Host(CBaseHostClass, XXXParser):
 			sts, data = self.get_Page(url)
 			if not sts:
 				return valTab
-			next_page = self.cm.ph.getDataBeetwenMarkers(data, '<ul class="pager">', '</ul>', False)[1]
-			if next_page:
-				next_page = self.RE_HREF_SIMPLE.findall(next_page)
-				if next_page[-1].startswith('/'):
-					next_page = 'https://mini.zbiornik.com' + next_page[-1]
+			next_page = self.zbiornikNextPage(data)
 			data = self.cm.ph.getAllItemsBeetwenMarkers(data, '<div class="panel-body">', '</h3>')
 			for item in data:
 				phImage = self.cm.ph.getSearchGroups(item, r'''url\(['"]([^"^']+?)['"]''', 1, True)[0].replace('&amp;', '&')
@@ -11567,11 +11563,7 @@ class Host(CBaseHostClass, XXXParser):
 			sts, data = self.get_Page(url)
 			if not sts:
 				return valTab
-			next_page = self.cm.ph.getDataBeetwenMarkers(data, '<ul class="pager">', '</ul>', False)[1]
-			if next_page:
-				next_page = self.RE_HREF_SIMPLE.findall(next_page)
-				if next_page[-1].startswith('/'):
-					next_page = 'https://mini.zbiornik.com' + next_page[-1]
+			next_page = self.zbiornikNextPage(data)
 			data2 = self.cm.ph.getAllItemsBeetwenMarkers(data, '<a href="/film/', '</a></div>    </div>')
 			if not data2:
 				data2 = self.cm.ph.getAllItemsBeetwenMarkers(data, '<a href="/film/', '</a>')
@@ -11603,11 +11595,7 @@ class Host(CBaseHostClass, XXXParser):
 			sts, data = self.get_Page(url)
 			if not sts:
 				return valTab
-			next_page = self.cm.ph.getDataBeetwenMarkers(data, '<ul class="pager">', '</ul>', False)[1]
-			if next_page:
-				next_page = self.RE_HREF_SIMPLE.findall(next_page)
-				if next_page[-1].startswith('/'):
-					next_page = 'https://mini.zbiornik.com' + next_page[-1]
+			next_page = self.zbiornikNextPage(data)
 			data2 = self.cm.ph.getAllItemsBeetwenMarkers(data, '<div class="cropped-wrap">', '</div>')
 			if not data2:
 				data2 = self.cm.ph.getAllItemsBeetwenMarkers(data, '<a href="/film/', '</a>')
@@ -11718,7 +11706,10 @@ class Host(CBaseHostClass, XXXParser):
 			return searchItems(valTab, True)
 		if 'zbporn-results' == name:
 			self.HTTP_HEADER = self.cm.getDefaultHeader(browser='chrome')
+			self.defaultParams = self.cookieParams('zbporn.cookie', header=self.HTTP_HEADER)
 			sts, data = self.get_Page(url)
+			if not sts:
+				return valTab
 			next = self.cm.ph.getSearchGroups(data, '''<link href=['"]([^"^']+?)['"] rel="next"''', 1, True)[0]
 			data1 = self.cm.ph.getDataBeetwenMarkers(data, 'thumbs-videos-full', '<div class="pagination', False)[1]
 			data2 = self.cm.ph.getAllItemsBeetwenMarkers(data1, '<a class="th-image-link', 'class="th-row-title"', True)
@@ -11739,7 +11730,10 @@ class Host(CBaseHostClass, XXXParser):
 
 		if 'zbporn-clips' == name:
 			self.HTTP_HEADER = self.cm.getDefaultHeader(browser='chrome')
+			self.defaultParams = self.cookieParams('zbporn.cookie', header=self.HTTP_HEADER)
 			sts, data = self.get_Page(url)
+			if not sts:
+				return valTab
 			next = self.cm.ph.getDataBeetwenMarkers(data, '<li class="next"><a class="item" href="', '" title="Next"', False)[1]
 			data1 = self.cm.ph.getDataBeetwenMarkers(data, '<div class="content-block">', '<div class="pagination', False)[1]
 			data2 = self.cm.ph.getAllItemsBeetwenMarkers(data1, '<a class="th', 'class="th-rating', True)
@@ -11762,14 +11756,9 @@ class Host(CBaseHostClass, XXXParser):
 			self.MAIN_URL = 'https://www.pornoxo.com'
 			COOKIEFILE = join(GetCookieDir(), 'pornoxo.cookie')
 			header = {'User-Agent': USER_AGENT, 'Accept': 'text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8'}
-			try:
-				data = self.cm.getURLRequestData({'url': url, 'header': header, 'use_host': False, 'use_cookie': True, 'save_cookie': True, 'load_cookie': False, 'cookiefile': COOKIEFILE, 'use_post': False, 'return_data': True})
-			except Exception as e:
-				printExc()
-				msg = _('Last error: "%s"') % str(e)
-				GetIPTVNotify().push('%s' % msg, 'error', 20)
-				printDBG('Host getResolvedURL query error url: ' + url)
-				return ''
+			sts, data = self.cm.getPage(url, {'header': header, 'use_cookie': True, 'save_cookie': True, 'load_cookie': False, 'cookiefile': COOKIEFILE, 'return_data': True})
+			if not sts:
+				return valTab
 			data = self.cm.ph.getDataBeetwenMarkers(data, 'title="Main Page"', '<div id="maincolumn" class="videos main', False)[1]
 			data = self.cm.ph.getAllItemsBeetwenMarkers(data, '<li>', '</li>')
 			for item in data:
@@ -11802,7 +11791,7 @@ class Host(CBaseHostClass, XXXParser):
 				phTitle = self.cm.ph.getSearchGroups(item, '''alt=['"]([^"^']+?)['"]''', 1, True)[0]
 				if not phTitle:
 					phTitle = self.cm.ph.getSearchGroups(item, '''title"..title=['"]([^"^']+?)['"]''', 1, True)[0]
-				phTime = self.cm.ph.getSearchGroups(item, r'''([\d]?\d\d:\d\d)''', 1, True)[0]
+				phTime = self.cm.ph.getSearchGroups(item, r'''((?:\d{1,2}:)?\d{2,3}:\d\d)''', 1, True)[0]
 				if phUrl.startswith('/'):
 					phUrl = 'https://www.pornoxo.com' + phUrl
 				phImage = checkhttp(phImage)
@@ -11926,7 +11915,7 @@ class Host(CBaseHostClass, XXXParser):
 			sts, data = self.get_Page(url)
 			if not sts:
 				return valTab
-			next_page = self.cm.ph.getSearchGroups(data, '''[^>]+?href=['"]([^"^']+?)['"] class="next">''', 1, True)[0]
+			next_page = self.cm.ph.getSearchGroups(data, '''href=['"]([^"^']+?)['"] class="next">''', 1, True)[0]
 			data = self.cm.ph.getDataBeetwenMarkers(data, 'videos</p>', 'Support', False)[1]
 			data = self.cm.ph.getAllItemsBeetwenMarkers(data, 'data-preview', '"info"')
 			for item in data:
@@ -11939,7 +11928,7 @@ class Host(CBaseHostClass, XXXParser):
 				if phUrl.startswith('/'):
 					phUrl = self.MAIN_URL + phUrl
 				if phImage.startswith('/'):
-					phImage = 'https:' + phImage
+					phImage = urljoin(url, phImage)
 				valTab.append(CDisplayListItem(decodeHtml(phTitle), '[' + phTime + ']  ' + decodeHtml(phTitle), CDisplayListItem.TYPE_VIDEO, [CUrlItem('', phUrl, 1)], 0, phImage, None))
 			if next_page:
 				if next_page.startswith('/'):
@@ -11954,12 +11943,10 @@ class Host(CBaseHostClass, XXXParser):
 			sts, data = self.getPage(url, 'txxx.cookie', 'txxx.com', self.defaultParams)
 			if not sts:
 				return valTab
-			self.page = 1
 			try:
 				result = byteify(json.loads(data))
 				for item in result["categories"]:
-					phUrl = 'https://txxx.com/categories/%s/1/?sort=latest-updates&date=day&type=all' % str(item["dir"])
-					phUrl = 'https://txxx.com/api/json/videos/86400/str/latest-updates/60/categories.%s.%s.all..day.json' % (str(item["dir"]), str(self.page))
+					phUrl = 'https://txxx.com/api/json/videos/86400/str/latest-updates/60/categories.%s.1.all..day.json' % str(item["dir"])
 					phTitle = str(item["title"])
 					valTab.append(CDisplayListItem(phTitle, phTitle, CDisplayListItem.TYPE_CATEGORY, [phUrl], 'txxx-clips', '', None))
 			except Exception:
@@ -11967,20 +11954,14 @@ class Host(CBaseHostClass, XXXParser):
 			valTab.sort(key=lambda poz: poz.name)
 			return searchItems(valTab, True)
 		if 'txxx-clips' == name:
-			catUrl = self.currList[Index].possibleTypesOfSearch if Index >= 0 else None  # a new search starts at page 1
-			printDBG('Host listsItems cat-url: ' + str(catUrl))
-			next = url
-			if catUrl is None:
-				self.page = 1
-			else:
-				# the page the chosen row leads to (hostxxx's pager sets it): counting on is wrong after going back with CH-
-				self.page = getattr(self.currList[Index], 'listPage', None) or self.page + 1
 			self.defaultParams = self.cookieParams('txxx.cookie')
 			sts, data = self.getPage(url, 'txxx.cookie', 'txxx.com', self.defaultParams)
 			if not sts:
-				return ''
+				return valTab
+			pages = 0
 			try:
 				result = byteify(json.loads(data))
+				pages = result.get("pages") or 0
 				for item in result.get("videos") or []:  # a search without results has no "videos"
 					phTitle = str(item["title"])
 					video_id = str(item["video_id"])
@@ -11991,8 +11972,7 @@ class Host(CBaseHostClass, XXXParser):
 					valTab.append(CDisplayListItem(decodeHtml(phTitle), '[' + phTime + ']  ' + decodeHtml(phTitle) + '\nAdded: ' + added, CDisplayListItem.TYPE_VIDEO, [CUrlItem('', phUrl, 1)], 0, scr, None))
 			except Exception:
 				printExc()
-			next_page = url.replace('.' + str(self.page) + '.', '.' + str(self.page + 1) + '.')
-			valTab.append(self.getNextItem(str(self.page + 1), next_page, name, "next"))
+			self.apiNextPage(valTab, url, name, pages)
 			return valTab
 
 		if 'hclips' == name:
@@ -12002,12 +11982,10 @@ class Host(CBaseHostClass, XXXParser):
 			sts, data = self.getPage(url, 'hclips.cookie', 'hclips.com', self.defaultParams)
 			if not sts:
 				return valTab
-			self.page = 1
 			try:
 				result = byteify(json.loads(data))
 				for item in result["categories"]:
-					phUrl = 'https://hclips.com/categories/%s/1/?sort=latest-updates&date=day&type=all' % str(item["dir"])
-					phUrl = 'https://hclips.com/api/json/videos/86400/str/latest-updates/60/categories.%s.%s.all..day.json' % (str(item["dir"]), str(self.page))
+					phUrl = 'https://hclips.com/api/json/videos/86400/str/latest-updates/60/categories.%s.1.all..day.json' % str(item["dir"])
 					phTitle = str(item["title"])
 					valTab.append(CDisplayListItem(phTitle, phTitle, CDisplayListItem.TYPE_CATEGORY, [phUrl], 'hclips-clips', '', None))
 			except Exception:
@@ -12015,23 +11993,15 @@ class Host(CBaseHostClass, XXXParser):
 			valTab.sort(key=lambda poz: poz.name)
 			return searchItems(valTab, True)
 		if 'hclips-clips' == name:
-			catUrl = self.currList[Index].possibleTypesOfSearch if Index >= 0 else None  # a new search starts at page 1
-			printDBG('Host listsItems cat-url: ' + str(catUrl))
-			next = url
-			if catUrl is None:
-				self.page = 1
-			else:
-				# the page the chosen row leads to (hostxxx's pager sets it): counting on is wrong after going back with CH-
-				self.page = getattr(self.currList[Index], 'listPage', None) or self.page + 1
 			self.defaultParams = self.cookieParams('hclips.cookie')
 			sts, data = self.getPage(url, 'hclips.cookie', 'hclips.com', self.defaultParams)
 			if not sts:
-				return ''
+				return valTab
 			pages = 0
 			try:
 				result = byteify(json.loads(data))
 				# the API's own page count ("pages": 1 for a small category)
-				pages = int(result.get("pages") or 0)
+				pages = result.get("pages") or 0
 				for item in result.get("videos") or []:  # a search without results has no "videos"
 					phTitle = str(item["title"])
 					video_id = str(item["video_id"])
@@ -12042,9 +12012,7 @@ class Host(CBaseHostClass, XXXParser):
 					valTab.append(CDisplayListItem(decodeHtml(phTitle), '[' + phTime + ']  ' + decodeHtml(phTitle) + '\nAdded: ' + added, CDisplayListItem.TYPE_VIDEO, [CUrlItem('', phUrl, 1)], 0, scr, None))
 			except Exception:
 				printExc()
-			if self.page < pages:
-				next_page = url.replace('.' + str(self.page) + '.', '.' + str(self.page + 1) + '.')
-				valTab.append(self.getNextItem(str(self.page + 1), next_page, name, "next"))
+			self.apiNextPage(valTab, url, name, pages)
 			return valTab
 
 		if 'sunporno' == name:
@@ -12082,7 +12050,7 @@ class Host(CBaseHostClass, XXXParser):
 			if '#search' in next_page:
 				next_page = self.cm.ph.getSearchGroups(data, '''albums[:]([^"^']+?)['"]>Next''', 1, True)[0]
 				currUrl = self.cm.ph.getSearchGroups(data, '''link.href=["]([^"^']+)['"].rel="canon''', 1, True)[0]
-				next_page = currUrl + next_page + '/'
+				next_page = self.nextPathUrl(currUrl or url, next_page)
 			elif next_page.startswith('#'):
 				# a search that is a tag name ends up on /tags/<tag>/, whose pager is "#videos" + ajax data-parameters
 				currUrl = self.cm.ph.getSearchGroups(data, '''link.href=["]([^"^']+)['"].rel="canon''', 1, True)[0]
@@ -12098,7 +12066,7 @@ class Host(CBaseHostClass, XXXParser):
 				if phUrl.startswith('/'):
 					phUrl = 'https://www.sunporno.com' + phUrl
 				if phImage.startswith('/'):
-					phImage = 'https:' + phImage
+					phImage = urljoin('https://www.sunporno.com', phImage)
 				valTab.append(CDisplayListItem(decodeHtml(phTitle), '[' + phTime + ']  ' + decodeHtml(phTitle), CDisplayListItem.TYPE_VIDEO, [CUrlItem('', phUrl, 1)], 0, phImage, None))
 			if next_page:
 				if next_page.startswith('/'):
@@ -12147,7 +12115,7 @@ class Host(CBaseHostClass, XXXParser):
 				if phUrl.startswith('/'):
 					phUrl = 'https://sexu.com' + phUrl
 				if phImage.startswith('/'):
-					phImage = 'http:' + phImage
+					phImage = urljoin('https://sexu.com', phImage)
 				valTab.append(CDisplayListItem(decodeHtml(phTitle), '[' + phTime + ']  ' + decodeHtml(phTitle), CDisplayListItem.TYPE_VIDEO, [CUrlItem('', phUrl, 1)], 0, phImage, None))
 			if next_page:
 				if next_page.startswith('/'):
@@ -12164,12 +12132,8 @@ class Host(CBaseHostClass, XXXParser):
 			sts, data = self.get_Page(url)
 			if not sts:
 				return valTab
-			if url.startswith('https://crocotube.com'):
-				data = self.cm.ph.getDataBeetwenMarkers(data, 'A-Z porn categories', 'Footer', False)[1]
-				data = self.cm.ph.getAllItemsBeetwenMarkers(data, '<a class="ct-az-list-item', '</a>')
-			else:
-				data = self.cm.ph.getDataBeetwenMarkers(data, 'Categories<', 'Categories<', False)[1]
-				data = self.cm.ph.getAllItemsBeetwenMarkers(data, '<li>', '</li>')
+			data = self.cm.ph.getDataBeetwenMarkers(data, 'Categories<', 'Categories<', False)[1]
+			data = self.cm.ph.getAllItemsBeetwenMarkers(data, '<li>', '</li>')
 			for item in data:
 				phUrl = self.cm.ph.getSearchGroups(item, '''href=['"]([^"^']+?)['"]''', 1, True)[0]
 				phTitle = self.cm.ph.getSearchGroups(item, '''title=['"]([^"^']+?)['"]''', 1, True)[0]
@@ -12182,7 +12146,7 @@ class Host(CBaseHostClass, XXXParser):
 				if phUrl.startswith('//'):
 					phUrl = 'http:' + phUrl + '/'
 				if phUrl.startswith('/'):
-					phUrl = url + phUrl
+					phUrl = self.MAIN_URL + phUrl
 				if phUrl:
 					valTab.append(CDisplayListItem(phTitle, phTitle, CDisplayListItem.TYPE_CATEGORY, [phUrl], 'tubewolf-clips', phImage, url))
 			valTab.sort(key=lambda poz: poz.name)
@@ -12209,9 +12173,6 @@ class Host(CBaseHostClass, XXXParser):
 					next_page = ''
 			if not next_page:
 				next_page = self.cm.ph.getDataBeetwenMarkers(data, '<div class="ct-pagination">', 'Next', False)[1]
-			if 'crocotube' in url:
-				data = self.cm.ph.getDataBeetwenMarkers(data, 'class="ct-videos-list', 'footer', False)[1]
-				data = self.cm.ph.getAllItemsBeetwenMarkers(data, '<a', '</a>')
 			if url.startswith('https://www.tubewolf.com'):
 				data = self.cm.ph.getAllItemsBeetwenMarkers(data, '<a itemprop="url"', '</div>')
 			if url.startswith('https://zedporn.com'):
@@ -12227,13 +12188,13 @@ class Host(CBaseHostClass, XXXParser):
 				phTime = self.cm.ph.getSearchGroups(item, '''duration">([^>]+?)<''', 1, True)[0]
 				if phUrl.startswith('/'):
 					phUrl = self.MAIN_URL + phUrl
-				if phImage.startswith('/'):
-					phImage = 'http:' + phImage
+				if phImage:
+					phImage = urljoin(url, phImage)
 				phImage = urlparser.decorateUrl(phImage, {'Referer': url})
 				if 'Sponsored' not in item and phTitle:
 					valTab.append(CDisplayListItem(decodeHtml(phTitle), '[' + phTime + ']  ' + decodeHtml(phTitle), CDisplayListItem.TYPE_VIDEO, [CUrlItem('', phUrl, 1)], 0, phImage, None))
 			if next_page and not next_page.startswith(('http', '/')):
-				# crocotube: an HTML chunk of the pager, the last link is "Next"
+				# an HTML chunk of the pager, the last link is "Next"
 				links = self.RE_A_HREF.findall(next_page)
 				next_page = links[-1] if links else ''
 			if next_page:
@@ -12275,6 +12236,7 @@ class Host(CBaseHostClass, XXXParser):
 			return valTab
 
 		if 'ALPHAPORNO-clips' == name:
+			self.defaultParams = self.cookieParams('alphaporno.cookie', header=self.cm.getDefaultHeader(browser='chrome'))
 			sts, data = self.get_Page(url)
 			if not sts:
 				return valTab
@@ -12355,8 +12317,9 @@ class Host(CBaseHostClass, XXXParser):
 			sts, data = self._getPage(url, self.defaultParams)
 			if not sts:
 				return valTab
-			next = self.cm.ph.getDataBeetwenMarkers(data, 'pagination-current', ' </div>', False)[1]
-			next = self.cm.ph.getSearchGroups(data, '''href=['"]([^"^']+?)['"].+Next''', 1, True)[0]
+			# (the last link before "Next", behind the current page: the whole pager may be one line)
+			next = data.partition('pagination-current')[2] or data
+			next = self.cm.ph.getSearchGroups(next, '''href=['"]([^"^']+?)['"](?:(?!href=).)*?Next''', 1, True)[0]
 			if next.startswith('/'):
 				next = 'https://crocotube.com' + next
 			data = data.split('<div class="thumb">')
@@ -12893,12 +12856,6 @@ class Host(CBaseHostClass, XXXParser):
 
 		if 'PORNREWIND' == name:
 			self.MAIN_URL = 'https://www.pornrewind.com'
-			COOKIEFILE = join(GetCookieDir(), 'pornrewind.cookie')
-			self.HTTP_HEADER = self.cm.getDefaultHeader(browser='chrome')
-			self.defaultParams = {'header': self.HTTP_HEADER, 'use_cookie': True, 'load_cookie': True, 'save_cookie': True, 'cookiefile': COOKIEFILE}
-			sts, data = self.get_Page(url)
-			if not sts:
-				return valTab
 			cats = ['3d', 'amateur', 'asmr', 'arab', 'anal', 'webcam', 'voyeur', 'teen', 'romantic', 'beards', 'big tits', 'big butt', 'big dick', 'bisexual', 'blonde', 'blowjob', 'bondage', 'bukkake', 'casting', 'college', 'compilation', 'cosplay', 'couples', 'cuckold', 'cumshots', 'dp', 'dildos toys', 'ebony', 'european', 'facial']
 			for item in cats:
 				phUrl = 'https://www.pornrewind.com/categories/%s/' % item.replace(' ', '-')
@@ -12942,7 +12899,6 @@ class Host(CBaseHostClass, XXXParser):
 			sts, data = self.get_Page(url)
 			if not sts:
 				return valTab
-			self.page = 0
 			data = self.cm.ph.getAllItemsBeetwenMarkers(data, '<div class="col-sm', '</div> </a> </div>')
 			for item in data:
 				phTitle = self.cm.ph.getSearchGroups(item, '''title=['"]([^"^']+?)['"]''', 1, True)[0]
@@ -13001,7 +12957,6 @@ class Host(CBaseHostClass, XXXParser):
 			sts, data = self.get_Page(url)
 			if not sts:
 				return valTab
-			self.page = 0
 			data = self.cm.ph.getAllItemsBeetwenMarkers(data, '<a class="th" href="/c', '</a>')
 			for item in data:
 				phTitle = self.cm.ph.getSearchGroups(item, '''alt=['"]([^"^']+?)['"]''', 1, True)[0]
@@ -13254,7 +13209,7 @@ class Host(CBaseHostClass, XXXParser):
 		if 'RELAX SEX' == name:
 			self.MAIN_URL = 'https://relax-sex.com'
 			COOKIEFILE = join(GetCookieDir(), 'relax-sex.cookie')
-			self.defaultParams = {'use_cookie': True, 'relax-sex': False, 'save_cookie': True, 'cookiefile': COOKIEFILE}
+			self.defaultParams = {'use_cookie': True, 'load_cookie': False, 'save_cookie': True, 'cookiefile': COOKIEFILE}
 			sts, data = self.getPage(url, 'relax-sex.cookie', 'relax-sex.com', self.defaultParams)
 			if not sts:
 				return ''
@@ -13632,12 +13587,13 @@ class Host(CBaseHostClass, XXXParser):
 				phImage = self.cm.ph.getSearchGroups(item, '''data-src=['"]([^"^']+?)['"]''', 1, True)[0]
 				phImage = checkhttps(phImage)
 				if not phImage:
-					phImage = 'https://pornenix.com/templates/pornenix/images/logo.png'
+					phImage = siteLogo
 				phImage = urlparser.decorateUrl(phImage, {'Referer': 'https://www.pornohammer.com'})
 				phTime = self.cm.ph.getSearchGroups(item, '''duration"[>]([0-9:]{3,7})[<]''', 1, True)[0].strip()
 				phRate = self.cm.ph.getSearchGroups(item, '''title=["]([0-9%]{2,4})["]''', 1, True)[0]
-				if phRate:
-					valTab.append(CDisplayListItem(decodeHtml(phTitle), '[' + phTime + '] ' + decodeHtml(phTitle) + '\nItem Rate: ' + phRate, CDisplayListItem.TYPE_VIDEO, [CUrlItem('', phUrl, 1)], '', phImage, None))
+				if phTitle and phUrl and (phTime or phRate):
+					phRate = '\nItem Rate: ' + phRate if phRate else ''  # (a new video has none yet)
+					valTab.append(CDisplayListItem(decodeHtml(phTitle), '[' + phTime + '] ' + decodeHtml(phTitle) + phRate, CDisplayListItem.TYPE_VIDEO, [CUrlItem('', phUrl, 1)], '', phImage, None))
 			if next:
 				next = self.MAIN_URL + next.replace('&amp;', '&')
 				valTab.append(self.getNextItem(next.split('=')[-1].replace('page', '').replace('.html', ''), next, name))
@@ -13690,6 +13646,7 @@ class Host(CBaseHostClass, XXXParser):
 			return searchItems(valTab, True)
 		if 'XGROOVY-clips' == name:
 			catUrl = self.currList[Index].possibleTypesOfSearch
+			self.defaultParams = self.cookieParams('xgroovy.cookie', load=False)
 			sts, data = self.getPageWithCFBypass(url)
 			if not sts:
 				return self.showNotFoundMessage(name)
@@ -13725,8 +13682,6 @@ class Host(CBaseHostClass, XXXParser):
 				next = '%s%s' % (self.MAIN_URL, next)
 				valTab.append(self.getNextItem(str(next_number), next, name, catUrl))
 			if max and int(max_number) > 2:
-				if 'best' in url:
-					root = re.sub(r'/best/.+$', '/best/2026/', url)
 				valTab.append(self.getJumpItem(max_number, root, name))
 			if current and int(current) >= 3:
 				valTab.append(self.getFirstItem('', root, name))
@@ -13902,7 +13857,7 @@ class Host(CBaseHostClass, XXXParser):
 					params = ['%s=%s' % (key, value) for keys, _colon, value in [part.partition(':') for part in decodeHtml(nextBlock[1]).split(';') if ':' in part] for key in keys.split('+')]
 					nextUrl = '%s?mode=async&function=get_block&block_id=%s&%s' % (current or url.split('?')[0], nextBlock[0], '&'.join(params))
 				else:
-					nextUrl = current + next
+					nextUrl = self.nextPathUrl(current or url, next)
 				valTab.append(self.getNextItem(next, nextUrl, name))
 			return valTab
 
@@ -13931,20 +13886,16 @@ class Host(CBaseHostClass, XXXParser):
 
 		if 'OKXXX' == name:
 			self.MAIN_URL = 'https://ok.xxx'
-			self.defaultParams = self.cookieParams('okxxx.cookie', load=False)
-			sts, data = self.getPage(url, 'okxxx.cookie', 'ok.xxx', self.defaultParams)
-			if not sts:
-				return ''
-			valTab.append(CDisplayListItem('1080p', '1080p\nVideos: 498', CDisplayListItem.TYPE_CATEGORY, [self.MAIN_URL + '/tags/1080p/'], 'OKXXX-clips', siteLogo, None))
-			valTab.append(CDisplayListItem('18 Years Old', '18 Years Old\nVideos: 435', CDisplayListItem.TYPE_CATEGORY, [self.MAIN_URL + '/tags/18-years-old/'], 'OKXXX-clips', siteLogo, None))
-			valTab.append(CDisplayListItem('Amateur', 'Amateur\nVideos: 153175', CDisplayListItem.TYPE_CATEGORY, [self.MAIN_URL + '/tags/amateur/'], 'OKXXX-clips', siteLogo, None))
-			valTab.append(CDisplayListItem('Anal', 'Anal\nVideos: 53147', CDisplayListItem.TYPE_CATEGORY, [self.MAIN_URL + '/tags/anal/'], 'OKXXX-clips', siteLogo, None))
-			valTab.append(CDisplayListItem('BBW', 'BBW\nVideos: 19771', CDisplayListItem.TYPE_CATEGORY, [self.MAIN_URL + '/tags/bbw/'], 'OKXXX-clips', siteLogo, None))
-			valTab.append(CDisplayListItem('Creampie', 'Creampie\nVideos: 40654', CDisplayListItem.TYPE_CATEGORY, [self.MAIN_URL + '/tags/creampie/'], 'OKXXX-clips', siteLogo, None))
-			valTab.append(CDisplayListItem('Double Penetration', 'Double Penetration\nVideos: 10250', CDisplayListItem.TYPE_CATEGORY, [self.MAIN_URL + '/tags/double-penetration/'], 'OKXXX-clips', siteLogo, None))
-			valTab.append(CDisplayListItem('Japanese', 'Japanese\nVideos: 41777', CDisplayListItem.TYPE_CATEGORY, [self.MAIN_URL + '/tags/japanese/'], 'OKXXX-clips', siteLogo, None))
-			valTab.append(CDisplayListItem('Mature', 'Mature\nVideos: 20455', CDisplayListItem.TYPE_CATEGORY, [self.MAIN_URL + '/tags/mature/'], 'OKXXX-clips', siteLogo, None))
-			valTab.append(CDisplayListItem('Pregnant', 'Pregnant\nVideos: 1071', CDisplayListItem.TYPE_CATEGORY, [self.MAIN_URL + '/tags/pregnant/'], 'OKXXX-clips', siteLogo, None))
+			valTab.append(CDisplayListItem('1080p', '1080p', CDisplayListItem.TYPE_CATEGORY, [self.MAIN_URL + '/tags/1080p/'], 'OKXXX-clips', siteLogo, None))
+			valTab.append(CDisplayListItem('18 Years Old', '18 Years Old', CDisplayListItem.TYPE_CATEGORY, [self.MAIN_URL + '/tags/18-years-old/'], 'OKXXX-clips', siteLogo, None))
+			valTab.append(CDisplayListItem('Amateur', 'Amateur', CDisplayListItem.TYPE_CATEGORY, [self.MAIN_URL + '/tags/amateur/'], 'OKXXX-clips', siteLogo, None))
+			valTab.append(CDisplayListItem('Anal', 'Anal', CDisplayListItem.TYPE_CATEGORY, [self.MAIN_URL + '/tags/anal/'], 'OKXXX-clips', siteLogo, None))
+			valTab.append(CDisplayListItem('BBW', 'BBW', CDisplayListItem.TYPE_CATEGORY, [self.MAIN_URL + '/tags/bbw/'], 'OKXXX-clips', siteLogo, None))
+			valTab.append(CDisplayListItem('Creampie', 'Creampie', CDisplayListItem.TYPE_CATEGORY, [self.MAIN_URL + '/tags/creampie/'], 'OKXXX-clips', siteLogo, None))
+			valTab.append(CDisplayListItem('Double Penetration', 'Double Penetration', CDisplayListItem.TYPE_CATEGORY, [self.MAIN_URL + '/tags/double-penetration/'], 'OKXXX-clips', siteLogo, None))
+			valTab.append(CDisplayListItem('Japanese', 'Japanese', CDisplayListItem.TYPE_CATEGORY, [self.MAIN_URL + '/tags/japanese/'], 'OKXXX-clips', siteLogo, None))
+			valTab.append(CDisplayListItem('Mature', 'Mature', CDisplayListItem.TYPE_CATEGORY, [self.MAIN_URL + '/tags/mature/'], 'OKXXX-clips', siteLogo, None))
+			valTab.append(CDisplayListItem('Pregnant', 'Pregnant', CDisplayListItem.TYPE_CATEGORY, [self.MAIN_URL + '/tags/pregnant/'], 'OKXXX-clips', siteLogo, None))
 			valTab.sort(key=lambda poz: poz.name)
 			valTab.insert(0, CDisplayListItem(menuHeader(_('Trending')), "TRENDING XXX VIDEOS", CDisplayListItem.TYPE_CATEGORY, [self.MAIN_URL + '/trending/'], 'OKXXX-clips', siteLogo, None))
 			valTab.insert(0, CDisplayListItem(menuHeader(_('Popular')), "POPULAR XXX VIDEOS", CDisplayListItem.TYPE_CATEGORY, [self.MAIN_URL + '/popular/'], 'OKXXX-clips', siteLogo, None))
@@ -14285,6 +14236,9 @@ class Host(CBaseHostClass, XXXParser):
 			if not curr:
 				curr = 1
 			previous = int(curr) - 1
+			if previous:
+				currUrl = re.sub(r'/0*%d/?$' % int(curr), '/', currUrl)  # (a later page may name itself there)
+			searchUrl = url.split('?')[0]
 			next = self.cm.ph.getSearchGroups(data, '''from.{0,8}[:]([^"^']+)['"].{0,20}>Next''', 1, True)[0]
 			last = self.cm.ph.getSearchGroups(data, '''class="last.+from.{0,8}[:]([^"^']+?)['"]>Last''', 1, True)[0]
 			data = data.split('class="item  ">')
@@ -14301,25 +14255,25 @@ class Host(CBaseHostClass, XXXParser):
 					valTab.append(CDisplayListItem(decodeHtml(phTitle), '[' + phTime + '] ' + decodeHtml(phTitle) + '\nViews: ' + phViews + '\nAdded: ' + Added, CDisplayListItem.TYPE_VIDEO, [CUrlItem('', phUrl, 1)], 0, phImage, None))
 			if next:
 				if 'search' in url:
-					next_page = url + "?mode=async&function=get_block&block_id=list_videos_videos_list_search_result&from_videos=" + str(next)
+					next_page = searchUrl + "?mode=async&function=get_block&block_id=list_videos_videos_list_search_result&from_videos=" + str(next)
 				else:
 					next_page = currUrl + next + '/'
 				valTab.append(self.getNextItem(next, next_page, name, catUrl))
 			if last and next and int(last) > int(next):
 				if 'search' in url:
-					last_page = url + "?mode=async&function=get_block&block_id=list_videos_videos_list_search_result&from_videos=" + str(last)
+					last_page = searchUrl + "?mode=async&function=get_block&block_id=list_videos_videos_list_search_result&from_videos=" + str(last)
 				else:
 					last_page = currUrl + last + '/'
 				valTab.append(self.getLastItem(last, last_page, name))
 			if int(curr) > 2:
 				if 'search' in url:
-					first_page = url + "?mode=async&function=get_block&block_id=list_videos_videos_list_search_result&from_videos=1"
+					first_page = searchUrl + "?mode=async&function=get_block&block_id=list_videos_videos_list_search_result&from_videos=1"
 				else:
 					first_page = first(currUrl)
 				valTab.append(self.getFirstItem('1', first_page, name, 'first_page'))
 			if int(previous) > 1:
 				if 'search' in url:
-					previous_page = url + "?mode=async&function=get_block&block_id=list_videos_videos_list_search_result&from_videos=" + str(previous)
+					previous_page = searchUrl + "?mode=async&function=get_block&block_id=list_videos_videos_list_search_result&from_videos=" + str(previous)
 				else:
 					previous_page = currUrl + str(previous) + '/'
 				valTab.append(self.getPreviousItem(str(previous), previous_page, name, "previous_page"))
@@ -14458,6 +14412,9 @@ class Host(CBaseHostClass, XXXParser):
 			if not curr:
 				curr = 1
 			previous = int(curr) - 1
+			if previous:
+				currUrl = re.sub(r'/0*%d/?$' % int(curr), '/', currUrl)  # (a later page may name itself there)
+			searchUrl = url.split('?')[0]
 			next = self.cm.ph.getSearchGroups(data, '''from.{0,8}[:]([^"^']+)['"].{0,20}>Next''', 1, True)[0]
 			last = self.cm.ph.getSearchGroups(data, '''class="last.+from.{0,8}[:]([^"^']+?)['"]>Last''', 1, True)[0]
 			data = data.split('class="item  ">')
@@ -14475,26 +14432,26 @@ class Host(CBaseHostClass, XXXParser):
 					valTab.append(CDisplayListItem(decodeHtml(phTitle), '[' + phTime + '] ' + decodeHtml(phTitle) + '\nViews: ' + phViews + '\nRating Positive: ' + phRate + '\nAdded: ' + phAdded, CDisplayListItem.TYPE_VIDEO, [CUrlItem('', phUrl, 1)], 0, phImage, None))
 			if next:
 				if 'search' in url:
-					next_page = url + "?mode=async&function=get_block&block_id=list_videos_videos_list_search_result&from_videos=" + str(next)
+					next_page = searchUrl + "?mode=async&function=get_block&block_id=list_videos_videos_list_search_result&from_videos=" + str(next)
 				else:
 					next_page = currUrl + next + '/'
 				valTab.append(self.getNextItem(next, next_page, name, catUrl))
 			if last and next:
 				if int(last) > int(next):
 					if 'search' in url:
-						last_page = url + "?mode=async&function=get_block&block_id=list_videos_videos_list_search_result&from_videos=" + str(last)
+						last_page = searchUrl + "?mode=async&function=get_block&block_id=list_videos_videos_list_search_result&from_videos=" + str(last)
 					else:
 						last_page = currUrl + last + '/'
 					valTab.append(self.getLastItem(last, last_page, name))
 			if int(curr) > 2:
 				if 'search' in url:
-					first_page = url + "?mode=async&function=get_block&block_id=list_videos_videos_list_search_result&from_videos=1"
+					first_page = searchUrl + "?mode=async&function=get_block&block_id=list_videos_videos_list_search_result&from_videos=1"
 				else:
 					first_page = first(currUrl)
 				valTab.append(self.getFirstItem('1', first_page, name, 'first_page'))
 			if int(previous) > 1:
 				if 'search' in url:
-					previous_page = url + "?mode=async&function=get_block&block_id=list_videos_videos_list_search_result&from_videos=" + str(previous)
+					previous_page = searchUrl + "?mode=async&function=get_block&block_id=list_videos_videos_list_search_result&from_videos=" + str(previous)
 				else:
 					previous_page = currUrl + str(previous) + '/'
 				valTab.append(self.getPreviousItem(str(previous), previous_page, name, "previous_page"))
@@ -14603,7 +14560,7 @@ class Host(CBaseHostClass, XXXParser):
 					valTab.append(CDisplayListItem(decodeHtml(phTitle), '[' + phTime + '] ' + decodeHtml(phTitle) + '\nViews: ' + phViews + '\nRating Positive: ' + phRate + '\nQuality: ' + phQuality, CDisplayListItem.TYPE_VIDEO, [CUrlItem('', phUrl, 1)], 0, phImage, None))
 			if next:
 				next_page = currUrl + '/' + next
-				valTab.append(self.getNextItem(next.split('.')[-2].replace('page', ''), next_page, name, catUrl))
+				valTab.append(self.getNextItem(self.pageOfUrl(next), next_page, name, catUrl))
 			return valTab
 
 		if 'FETISHPAPA' == name:
@@ -14888,11 +14845,10 @@ class Host(CBaseHostClass, XXXParser):
 				if phTitle:
 					valTab.append(CDisplayListItem(decodeHtml(phTitle), decodeHtml(phTitle), CDisplayListItem.TYPE_CATEGORY, [phUrl], 'SHESHAFT-clips', phImage, None))
 			valTab.sort(key=lambda poz: poz.name)
-			valTab.insert(0, CDisplayListItem(menuHeader(_('Most popular')), _('Most popular'), CDisplayListItem.TYPE_CATEGORY, [self.MAIN_URL + '/most-popular'], 'SHESHAFT-clips', siteLogo, None))
 			valTab.insert(0, CDisplayListItem(menuHeader(_('Latest updates')), _('Recently added'), CDisplayListItem.TYPE_CATEGORY, [self.MAIN_URL + '/latest-updates/'], 'SHESHAFT-clips', siteLogo, None))
 			valTab.insert(0, CDisplayListItem(menuHeader(_('Top rated')), _('Top rated'), CDisplayListItem.TYPE_CATEGORY, [self.MAIN_URL + '/top-rated/'], 'SHESHAFT-clips', siteLogo, None))
 			valTab.insert(0, CDisplayListItem(menuHeader(_('Longest')), _('Longest'), CDisplayListItem.TYPE_CATEGORY, [self.MAIN_URL + '/longest/'], 'SHESHAFT-clips', siteLogo, None))
-			valTab.insert(0, CDisplayListItem(menuHeader(_('Most viewed')), _('Most viewed'), CDisplayListItem.TYPE_CATEGORY, [self.MAIN_URL + '/most-popular/'], 'SHESHAFT-clips', siteLogo, None))
+			valTab.insert(0, CDisplayListItem(menuHeader(_('Most popular')), _('Most popular'), CDisplayListItem.TYPE_CATEGORY, [self.MAIN_URL + '/most-popular/'], 'SHESHAFT-clips', siteLogo, None))
 			return searchItems(valTab, True)
 
 		if 'SHESHAFT-clips' == name:
@@ -14966,9 +14922,7 @@ class Host(CBaseHostClass, XXXParser):
 			sts, data = self.cm.getPage(url, self.defaultParams)
 			if not sts:
 				return valTab
-			currUrl = url.rpartition('%')[0]
-			if not currUrl:
-				currUrl = url
+			currUrl = url
 			printDBG('Current: ' + str(currUrl))
 			Mode = self.cm.ph.getSearchGroups(currUrl, '''sort_by[=](.+)[&]''', 1, True)[0]
 			if not Mode:
@@ -15011,7 +14965,7 @@ class Host(CBaseHostClass, XXXParser):
 			if len(data):
 				del data[0]
 			for item in data:
-				phTitle = self.cm.ph.getSearchGroups(item, '''title=["]([^#^@]+?)["]''', 1, True)[0].title()
+				phTitle = self.cm.ph.getSearchGroups(item, '''title=["]([^#^@]+?)["]''', 1, True)[0].replace('&amp;', '&').title()
 				phUrl = self.cm.ph.getSearchGroups(item, '''href=['"]([^"^']+?)['"]''', 1, True)[0]
 				phImage = self.cm.ph.getSearchGroups(item, '''src=['"]([^"^']+?)['"]''', 1, True)[0]
 				if not phImage:
@@ -15053,7 +15007,7 @@ class Host(CBaseHostClass, XXXParser):
 					valTab.append(CDisplayListItem(decodeHtml(phTitle), '[' + phTime + '] ' + decodeHtml(phTitle) + '\nRating Positive: ' + phRate + '\nQuality: ' + phQuality, CDisplayListItem.TYPE_VIDEO, [CUrlItem('', phUrl, 1)], 0, phImage, None))
 			if next:
 				next_page = currUrl + next
-				valTab.append(self.getNextItem(next.split('.')[-2].replace('page', ''), next_page, name, catUrl))
+				valTab.append(self.getNextItem(self.pageOfUrl(next), next_page, name, catUrl))
 			return valTab
 
 		if 'PORCORE' == name:
@@ -15136,9 +15090,7 @@ class Host(CBaseHostClass, XXXParser):
 				if phUrl:
 					valTab.append(CDisplayListItem(decodeHtml(phTitle), decodeHtml(phTitle), CDisplayListItem.TYPE_VIDEO, [CUrlItem('', phUrl, 1)], 0, phImage, None))
 			if next_page:
-				next = re.search('pag[e]([0-9]+)[.]', next_page).group(1)
-				printDBG('Next issue: ' + str(next))
-				valTab.append(self.getNextItem(str(next), next_page, name, catUrl))
+				valTab.append(self.getNextItem(self.pageOfUrl(next_page), next_page, name, catUrl))
 			return valTab
 
 		if 'CAMHUB' == name:
@@ -15147,7 +15099,7 @@ class Host(CBaseHostClass, XXXParser):
 			sts, data = self.cm.getPage(url, self.defaultParams)
 			if not sts:
 				return valTab
-			next = self.cm.ph.getSearchGroups(data, 'next.+from[:]([0-9])+?["]>\n.+Next', 1, True)[0]
+			next = self.cm.ph.getSearchGroups(data, 'next.+from[:]([0-9]+)["]>\n.+Next', 1, True)[0]
 			printDBG('Next category: ' + str(next))
 			data = data.split('class="thumb item">')
 			if len(data):
@@ -15166,8 +15118,7 @@ class Host(CBaseHostClass, XXXParser):
 				valTab.insert(0, CDisplayListItem(menuHeader(_('Latest')), _('Most recent'), CDisplayListItem.TYPE_CATEGORY, [self.MAIN_URL + '/latest-updates/'], 'CAMHUB-clips', siteLogo, None))
 				valTab = searchItems(valTab, True)
 			if next:
-				next = url + str(next) + '/'
-				valTab.append(self.getMoreCatsItem(next, next, name))
+				valTab.append(self.getMoreCatsItem(next, self.nextPathUrl(url, next), name))
 			return valTab
 
 		if 'CAMHUB-clips' == name:
@@ -15249,7 +15200,11 @@ class Host(CBaseHostClass, XXXParser):
 			printDBG('QUIERY DATA: ' + Quiery)
 			next = self.cm.ph.getSearchGroups(data, '''from.{0,10}[:]([^"^']+?)['"]>Next''', 1, True)[0]
 			printDBG('Follow: ' + str(next))
+			sort = self.cm.ph.getSearchGroups(data, r'''sort_by:([a-z_]+);from:[0-9]+['"]>Next''', 1, True)[0]
 			url = url.split('?')[0]
+			if not sort:
+				# (the menu's lists: without its own order page 2 came from the newest videos)
+				sort = {'rating.html': 'rating', 'popular.html': 'video_viewed', 'longest.html': 'duration'}.get(url.rpartition('/')[2], 'post_date')
 			printDBG('Homepage: ' + url)
 			data = data.split('"item  ">')
 			if len(data):
@@ -15266,7 +15221,7 @@ class Host(CBaseHostClass, XXXParser):
 				if 'research' in url:
 					next_page = "%s/research/%s.html?mode=async&function=get_block&block_id=list_videos_videos_list_search_result&q=%s&category_ids=&sort_by=post_date&from_videos=%s&from_albums=%s" % (self.MAIN_URL, Quiery, Quiery, str(next), str(next))
 				else:
-					next_page = "%s?mode=async&function=get_block&block_id=list_videos_common_videos_list&sort_by=post_date&from=%s&ipp=20" % (url, str(next))
+					next_page = "%s?mode=async&function=get_block&block_id=list_videos_common_videos_list&sort_by=%s&from=%s&ipp=20" % (url, sort, str(next))
 				printDBG('Next page: ' + str(next_page))
 				valTab.append(self.getNextItem(str(next), next_page, name, catUrl))
 			return valTab
@@ -15347,7 +15302,7 @@ class Host(CBaseHostClass, XXXParser):
 				if 'search' in url:
 					next_page = "%s?mode=async&function=get_block&block_id=list_videos_videos_list_search_result&from_videos=%s" % (currUrl, str(next))
 				else:
-					next_page = currUrl + str(next) + '/'
+					next_page = self.nextPathUrl(currUrl or url, next)
 				printDBG('Next page: ' + str(next_page))
 				valTab.append(self.getNextItem(str(next), next_page, name, catUrl))
 			return valTab
@@ -15393,8 +15348,7 @@ class Host(CBaseHostClass, XXXParser):
 				if phTime:
 					valTab.append(CDisplayListItem(decodeHtml(phTitle), '[' + phTime + '] ' + decodeHtml(phTitle), CDisplayListItem.TYPE_VIDEO, [CUrlItem('', phUrl, 1)], 0, decodeHtml(phImage), None))
 			if next_page:
-				next = next_page[-1]
-				valTab.append(self.getNextItem(str(next), next_page, name, catUrl))
+				valTab.append(self.getNextItem(next_page, next_page, name, catUrl))
 			return valTab
 
 		if 'TRENDYPORN' == name:
@@ -15585,7 +15539,7 @@ class Host(CBaseHostClass, XXXParser):
 				if phUrl in seen:
 					continue
 				seen.add(phUrl)
-				phTitle = self.cm.ph.getSearchGroups(imgTag, r'alt=[\"\']([^\"\']+)[\"\']', 1, True)[0]
+				phTitle = self._attrText(imgTag, 'alt')
 				phTitle = decodeHtml(clean_html(phTitle)).strip()
 				phImage = self.cm.ph.getSearchGroups(imgTag, r'(?:data-src|src)=[\"\']([^\"\']+)[\"\']', 1, True)[0]
 				if phImage:
@@ -15660,7 +15614,7 @@ class Host(CBaseHostClass, XXXParser):
 				if phTitle:
 					valTab.append(CDisplayListItem(decodeHtml(phTitle), '[' + phTime + '] ' + decodeHtml(phTitle) + '\nViews: ' + phViews + '\nRating Positive: ' + phRate + '\nAdded: ' + phAdded, CDisplayListItem.TYPE_VIDEO, [CUrlItem('', phUrl, 1)], 0, phImage, None))
 			if next:
-				valTab.append(self.getNextItem(next, next, name, catUrl))
+				valTab.append(self.getNextItem(self._pageOfLink(next), next, name, catUrl))
 			return valTab
 
 		if 'EBONY8' == name:
@@ -15673,7 +15627,7 @@ class Host(CBaseHostClass, XXXParser):
 			if len(data):
 				del data[0]
 			for item in data:
-				phTitle = self.cm.ph.getSearchGroups(item, '''title=["']([^#^@]+?)['"]''', 1, True)[0].title()
+				phTitle = self._titleCase(self._attrText(item, 'title'))
 				phUrl = self.cm.ph.getSearchGroups(item, '''href=["]([^#]+?)["]''', 1, True)[0]
 				phImage = self.cm.ph.getSearchGroups(item, '''src=["]([^#]+?)["]''', 1, True)[0]
 				if not phImage:
@@ -15715,7 +15669,7 @@ class Host(CBaseHostClass, XXXParser):
 			if next:
 				if 'search' in url:
 					url = url.partition('?')[0]
-					Quiery = self.cm.ph.getSearchGroups(url, 'search[/]([a-z0-9-]+)[/]', 1, True)[0]
+					Quiery = self.cm.ph.getSearchGroups(url, 'search[/]([^/?]+)', 1, True)[0]
 					next_page = '%s?mode=async&function=get_block&block_id=list_videos_videos_list_search_result&q=%s&category_ids=&sort_by=&from_videos=%s&from_albums=%s' % (url, Quiery, str(next), str(next))
 				else:
 					if currUrl.endswith('/'):
@@ -15843,17 +15797,15 @@ class Host(CBaseHostClass, XXXParser):
 			self.defaultParams = {'use_cookie': True, 'load_cookie': True, 'save_cookie': True, 'cookiefile': COOKIEFILE, 'return_data': True}
 			sts, data = self.cm.getPage(url, self.defaultParams)
 			if not sts:
-				return ''
-			if not sts:
 				return valTab
 			currUrl = self.cm.ph.getSearchGroups(data, '''href=["]([^"^']+)['"].rel="canon''', 1, True)[0]
-			next = self.cm.ph.getSearchGroups(data, 'from[:]([0-9])+?["]>\n.+Next', 1, True)[0]
+			next = self.cm.ph.getSearchGroups(data, 'from[:]([0-9]+)["]>\n.+Next', 1, True)[0]
 			printDBG('Next category: ' + str(next))
 			data = data.split('<a class="item"')
 			if len(data):
 				del data[0]
 			for item in data:
-				phTitle = self.cm.ph.getSearchGroups(item, '''title=["]([^"^']+?)["]''', 1, True)[0].upper()
+				phTitle = self._attrText(item, 'title').upper()
 				phUrl = self.cm.ph.getSearchGroups(item, '''href=['"]([^"^#]+?)['"]''', 1, True)[0]
 				phImage = self.cm.ph.getSearchGroups(item, '''src=["]([^"^;]+?)["]''', 1, True)[0]
 				phImage = checkhttps(phImage)
@@ -15866,8 +15818,7 @@ class Host(CBaseHostClass, XXXParser):
 			valTab.insert(0, CDisplayListItem(menuHeader(_('Top rated')), _('Top rated'), CDisplayListItem.TYPE_CATEGORY, [self.MAIN_URL + '/top-rated/'], 'WHORESHUB-clips', siteLogo, None))
 			valTab.insert(0, CDisplayListItem(menuHeader(_('Most viewed')), _('Most viewed'), CDisplayListItem.TYPE_CATEGORY, [self.MAIN_URL + '/most-popular/'], 'WHORESHUB-clips', siteLogo, None))
 			if next:
-				next = currUrl + str(next) + '/'
-				valTab.append(self.getMoreCatsItem(next, next, name))
+				valTab.append(self.getMoreCatsItem(next, currUrl + next + '/', name))
 			return searchItems(valTab, True)
 
 		if 'WHORESHUB-clips' == name:
@@ -15939,7 +15890,7 @@ class Host(CBaseHostClass, XXXParser):
 				self.page = 1
 			else:
 				# the page the chosen row leads to (hostxxx's pager sets it): counting on is wrong after going back with CH-
-				self.page = getattr(self.currList[Index], 'listPage', None) or self.page + 1
+				self.page = self._rowPage(Index)
 			COOKIEFILE = join(GetCookieDir(), 'veporn.cookie')
 			self.MAIN_URL = 'https://veporn.com'
 			self.defaultParams = {'use_cookie': True, 'load_cookie': True, 'save_cookie': True, 'cookiefile': COOKIEFILE}
@@ -15972,7 +15923,7 @@ class Host(CBaseHostClass, XXXParser):
 			except Exception:
 				printExc()
 			if nextCursor:
-				next_page = '%s&cursor=%s' % (fetchUrl, nextCursor)
+				next_page = '%s&cursor=%s' % (fetchUrl, URL_QUOTE(nextCursor))
 				valTab.append(self.getNextItem(str(self.page + 1), next_page, name, "next"))
 			return valTab
 
@@ -16088,7 +16039,7 @@ class Host(CBaseHostClass, XXXParser):
 				valTab.append(CDisplayListItem(decodeHtml(phTitle), '[' + phTime + '] ' + decodeHtml(phTitle) + '\nViews: ' + phViews + '\nItem Rate: ' + phRate + '\nAdded: ' + phAdded, CDisplayListItem.TYPE_VIDEO, [CUrlItem('', phUrl, 1)], '', phImage, None))
 			if next:
 				if 'search' in url:
-					next_page = url + "?mode=async&function=get_block&block_id=list_videos_videos_list_search_result&from_videos=" + str(next)
+					next_page = url.split('?')[0] + "?mode=async&function=get_block&block_id=list_videos_videos_list_search_result&from_videos=" + str(next)
 				else:
 					next_page = currUrl + next + '/'
 				valTab.append(self.getNextItem(next, next_page, name, catUrl))
@@ -16174,7 +16125,7 @@ class Host(CBaseHostClass, XXXParser):
 				del data[0]
 			for item in data:
 				phUrl = self.cm.ph.getSearchGroups(item, '''href=['"]([^"^#]+?)['"]''', 1, True)[0]
-				phTitle = self.cm.ph.getSearchGroups(item, '''alt=['"]([^>]+?)['"]''', 1, True)[0].title()
+				phTitle = self._titleCase(self._attrText(item, 'alt'))
 				phImage = self.cm.ph.getSearchGroups(item, '''webp=["]([^"^;]+?)["]''', 1, True)[0].replace('500x281', '320x180')
 				phTime = self.cm.ph.getSearchGroups(item, '''tion"[>]([0-9:]+?)[<]''', 1, True)[0]
 				phViews = self.cm.ph.getSearchGroups(item, '''views"[>]([^>]+?)[<]''', 1, True)[0]
@@ -16183,12 +16134,7 @@ class Host(CBaseHostClass, XXXParser):
 					valTab.append(CDisplayListItem(decodeHtml(phTitle), '[' + phTime + '] ' + decodeHtml(phTitle) + '\nViews: ' + phViews + '\nAdded: ' + phAdded, CDisplayListItem.TYPE_VIDEO, [CUrlItem('', phUrl, 1)], '', phImage, None))
 			if next:
 				if 'search' in url:
-					try:
-						Quiery = self.cm.ph.getSearchGroups(url, 'q[=]([a-z0-9-]+)[&]m', 1, True)[0]
-						printDBG('Quiery 1: ' + Quiery)
-					except Exception:
-						Quiery = self.cm.ph.getSearchGroups(url, 'search[/]([a-z0-9-]+)[/]', 1, True)[0]
-						printDBG('Quiery 2: ' + Quiery)
+					Quiery = self.cm.ph.getSearchGroups(url, '[?&]q=([^&]+)', 1, True)[0] or self.cm.ph.getSearchGroups(url, 'search/([^/?]+)', 1, True)[0]
 					next_page = "%s/search?q=%s&mode=async&function=get_block&block_id=list_videos_videos_list_search_result&q=%s&category_ids=&sort_by=&from_videos=%s&from_albums=%s" % (self.MAIN_URL, Quiery, Quiery, str(next), str(next))
 				else:
 					next_page = currUrl + str(next) + '/'
@@ -16206,7 +16152,7 @@ class Host(CBaseHostClass, XXXParser):
 			if len(data):
 				del data[0]
 			for item in data:
-				phTitle = self.cm.ph.getSearchGroups(item, '''title=['"]([^"^']+?)['"]''', 1, True)[0].upper()
+				phTitle = self._attrText(item, 'title').upper()
 				phUrl = self.cm.ph.getSearchGroups(item, '''href=['"]([^"^']+?)['"]''', 1, True)[0]
 				phImage = hostImage() + 'neporn.png'
 				Videos = self.cm.ph.getSearchGroups(item, '''videos"[>]([^"^']+?)[<]''', 1, True)[0]
@@ -16258,7 +16204,7 @@ class Host(CBaseHostClass, XXXParser):
 				del data[0]
 			for item in data:
 				phUrl = self.cm.ph.getSearchGroups(item, '''a.href=['"]([^"^#]+?)['"]''', 1, True)[0]
-				phTitle = self.cm.ph.getSearchGroups(item, '''title=['"]([^>]+?)['"]''', 1, True)[0].title()
+				phTitle = self._titleCase(self._attrText(item, 'title'))
 				phImage = self.cm.ph.getSearchGroups(item, '''src=["]([^"^;]+?)["]''', 1, True)[0]
 				phTime = self.cm.ph.getSearchGroups(item, '''time.+\n.+\n.+el"[>]([0-9:]+?)[<]''', 1, True)[0]
 				phViews = self.cm.ph.getSearchGroups(item, '''eye.+\n.+\n.+el"[>]([^>]+?)[<]''', 1, True)[0]
@@ -16282,7 +16228,7 @@ class Host(CBaseHostClass, XXXParser):
 			if len(data):
 				del data[0]
 			for item in data:
-				phTitle = self.cm.ph.getSearchGroups(item, '''title=['"]([^"^']+?)['"]''', 1, True)[0].upper()
+				phTitle = self._attrText(item, 'title').upper()
 				phUrl = self.cm.ph.getSearchGroups(item, '''href=['"]([^"^']+?)['"]''', 1, True)[0]
 				phImage = self.cm.ph.getSearchGroups(item, '''src=['"]([^"^']+?)['"]''', 1, True)[0]
 				phRate = self.cm.ph.getSearchGroups(item, '''label"[>]([0-9%]+?)[<]''', 1, True)[0]
@@ -16330,7 +16276,7 @@ class Host(CBaseHostClass, XXXParser):
 				del data[0]
 			for item in data:
 				phUrl = self.cm.ph.getSearchGroups(item, '''href=['"]([^"^#]+?)['"]''', 1, True)[0].replace('/goto/', '/videos/')
-				phTitle = self.cm.ph.getSearchGroups(item, '''img..title=['"]([^>]+?)['"]''', 1, True)[0].title()
+				phTitle = self._titleCase(self._attrText(item, 'img..title'))
 				phTime = self.cm.ph.getSearchGroups(item, '''timerr"[>]([0-9:hms]+?)[<]''', 1, True)[0]
 				phUp = self.cm.ph.getSearchGroups(item, '''oze"[>]([^>]+?)[<]''', 1, True)[0]
 				# the thumbnail is lazy-loaded: data-src="/contents/videos_screenshots/..." (src is a 1x1 gif)
@@ -16402,7 +16348,7 @@ class Host(CBaseHostClass, XXXParser):
 				del data[0]
 			for item in data:
 				phUrl = self.cm.ph.getSearchGroups(item, '''href=['"]([^"^#]+?)['"]''', 1, True)[0]
-				phTitle = self.cm.ph.getSearchGroups(item, '''alt=['"]([^>]+?)['"]''', 1, True)[0].title()
+				phTitle = self._titleCase(self._attrText(item, 'alt'))
 				phImage = self.cm.ph.getSearchGroups(item, '''inal=['"]([^>]+?)['"]''', 1, True)[0]
 				phTime = self.cm.ph.getSearchGroups(item, '''small"[>]([0-9:]+?)[<]''', 1, True)[0]
 				phViews = self.cm.ph.getSearchGroups(item, '''[>]([0-9.MK]{2,5})[<]''', 1, True)[0]
@@ -16462,7 +16408,7 @@ class Host(CBaseHostClass, XXXParser):
 				del data[0]
 			for item in data:
 				phUrl = self.cm.ph.getSearchGroups(item, '''href=['"]([^"^?]+?)['"]''', 1, True)[0]
-				phTitle = self.cm.ph.getSearchGroups(item, '''title=['"]([^>]+?)['"]''', 1, True)[0].title()
+				phTitle = self._titleCase(self._attrText(item, 'title'))
 				phImage = self.cm.ph.getSearchGroups(item, '''inal=['"]([^>]+?)['"]''', 1, True)[0]
 				phTime = self.cm.ph.getSearchGroups(item, '''tion"[>]([0-9:hms]+?)[<]''', 1, True)[0]
 				phViews = self.cm.ph.getSearchGroups(item, '''views"[>]([^>]+?)[<]''', 1, True)[0]
@@ -16512,7 +16458,7 @@ class Host(CBaseHostClass, XXXParser):
 			if not sts or data is None or data == '':
 				return self.showNotFoundMessage(name)
 			if 'search' in url:
-				root = url.split('?mode')[0]
+				root = url.split('?')[0].rstrip('/')
 			else:
 				root = re.sub(r'/\d+/?$', '/', url)
 			current = self.cm.ph.getSearchGroups(data, r'current"><span[>]([0-9]+?)[<]', 1, True)[0]
@@ -16523,7 +16469,7 @@ class Host(CBaseHostClass, XXXParser):
 			if not next_number and int(current) > 2:
 				max_number = current
 			if 'search' in url:
-				Quiery = self.cm.ph.getSearchGroups(url, 'search[/]([A-Za-z0-9-]+)[/|-]', 1, True)[0]
+				Quiery = self.cm.ph.getSearchGroups(url, 'search[/]([^/?]+)', 1, True)[0]
 				Quiery = Quiery.replace('-', '%20')
 			data = data.split('<a class="media"')
 			if len(data):
@@ -16612,7 +16558,7 @@ class Host(CBaseHostClass, XXXParser):
 			if last:
 				last_number = last.split('/')[-2]
 				printDBG('LAST number: ' + str(last_number))
-			if int(current) > 2 and not last_number:
+			if int(current) > 2 and not last_number and not next:
 				last_number = current
 			data = data.split('data-card-feed-id')
 			if len(data):
@@ -17098,7 +17044,7 @@ class Host(CBaseHostClass, XXXParser):
 			if not next_number and int(current) > 2:
 				max_number = current
 			if 'search' in url:
-				Quiery = self.cm.ph.getSearchGroups(url, r'search[/]([A-Za-z0-9-\']+)[/|-]', 1, True)[0]
+				Quiery = self.cm.ph.getSearchGroups(url, 'search[/]([^/?]+)', 1, True)[0]
 				Quiery = Quiery.replace('-', '%20')
 			data = data.split('div class="item  ">')
 			if len(data):
@@ -17339,7 +17285,7 @@ class Host(CBaseHostClass, XXXParser):
 				phImage = self.cm.ph.getSearchGroups(item, 'src=["]([^"]+?)["]', 1, True)[0]
 				Videos = self.cm.ph.getSearchGroups(item, r'[>]([0-9,\s]+?)\svideos[<]', 1, True)[0]
 				Videos = Videos.replace(',', '')
-				max_page = (int(Videos) + limit - 1) // limit
+				max_page = self._pagesFromCount(Videos, limit)
 				valTab.append(CDisplayListItem(phTitle, phTitle + '\n' + Videos + ' videos', CDisplayListItem.TYPE_CATEGORY, [phUrl], 'LESB8-clips', phImage, max_page))
 			if url.endswith('categories/'):
 				valTab.sort(key=lambda poz: poz.name)
@@ -17352,7 +17298,7 @@ class Host(CBaseHostClass, XXXParser):
 
 		if 'LESB8-clips' == name:
 			catUrl = self.currList[Index].possibleTypesOfSearch
-			last_number = self.currList[Index].possibleTypesOfSearch if self.currList[Index].possibleTypesOfSearch else None
+			last_number = self.currList[Index].possibleTypesOfSearch if Index >= 0 else None
 			sts, data = self.getPageWithCFBypass(url)
 			if not sts:
 				return self.showNotFoundMessage(name)
@@ -17644,7 +17590,7 @@ class Host(CBaseHostClass, XXXParser):
 			if next:
 				next_number = next.split('/')[-2]
 			max = re.findall(r'href=["]([^"]+?)["]\s', data2, re.S)
-			if max:
+			if len(max) > 1:
 				max = max[-2]
 				max_number = max.split('/')[-2]
 			if not next_number and int(current) > 2:
@@ -17688,7 +17634,7 @@ class Host(CBaseHostClass, XXXParser):
 				phImage = self.cm.ph.getSearchGroups(item, 'src=["]([^"]+?jpg)["]', 1, True)[0]
 				Videos = self.cm.ph.getSearchGroups(item, r'Videos\s[(]([0-9,\s]+?)[)]', 1, True)[0]
 				Videos = Videos.replace(',', '').strip()
-				max_page = (int(Videos) + limit - 1) // limit
+				max_page = self._pagesFromCount(Videos, limit)
 				valTab.append(CDisplayListItem(phTitle, phTitle + '\n' + Videos + ' videos', CDisplayListItem.TYPE_CATEGORY, [phUrl], 'SHEMALETUBE-clips', phImage, max_page))
 			valTab.sort(key=lambda poz: poz.name)
 			valTab.insert(0, CDisplayListItem(menuHeader(_('Most popular')), _('Most popular'), CDisplayListItem.TYPE_CATEGORY, [self.MAIN_URL + '/videos/all/all-popular.html'], 'SHEMALETUBE-clips', siteLogo, None))
@@ -17703,7 +17649,7 @@ class Host(CBaseHostClass, XXXParser):
 			sts, data = self.getPageWithCFBypass(url)
 			if not sts:
 				return self.showNotFoundMessage(name)
-			last_number = self.currList[Index].possibleTypesOfSearch if self.currList[Index].possibleTypesOfSearch else None
+			last_number = self.currList[Index].possibleTypesOfSearch if Index >= 0 else None
 			root = url
 			while root and root[-6].isdigit():
 				root = root[:-7]
@@ -17998,9 +17944,16 @@ class Host(CBaseHostClass, XXXParser):
 			seen = set()
 			if name == 'DEUTSCHEPORNOS':
 				lastCat = sorted([int(x) for x in re.findall(r'/porno-kategorien/page/([0-9]+)/', data)] or [1])[-1]
-				for page in range(2, min(lastCat, 10) + 1):
-					sts, more = self.cm.getPage(self.MAIN_URL + '/porno-kategorien/page/%d/' % page, self.defaultParams)
-					data += more if sts and more else ''
+				cards = getattr(self, 'deutschePornosCats', '')  # the further pages are loaded once a session
+				if not cards:
+					complete = True
+					for page in range(2, min(lastCat, 10) + 1):
+						sts, more = self.cm.getPage(self.MAIN_URL + '/porno-kategorien/page/%d/' % page, self.defaultParams)
+						complete = complete and bool(sts and more)
+						cards += ''.join(re.findall(r'<article\b[^>]*>.*?</article>', more, re.S)) if sts and more else ''
+					if complete:
+						self.deutschePornosCats = cards
+				data += cards
 				for item in re.findall(r'<article\b[^>]*>(.*?)</article>', data, re.S):
 					phUrl, phTitle = self.cm.ph.getSearchGroups(item, r'<a href="(https?://www\.deutsche-pornos\.me/kategorien/[^"]+)" title="([^"]+)"', 2, True)
 					phTitle = decodeHtml(phTitle).strip()
@@ -18229,10 +18182,6 @@ class Host(CBaseHostClass, XXXParser):
 			self.MAIN_URL = 'https://www.xxbrits.com'
 			if not sts:
 				return valTab
-			root = url.split('?')[0]
-			printDBG('CATURL: ' + root)
-			if 'search' in url:
-				Quiery = self.cm.ph.getSearchGroups(url, '''result&q[=]([a-zA-Z-]+?)[&]''', 1, True)[0]
 			pager = kvsNextPage(data, url)
 			data = data.split('<div class="th">')
 			if len(data):
@@ -18343,7 +18292,7 @@ class Host(CBaseHostClass, XXXParser):
 				del data[0]
 			for item in data:
 				phUrl = self.cm.ph.getSearchGroups(item, r'''href=["']?([^"'\s>]+)''', 1, True)[0]
-				phTitle = self.cm.ph.getSearchGroups(item, '''title=['"]([^>]+?)['"]''', 1, True)[0].title()
+				phTitle = self._titleCase(self._attrText(item, 'title'))
 				phImage = self.cm.ph.getSearchGroups(item, r'''src=["']?([^"'\s>]+)''', 1, True)[0]
 				Time = self.cm.ph.getSearchGroups(item, '''clock.{,8}[>]([:0-9]{,6})[<]''', 1, True)[0]
 				phRate = self.cm.ph.getSearchGroups(item, '''true.{,12}[>]([%0-9]{,4})[<]''', 1, True)[0]
@@ -18395,7 +18344,7 @@ class Host(CBaseHostClass, XXXParser):
 				del data[0]
 			for item in data:
 				phUrl = self.MAIN_URL + self.cm.ph.getSearchGroups(item, '''href=['"]([^"^#]+?)['"]><''', 1, True)[0]
-				phTitle = self.cm.ph.getSearchGroups(item, '''title=['"]([^>]+?)['"]''', 1, True)[0].title()
+				phTitle = self._titleCase(self._attrText(item, 'title'))
 				phImage = self.MAIN_URL + self.cm.ph.getSearchGroups(item, '''data-src=['"]([^"^#]+?)['"]''', 1, True)[0]
 				Time = self.cm.ph.getSearchGroups(item, '''mount"[>]([^>]+?)[<]''', 1, True)[0].strip()
 				phLike = self.cm.ph.getSearchGroups(item, '''up"></i[>]([^>]+?)[<]''', 1, True)[0]
@@ -18447,7 +18396,7 @@ class Host(CBaseHostClass, XXXParser):
 				del data[0]
 			for item in data:
 				phUrl = self.MAIN_URL + self.cm.ph.getSearchGroups(item, '''href=['"]([^"^#]+?)['"]>.<''', 1, True)[0]
-				phTitle = self.cm.ph.getSearchGroups(item, '''title=['"]([^>]+?)['"]''', 1, True)[0].title()
+				phTitle = self._titleCase(self._attrText(item, 'title'))
 				phImage = self.cm.ph.getSearchGroups(item, '''src=['"]([^"^#]+?)['"]''', 1, True)[0]
 				Time = self.cm.ph.getSearchGroups(item, r'''tion.+\n.+[\s]([0-9:]+)''', 1, True)[0].strip()
 				phViews = self.cm.ph.getSearchGroups(item, r'''left">\n.+[\s]([0-9]+?)[\s]''', 1, True)[0]
@@ -18465,7 +18414,6 @@ class Host(CBaseHostClass, XXXParser):
 			self.defaultParams = {'header': self.HTTP_HEADER, 'use_cookie': True, 'load_cookie': True, 'save_cookie': True, 'cookiefile': COOKIEFILE}
 			sts, data = self.get_Page(url, self.defaultParams)
 			next = self.cm.ph.getSearchGroups(data, '''-pagin">\n.+href=["]([^"]+?)["]''', 1, True)[0]
-			last = self.cm.ph.getSearchGroups(data, '''last">\n.+href=["]([^"]+?)["]''', 1, True)[0]
 			data = data.split('<a class="link"')
 			if len(data):
 				del data[0]
@@ -18483,9 +18431,9 @@ class Host(CBaseHostClass, XXXParser):
 				valTab.insert(0, CDisplayListItem(menuHeader(_('Models')), _('Models'), CDisplayListItem.TYPE_CATEGORY, [self.MAIN_URL + '/models/'], 'XTITS-models', siteLogo, None))
 				valTab.sort(key=lambda poz: poz.name)
 				valTab = searchItems(valTab, True)
-			if next == last:
-				next_page = self.MAIN_URL + next
-				valTab.append(self.getMoreCatsItem(next, next_page, name))
+			number = self._pageOfLink(next)
+			if number and int(number) > int(self._pageOfLink(url) or 1):  # (not the "previous" link of a later page)
+				valTab.append(self.getMoreCatsItem(number, urljoin(self.MAIN_URL + '/', next), name))
 			return valTab
 
 		if 'XTITS-clips' == name:
@@ -18515,7 +18463,7 @@ class Host(CBaseHostClass, XXXParser):
 			if next:
 				if 'search' in url:
 					url = url.partition('?')[0]
-					Quiery = self.cm.ph.getSearchGroups(url, 'search[/]([a-z0-9-]+)[/]', 1, True)[0]
+					Quiery = self.cm.ph.getSearchGroups(url, 'search[/]([^/?]+)', 1, True)[0]
 					printDBG('Keyword: ' + Quiery)
 					next_page = "%s?mode=async&function=get_block&block_id=list_videos_videos_list_search_result&q=%s&category_ids=&sort_by=&from_videos=%s&from_albums=%s" % (url, Quiery, str(next), str(next))
 					printDBG('With stone search engine: ' + next_page)
@@ -18538,7 +18486,7 @@ class Host(CBaseHostClass, XXXParser):
 			if len(data):
 				del data[0]
 			for item in data:
-				phTitle = self.cm.ph.getSearchGroups(item, '''title=['"]([^"^']+?)['"]''', 1, True)[0].upper()
+				phTitle = self._attrText(item, 'title').upper()
 				phUrl = self.cm.ph.getSearchGroups(item, '''href=['"]([^"^']+?)['"]''', 1, True)[0]
 				phImage = self.cm.ph.getSearchGroups(item, '''".src=['"]([^"^']+?)['"]''', 1, True)[0]
 				Country = self.cm.ph.getSearchGroups(item, '''Flags[/]([^"^']+?)[..]png''', 1, True)[0]
@@ -18582,31 +18530,29 @@ class Host(CBaseHostClass, XXXParser):
 				return valTab
 			next = self.cm.ph.getSearchGroups(data, '''href=["]([^"]+?)["].{,40}next.page''', 1, True)[0]
 			printDBG('ORIGINAL NEXT PAGE: ' + next)
-			next_number = 'null'
-			if next:
-				if next.startswith('/'):
-					next = self.MAIN_URL + next
-					printDBG('NEXT PAGE: ' + next)
-					if 'nl/?t' in next:
-						next_number = int(next[-1]) + 1
-					if 'search' in url:
-						next_number = int(next[-5]) + 1
-						next = next.replace(' ', '+')
-					printDBG('NEXT NUMBER: ' + str(next_number))
+			next_number = ''
+			if next.startswith('/'):
+				next = self.MAIN_URL + next
+				# the addresses count from 0, the number has another place in each kind of list
+				if 'search' in url:
+					next_number = self.cm.ph.getSearchGroups(next, '([0-9]+).{4}$', 1, True)[0]
+					next = next.replace(' ', '+')
+				elif 'nl/?t' in next:
+					next_number = self.cm.ph.getSearchGroups(next, '([0-9]+)$', 1, True)[0]
 			data = data.split('class="plugimage">')
 			if len(data):
 				del data[0]
 			for item in data:
 				phUrl = self.cm.ph.getSearchGroups(item, '''href=['"]([^"]+?)['"].t''', 1, True)[0]
-				phTitle = self.cm.ph.getSearchGroups(item, '''title=['"]([^>^=]+?)['"]''', 1, True)[0].title()
+				phTitle = self._titleCase(self._attrText(item, 'title'))
 				phImage = self.cm.ph.getSearchGroups(item, '''title.+src=['"]([^"^#]+?)['"]''', 1, True)[0]
 				Time = self.cm.ph.getSearchGroups(item, r'''[>]([0-9:]+)[\s]''', 1, True)[0]
 				Created = self.cm.ph.getSearchGroups(item, r'''added[\s]([0-9a-z\s]+?)[<]''', 1, True)[0]
 				Views = self.cm.ph.getSearchGroups(item, r'''views.{,30}[>]([0-9A-Z]+?)[\s]''', 1, True)[0]
 				valTab.append(CDisplayListItem(decodeHtml(phTitle), '[' + Time + '] ' + decodeHtml(phTitle) + '\n' + Views + ' Views' + '\nCreated: ' + Created, CDisplayListItem.TYPE_VIDEO, [CUrlItem('', phUrl, 1)], '', phImage, None))
 			if next:
-				if next_number == 'null':
-					next_number = int(next[-4]) + 1
+				next_number = next_number or self.cm.ph.getSearchGroups(next, '([0-9]+).{3}$', 1, True)[0]
+				next_number = int(next_number) + 1 if next_number else ''
 				valTab.append(self.getNextItem(str(next_number), next, name, catUrl))
 			return valTab
 
@@ -18682,7 +18628,7 @@ class Host(CBaseHostClass, XXXParser):
 			if len(data):
 				del data[0]
 			for item in data:
-				phTitle = self.cm.ph.getSearchGroups(item, '''title=['"]([^#]+?)["]''', 1, True)[0].upper()
+				phTitle = self._attrText(item, 'title').upper()
 				phUrl = self.cm.ph.getSearchGroups(item, '''href=['"]([^"^']+?)['"]''', 1, True)[0]
 				phImage = self.cm.ph.getSearchGroups(item, '''src=["]([^$]+?)["]''', 1, True)[0]
 				if not phImage:
@@ -18724,13 +18670,13 @@ class Host(CBaseHostClass, XXXParser):
 			self.MAIN_URL = 'https://amateur.red'
 			if not sts:
 				return valTab
-			next = self.cm.ph.getSearchGroups(data, '''href=["]([^"]+?)["].{,20}Next''', 1, True)[0]
+			next = self.cm.ph.getSearchGroups(data, '''href=["]([^"]+?)["].{,20}Next''', 1, True)[0].replace('&amp;', '&')
 			data = data.split('col-sm-6')
 			if len(data):
 				del data[0]
 			for item in data:
 				phUrl = self.MAIN_URL + self.cm.ph.getSearchGroups(item, '''href=['"]([^>]+?)['"]''', 1, True)[0]
-				phTitle = self.cm.ph.getSearchGroups(item, '''title=['"]([^>]+?)['"]''', 1, True)[0].title()
+				phTitle = self._titleCase(self._attrText(item, 'title'))
 				phImage = self.cm.ph.getSearchGroups(item, '''src=['"]([^"^#]+?)['"]''', 1, True)[0]
 				Time = self.cm.ph.getSearchGroups(item, '''span[>]([\0-9:]+)[<]/d''', 1, True)[0].strip()
 				if not Time:
@@ -19152,19 +19098,19 @@ class Host(CBaseHostClass, XXXParser):
 				Rate = self.cm.ph.getSearchGroups(item, '''tive"[>]([^>]+)[<]''', 1, True)[0].strip()
 				valTab.append(CDisplayListItem(decodeHtml(phTitle), '[' + Time + '] ' + decodeHtml(phTitle) + '\nView(s): ' + View + '\nRating Positive: ' + Rate, CDisplayListItem.TYPE_VIDEO, [CUrlItem('', phUrl, 1)], '', phImage, None))
 			if next:
+				next_number = next
 				if 'search' in url:
 					baseUrl = url.split('?')[0]
 					next = "%s?mode=async&function=get_block&block_id=list_videos_videos_list_search_result&from_videos=%s" % (baseUrl, str(next))
-					next_number = next[-1]
 				else:
 					next = "%s%s/" % (currUrl, str(next))
-					next_number = next.split('/')[-2]
 				valTab.append(self.getNextItem(str(next_number), next, name, catUrl))
 			return valTab
 
 		if 'PORNVIDEOSBEST-models' == name:
+			self.MAIN_URL = 'https://pornvideosbest.com'
 			mainUrl = 'https://pornvideosbest.com/models/'
-			self.defaultParams = self.cookieParams('pornvideos.cookie')
+			self.defaultParams = self.cookieParams('pornvideosbest.cookie')
 			sts, data = self.cm.getPage(url, self.defaultParams)
 			if not sts:
 				return valTab
@@ -19173,14 +19119,14 @@ class Host(CBaseHostClass, XXXParser):
 			if len(data):
 				del data[0]
 			for item in data:
-				phTitle = self.cm.ph.getSearchGroups(item, '''title=['"]([^#]+?)["]''', 1, True)[0].upper()
+				phTitle = self._attrText(item, 'title').upper()
 				phUrl = self.cm.ph.getSearchGroups(item, '''href=['"]([^"^']+?)['"]''', 1, True)[0]
 				phImage = self.cm.ph.getSearchGroups(item, '''src=["]([^$]+?)["]''', 1, True)[0]
 				if not phImage:
 					phImage = siteLogo
 				phVideos = self.cm.ph.getSearchGroups(item, '''videos"[>]([^"^']+?)[<]''', 1, True)[0]
 				phRate = self.cm.ph.getSearchGroups(item, '''tive"[>]([^"^']+?)[<]''', 1, True)[0].strip()
-				valTab.append(CDisplayListItem(decodeHtml(phTitle), decodeHtml(phTitle) + '\n' + phVideos + '\nRating Negative: ' + phRate, CDisplayListItem.TYPE_CATEGORY, [phUrl], 'PORNVIDEOSBEST-clips', phImage, None))
+				valTab.append(CDisplayListItem(decodeHtml(phTitle), decodeHtml(phTitle) + '\n' + phVideos + '\nRating Positive: ' + phRate, CDisplayListItem.TYPE_CATEGORY, [phUrl], 'PORNVIDEOSBEST-clips', phImage, None))
 			if next:
 				next = "%s?mode=async&function=get_block&block_id=list_categories_categories_list&sort_by=total_videos&from=%s" % (mainUrl, str(next))
 				valTab.append(self.getNextItem(next.split('=')[-1], next, name, "next"))
@@ -19214,15 +19160,16 @@ class Host(CBaseHostClass, XXXParser):
 			self.MAIN_URL = 'https://www.oriental-sex.com'
 			if not sts:
 				return valTab
-			next = self.MAIN_URL + self.cm.ph.getSearchGroups(data, '''href=["](.{14,})["].class="next''', 1, True)[0]
+			next = self.cm.ph.getSearchGroups(data, '''href=["]([^"]+)["].class="next''', 1, True)[0]
 			if next:
+				next = self.MAIN_URL + next
 				printDBG('NEXT: ' + next)
 			data = data.split('rseothumb">')
 			if len(data):
 				del data[0]
 			for item in data:
 				phUrl = self.MAIN_URL + self.cm.ph.getSearchGroups(item, '''href=['"]([^"^@]+?)['"]''', 1, True)[0]
-				phTitle = self.cm.ph.getSearchGroups(item, '''alt=["]([^>]+?)["|&]''', 1, True)[0].title()
+				phTitle = self._titleCase(self.cm.ph.getSearchGroups(item, '''alt=["]([^">]+?)["]''', 1, True)[0])
 				phImage = self.cm.ph.getSearchGroups(item, '''src=['"]([^"^#]+?)['"]''', 1, True)[0]
 				Time = self.cm.ph.getSearchGroups(item, '''dur"[>]([0-9:]+)[<]''', 1, True)[0]
 				if Time == '0:00':
@@ -19233,7 +19180,7 @@ class Host(CBaseHostClass, XXXParser):
 				if '?s=' in url:
 					next_number = next.split('=')[-1]
 				else:
-					next_number = self.cm.ph.getSearchGroups(next, "[/]([0-9])[..]html", 1, True)[0]
+					next_number = self.cm.ph.getSearchGroups(next, '/([0-9]+)[.]html', 1, True)[0]
 				valTab.append(self.getNextItem(str(next_number), next, name, catUrl))
 			return valTab
 
@@ -19266,8 +19213,9 @@ class Host(CBaseHostClass, XXXParser):
 			self.MAIN_URL = 'https://69teentube.com'
 			if not sts:
 				return valTab
-			next = self.MAIN_URL + self.cm.ph.getSearchGroups(data, '''href=["]([^"]+?)["].class.+next''', 1, True)[0]
+			next = self.cm.ph.getSearchGroups(data, '''href=["]([^"]+?)["].class.+next''', 1, True)[0]
 			if next:
+				next = self.MAIN_URL + next
 				printDBG('NEXT: ' + next)
 			data = data.split('<div><a hr')
 			if len(data):
@@ -19278,7 +19226,7 @@ class Host(CBaseHostClass, XXXParser):
 				phImage = self.cm.ph.getSearchGroups(item, '''src=['"]([^"^#]+?)['"]''', 1, True)[0]
 				valTab.append(CDisplayListItem(decodeHtml(phTitle), decodeHtml(phTitle), CDisplayListItem.TYPE_VIDEO, [CUrlItem('', phUrl, 1)], 0, phImage, None))
 			if next:
-				next_number = self.cm.ph.getSearchGroups(next, '[/]([0-9])[/|.]', 1, True)[0]
+				next_number = self.cm.ph.getSearchGroups(next, '/([0-9]+)(?:[/.]|$)', 1, True)[0]
 				valTab.append(self.getNextItem(str(next_number), next, name, catUrl))
 			return valTab
 
@@ -19423,7 +19371,7 @@ class Host(CBaseHostClass, XXXParser):
 					href, inner = m.group(1), m.group(2)
 					if '9vids.com' not in href and not href.startswith('/'):
 						continue
-					title = self.cm.ph.getSearchGroups(inner, r'(?:title|alt)=["\']([^"\']+)["\']', 1, True)[0]
+					title = self._attrText(inner, '(?:title|alt)')
 					if not title:
 						title = self._cleanHtmlStr(inner)
 					img = self.cm.ph.getSearchGroups(block, r'(?:data-src|data-original|src|poster)=["\']([^"\']+)["\']', 1, True)[0]
@@ -19437,16 +19385,15 @@ class Host(CBaseHostClass, XXXParser):
 					href, inner = m.group(1), m.group(2)
 					if '9vids.com' not in href and not href.startswith('/'):
 						continue
-					title = self.cm.ph.getSearchGroups(inner, r'(?:title|alt)=["\']([^"\']+)["\']', 1, True)[0] or self._cleanHtmlStr(inner)
+					title = self._attrText(inner, '(?:title|alt)') or self._cleanHtmlStr(inner)
 					img = self.cm.ph.getSearchGroups(inner, r'(?:data-src|data-original|src|poster)=["\']([^"\']+)["\']', 1, True)[0]
 					add_video(href, title, img, '')
 
-			next = self.cm.ph.getSearchGroups(data, r'(?is)<a[^>]+href=["\']([^"\']+)["\'][^>]*>\s*(?:<[^>]+>\s*)*Next(?:\s+Page)?', 1, True)[0]
-			if next:
-				if next.startswith('/'):
-					next = self.MAIN_URL + next
-				valTab.append(self.getNextItem(next.split('/')[-2] if '/' in next.rstrip('/') else 'Next', next, name, catUrl))
-			printDBG('9VIDS TEST04 parsed items: ' + str(len(valTab)))
+			for m in re.finditer(r'(?is)<a[^>]+href=["\']([^"\']+)["\'][^>]*>\s*(?:<[^>]+>\s*)*Next(?:\s+Page)?', data):
+				next = urljoin(self.MAIN_URL + '/', m.group(1).replace('&amp;', '&'))
+				if next not in seen:  # (a video whose title begins with "Next" is no pager link)
+					valTab.append(self.getNextItem(self._pageOfLink(next), next, name, catUrl))
+					break
 			return valTab
 
 		if 'PORNDR' == name:
@@ -19504,11 +19451,8 @@ class Host(CBaseHostClass, XXXParser):
 					printDBG('CURRURL SEARCH: ' + currUrl)
 					next = "%s?mode=async&function=get_block&block_id=list_videos_videos_list_search_result&from_videos=%s" % (currUrl, str(next_number))
 				else:
-					match = re.search('(.+?)[0-9]+?', url)
-					if match:
-						currUrl = match.group(1)
-					else:
-						currUrl = url
+					# only the number of the open page goes, "/categories/18/" is a name
+					currUrl = re.sub('/%d/?$' % (int(next_number) - 1), '/', url) if int(next_number) > 2 else url
 					if not currUrl.endswith('/'):
 						currUrl += '/'
 					printDBG('CURRURL NORMAL: ' + currUrl)
@@ -19759,6 +19703,8 @@ class Host(CBaseHostClass, XXXParser):
 			self.defaultParams = {'header': self.HTTP_HEADER, 'use_cookie': True, 'load_cookie': True, 'save_cookie': True, 'cookiefile': COOKIEFILE, 'return_data': True}
 
 			seen = set()
+			valTab = [copy.copy(item) for item in getattr(self, 'blowjobitCats', [])]  # up to 20 pages: once a session
+			complete = not valTab
 			catUrl = self.MAIN_URL + '/categories'
 			# NOTE: never use the bare name "_" as a loop/throwaway variable in this
 			# function - listsItems() is one single giant function and "_" is also
@@ -19768,9 +19714,10 @@ class Host(CBaseHostClass, XXXParser):
 			# listsItems() (regardless of which "if NAME == name:" branch) then
 			# raises UnboundLocalError as soon as it runs before this loop does -
 			# this crashed the plugin's main menu itself, not just BLOWJOBIT.
-			for _pageIdx in range(20):
+			for _pageIdx in range(20 if complete else 0):
 				sts, data = self.get_Page(catUrl, self.defaultParams)
 				if not sts:
+					complete = False
 					break
 
 				# Only match a real category slug (no query string) and require it to
@@ -19786,7 +19733,7 @@ class Host(CBaseHostClass, XXXParser):
 						continue
 					seen.add(phUrl)
 					item = match.group(2)
-					phTitle = self.cm.ph.getSearchGroups(item, r'(?:title|alt)=["\']([^"\']+)["\']', 1, True)[0]
+					phTitle = self._attrText(item, '(?:title|alt)')
 					if not phTitle:
 						phTitle = re.sub(r'<[^>]+>', ' ', item)
 					phTitle = decodeHtml(re.sub(r'\s+', ' ', phTitle)).strip().upper()
@@ -19814,6 +19761,8 @@ class Host(CBaseHostClass, XXXParser):
 					break
 				catUrl = urljoin(self.MAIN_URL + '/', decodeHtml(nextCat).replace('&amp;', '&'))
 
+			if complete:
+				self.blowjobitCats = [copy.copy(item) for item in valTab]
 			valTab.sort(key=lambda poz: poz.name)
 			valTab.insert(0, CDisplayListItem(menuHeader(_('Latest')), _('Latest'), CDisplayListItem.TYPE_CATEGORY, [self.MAIN_URL], 'BLOWJOBIT-clips', siteLogo, None))
 			valTab.insert(0, CDisplayListItem(menuHeader(_('Popular')), _('Popular'), CDisplayListItem.TYPE_CATEGORY, [self.MAIN_URL + '/videos/q?orderBy=views&sort=desc'], 'BLOWJOBIT-clips', siteLogo, None))
@@ -19842,11 +19791,11 @@ class Host(CBaseHostClass, XXXParser):
 					continue
 				seen.add(phUrl)
 				item = match.group(2)
-				phTitle = self.cm.ph.getSearchGroups(item, r'(?:title|alt)=["\']([^"\']+)["\']', 1, True)[0]
+				phTitle = self._attrText(item, '(?:title|alt)')
 				if not phTitle:
 					phTitle = re.sub(r'<[^>]+>', ' ', item)
 				phTitle = decodeHtml(re.sub(r'\s+', ' ', phTitle)).strip()
-				phTime = self.cm.ph.getSearchGroups(item, r'\b([0-9]{1,2}:[0-9]{2})\b', 1, True)[0]
+				phTime = self.cm.ph.getSearchGroups(item, r'\b((?:[0-9]+:)?[0-9]{1,2}:[0-9]{2})\b', 1, True)[0]
 				phViews = self.cm.ph.getSearchGroups(item, r'([0-9][0-9.,]*\s*[KMT]?\s*views?)', 1, True)[0].strip()
 				phQuality = self.cm.ph.getSearchGroups(item, r'\b(4K|FHD|HD|SD)\b', 1, True)[0]
 				imgSrc = self.cm.ph.getSearchGroups(item, r'\bsrc=["\']([^"\']+)["\']', 1, True)[0]
@@ -20007,9 +19956,8 @@ class Host(CBaseHostClass, XXXParser):
 			if len(data2):
 				del data2[0]
 			for item in data2:
-				phTitle = self.cm.ph.getSearchGroups(item, '''title=['"]([^"^']+?)['"]''', 1, True)[0]
+				phTitle = self._attrText(item, 'title')
 				phUrl = self.cm.ph.getSearchGroups(item, '''href=['"]([^"^']+?)['"]''', 1, True)[0]
-				phImage = 'https://moozporn.com/img/logo.png'
 				if 'Videos' in phTitle:
 					valTab.append(CDisplayListItem(phTitle, phTitle, CDisplayListItem.TYPE_CATEGORY, [phUrl], 'FIRSTANALVIDEOS-clips', siteLogo, None))
 			valTab.sort(key=lambda poz: poz.name)
@@ -20032,10 +19980,10 @@ class Host(CBaseHostClass, XXXParser):
 			if len(data):
 				del data[0]
 			for item in data:
-				phTitle = self.cm.ph.getSearchGroups(item, '''alt=['"]([^"^']+?)['"]''', 1, True)[0]
-				phTitle = phTitle.replace("?", "'").replace("&amp;", "and")
+				phTitle = self._attrText(item, 'alt')
+				phTitle = re.sub(r"(?<=\w)\?(?=\w)", "'", phTitle).replace("&amp;", "and")
 				if not phTitle:
-					phTitle = self.cm.ph.getSearchGroups(item, '''title=['"]([^"^']+?)['"]''', 1, True)[0]
+					phTitle = self._attrText(item, 'title')
 				phImage = self.cm.ph.getSearchGroups(item, '''src=['"]([^"^']+?)['"].alt''', 1, True)[0]
 				phUrl = self.cm.ph.getSearchGroups(item, r'''href=['"]([^"^']+?)['"]">\s.+img''', 1, True)[0].strip()
 				phViews = self.cm.ph.getSearchGroups(item, '''views">([^>]+?)<''', 1, True)[0]
@@ -20062,7 +20010,7 @@ class Host(CBaseHostClass, XXXParser):
 			data = self.cm.ph.getDataBeetwenMarkers(data, 'grid--categories', '<nav class="pagination', False)[1]
 			data = self.cm.ph.getAllItemsBeetwenMarkers(data, 'item--category">', '</figcaption>')
 			for item in data:
-				phTitle = self.cm.ph.getSearchGroups(item, '''alt=['"]([^"^']+?)['"]''', 1, True)[0]
+				phTitle = self._attrText(item, 'alt')
 				phUrl = self.cm.ph.getSearchGroups(item, '''a href=['"]([^"^']+?)['"]''', 1, True)[0]
 				if phUrl.startswith('/'):
 					phUrl = self.MAIN_URL + phUrl
@@ -20086,7 +20034,7 @@ class Host(CBaseHostClass, XXXParser):
 				next = self.MAIN_URL + next
 			data = self.cm.ph.getAllItemsBeetwenMarkers(data, 'item--video-thumb">', '</figure>')
 			for item in data:
-				phTitle = self.cm.ph.getSearchGroups(item, '''alt=['"]([^"^']+?)['"]''', 1, True)[0].strip()
+				phTitle = self._attrText(item, 'alt').strip()
 				phImage = self.cm.ph.getSearchGroups(item, '''data-src=['"]([^"^']+?)['"]''', 1, True)[0]
 				phUrl = self.cm.ph.getSearchGroups(item, '''href=['"]([^"^']+?)['"]''', 1, True)[0]
 				Time = self.cm.ph.getSearchGroups(item, '''video">([^>]+?)<''', 1, True)[0].strip()
@@ -20112,7 +20060,7 @@ class Host(CBaseHostClass, XXXParser):
 			data = self.cm.ph.getDataBeetwenMarkers(data, 'grid grid--producer', '<nav class="pagination', False)[1] or data
 			data = self.cm.ph.getAllItemsBeetwenMarkers(data, '<a itemprop', '<meta itemprop')
 			for item in data:
-				phTitle = self.cm.ph.getSearchGroups(item, '''alt=['"]([^"^']+?)['"]''', 1, True)[0].strip()
+				phTitle = self._attrText(item, 'alt').strip()
 				phUrl = self.cm.ph.getSearchGroups(item, '''url" href=['"]([^"^']+?)['"]''', 1, True)[0]
 				phImage = self.cm.ph.getSearchGroups(item, '''data-src=['"]([^"^']+?)['"]''', 1, True)[0]
 				if phUrl.startswith('/'):
@@ -20132,7 +20080,7 @@ class Host(CBaseHostClass, XXXParser):
 			data = self.cm.ph.getDataBeetwenMarkers(data, 'grid grid--pornstars', '<nav class="pagination', False)[1] or data
 			data = self.cm.ph.getAllItemsBeetwenMarkers(data, '<a itemprop', 'ranking')
 			for item in data:
-				phTitle = self.cm.ph.getSearchGroups(item, '''alt=['"]([^"^']+?)['"]''', 1, True)[0].strip()
+				phTitle = self._attrText(item, 'alt').strip()
 				phUrl = self.cm.ph.getSearchGroups(item, '''url" href=['"]([^"^']+?)['"]''', 1, True)[0]
 				phImage = self.cm.ph.getSearchGroups(item, '''data-src=['"]([^"^']+?)['"]''', 1, True)[0]
 				if phUrl.startswith('/'):
@@ -20151,7 +20099,6 @@ class Host(CBaseHostClass, XXXParser):
 			sts, data = self.get_Page(url)
 			if not sts:
 				return valTab
-			self.page = 0
 			data = self.cm.ph.getAllItemsBeetwenMarkers(data, '<a class="tag2', '</li>')
 			for item in data:
 				phTitle = self._cleanHtmlStr(item).strip().capitalize()
@@ -20177,13 +20124,12 @@ class Host(CBaseHostClass, XXXParser):
 			data = self.cm.ph.getDataBeetwenMarkers(data, '<div class="thumbs-items', 'class="pagination"', False)[1]
 			data = self.cm.ph.getAllItemsBeetwenMarkers(data, '<a', '</a>')
 			for item in data:
-				phTitle = self.cm.ph.getSearchGroups(item, '''alt=['"]([^"^']+?)['"]''', 1, True)[0].replace('\n', '').strip()
+				phTitle = self._attrText(item, 'alt').replace('\n', '').strip()
 				phImage = self.cm.ph.getSearchGroups(item, '''data-original=['"]([^"^']+?)['"]''', 1, True)[0]
 				if not phImage:
 					phImage = self.cm.ph.getSearchGroups(item, r'''\ssrc=['"]?((?:https?:)?//[^"^'\s>]+)''', 1, True)[0]
 				phUrl = self.cm.ph.getSearchGroups(item, '''href=['"]([^"^']+?)['"]''', 1, True)[0]
 				Time = self.cm.ph.getSearchGroups(item, '''info">([^>]+?)<''', 1, True)[0].strip()
-				Added = self.cm.ph.getSearchGroups(item, '''date">([^>]+?)<''', 1, True)[0].strip()
 				if phUrl.startswith('/'):
 					phUrl = self.MAIN_URL + phUrl
 				phImage = checkhttps(phImage)
@@ -20282,7 +20228,7 @@ class Host(CBaseHostClass, XXXParser):
 				if not phTitle:
 					phTitle = self.cm.ph.getSearchGroups(item, '''videoTtl">([^>]+?)<''', 1, True)[0].strip()
 				if not phTitle:
-					phTitle = self.cm.ph.getSearchGroups(item, '''title=['"]([^'^"]+?)['"]''', 1, True)[0].strip()
+					phTitle = self._attrText(item, 'title').strip()
 				time = self.cm.ph.getSearchGroups(item, '''class="duration[^"]*">([^>]+?)<''', 1, True)[0].strip()
 				if not time:
 					time = self.cm.ph.getSearchGroups(item, '''videoDur">([^>]+?)<''', 1, True)[0].strip()
@@ -20332,11 +20278,10 @@ class Host(CBaseHostClass, XXXParser):
 			if len(data):
 				del data[0]
 			for item in data:
-				phTitle = self.cm.ph.getSearchGroups(item, '''title=['"]([^"^']+?)['"]''', 1, True)[0].replace('\n', '').strip()
+				phTitle = self._attrText(item, 'title').replace('\n', '').strip()
 				phImage = self.cm.ph.getSearchGroups(item, '''src=['"]([^"^']+?)['"]''', 1, True)[0]
 				phUrl = self.cm.ph.getSearchGroups(item, '''href=['"]([^"^']+?)['"]''', 1, True)[0].replace('..', '')
 				Time = self.cm.ph.getSearchGroups(item, '''time">([^>]+?)<''', 1, True)[0].strip()
-				Added = self.cm.ph.getSearchGroups(item, '''date">([^>]+?)<''', 1, True)[0].strip()
 				if phUrl.startswith('/'):
 					phUrl = self.MAIN_URL + phUrl
 				phImage = checkhttp(phImage)
@@ -20349,7 +20294,7 @@ class Host(CBaseHostClass, XXXParser):
 			if next:
 				if next.startswith('/'):
 					next = self.MAIN_URL + next
-				valTab.append(self.getNextItem(next.split('=')[-1].replace('.html', ''), next, name, "next"))
+				valTab.append(self.getNextItem(self._pageOfLink(next), next, name, "next"))
 			return valTab
 
 		if 'porngo' == name:
@@ -20388,11 +20333,10 @@ class Host(CBaseHostClass, XXXParser):
 			if len(data):
 				del data[0]
 			for item in data:
-				phTitle = self.cm.ph.getSearchGroups(item, '''alt=['"]([^"]+?)['"]''', 1, True)[0].replace('\n', '').strip()
+				phTitle = self._attrText(item, 'alt').replace('\n', '').strip()
 				phImage = self.cm.ph.getSearchGroups(item, '''src=['"]([^"^']+?)['"]''', 1, True)[0]
 				phUrl = self.cm.ph.getSearchGroups(item, '''href=['"]([^"^']+?)['"]''', 1, True)[0].replace('..', '')
 				Time = self.cm.ph.getSearchGroups(item, '''duration">([^>]+?)<''', 1, True)[0].strip()
-				Added = self.cm.ph.getSearchGroups(item, '''pull-right no-rating">([^>]+?)<''', 1, True)[0].strip()
 				if phUrl.startswith('/'):
 					phUrl = self.MAIN_URL + phUrl
 				phImage = checkhttp(phImage)
@@ -20419,7 +20363,7 @@ class Host(CBaseHostClass, XXXParser):
 			if len(data):
 				del data[0]
 			for item in data:
-				phTitle = self.cm.ph.getSearchGroups(item, '''alt=['"]([^"^']+?)['"]''', 1, True)[0]
+				phTitle = self._attrText(item, 'alt')
 				phUrl = self.cm.ph.getSearchGroups(item, '''href=['"](/top/[^"^']+?)['"]''', 1, True)[0]
 				if phUrl.startswith('/'):
 					phUrl = self.MAIN_URL + phUrl
@@ -20480,7 +20424,7 @@ class Host(CBaseHostClass, XXXParser):
 			for item in data:
 				phTitle = self.cm.ph.getSearchGroups(item, '''title"[>]([^"^']+?)[<]''', 1, True)[0].capitalize()
 				if not phTitle:
-					phTitle = self.cm.ph.getSearchGroups(item, '''alt=['"]([^"^']+?)['"]''', 1, True)[0].capitalize()
+					phTitle = self._attrText(item, 'alt').capitalize()
 				phImage = self.cm.ph.getSearchGroups(item, '''src=['"]([^"^']+?)['"]''', 1, True)[0]
 				phUrl = self.cm.ph.getSearchGroups(item, '''href=['"]([^"^']+?)['"]''', 1, True)[0]
 				if phUrl:
@@ -20499,7 +20443,7 @@ class Host(CBaseHostClass, XXXParser):
 			for item in data:
 				phTitle = self.cm.ph.getSearchGroups(item, '''title"[>]([^"]+?)[<]''', 1, True)[0].capitalize()
 				if not phTitle:
-					phTitle = self.cm.ph.getSearchGroups(item, '''alt=['"]([^"^']+?)['"]''', 1, True)[0].capitalize()
+					phTitle = self._attrText(item, 'alt').capitalize()
 				phImage = self.cm.ph.getSearchGroups(item, '''src=['"]([^"^']+?)['"]''', 1, True)[0]
 				phUrl = self.cm.ph.getSearchGroups(item, '''a.href=['"]([^"^']+?)['"]''', 1, True)[0]
 				if phUrl.startswith('/'):
@@ -20508,7 +20452,7 @@ class Host(CBaseHostClass, XXXParser):
 				if phTitle:
 					valTab.append(CDisplayListItem(decodeHtml(phTitle), '[' + Time + '] ' + decodeHtml(phTitle), CDisplayListItem.TYPE_VIDEO, [CUrlItem('', phUrl, 1)], '', phImage, None))
 			if next:
-				valTab.append(self.getNextItem(next, next, name))
+				valTab.append(self.getNextItem(self._pageOfLink(next), next, name))
 			return valTab
 
 		if 'ZIPORN' == name:
@@ -20521,7 +20465,7 @@ class Host(CBaseHostClass, XXXParser):
 			if len(data):
 				del data[0]
 			for item in data:
-				phTitle = self.cm.ph.getSearchGroups(item, '''title=["]([^"^']+?)["]''', 1, True)[0].capitalize()
+				phTitle = self._attrText(item, 'title').capitalize()
 				if not phTitle:
 					phTitle = self.cm.ph.getSearchGroups(item, '''cat-title"[>]([^"^']+?)[<]''', 1, True)[0].capitalize()
 				phImage = self.cm.ph.getSearchGroups(item, '''src=['"]([^"^']+?)['"]''', 1, True)[0]
@@ -20551,7 +20495,7 @@ class Host(CBaseHostClass, XXXParser):
 			if len(data):
 				del data[0]
 			for item in data:
-				phTitle = self.cm.ph.getSearchGroups(item, '''title=['"]([^"^']+?)['"]''', 1, True)[0].replace("&#8211;", " - ")
+				phTitle = self._attrText(item, 'title').replace("&#8211;", " - ")
 				if not phTitle:
 					phTitle = self.cm.ph.getSearchGroups(item, '''span[>]([^"^'^/^%]+?)[<]/span''', 1, True)[0].replace("&#8211;", " - ")
 				phImage = self.cm.ph.getSearchGroups(item, '''src=['"]([^"^']+?)['"]''', 1, True)[0]
@@ -20562,7 +20506,7 @@ class Host(CBaseHostClass, XXXParser):
 				if phTitle:
 					valTab.append(CDisplayListItem(decodeHtml(phTitle), '[' + Time + '] ' + decodeHtml(phTitle), CDisplayListItem.TYPE_VIDEO, [CUrlItem('', phUrl, 1)], '', phImage, None))
 			if next:
-				valTab.append(self.getNextItem(next, next, name))
+				valTab.append(self.getNextItem(self._pageOfLink(next), next, name))
 			return valTab
 
 		if 'hqporner' == name:
@@ -20573,7 +20517,7 @@ class Host(CBaseHostClass, XXXParser):
 				return valTab
 			data = self.cm.ph.getAllItemsBeetwenMarkers(data, '"><section class="box feature', '</section>')
 			for item in data:
-				phTitle = self.cm.ph.getSearchGroups(item, '''alt=['"]([^"^']+?)['"]''', 1, True)[0].capitalize()
+				phTitle = self._attrText(item, 'alt').capitalize()
 				phImage = self.cm.ph.getSearchGroups(item, '''src=['"]([^"^']+?)['"]''', 1, True)[0]
 				phUrl = self.cm.ph.getSearchGroups(item, '''href=['"]([^"^']+?)['"].+image''', 1, True)[0]
 				if phUrl.startswith('/'):
@@ -20669,7 +20613,7 @@ class Host(CBaseHostClass, XXXParser):
 			if len(data):
 				del data[0]
 			for item in data:
-				phTitle = self.cm.ph.getSearchGroups(item, '''title=['"]([^"^']+?)['"]''', 1, True)[0]
+				phTitle = self._attrText(item, 'title')
 				phImage = self.cm.ph.getSearchGroups(item, '''data-src=['"]([^"^']+?)['"]''', 1, True)[0]
 				phUrl = self.cm.ph.getSearchGroups(item, '''href=['"]([^"^']+?)['"].title''', 1, True)[0]
 				if phUrl and phTitle:
@@ -20690,7 +20634,7 @@ class Host(CBaseHostClass, XXXParser):
 			if len(data):
 				del data[0]
 			for item in data:
-				phTitle = self.cm.ph.getSearchGroups(item, '''alt=['"]([^"]+?)['"]''', 1, True)[0]
+				phTitle = self._attrText(item, 'alt')
 				phImage = self.cm.ph.getSearchGroups(item, '''data-src=['"]([^"^']+?)['"]''', 1, True)[0]
 				phUrl = self.cm.ph.getSearchGroups(item, '''class="image"[^>]*?href=['"]([^"^']+?)['"]''', 1, True)[0]
 				Time = self.cm.ph.getSearchGroups(item, '''duration"[>]([^"^']+?)[<]''', 1, True)[0].strip()
@@ -20718,7 +20662,7 @@ class Host(CBaseHostClass, XXXParser):
 				return valTab
 			data = self.cm.ph.getAllItemsBeetwenMarkers(data, '<a tag-url=', '</a>')
 			for item in data:
-				phTitle = self.cm.ph.getSearchGroups(item, '''alt=['"]([^"^']+?)['"]''', 1, True)[0]
+				phTitle = self._attrText(item, 'alt')
 				phImage = self.cm.ph.getSearchGroups(item, '''data-src=['"]([^"^']+?)['"]''', 1, True)[0]
 				phUrl = self.cm.ph.getSearchGroups(item, '''href=['"]([^"^']+?)['"]''', 1, True)[0]
 				if phUrl.startswith('/'):
@@ -20735,7 +20679,7 @@ class Host(CBaseHostClass, XXXParser):
 		if 'cumlouder-search' == name:
 			# the site's own search (/search/...) is behind a Cloudflare challenge - only its tag pages can be searched
 			valTab = self.listsItems(-1, 'https://www.cumlouder.com/porn-videos/%s/' % url.lower().replace(' ', '-'), 'cumlouder-clips')
-			if not valTab:
+			if not valTab and not self.searchWorker:
 				msg = _("CUMLOUDER can only search its tags (e.g. milf, step sister, big tits) - there is no tag \"%s\".") % url
 				self.sessionEx.open(MessageBox, msg, type=MessageBox.TYPE_INFO, timeout=10)
 			return valTab
@@ -20753,7 +20697,7 @@ class Host(CBaseHostClass, XXXParser):
 			if len(data):
 				del data[0]
 			for item in data:
-				phTitle = self.cm.ph.getSearchGroups(item, '''alt=['"]([^"^']+?)['"]''', 1, True)[0].replace('\n', '').strip()
+				phTitle = self._attrText(item, 'alt').replace('\n', '').strip()
 				phImage = self.cm.ph.getSearchGroups(item, '''data-src=['"]([^"^']+?)['"]''', 1, True)[0]
 				phUrl = self.cm.ph.getSearchGroups(item, '''href=['"]([^"^']+?)['"]''', 1, True)[0].replace('..', '')
 				Time = self.cm.ph.getSearchGroups(item, '''minutos sprite"></span>([^>]+?)<''', 1, True)[0].strip()
@@ -20780,11 +20724,14 @@ class Host(CBaseHostClass, XXXParser):
 			sts, data = self.getPage(url, 'cumlouder.cookie', 'cumlouder.com', self.defaultParams)
 			if not sts:
 				return valTab
+			next = self.cm.ph.getSearchGroups(data, '''<link rel="next" href=['"]([^"^']+?)['"]''', 1, True)[0].replace('&amp;', '&')
+			if 'class="btn-pagination"' not in data:
+				next = ''  # <link rel="next"> is on every page, only the pager shows a real next page
 			data = data.split('class="muestra-escena')
 			if len(data):
 				del data[0]
 			for item in data:
-				phTitle = self.cm.ph.getSearchGroups(item, '''alt=['"]([^"^']+?)['"]''', 1, True)[0]
+				phTitle = self._attrText(item, 'alt')
 				phImage = self.cm.ph.getSearchGroups(item, '''data-src=['"]([^"^']+?)['"]''', 1, True)[0]
 				phUrl = self.cm.ph.getSearchGroups(item, '''href=['"]([^"^']+?)['"]''', 1, True)[0]
 				if phUrl.startswith('/'):
@@ -20793,6 +20740,8 @@ class Host(CBaseHostClass, XXXParser):
 					phImage = self.MAIN_URL + phImage
 				if phUrl and phTitle:
 					valTab.append(CDisplayListItem(decodeHtml(phTitle), decodeHtml(phTitle), CDisplayListItem.TYPE_CATEGORY, [phUrl], 'cumlouder-clips', phImage, None))
+			if next and valTab:
+				valTab.append(self.getNextItem(self._pageOfLink(next), urljoin(self.MAIN_URL + '/', next), name, "next"))
 			return valTab
 
 		if 'porn00' == name:
@@ -20804,7 +20753,7 @@ class Host(CBaseHostClass, XXXParser):
 			data = self.cm.ph.getAllItemsBeetwenMarkers(data, '<a class="item"', '</a>')
 			for item in data:
 				phUrl = self.cm.ph.getSearchGroups(item, '''href=['"]([^"^']+?)['"]''', 1, True)[0]
-				phTitle = self.cm.ph.getSearchGroups(item, '''alt=['"]([^"^']+?)['"]''', 1, True)[0].strip()
+				phTitle = self._attrText(item, 'alt').strip()
 				if '' == phTitle:
 					continue
 				if '' == phUrl:
@@ -20833,7 +20782,7 @@ class Host(CBaseHostClass, XXXParser):
 				del data[0]
 			for item in data:
 				phUrl = self.cm.ph.getSearchGroups(item, '''href=['"]([^"^']+?)['"]''', 1, True)[0]
-				phTitle = self.cm.ph.getSearchGroups(item, '''alt=['"]([^"^']+?)['"]''', 1, True)[0]
+				phTitle = self._attrText(item, 'alt')
 				phImage = self.cm.ph.getSearchGroups(item, '''data-original=['"]([^"^']+?)['"]''', 1, True)[0]
 				phTime = self.cm.ph.getSearchGroups(item, r'''([\d]?\d\d:\d\d)''', 1, True)[0]
 				Added = self.cm.ph.getSearchGroups(item, '''added">[<em>]?([^>]+?)<''', 1, True)[0].strip()
@@ -20864,7 +20813,7 @@ class Host(CBaseHostClass, XXXParser):
 				if phUrl.startswith('/'):
 					phUrl = self.MAIN_URL + phUrl
 				if phImage.startswith('//'):
-					phImage = 'http:' + phImage + '/'
+					phImage = 'http:' + phImage
 				if phImage.startswith('/'):
 					phImage = self.MAIN_URL + phImage
 				if phTitle:
@@ -20888,7 +20837,7 @@ class Host(CBaseHostClass, XXXParser):
 			data = self.cm.ph.getAllItemsBeetwenMarkers(data, 'video-thumb">', '"data__vote">')
 			for item in data:
 				phUrl = self.cm.ph.getSearchGroups(item, '''a href=['"]([^"^']+?)['"]''', 1, True)[0]
-				phTitle = self.cm.ph.getSearchGroups(item, '''alt=['"]([^"^']+?)['"]''', 1, True)[0]
+				phTitle = self._attrText(item, 'alt')
 				phImage = self.cm.ph.getSearchGroups(item, '''data-src=['"]([^"^']+?)['"]''', 1, True)[0]
 				if not phImage:
 					phImage = self.cm.ph.getSearchGroups(item, '''<img[^>]+?src=['"](http[^"^']+?)['"]''', 1, True)[0]
@@ -20901,8 +20850,7 @@ class Host(CBaseHostClass, XXXParser):
 				if phTitle:
 					valTab.append(CDisplayListItem(decodeHtml(phTitle), '[' + phTime + '] ' + decodeHtml(phTitle) + '\n' + 'Views: ' + Views, CDisplayListItem.TYPE_VIDEO, [CUrlItem('', phUrl, 1)], 0, phImage, None))
 			if next_page:
-				number = next_page.split('/')[-1]
-				valTab.append(self.getNextItem(next_page, next_page, name))
+				valTab.append(self.getNextItem(self._pageOfLink(next_page), next_page, name))
 			return valTab
 
 		if 'PORN300-channels' == name:
@@ -20914,7 +20862,7 @@ class Host(CBaseHostClass, XXXParser):
 			data = self.cm.ph.getDataBeetwenMarkers(data, 'grid grid--producer', '<nav class="pagination', False)[1] or data
 			data = self.cm.ph.getAllItemsBeetwenMarkers(data, '<a itemprop', '<meta itemprop')
 			for item in data:
-				phTitle = self.cm.ph.getSearchGroups(item, '''alt=['"]([^"^']+?)['"]''', 1, True)[0].strip()
+				phTitle = self._attrText(item, 'alt').strip()
 				phUrl = self.cm.ph.getSearchGroups(item, '''url" href=['"]([^"^']+?)['"]''', 1, True)[0]
 				phImage = self.cm.ph.getSearchGroups(item, '''data-src=['"]([^"^']+?)['"]''', 1, True)[0]
 				if phUrl.startswith('/'):
@@ -20934,7 +20882,7 @@ class Host(CBaseHostClass, XXXParser):
 			data = self.cm.ph.getDataBeetwenMarkers(data, 'grid grid--pornstars', '<nav class="pagination', False)[1] or data
 			data = self.cm.ph.getAllItemsBeetwenMarkers(data, '<a itemprop', 'ranking')
 			for item in data:
-				phTitle = self.cm.ph.getSearchGroups(item, '''alt=['"]([^"^']+?)['"]''', 1, True)[0].strip()
+				phTitle = self._attrText(item, 'alt').strip()
 				phUrl = self.cm.ph.getSearchGroups(item, '''url" href=['"]([^"^']+?)['"]''', 1, True)[0]
 				phImage = self.cm.ph.getSearchGroups(item, '''data-src=['"]([^"^']+?)['"]''', 1, True)[0]
 				if phUrl.startswith('/'):
@@ -20957,7 +20905,7 @@ class Host(CBaseHostClass, XXXParser):
 				del data[0]
 			for item in data:
 				phUrl = self.cm.ph.getSearchGroups(item, r'''=['"](https[^"^']+?)['"]\sc''', 1, True)[0]
-				phTitle = self.cm.ph.getSearchGroups(item, '''alt=['"]([^"^']+?)['"]''', 1, True)[0].upper()
+				phTitle = self._attrText(item, 'alt').upper()
 				phImage = self.cm.ph.getSearchGroups(item, '''src=['"]([^"^']+?)['"]''', 1, True)[0]
 				Videos = self.cm.ph.getSearchGroups(item, '''count"[>]([^"^']+?)[<]''', 1, True)[0]
 				if phUrl.startswith('//'):
@@ -20965,7 +20913,7 @@ class Host(CBaseHostClass, XXXParser):
 				if phUrl.startswith('/'):
 					phUrl = self.MAIN_URL + phUrl
 				if phImage.startswith('//'):
-					phImage = 'https:' + phImage + '/'
+					phImage = 'https:' + phImage
 				if phImage.startswith('/'):
 					phImage = self.MAIN_URL + phImage
 				if phTitle:
@@ -20988,7 +20936,7 @@ class Host(CBaseHostClass, XXXParser):
 				del data[0]
 			for item in data:
 				phUrl = self.cm.ph.getSearchGroups(item, r'''=['"]([^"^']+?)['"]\sc''', 1, True)[0]
-				phTitle = self.cm.ph.getSearchGroups(item, '''alt=['"]([^"^']+?)['"]''', 1, True)[0]
+				phTitle = self._attrText(item, 'alt')
 				phImage = self.cm.ph.getSearchGroups(item, r'''img\ssrc=['"]([^"^']+?)['"]''', 1, True)[0]
 				phTime = self.cm.ph.getSearchGroups(item, '''tion"[>]([0-9:]+?)[<]''', 1, True)[0]
 				if phImage.startswith('//'):
@@ -21014,16 +20962,16 @@ class Host(CBaseHostClass, XXXParser):
 				del data[0]
 			for item in data:
 				phUrl = self.cm.ph.getSearchGroups(item, '''href=['"]([^"^']+?)['"]''', 1, True)[0]
-				phTitle = self.cm.ph.getSearchGroups(item, '''title=['"]([^"^']+?)['"]''', 1, True)[0]
+				phTitle = self._attrText(item, 'title')
 				if not phTitle:
-					phTitle = self.cm.ph.getSearchGroups(item, '''alt=['"]([^"^']+?)['"]''', 1, True)[0]
+					phTitle = self._attrText(item, 'alt')
 				phImage = self.cm.ph.getSearchGroups(item, '''src=['"]([^"^']+?)['"]''', 1, True)[0]
 				if phUrl.startswith('//'):
 					phUrl = 'https:' + phUrl + '/'
 				if phUrl.startswith('/'):
 					phUrl = self.MAIN_URL + phUrl
 				if phImage.startswith('//'):
-					phImage = 'http:' + phImage + '/'
+					phImage = 'http:' + phImage
 				if phImage.startswith('/'):
 					phImage = self.MAIN_URL + phImage
 				if 'CCBIll' not in phTitle:
@@ -21039,7 +20987,7 @@ class Host(CBaseHostClass, XXXParser):
 			if not sts:
 				return valTab
 			catUrl = self.currList[Index].possibleTypesOfSearch
-			next = self.cm.ph.getSearchGroups(data, r'''next".*?from:(\d)">Next''', 1, True)[0]
+			next = self.cm.ph.getSearchGroups(data, r'''next".*?from:(\d+)">Next''', 1, True)[0]
 			data2 = self.cm.ph.getDataBeetwenMarkers(data, 'id="list_videos_most_recent_videos', 'footer', False)[1]
 			if data2:
 				data = data2
@@ -21055,7 +21003,7 @@ class Host(CBaseHostClass, XXXParser):
 				del data[0]
 			for item in data:
 				phUrl = self.cm.ph.getSearchGroups(item, '''href=['"]([^"^']+?)['"]''', 1, True)[0]
-				phTitle = self.cm.ph.getSearchGroups(item, '''alt=['"]([^"^']+?)['"]''', 1, True)[0]
+				phTitle = self._attrText(item, 'alt')
 				phImage = self.cm.ph.getSearchGroups(item, '''data-original=['"]([^"^']+?)['"]''', 1, True)[0]
 				phTime = self.cm.ph.getSearchGroups(item, r'''durationid.*?innerHTML\s*?=\s*?"([^"^']+?)"''', 1, True)[0].strip()
 				Added = self.cm.ph.getSearchGroups(item, '''added"><em>([^>]+?)<''', 1, True)[0].strip()
@@ -21070,13 +21018,8 @@ class Host(CBaseHostClass, XXXParser):
 				if 'CCBIll' not in phTitle:
 					valTab.append(CDisplayListItem(decodeHtml(phTitle), '[' + phTime + '] ' + decodeHtml(phTitle) + '\n' + Added, CDisplayListItem.TYPE_VIDEO, [CUrlItem('', phUrl, 1)], 0, phImage, None))
 			if next:
-				if '?' in url:
-					next_page = url.replace('&' + url.split('&')[-1], '') + '&from=' + str(next)
-				else:
-					next_page = url.replace('&' + url.split('&')[-1], '') + '?from=' + str(next)
-				if '/search/' in url:
-					next_page = url.replace('&' + url.split('&')[-1], '') + '&from_videos=' + str(next)
-				valTab.append(self.getNextItem(next_page.split('=')[-1], next_page, name))
+				next_page = setUrlParam(url, 'from_videos' if '/search/' in url else 'from', next)
+				valTab.append(self.getNextItem(next, next_page, name))
 			return valTab
 
 		if 'ANYSEX' == name:
@@ -21090,9 +21033,9 @@ class Host(CBaseHostClass, XXXParser):
 				del data[0]
 			for item in data:
 				phUrl = self.cm.ph.getSearchGroups(item, '''href=['"]([^"^']+?)['"]''', 1, True)[0]
-				phTitle = self.cm.ph.getSearchGroups(item, '''title=['"]([^"^']+?)['"]''', 1, True)[0]
+				phTitle = self._attrText(item, 'title')
 				if not phTitle:
-					phTitle = self.cm.ph.getSearchGroups(item, '''alt=['"]([^"^']+?)['"]''', 1, True)[0]
+					phTitle = self._attrText(item, 'alt')
 				phImage = self.cm.ph.getSearchGroups(item, '''src=['"]([^"^']+?)['"]''', 1, True)[0].replace(' ', '%20')
 				Movies = self.cm.ph.getSearchGroups(item, '''views"[>]([^"^']+?)[<]/span''', 1, True)[0]
 				if phUrl.startswith('//'):
@@ -21100,7 +21043,7 @@ class Host(CBaseHostClass, XXXParser):
 				if phUrl.startswith('/'):
 					phUrl = self.MAIN_URL + phUrl
 				if phImage.startswith('//'):
-					phImage = 'http:' + phImage + '/'
+					phImage = 'http:' + phImage
 				if phImage.startswith('/'):
 					phImage = self.MAIN_URL + phImage
 				if phTitle:
@@ -21119,13 +21062,13 @@ class Host(CBaseHostClass, XXXParser):
 				return valTab
 			catUrl = self.currList[Index].possibleTypesOfSearch
 			next = self.cm.ph.getSearchGroups(data, '''next"><a.href="[/]([^"^']+?)['"]''', 1, True)[0]
-			next = self.MAIN_URL + next if next else ''
+			next = urljoin(self.MAIN_URL, '/' + next) if next else ''
 			data = data.split('<div class="item  "')
 			if len(data):
 				del data[0]
 			for item in data:
 				phUrl = self.cm.ph.getSearchGroups(item, '''href=["']([^"^']+?)['"]''', 1, True)[0]
-				phTitle = self.cm.ph.getSearchGroups(item, '''alt=['"]([^@]+?)['"]''', 1, True)[0]
+				phTitle = self._attrText(item, 'alt')
 				phImage = self.cm.ph.getSearchGroups(item, '''data-jpg=['"]([^"']+?)['"]''', 1, True)[0] or siteLogo
 				phTime = self.cm.ph.getSearchGroups(item, '''duration">([^>]+?)<''', 1, True)[0]
 				Views = self.cm.ph.getSearchGroups(item, '''views.+[>]([^>]+?)</div''', 1, True)[0].strip()
@@ -21146,9 +21089,9 @@ class Host(CBaseHostClass, XXXParser):
 				phUrl = self.cm.ph.getSearchGroups(item, '''href=['"]([^"^']+?)['"]''', 1, True)[0]
 				if '/c/' not in phUrl:
 					continue
-				phTitle = self.cm.ph.getSearchGroups(item, '''title=['"]([^"^']+?)['"]''', 1, True)[0]
+				phTitle = self._attrText(item, 'title')
 				if not phTitle:
-					phTitle = self.cm.ph.getSearchGroups(item, '''alt=['"]([^"^']+?)['"]''', 1, True)[0]
+					phTitle = self._attrText(item, 'alt')
 				if phTitle == '':
 					continue
 				phImage = self.cm.ph.getSearchGroups(item, '''src=['"]([^"^']+?)['"]''', 1, True)[0]
@@ -21157,7 +21100,7 @@ class Host(CBaseHostClass, XXXParser):
 				if phUrl.startswith('/'):
 					phUrl = self.MAIN_URL + phUrl
 				if phImage.startswith('//'):
-					phImage = 'http:' + phImage + '/'
+					phImage = 'http:' + phImage
 				if phImage.startswith('/'):
 					phImage = self.MAIN_URL + phImage
 				valTab.append(CDisplayListItem(decodeHtml(phTitle), decodeHtml(phTitle), CDisplayListItem.TYPE_CATEGORY, [phUrl + '?sort_by=post_date'], 'bravoporn-clips', phImage, None))
@@ -21184,7 +21127,7 @@ class Host(CBaseHostClass, XXXParser):
 				del data[0]
 			for item in data:
 				phUrl = self.cm.ph.getSearchGroups(item, '''href=['"]([^"^']+?)['"]''', 1, True)[0]
-				phTitle = self.cm.ph.getSearchGroups(item, '''alt=['"]([^"^']+?)['"]''', 1, True)[0]
+				phTitle = self._attrText(item, 'alt')
 				phImage = self.cm.ph.getSearchGroups(item, '''src=['"]([^"^']+?)['"]''', 1, True)[0]
 				phTime = self.cm.ph.getSearchGroups(item, '''time">([^>]+?)<''', 1, True)[0].strip()
 				Added = self.cm.ph.getSearchGroups(item, '''added"><em>([^>]+?)<''', 1, True)[0].strip()
@@ -21212,9 +21155,9 @@ class Host(CBaseHostClass, XXXParser):
 				del data[0]
 			for item in data:
 				phUrl = self.cm.ph.getSearchGroups(item, '''href=['"]([^"^']+?)['"]''', 1, True)[0]
-				phTitle = self.cm.ph.getSearchGroups(item, '''title=['"]([^"^']+?)['"]''', 1, True)[0]
+				phTitle = self._attrText(item, 'title')
 				if not phTitle:
-					phTitle = self.cm.ph.getSearchGroups(item, '''alt=['"]([^"^']+?)['"]''', 1, True)[0]
+					phTitle = self._attrText(item, 'alt')
 				phImage = self.cm.ph.getSearchGroups(item, '''src=['"]([^"^']+?)['"]''', 1, True)[0]
 				if phUrl.startswith('//'):
 					phUrl = 'https:' + phUrl + '/'
@@ -21248,7 +21191,7 @@ class Host(CBaseHostClass, XXXParser):
 				del data[0]
 			for item in data:
 				phUrl = self.cm.ph.getSearchGroups(item, '''href=['"]([^"^']+?)['"]''', 1, True)[0]
-				phTitle = self.cm.ph.getSearchGroups(item, '''alt=['"]([^"^']+?)['"]''', 1, True)[0]
+				phTitle = self._attrText(item, 'alt')
 				phImage = self.cm.ph.getSearchGroups(item, '''src=['"]([^"^']+?)['"]''', 1, True)[0]
 				phTime = self.cm.ph.getSearchGroups(item, '''time">([^>]+?)<''', 1, True)[0].strip()
 				Added = self.cm.ph.getSearchGroups(item, '''date">([^>]+?)<''', 1, True)[0].strip()
@@ -21278,9 +21221,9 @@ class Host(CBaseHostClass, XXXParser):
 				del data[0]
 			for item in data:
 				phUrl = self.cm.ph.getSearchGroups(item, '''href=['"]([^"^']+?)['"]''', 1, True)[0]
-				phTitle = self.cm.ph.getSearchGroups(item, '''title=['"]([^"^']+?)['"]''', 1, True)[0]
+				phTitle = self._attrText(item, 'title')
 				if not phTitle:
-					phTitle = self.cm.ph.getSearchGroups(item, '''alt=['"]([^"^']+?)['"]''', 1, True)[0]
+					phTitle = self._attrText(item, 'alt')
 				phImage = self.cm.ph.getSearchGroups(item, '''src=['"]([^"^']+?)['"]''', 1, True)[0]
 				if phUrl.startswith('//'):
 					phUrl = 'https:' + phUrl + '/'
@@ -21340,7 +21283,7 @@ class Host(CBaseHostClass, XXXParser):
 			data = self.cm.ph.getAllItemsBeetwenMarkers(data, 'class="mainthumb">', '</p></span')
 			for item in data:
 				phUrl = self.cm.ph.getSearchGroups(item, '''href=['"]([^"^']+?)['"]''', 1, True)[0]
-				phTitle = self.cm.ph.getSearchGroups(item, '''alt=['"]([^"^']+?)['"]''', 1, True)[0]
+				phTitle = self._attrText(item, 'alt')
 				phImage = self.cm.ph.getSearchGroups(item, '''src=['"]([^"^']+?)['"]''', 1, True)[0]
 				if phUrl.startswith('//'):
 					phUrl = 'https:' + phUrl + '/'
@@ -21365,8 +21308,8 @@ class Host(CBaseHostClass, XXXParser):
 			data = self.cm.ph.getAllItemsBeetwenMarkers(data, "</span><a href=", "</a></span", True)
 			for item in data:
 				phUrl = self.cm.ph.getSearchGroups(item, '''href=['"]([^"^']+?)['"]''', 1, True)[0]
-				phTitle = self.cm.ph.getSearchGroups(item, '''alt=['"]([^"^']+?)['"]''', 1, True)[0]
-				phTitle = phTitle.title()
+				phTitle = self._attrText(item, 'alt')
+				phTitle = self._titleCase(phTitle)
 				phImage = self.cm.ph.getSearchGroups(item, '''src=['"]([^"^']+?)['"]''', 1, True)[0]
 				phImage = checkhttp(phImage)
 				phUrl = checkhttp(phUrl)
@@ -21374,7 +21317,7 @@ class Host(CBaseHostClass, XXXParser):
 					phUrl = self.MAIN_URL + phUrl
 				valTab.append(CDisplayListItem(decodeHtml(phTitle), decodeHtml(phTitle), CDisplayListItem.TYPE_VIDEO, [CUrlItem('', phUrl, 1)], 0, phImage, None))
 			if next:
-				valTab.append(self.getNextItem(next, next, name, "Next"))
+				valTab.append(self.getNextItem(self._pageOfLink(next), next, name, "Next"))
 			return valTab
 
 		if 'freeones' == name:
@@ -21386,9 +21329,9 @@ class Host(CBaseHostClass, XXXParser):
 			data = self.cm.ph.getAllItemsBeetwenMarkers(data, '<a  class=" teaser__link"', '<div class="main-indicator-container">')
 			for item in data:
 				phUrl = self.cm.ph.getSearchGroups(item, '''href=['"]([^"^']+?)['"]''', 1, True)[0]
-				phTitle = self.cm.ph.getSearchGroups(item, '''title=['"]([^"^']+?)['"]''', 1, True)[0]
+				phTitle = self._attrText(item, 'title')
 				if not phTitle:
-					phTitle = self.cm.ph.getSearchGroups(item, '''alt=['"]([^"^']+?)['"]''', 1, True)[0]
+					phTitle = self._attrText(item, 'alt')
 				phImage = self.cm.ph.getSearchGroups(item, '''src=['"]([^"^']+?)['"]''', 1, True)[0]
 				if phUrl.startswith('//'):
 					phUrl = 'https:' + phUrl + '/'
@@ -21421,7 +21364,7 @@ class Host(CBaseHostClass, XXXParser):
 			if len(parts) > 1:
 				for item in parts[1:]:
 					phUrl = self.cm.ph.getSearchGroups(item, '''href=['"]([^"^'#]+?)['"]''', 1, True)[0]
-					phTitle = self.cm.ph.getSearchGroups(item, '''alt=['"]([^"^']+?)['"]''', 1, True)[0]
+					phTitle = self._attrText(item, 'alt')
 					phImage = self.cm.ph.getSearchGroups(item, '''(?:src|data-src)=['"]([^"^']+?)['"]''', 1, True)[0]
 					phTime = self.cm.ph.getSearchGroups(item, '''title="duration([^>]+?)"''', 1, True)[0]
 					if phUrl:
@@ -21429,7 +21372,7 @@ class Host(CBaseHostClass, XXXParser):
 			if not items:
 				for m in re.finditer(r'''<a[^>]+href=['"]([^'"]*/video/[^'"]+)['"][^>]*>(.*?)</a>''', data, re.S | re.I):
 					phUrl, inner = m.group(1), m.group(2)
-					phTitle = self.cm.ph.getSearchGroups(inner, r'''(?:alt|title)=['"]([^'"]+)['"]''', 1, True)[0]
+					phTitle = self._attrText(inner, '(?:alt|title)')
 					if not phTitle:
 						phTitle = re.sub('<[^>]+>', ' ', inner)
 					phTitle = decodeHtml(re.sub(r'\s+', ' ', phTitle).strip())
@@ -21460,7 +21403,7 @@ class Host(CBaseHostClass, XXXParser):
 			for item in data:
 				phUrl = self.cm.ph.getSearchGroups(item, '''href=['"]([^"^']+?)['"]''', 1, True)[0].replace('&amp;', '&')
 				phUrl = phUrl.replace('feed', 'videos')
-				phTitle = self.cm.ph.getSearchGroups(item, '''alt=['"]([^"^']+?)['"]''', 1, True)[0].replace('&amp;', '&').title()
+				phTitle = self._titleCase(self._attrText(item, 'alt').replace('&amp;', '&'))
 				phImage = self.cm.ph.getSearchGroups(item, '''src=['"]([^"^']+?)['"]''', 1, True)[0]
 				phImage = checkhttp(phImage)
 				phUrl = checkhttp(phUrl)
@@ -21537,16 +21480,14 @@ class Host(CBaseHostClass, XXXParser):
 			sts, data = self.get_Page(url, self.defaultParams)
 			if not sts:
 				return valTab
-			self.next_page = 1
-			data2 = self.cm.ph.getDataBeetwenMarkers(data, 'categories_list_items">', 'second-copyright', False)[1]
 			data2 = data.split('<div class="th')
 			if len(data2):
 				del data2[0]
 			for item in data2:
 				phUrl = self.cm.ph.getSearchGroups(item, '''href=['"]([^"^']+?)['"]''', 1, True)[0]
-				phTitle = self.cm.ph.getSearchGroups(item, '''title=['"]([^"^']+?)['"]''', 1, True)[0]
+				phTitle = self._attrText(item, 'title')
 				if not phTitle:
-					phTitle = self.cm.ph.getSearchGroups(item, '''alt=['"]([^"^']+?)['"]''', 1, True)[0]
+					phTitle = self._attrText(item, 'alt')
 				phImage = self.cm.ph.getSearchGroups(item, '''src=['"]([^"^']+?)['"].alt''', 1, True)[0].replace(' & ', '%20&%20')
 				phImage = urlparser.decorateUrl(phImage, {'Referer': url})
 				if phUrl.startswith('//'):
@@ -21580,23 +21521,14 @@ class Host(CBaseHostClass, XXXParser):
 			sts, data = self.get_Page(url, self.defaultParams)
 			if not sts:
 				return valTab
-			catUrl = self.currList[Index].possibleTypesOfSearch
-			next = url
-			if catUrl is None:
-				self.next_page = 1
-			if catUrl != 'next':
-				self.next_page = 1
-			if "/" + str(self.next_page) not in url:
-				url = url + '/'
-				url = url + (str(self.next_page))
-			if url.endswith('?'):
-				url = url.replace('?', '1')
+			page = self._rowPage(Index)
+			next_page = findNextPage(url, data)
 			data = data.split('<li class="item">')
 			if len(data):
 				del data[0]
 			for item in data:
 				phUrl = self.cm.ph.getSearchGroups(item, '''href=['"]([^@]+?)['"]''', 1, True)[0].replace('&amp;', '&')
-				phTitle = self.cm.ph.getSearchGroups(item, '''alt=['"]([^"^']+?)['"]''', 1, True)[0]
+				phTitle = self._attrText(item, 'alt')
 				if phTitle == '':
 					continue
 				# lazy-loaded: data-original (src is a 1x1 gif); the first cards load at once (src)
@@ -21608,22 +21540,20 @@ class Host(CBaseHostClass, XXXParser):
 				if phUrl.startswith('/'):
 					phUrl = self.MAIN_URL + phUrl
 				valTab.append(CDisplayListItem(decodeHtml(phTitle), '[' + phTime + '] ' + decodeHtml(phTitle) + '\n' + Added, CDisplayListItem.TYPE_VIDEO, [CUrlItem('', phUrl, 1)], 0, phImage, None))
-			next_page = url.replace(str(self.next_page), str(self.next_page + 1))
-			self.next_page += 1
-			# (only the doubled slashes of the path: a plain replace('//', '/') made 'https:/familyporn.tv/...')
-			next_page = re.sub(r'(?<!:)//+', '/', next_page.replace('?sort_by=post_date/', ''))
-			if not next_page.endswith('/'):
-				next_page = next_page + '/'
-			next = str(next_page).split('/')[-2]
-			printDBG('Next PAGE: ' + next_page)
-			printDBG('PAGE TITLE: ' + url)
-			if 'search' in url:
-				baseURL = url.rpartition('/')[0]
-				next_page = '%s/?mode=async&function=get_block&block_id=list_videos_videos_list_search_result&sort_by=post_date&from_videos=%s&from_albums=%s' % (baseURL, next, next)
-				printDBG('NEXT SEARCH: ' + next_page)
-			sts, data = self.get_Page(next_page, self.defaultParams)
-			if sts and data and '404 Not Found' not in data:
-				valTab.append(self.getNextItem(next, next_page, name, "next"))
+			if not next_page or next_page.rstrip('/') == url.rstrip('/'):
+				# no pager on the page: the address of the next page, when it exists
+				base = url.split('?')[0].rstrip('/')
+				if page > 1:
+					base = re.sub('/%d$' % page, '', base)
+				if '/search/' in url:
+					next_page = '%s/?mode=async&function=get_block&block_id=list_videos_videos_list_search_result&sort_by=post_date&from_videos=%d&from_albums=%d' % (base, page + 1, page + 1)
+				else:
+					next_page = '%s/%d/' % (base, page + 1)
+				sts, data = self.get_Page(next_page, self.defaultParams)
+				if not sts or not data or '404 Not Found' in data:
+					next_page = ''
+			if next_page:
+				valTab.append(self.getNextItem(str(page + 1), next_page, name, "next"))
 			return valTab
 
 		if 'PERVCLIPS' == name:
@@ -21651,6 +21581,7 @@ class Host(CBaseHostClass, XXXParser):
 			valTab.sort(key=lambda poz: poz.name)
 			return searchItems(valTab, True)
 		if 'PERVCLIPS-clips' == name:
+			self.MAIN_URL = 'https://www.pervclips.com'
 			COOKIEFILE = join(GetCookieDir(), 'PERVCLIPS.cookie')
 			self.HTTP_HEADER = self.cm.getDefaultHeader(browser='chrome')
 			self.HTTP_HEADER['Referer'] = url
@@ -21659,12 +21590,12 @@ class Host(CBaseHostClass, XXXParser):
 			if not sts:
 				return valTab
 			catUrl = self.currList[Index].possibleTypesOfSearch
-			next = self.cm.ph.getSearchGroups(data, '''href=['"]([^"^']+?)['"].+title="Next"''', 1, True)[0]
+			next = self.cm.ph.getSearchGroups(data, '''href=['"]([^"^']+?)['"](?:(?!href=).)+title="Next"''', 1, True)[0]
 			data = self.cm.ph.getDataBeetwenMarkers(data, '<div class="items-list">', '<li class="item active">', False)[1]
 			data = self.cm.ph.getAllItemsBeetwenMarkers(data, '<div class="item thumb desktop-thumb"', 'class="btn-date"')
 			for item in data:
 				phUrl = self.cm.ph.getSearchGroups(item, '''href=['"]([^"^']+?)['"]''', 1, True)[0]
-				phTitle = self.cm.ph.getSearchGroups(item, '''alt=['"]([^"^']+?)['"]''', 1, True)[0]
+				phTitle = self._attrText(item, 'alt')
 				if phTitle == '':
 					continue
 				if phUrl == '':
@@ -21799,6 +21730,8 @@ class Host(CBaseHostClass, XXXParser):
 			checker = self.cm.ph.getSearchGroups(data, r'text-center[\s]([^"]+?)[-]found', 1, True)[0]
 			printDBG('CHECKER: ' + str(checker))
 			if checker:
+				if self.searchWorker:
+					return []
 				msg = _("NO VIDEOS FOUND FOR NOW! \nCHECK BELOW ADVANCE SEARCH RESULTS!")
 				self.sessionEx.open(MessageBox, msg, type=MessageBox.TYPE_INFO, timeout=10)
 				return self.listsItems(-1, self.MAIN_URL, '8KPORNER')
@@ -21952,12 +21885,6 @@ class Host(CBaseHostClass, XXXParser):
 			sts, data = self.cm.getPage(url, self.defaultParams)
 			if not sts:
 				return valTab
-			if 'date' not in url:
-				url = url.partition('/p')[0] + 'date' + '/p' + url.partition('/p')[2]
-			printDBG('LAST CHARACTER: ' + url[-1])
-			if url.endswith('/'):
-				url = self.cm.ph.getSearchGroups(url, '(.+)[/]', 1, True)[0]
-			printDBG('CURRENT URL: ' + url)
 			next = self.cm.ph.getSearchGroups(data, 'next".href=["]([^"]+?)["]>Next', 1, True)[0]
 			printDBG('Next: ' + str(next))
 			data = data.split('class="th movie')
@@ -21972,20 +21899,17 @@ class Host(CBaseHostClass, XXXParser):
 				phAdded = self.cm.ph.getSearchGroups(item, '''ago"[>]([^i]+?)[<]''', 1, True)[0]
 				phViews = self.cm.ph.getSearchGroups(item, '''views"[>]([^k]+?)[<]''', 1, True)[0]
 				valTab.append(CDisplayListItem(phTitle, '[' + phTime + '] ' + phTitle + '\nAdded: ' + phAdded + '\nViewers: ' + phViews + '\nLike(s): ' + phRate, CDisplayListItem.TYPE_VIDEO, [CUrlItem('', phUrl, 1)], 0, phImage, None))
-
 			if 'find' in url:
-				next_number = int(self.cm.ph.getSearchGroups(url, r'/p([0-9]+)/?$', 1, True)[0] or 1) + 1
-				printDBG('SEARCH NEXT NUMBER: ' + str(next_number))
-				next = re.sub(r'/p[0-9]+/?$', '', url) + '/p' + str(next_number)
-				printDBG('Search next: ' + next)
+				# the search pages have no pager: the next one is asked for
+				next_number = str(int(self.cm.ph.getSearchGroups(url, r'/p([0-9]+)/?$', 1, True)[0] or 1) + 1)
+				next = re.sub(r'/p[0-9]+/?$', '', url).rstrip('/') + '/p' + next_number
+				sts, data = self.cm.getPage(next, self.defaultParams)
+				if not sts or not data or 'page bdsmtube 404' in data:
+					next = ''
 			else:
-				next_number = self.cm.ph.getSearchGroups(next, r'/[p](\d)*[/]', 1, True)[0]
-				printDBG('NORMAL NEXT NUMBER: ' + str(next_number))
-				next = self.MAIN_URL + next
-				printDBG('Normal next: ' + next)
-			sts, data3 = self.cm.getPage(next, self.defaultParams)
-			if 'page bdsmtube 404' not in data3:
-				valTab.append(self.getNextItem(str(next_number), next, name, catUrl))
+				next_number = self.cm.ph.getSearchGroups(next, r'/p([0-9]+)', 1, True)[0]
+			if next:
+				valTab.append(self.getNextItem(next_number, urljoin(self.MAIN_URL + '/', next), name, catUrl))
 			return valTab
 
 		if 'VAGINA' == name:
@@ -22002,7 +21926,7 @@ class Host(CBaseHostClass, XXXParser):
 				del data[0]
 			for item in data:
 				phUrl = self.MAIN_URL + self.cm.ph.getSearchGroups(item, '''href=["]([^"^#]+?)["].c''', 1, True)[0]
-				phTitle = self.cm.ph.getSearchGroups(item, '''alt=["']([^ß]+?)["']''', 1, True)[0].upper()
+				phTitle = self._attrText(item, 'alt').upper()
 				phImage = self.cm.ph.getSearchGroups(item, '''-src=["']([^;]+?)["']''', 1, True)[0]
 				valTab.append(CDisplayListItem(phTitle, phTitle, CDisplayListItem.TYPE_CATEGORY, [phUrl], 'VAGINA-clips', phImage, None))
 			valTab.sort(key=lambda poz: poz.name)
@@ -22040,13 +21964,13 @@ class Host(CBaseHostClass, XXXParser):
 				Rate = self.cm.ph.getSearchGroups(item, '''ng.+\n.+[\\s]([0-9%]+?)[\\s]''', 1, True)[0]
 				valTab.append(CDisplayListItem(decodeHtml(phTitle), TimeLabel + decodeHtml(phTitle) + '\nRating Positive: ' + Rate, CDisplayListItem.TYPE_VIDEO, [CUrlItem('', phUrl, 1)], '', phImage, None))
 			if next:
-				next_number = self.cm.ph.getSearchGroups(next, 'page:([0-9]+?)', 1, True)[0]
+				next_number = self.cm.ph.getSearchGroups(next, 'page:([0-9]+)', 1, True)[0]
 				printDBG('NEXT NUMBER: ' + str(next_number))
 				valTab.append(self.getNextItem(str(next_number), next, name, catUrl))
 			return valTab
 
 		if 'INDIANPORNTUBE' == name:
-			COOKIEFILE = join(GetCookieDir(), 'vagina.cookie')
+			COOKIEFILE = join(GetCookieDir(), 'indianporntube.cookie')
 			self.MAIN_URL = 'https://indianporntube.net'
 			catImage = siteLogo
 			self.HTTP_HEADER = self.cm.getDefaultHeader(browser='Firefox')
@@ -22060,7 +21984,7 @@ class Host(CBaseHostClass, XXXParser):
 				del data[0]
 			for item in data:
 				phUrl = self.cm.ph.getSearchGroups(item, '''href=["]([^"^#]+?)["]''', 1, True)[0]
-				phTitle = self.cm.ph.getSearchGroups(item, '''alt=["']([^ß]+?)["']''', 1, True)[0].upper()
+				phTitle = self._attrText(item, 'alt').upper()
 				phImage = self.cm.ph.getSearchGroups(item, '''src=["']([^;]+?)["']''', 1, True)[0]
 				valTab.append(CDisplayListItem(phTitle, phTitle, CDisplayListItem.TYPE_CATEGORY, [phUrl], 'INDIANPORNTUBE-clips', phImage, None))
 			valTab.sort(key=lambda poz: poz.name)
@@ -22114,8 +22038,6 @@ class Host(CBaseHostClass, XXXParser):
 			sts, data = self.cm.getPage(url, self.defaultParams)
 			if not sts:
 				return valTab
-			currUrl = self.cm.ph.getSearchGroups(data, '''rel="canonical".href=["]([^"^']+)['"]''', 1, True)[0]
-			printDBG('CURRURL: ' + currUrl)
 			next = self.cm.ph.getSearchGroups(data, 'next".href=["]([^=]+?)["]', 1, True)[0]
 			if next:
 				printDBG('NEXT: ' + str(next))
@@ -22128,7 +22050,7 @@ class Host(CBaseHostClass, XXXParser):
 				phImage = self.cm.ph.getSearchGroups(item, '''src=["]([^"^']+?)["]''', 1, True)[0]
 				valTab.append(CDisplayListItem(decodeHtml(phTitle), decodeHtml(phTitle), CDisplayListItem.TYPE_CATEGORY, [phUrl], 'INDIANPORNTUBE-clips', phImage, None))
 			if next:
-				next = currUrl + next
+				next = urljoin(url, next)
 				next_number = self.cm.ph.getSearchGroups(next, 'page([0-9]*)[.]html', 1, True)[0]
 				printDBG('NEXT NUMBER: ' + str(next_number))
 				valTab.append(self.getNextItem(str(next_number), next, name))
@@ -22269,7 +22191,7 @@ class Host(CBaseHostClass, XXXParser):
 				if next_number.isdigit():
 					next_number = int(next_number) + 1
 				else:
-					next_number = None
+					next_number = ''
 				valTab.append(self.getNextItem(str(next_number), next, name, catUrl))
 			return valTab
 
@@ -22312,7 +22234,7 @@ class Host(CBaseHostClass, XXXParser):
 				del data[0]
 			for item in data:
 				phUrl = self.cm.ph.getSearchGroups(item, '''href=["]([^"^#]+?)["]''', 1, True)[0]
-				phTitle = self.cm.ph.getSearchGroups(item, '''title"[>]([^"]+?)[.|<]''', 1, True)[0]
+				phTitle = self.cm.ph.getSearchGroups(item, '''title"[>]([^<]+)[<]''', 1, True)[0]
 				phImage = self.cm.ph.getSearchGroups(item, '''(?:data-src|data-original|\\ssrc)=['"]([^"']+?\\.(?:jpe?g|png|webp)[^"']*)['"]''', 1, True)[0]
 				phImage = urljoin(self.MAIN_URL, phImage) if phImage else catImage
 				if phUrl and not phUrl.endswith('/'):
@@ -22337,7 +22259,7 @@ class Host(CBaseHostClass, XXXParser):
 					break
 				for item in data.split("<li id='cid-")[1:]:
 					catUrl = self.cm.ph.getSearchGroups(item, r'''href=['"](/category/[^'"]+)['"]''', 1, True)[0]
-					catTitle = decodeHtml(self.cm.ph.getSearchGroups(item, r'''title=['"]([^'"]+)['"]''', 1, True)[0]).strip()
+					catTitle = decodeHtml(self._attrText(item, 'title')).strip()
 					if not catUrl or not catTitle or catUrl in seen or isBlockedContent(catTitle):
 						continue
 					seen.add(catUrl)
@@ -22362,7 +22284,7 @@ class Host(CBaseHostClass, XXXParser):
 				return valTab
 			for item in data.split("<li id='cid-")[1:]:
 				phUrl = self.cm.ph.getSearchGroups(item, r'''<a class=['"]target c-item['"]\s+href=['"]([^'"]+\.html)['"]''', 1, True)[0]
-				phTitle = decodeHtml(self.cm.ph.getSearchGroups(item, r'''title=['"]([^'"]+)['"]''', 1, True)[0]).strip()
+				phTitle = decodeHtml(self._attrText(item, 'title')).strip()
 				if not phUrl or not phTitle:
 					continue
 				# the lazy pictures carry an SVG placeholder in src, the picture in data-src (and in <noscript>)
@@ -22425,10 +22347,9 @@ class Host(CBaseHostClass, XXXParser):
 					phImage = self.cm.ph.getSearchGroups(item, '''<img[^>]+?src=['"](http[^"^']+?)['"]''', 1, True)[0]
 				valTab.append(CDisplayListItem(decodeHtml(phTitle), decodeHtml(phTitle), CDisplayListItem.TYPE_VIDEO, [CUrlItem('', phUrl, 1)], '', phImage, None))
 			if next:
-				next = baseUrl + str(next) + '/'
-				printDBG('NEXT: ' + next)
-				next_number = self.cm.ph.getSearchGroups(next, '[/]([0-9]+?)[/]', 1, True)[0]
-				valTab.append(self.getNextItem(str(next_number), next, name, catUrl))
+				if int(next) > 2:  # (the canonical address of page 2 may name the page)
+					baseUrl = re.sub('/%d/?$' % (int(next) - 1), '/', baseUrl)
+				valTab.append(self.getNextItem(next, baseUrl + next + '/', name, catUrl))
 			return valTab
 
 		if 'YESPORNPLEASE' == name:
@@ -22518,7 +22439,6 @@ class Host(CBaseHostClass, XXXParser):
 					valTab.append(CDisplayListItem(decodeHtml(phTitle), decodeHtml(phTitle) + '\n' + phVideos + ' videos', CDisplayListItem.TYPE_CATEGORY, [phUrl], 'HDTUBE-clips', phImage, None))
 			valTab.sort(key=lambda poz: poz.name)
 			valTab.insert(0, CDisplayListItem(menuHeader(_('Most popular')), _('Most popular'), CDisplayListItem.TYPE_CATEGORY, [self.MAIN_URL + '/videos/'], 'HDTUBE-clips', mainIcon, None))
-			valTab.insert(0, CDisplayListItem(menuHeader(_('Latest')), _('Latest updates'), CDisplayListItem.TYPE_CATEGORY, [self.MAIN_URL + '/videos/latest-updates/'], 'HDTUBE-clips', mainIcon, None))
 			valTab.insert(0, CDisplayListItem(menuHeader(_('Top rated')), _('Top rated'), CDisplayListItem.TYPE_CATEGORY, [self.MAIN_URL + '/videos/top-rated/'], 'HDTUBE-clips', mainIcon, None))
 			valTab.insert(0, CDisplayListItem(menuHeader(_('Latest')), _('Latest updates'), CDisplayListItem.TYPE_CATEGORY, [self.MAIN_URL + '/videos/latest-updates/'], 'HDTUBE-clips', mainIcon, None))
 			valTab.insert(0, CDisplayListItem(menuHeader(_('Longest')), _('Longest'), CDisplayListItem.TYPE_CATEGORY, [self.MAIN_URL + '/videos/longest/'], 'HDTUBE-clips', mainIcon, None))
@@ -22566,6 +22486,8 @@ class Host(CBaseHostClass, XXXParser):
 				phVideos = self.cm.ph.getSearchGroups(item, r'"[>]([^=]+?)[\s]vids', 1, True)[0]
 				if phTitle and phUrl:
 					valTab.append(CDisplayListItem(decodeHtml(phTitle), decodeHtml(phTitle) + '\n' + phVideos + ' videos', CDisplayListItem.TYPE_CATEGORY, [phUrl], 'HDTUBE-clips', phImage, None))
+			if next:
+				valTab.append(self.getNextItem(self._pageOfLink(next), urljoin(url, decodeHtml(next)), name))
 			return valTab
 
 		if 'PORNSLASH' == name:
@@ -22779,7 +22701,7 @@ class Host(CBaseHostClass, XXXParser):
 			sts, data = self.cm.getPage(url, self.defaultParams)
 			if not sts:
 				return valTab
-			next = self.MAIN_URL + self.cm.ph.getSearchGroups(data, 'next"><a href=["]([^"]+)["]', 1, True)[0]
+			next = self.cm.ph.getSearchGroups(data, 'next"><a href=["]([^"]+)["]', 1, True)[0]
 			data = data.split('class="item"')
 			if len(data):
 				del data[0]
@@ -22793,7 +22715,7 @@ class Host(CBaseHostClass, XXXParser):
 					valTab.append(CDisplayListItem(decodeHtml(phTitle), decodeHtml(phTitle), CDisplayListItem.TYPE_CATEGORY, [phUrl], 'PARADISEHILL-clips', phImage, phImage))
 			if next:
 				next_number = next.split('=')[-1]
-				next = decodeHtml(next)
+				next = self.MAIN_URL + decodeHtml(next)
 				valTab.append(self.getNextItem(str(next_number), next, name))
 			return valTab
 
@@ -22988,12 +22910,6 @@ class Host(CBaseHostClass, XXXParser):
 		if 'PORNGEM-clips' == name:
 			catUrl = self.currList[Index].possibleTypesOfSearch
 			self.defaultParams = self.cookieParams('porngem.cookie', load=False)
-			max_page = None
-			val = getattr(self.currList[Index], 'possibleTypesOfSearch', None)
-			try:
-				max_page = int(val)
-			except (TypeError, ValueError):
-				max_page = None
 			try:
 				sts, data = self.getPage(url, 'porngem.cookie', 'porngem.com', self.defaultParams)
 			except Exception:
@@ -23014,7 +22930,7 @@ class Host(CBaseHostClass, XXXParser):
 				if current_num > 2 and not max_page:
 					max_page = current_num
 			if 'search' in url:
-				Quiery = self.cm.ph.getSearchGroups(url, 'search[/]([A-Za-z0-9-]+)[/|-]', 1, True)[0]
+				Quiery = self.cm.ph.getSearchGroups(url, 'search[/]([^/?]+)', 1, True)[0]
 				Quiery = Quiery.replace('-', '%20')
 				printDBG('Quiery: ' + Quiery)
 			data = data.split('grid-item item')
@@ -23057,7 +22973,7 @@ class Host(CBaseHostClass, XXXParser):
 				phTitle = self.cm.ph.getSearchGroups(item, 'gory=["]([^"]+?)["]', 1, True)[0].upper()
 				phImage = self.cm.ph.getSearchGroups(item, 'src=["]([^"]+?jpg)["]', 1, True)[0]
 				Videos = self.cm.ph.getSearchGroups(item, r'>[\s]([0-9KHM]+?)[<]', 1, True)[0]
-				max_page = (int(Videos) + limit - 1) // limit
+				max_page = self._pagesFromCount(Videos, limit)
 				valTab.append(CDisplayListItem(phTitle, phTitle + '\n' + Videos + ' videos', CDisplayListItem.TYPE_CATEGORY, [phUrl], 'LUSTYSEXTUBE-clips', phImage, max_page))
 			valTab.sort(key=lambda poz: poz.name)
 			valTab.insert(0, CDisplayListItem("--- FRESH VIDEOS ---", "NEW FREE PORN", CDisplayListItem.TYPE_CATEGORY, [self.MAIN_URL + '/latest/'], 'LUSTYSEXTUBE-clips', catImage, None))
@@ -23066,7 +22982,7 @@ class Host(CBaseHostClass, XXXParser):
 
 		if 'LUSTYSEXTUBE-clips' == name:
 			catUrl = self.currList[Index].possibleTypesOfSearch
-			max_page = self.currList[Index].possibleTypesOfSearch if self.currList[Index].possibleTypesOfSearch else None
+			max_page = self.currList[Index].possibleTypesOfSearch if Index >= 0 else None
 			self.defaultParams = self.cookieParams('lustysextube.cookie', load=False)
 			sts, data = self.getPage(url, 'lustysextube.cookie', 'lustysextube.com', self.defaultParams)
 			if sts and getattr(data, 'meta', {}).get('status_code', 0) in [410, 404]:
@@ -23169,10 +23085,9 @@ class Host(CBaseHostClass, XXXParser):
 				# VideoSection marks many cards with a visible "HD" label.
 				# Prefer the real title from title/alt attributes and only then
 				# fall back to the visible anchor text.
-				title_candidates = self.cm.ph.getSearchGroups(block, r"""title=["']([^"']+)["']""", 1, True)
-				phTitle = title_candidates[0].strip() if title_candidates else ''
+				phTitle = self._attrText(block, 'title').strip()
 				if not phTitle or phTitle.upper() == 'HD':
-					alt = self.cm.ph.getSearchGroups(block, r"""alt=["']([^"']+)["']""", 1, True)[0]
+					alt = self._attrText(block, 'alt')
 					if alt and alt.upper() != 'HD':
 						phTitle = alt.strip()
 				if not phTitle or phTitle.upper() == 'HD':
@@ -23181,7 +23096,7 @@ class Host(CBaseHostClass, XXXParser):
 					if anchor_text and anchor_text.upper() != 'HD':
 						phTitle = anchor_text
 				if not phTitle or phTitle.upper() == 'HD':
-					phTitle = self.cm.ph.getSearchGroups(block, r"""data-title=["']([^"']+)["']""", 1, True)[0].strip()
+					phTitle = self._attrText(block, 'data-title').strip()
 				if not phTitle or phTitle.upper() == 'HD':
 					phTitle = phUrl.rstrip('/').split('/')[-1].replace('-', ' ').strip()
 				phImage = self.cm.ph.getSearchGroups(block, r"""(?:data-src|data-original|src)=["']([^"']+)["']""", 1, True)[0]
@@ -23215,28 +23130,9 @@ class Host(CBaseHostClass, XXXParser):
 		if '4TUBE-categories' == name:
 			self.MAIN_URL = 'https://www.4tube.com'
 			self.defaultParams = self.browserParams('4tube.cookie', self.browserHeader())
-			sts, data = self.get_Page(self.MAIN_URL + '/a-z')
-			if not sts:
+			cats = self._fourTubeLinks('/a-z')
+			if not cats:
 				return valTab
-			seen = set()
-			cats = []
-			anchor_re = re.compile(r"<a\b[^>]*href=['\"]([^'\"]+)['\"][^>]*>(.*?)</a>", re.I | re.S)
-			for m in anchor_re.finditer(data):
-				phUrl, rawTitle = m.group(1), m.group(2)
-				if '/category/' not in phUrl or '/categories/' in phUrl:
-					continue
-				if phUrl.startswith('/'):
-					phUrl = self.MAIN_URL + phUrl
-				elif phUrl.startswith('//'):
-					phUrl = 'https:' + phUrl
-				if phUrl in seen:
-					continue
-				title = decodeHtml(re.sub(r'<[^>]+>', ' ', rawTitle))
-				title = re.sub(r'\s+', ' ', title).strip()
-				if not title or title.lower() in ('all categories', 'categories'):
-					continue
-				seen.add(phUrl)
-				cats.append((title, phUrl))
 			valTab.append(CDisplayListItem('--- MOST POPULAR CATEGORIES ---', '', CDisplayListItem.TYPE_MARKER, [''], '', '', None))
 			for title, phUrl in cats[:8]:
 				valTab.append(CDisplayListItem(title, title, CDisplayListItem.TYPE_CATEGORY, [phUrl], '4TUBE-clips', siteLogo, None))
@@ -23252,51 +23148,17 @@ class Host(CBaseHostClass, XXXParser):
 			self.MAIN_URL = 'https://www.4tube.com'
 			self.defaultParams = self.browserParams('4tube.cookie', self.browserHeader())
 			letter = (url.split('#', 1)[1] if '#' in url else '').upper()
-			sts, data = self.get_Page(self.MAIN_URL + '/a-z')
-			if not sts:
-				return valTab
-			seen = set()
-			anchor_re = re.compile(r"<a\b[^>]*href=['\"]([^'\"]+)['\"][^>]*>(.*?)</a>", re.I | re.S)
-			for m in anchor_re.finditer(data):
-				phUrl, rawTitle = m.group(1), m.group(2)
-				if '/category/' not in phUrl or '/categories/' in phUrl:
-					continue
-				if phUrl.startswith('/'):
-					phUrl = self.MAIN_URL + phUrl
-				title = decodeHtml(re.sub(r'<[^>]+>', ' ', rawTitle))
-				title = re.sub(r'\s+', ' ', title).strip()
-				if not title or title.lower() in ('all categories', 'categories'):
-					continue
-				key = title[:1].upper() if title[:1].isalpha() else '#'
-				if key != letter or phUrl in seen:
-					continue
-				seen.add(phUrl)
-				valTab.append(CDisplayListItem(title, title, CDisplayListItem.TYPE_CATEGORY, [phUrl], '4TUBE-clips', siteLogo, None))
+			for title, phUrl in self._fourTubeLinks('/a-z'):
+				if (title[:1].upper() if title[:1].isalpha() else '#') == letter:
+					valTab.append(CDisplayListItem(title, title, CDisplayListItem.TYPE_CATEGORY, [phUrl], '4TUBE-clips', siteLogo, None))
 			return valTab
 
 		if '4TUBE-pornstars' == name:
 			self.MAIN_URL = 'https://www.4tube.com'
 			self.defaultParams = self.browserParams('4tube.cookie', self.browserHeader())
-			sts, data = self.get_Page(self.MAIN_URL + '/pornstar')
-			if not sts:
+			stars = self._fourTubeLinks('/pornstar')
+			if not stars:
 				return valTab
-			anchor_re = re.compile(r"<a\b[^>]*href=['\"]([^'\"]+)['\"][^>]*>(.*?)</a>", re.I | re.S)
-			seen = set()
-			stars = []
-			for m in anchor_re.finditer(data):
-				phUrl, rawTitle = m.group(1), m.group(2)
-				if not re.search(r'/pornstar/[^/?#]+', phUrl):
-					continue
-				if phUrl.rstrip('/').endswith('/pornstar'):
-					continue
-				if phUrl.startswith('/'):
-					phUrl = self.MAIN_URL + phUrl
-				title = decodeHtml(re.sub(r'<[^>]+>', ' ', rawTitle))
-				title = re.sub(r'\s+', ' ', title).strip()
-				if not title or phUrl in seen:
-					continue
-				seen.add(phUrl)
-				stars.append((title, phUrl))
 			valTab.append(CDisplayListItem('--- FEATURED PORNSTARS ---', '', CDisplayListItem.TYPE_MARKER, [''], '', '', None))
 			for title, phUrl in stars[:8]:
 				valTab.append(CDisplayListItem(title, title, CDisplayListItem.TYPE_CATEGORY, [phUrl], '4TUBE-clips', siteLogo, None))
@@ -23312,26 +23174,9 @@ class Host(CBaseHostClass, XXXParser):
 			self.MAIN_URL = 'https://www.4tube.com'
 			self.defaultParams = self.browserParams('4tube.cookie', self.browserHeader())
 			letter = (url.split('#', 1)[1] if '#' in url else '').upper()
-			sts, data = self.get_Page(self.MAIN_URL + '/pornstar')
-			if not sts:
-				return valTab
-			anchor_re = re.compile(r"<a\b[^>]*href=['\"]([^'\"]+)['\"][^>]*>(.*?)</a>", re.I | re.S)
-			seen = set()
-			for m in anchor_re.finditer(data):
-				phUrl, rawTitle = m.group(1), m.group(2)
-				if not re.search(r'/pornstar/[^/?#]+', phUrl):
-					continue
-				if phUrl.startswith('/'):
-					phUrl = self.MAIN_URL + phUrl
-				title = decodeHtml(re.sub(r'<[^>]+>', ' ', rawTitle))
-				title = re.sub(r'\s+', ' ', title).strip()
-				if not title:
-					continue
-				key = title[:1].upper() if title[:1].isalpha() else '#'
-				if key != letter or phUrl in seen:
-					continue
-				seen.add(phUrl)
-				valTab.append(CDisplayListItem(title, title, CDisplayListItem.TYPE_CATEGORY, [phUrl], '4TUBE-clips', siteLogo, None))
+			for title, phUrl in self._fourTubeLinks('/pornstar'):
+				if (title[:1].upper() if title[:1].isalpha() else '#') == letter:
+					valTab.append(CDisplayListItem(title, title, CDisplayListItem.TYPE_CATEGORY, [phUrl], '4TUBE-clips', siteLogo, None))
 			return valTab
 
 		if '4TUBE-search' == name:
@@ -23374,22 +23219,20 @@ class Host(CBaseHostClass, XXXParser):
 				next_page = setUrlParam(url, 'page', curPage + 1)
 			anchor_re = re.compile(r"<a\b[^>]*href=['\"]([^'\"]+)['\"][^>]*>(.*?)</a>", re.I | re.S)
 			href_items = {}
+			hrefs = []  # the order of the page (a dict has none on Python 2)
 			for m in anchor_re.finditer(data):
 				phUrl, rawText = m.group(1), m.group(2)
 				if '/out/' not in phUrl and '/videos/' not in phUrl:
 					continue
-				if phUrl.startswith('/'):
-					phUrl = self.MAIN_URL + phUrl
-				phUrl = decodeHtml(phUrl)
+				phUrl = decodeHtml(urljoin(self.MAIN_URL + '/', phUrl))
 				text = decodeHtml(re.sub(r'<[^>]+>', ' ', rawText))
 				text = re.sub(r'\s+', ' ', text).strip()
+				if phUrl not in href_items:
+					hrefs.append(phUrl)
 				href_items.setdefault(phUrl, []).append((text, m.group(0)))
-			seen = set()
 			quality_re = re.compile(r'^(?:premium\s+)?\d+%\s*(?:HD|4K|VR)?(?:\s+\d+:\d+(?:\s*/\s*\d+:\d+)?)?$', re.I)
-			for phUrl, candidates in href_items.items():
-				if phUrl in seen:
-					continue
-				seen.add(phUrl)
+			for phUrl in hrefs:
+				candidates = href_items[phUrl]
 				title = ''
 				image = ''
 				for text, anchorHtml in candidates:
@@ -23400,7 +23243,7 @@ class Host(CBaseHostClass, XXXParser):
 					# 4TUBE puts the real title in the anchor's title attribute.
 					# The visible card can simultaneously contain the overlay text
 					# 'No video available', which must never become our item title.
-					anchorTitle = self.cm.ph.getSearchGroups(anchorHtml, r"title=['\"]([^'\"]+)['\"]", 1, True)[0]
+					anchorTitle = self._attrText(anchorHtml, 'title')
 					if anchorTitle:
 						anchorTitle = decodeHtml(anchorTitle).strip()
 						# On current 4TUBE cards the quality link may carry a
@@ -23416,7 +23259,7 @@ class Host(CBaseHostClass, XXXParser):
 					if len(cleanText) > len(title):
 						title = cleanText
 				if not title:
-					title = self.cm.ph.getSearchGroups(candidates[0][1], r"title=['\"]([^'\"]+)['\"]", 1, True)[0]
+					title = self._attrText(candidates[0][1], 'title')
 					title = decodeHtml(title).strip()
 				if not title:
 					title = phUrl.rstrip('/').split('/')[-1].replace('-', ' ').strip()
@@ -24011,7 +23854,7 @@ class Host(CBaseHostClass, XXXParser):
 			for m in re.finditer(r'''(?is)<a\b[^>]+href=["']/?(video/[^"']+)["'][^>]*>(.{0,700}?)</a>''', data):
 				phUrl = self.MAIN_URL + '/' + m.group(1)
 				image = self.cm.ph.getSearchGroups(m.group(2), r'(<img\b[^>]*>)', 1, True)[0]
-				phTitle = decodeHtml(self.cm.ph.getSearchGroups(image, r'''\b(?:alt|title)=["']([^"']+)["']''', 1, True)[0]).strip()
+				phTitle = decodeHtml(self._attrText(image, r'\b(?:alt|title)')).strip()
 				phImage = self.cm.ph.getSearchGroups(image, r'''\b(?:data-src|src)=["']([^"']+)["']''', 1, True)[0]
 				if phUrl in seen or not phTitle or not phImage or isBlockedContent(phTitle):
 					continue
@@ -24523,7 +24366,7 @@ class Host(CBaseHostClass, XXXParser):
 				valTab.append(CDisplayListItem(phTitle, ('[' + phTime + '] ' if phTime else '') + phTitle, CDisplayListItem.TYPE_VIDEO, [CUrlItem('', str(item.get('pageURL', '')), 1)], 0, str(item.get('thumbURL', '')), None))
 			if len(videos) >= 40:
 				m = re.search(r'([?&]page=|/)([0-9]+)$', url)
-				if m and not url[:m.start()].endswith('/categories'):
+				if m and not url[:m.start()].endswith(('/categories', '/search')):  # (/search/69 is a search term)
 					page = int(m.group(2)) + 1
 					nextUrl = url[:m.start(2)] + str(page)
 				else:
@@ -24751,7 +24594,7 @@ class Host(CBaseHostClass, XXXParser):
 				phUrl = self.cm.ph.getSearchGroups(item, r'''href=["'](/watch/[^"']+)["']''', 1, True)[0]
 				if not phUrl:
 					continue
-				phTitle = self.cm.ph.getSearchGroups(item, r'''(?s)<div class=["']video-title["'][^>]*>\s*<a[^>]*>(.*?)</a>''', 1, True)[0] or self.cm.ph.getSearchGroups(item, r'''alt=["']([^"']+)["']''', 1, True)[0]
+				phTitle = self.cm.ph.getSearchGroups(item, r'''(?s)<div class=["']video-title["'][^>]*>\s*<a[^>]*>(.*?)</a>''', 1, True)[0] or self._attrText(item, 'alt')
 				phTitle = decodeHtml(self._cleanHtmlStr(phTitle)).strip()
 				phImage = checkhttps(self.cm.ph.getSearchGroups(item, r'''data-src=["']([^"']+)["']''', 1, True)[0])
 				phTime = self.cm.ph.getSearchGroups(item, r'([0-9]+:[0-9]{2}(?::[0-9]{2})?)', 1, True)[0]
@@ -24910,7 +24753,7 @@ class Host(CBaseHostClass, XXXParser):
 				phImage = self.cm.ph.getSearchGroups(item, 'src=["]([^ß]+?)["]', 1, True)[0]
 				phVideos = self.cm.ph.getSearchGroups(item, r'em>[\s]([0-9,]+?)\svideos[\s]', 1, True)[0]
 				phVideos = phVideos.replace(',', '')
-				max_page = (int(phVideos) // limit) + (1 if len(data) % limit else 0)
+				max_page = self._pagesFromCount(phVideos, limit)
 				valTab.append(CDisplayListItem(phTitle, phTitle + '\n' + phVideos + ' videos', CDisplayListItem.TYPE_CATEGORY, [phUrl], 'BIGBOOBS-clips', phImage, max_page))
 			valTab.sort(key=lambda poz: poz.name)
 			if url.endswith('es/'):
@@ -24929,7 +24772,6 @@ class Host(CBaseHostClass, XXXParser):
 
 		if 'BIGBOOBS-clips' == name:
 			catUrl = self.currList[Index].possibleTypesOfSearch
-			max_number = self.currList[Index].possibleTypesOfSearch if self.currList[Index].possibleTypesOfSearch else None
 			sts, data = self.getPageWithCFBypass(url)
 			if not sts or data is None or data == '':
 				return self.showNotFoundMessage(name)
@@ -24988,7 +24830,7 @@ class Host(CBaseHostClass, XXXParser):
 				phImage = self.cm.ph.getSearchGroups(item, 'src=["]([^ß]+?)["]', 1, True)[0]
 				phVideos = self.cm.ph.getSearchGroups(item, r'[>]([0-9\s,]+?)\svideos', 1, True)[0]
 				Rate = self.cm.ph.getSearchGroups(item, r'[\s]([0-9%]{2,4})[\s]', 1, True)[0]
-				max_page = (int(phVideos) + limit - 1) // limit
+				max_page = self._pagesFromCount(phVideos, limit)
 				valTab.append(CDisplayListItem(phTitle, phTitle + '\n' + phVideos + ' videos\nRating Positive: ' + Rate, CDisplayListItem.TYPE_CATEGORY, [phUrl], 'TABOOTUBE-clips', phImage, max_page))
 			valTab.sort(key=lambda poz: poz.name)
 			if url.endswith('es/'):
@@ -25005,7 +24847,6 @@ class Host(CBaseHostClass, XXXParser):
 
 		if 'TABOOTUBE-clips' == name:
 			catUrl = self.currList[Index].possibleTypesOfSearch
-			max_number = self.currList[Index].possibleTypesOfSearch if self.currList[Index].possibleTypesOfSearch else None
 			sts, data = self.getPageWithCFBypass(url)
 			if not sts:
 				return valTab
@@ -25025,9 +24866,6 @@ class Host(CBaseHostClass, XXXParser):
 				sort = ''
 			printDBG('SORT: ' + sort)
 			if 'search' in url:
-				Quiery = self.cm.ph.getSearchGroups(url, 'search[/]([A-Za-z0-9-]+)[/|-]', 1, True)[0]
-				Quiery = Quiery.replace('-', '%20')
-				printDBG('Quiery: ' + Quiery)
 				max_number = self.cm.ph.getSearchGroups(data, 'from.{0,8}[:]([0-9]+?)["].{,18}Last', 1, True)[0]
 				printDBG('MAX NUMBER IN SEARCH:  ' + str(max_number))
 			data = data.split('class="item item')
@@ -25044,10 +24882,10 @@ class Host(CBaseHostClass, XXXParser):
 					valTab.append(CDisplayListItem(decodeHtml(phTitle), '[' + Time + '] ' + decodeHtml(phTitle) + '\nViews: ' + Views, CDisplayListItem.TYPE_VIDEO, [CUrlItem('', phUrl, 1)], '', phImage, None))
 			if next_number:
 				if 'search' in url:
-					next = '%s?mode=async&function=get_block&block_id=%s&sort_by=%s&from_videos=%s' % (root, block_id, sort if sort else None, str(next_number))
+					next = '%s?mode=async&function=get_block&block_id=%s&sort_by=%s&from_videos=%s' % (root, block_id, sort, str(next_number))
 					printDBG('FULL NEXT SEARCH: ' + next)
 				else:
-					next = '%s?mode=async&function=get_block&block_id=%s&sort_by=%s&from=%s' % (root, block_id, sort if sort else None, str(next_number))
+					next = '%s?mode=async&function=get_block&block_id=%s&sort_by=%s&from=%s' % (root, block_id, sort, str(next_number))
 					printDBG('FULL NEXT: ' + next)
 				valTab.append(self.getNextItem(str(next_number), next, name, catUrl))
 			if max_number:
@@ -25085,7 +24923,7 @@ class Host(CBaseHostClass, XXXParser):
 				phTitle = self.cm.ph.getSearchGroups(item, r'title=["]([^/]+?)["]>\s<i', 1, True)[0].upper()
 				phImage = self.cm.ph.getSearchGroups(item, '-src=["]([^"]+?)[/]1"', 1, True)[0]
 				phVideos = self.cm.ph.getSearchGroups(item, r'[>]([0-9\s,]+?)\svideos', 1, True)[0]
-				max_page = (int(phVideos.replace(',', '').replace(' ', '')) + limit - 1) // limit
+				max_page = self._pagesFromCount(phVideos, limit)
 				valTab.append(CDisplayListItem(phTitle, phTitle + '\n' + phVideos + ' videos', CDisplayListItem.TYPE_CATEGORY, [phUrl], 'LESLEZ-clips', phImage, max_page))
 			valTab.sort(key=lambda poz: poz.name)
 			if url.endswith('es/'):
@@ -25100,7 +24938,7 @@ class Host(CBaseHostClass, XXXParser):
 
 		if 'LESLEZ-clips' == name:
 			catUrl = self.currList[Index].possibleTypesOfSearch
-			max_number = self.currList[Index].possibleTypesOfSearch if self.currList[Index].possibleTypesOfSearch else None
+			max_number = self.currList[Index].possibleTypesOfSearch if Index >= 0 else None
 			printDBG('MAX NUMBER: ' + str(max_number))
 			sts, data = self.getPageWithCFBypass(url)
 			if not sts:
@@ -25108,14 +24946,10 @@ class Host(CBaseHostClass, XXXParser):
 			root = url.split('?mode')[0]
 			if root:
 				printDBG('ROOT: ' + root)
-			next = self.MAIN_URL + self.cm.ph.getSearchGroups(data, 'href=["]([^"]+?)["]>Show', 1, True)[0]
-			printDBG('FULL NEXT: ' + next)
-			next_number = next.split('/')[-2]
-			printDBG('NEXT NUMBER: ' + next_number)
-			if next_number == '' or int(next_number) == 2:
-				current = 1
-			else:
-				current = url.split('/')[-2]
+			next = self.cm.ph.getSearchGroups(data, 'href=["]([^"]+?)["]>Show', 1, True)[0]
+			next_number = self._pageOfLink(next)
+			next = urljoin(self.MAIN_URL + '/', next)
+			current = self._pageOfLink(url) or 1 if next_number and int(next_number) > 2 else 1
 			printDBG('CURRENT: ' + str(current))
 			imgUrl = 'https://icdn04.leslez.com'
 			imgRes = '/460x230/1.jpg'
@@ -25156,7 +24990,7 @@ class Host(CBaseHostClass, XXXParser):
 			next = self.cm.ph.getSearchGroups(data, '''<link rel="next" href=["']([^"']+?)["']''', 1, True)[0]
 			for item in data.split('<article data-card-feed-id')[1:]:
 				phUrl = self.cm.ph.getSearchGroups(item, '''href=["'](/category/[^"']+?)["']''', 1, True)[0]
-				phTitle = self.cm.ph.getSearchGroups(item, ''' title=["']([^"']+?)["']''', 1, True)[0]
+				phTitle = self._attrText(item, ' title')
 				phImage = self.cm.ph.getSearchGroups(item, '''src=["']([^"']+?)["']''', 1, True)[0]
 				phVideos = self.cm.ph.getSearchGroups(item, r'''text-ellipsis"><!--\[-->([0-9]+)<''', 1, True)[0]
 				if phUrl:
@@ -25180,7 +25014,7 @@ class Host(CBaseHostClass, XXXParser):
 			# the video cards are <article class="u-card card" data-card-feed-id=...> now (the class first)
 			for item in data.split('data-card-feed-id')[1:]:
 				phUrl = self.cm.ph.getSearchGroups(item, '''href=["'](/gallery/[^"']+?)["']''', 1, True)[0]
-				phTitle = self.cm.ph.getSearchGroups(item, ''' title=["']([^"']+?)["']''', 1, True)[0]
+				phTitle = self._attrText(item, ' title')
 				# .webp thumbnails: the same address with .jpg answers with a JPEG (as on 24PORN)
 				phImage = re.sub(r'\.webp$', '.jpg', self.cm.ph.getSearchGroups(item, '''<img[^>]+?src=["']([^"']+?)["']''', 1, True)[0])
 				Time = self.cm.ph.getSearchGroups(item, r'''text-ellipsis"><!--\[-->([0-9:]+)<''', 1, True)[0]
@@ -25201,7 +25035,7 @@ class Host(CBaseHostClass, XXXParser):
 			for item in data.split('<article data-card-feed-id')[1:]:
 				# (11.2026: the link class is "u-card-link" now, was "un-card-link"; .webp tiles as .jpg like the videos)
 				phUrl = self.cm.ph.getSearchGroups(item, '''href=["'](/[^"']+?)["'] class="un?-card-link"''', 1, True)[0]
-				phTitle = self.cm.ph.getSearchGroups(item, ''' title=["']([^"']+?)["']''', 1, True)[0].upper()
+				phTitle = self._attrText(item, ' title').upper()
 				phImage = re.sub(r'\.webp$', '.jpg', self.cm.ph.getSearchGroups(item, '''src=["']([^"']+?)["']''', 1, True)[0])
 				if phUrl:
 					valTab.append(CDisplayListItem(decodeHtml(phTitle), decodeHtml(phTitle), CDisplayListItem.TYPE_CATEGORY, [self.MAIN_URL + phUrl], 'EBOBLACK-clips', phImage, None))
@@ -25225,7 +25059,7 @@ class Host(CBaseHostClass, XXXParser):
 			# the video cards are <article class="u-card card" data-card-feed-id=...> now (the class first)
 			for item in data.split('data-card-feed-id')[1:]:
 				phUrl = self.cm.ph.getSearchGroups(item, '''href=["'](/video/[^"']+?)["']''', 1, True)[0]
-				phTitle = self.cm.ph.getSearchGroups(item, ''' title=["']([^"']+?)["']''', 1, True)[0]
+				phTitle = self._attrText(item, ' title')
 				# .webp thumbnails: the same address with .jpg answers with a JPEG (as on 24PORN)
 				phImage = re.sub(r'\.webp$', '.jpg', self.cm.ph.getSearchGroups(item, '''<img[^>]+?src=["']([^"']+?)["']''', 1, True)[0])
 				Time = self.cm.ph.getSearchGroups(item, r'''text-ellipsis"><!--\[-->([0-9:]+)<''', 1, True)[0]
@@ -25326,7 +25160,7 @@ class Host(CBaseHostClass, XXXParser):
 			sts, data = self.getPageWithCFBypass(url)
 			if not sts or data is None or data == '':
 				return self.showNotFoundMessage(name)
-			root = re.sub(r'/\d+/?$', '/', url).replace('page/', '')
+			root = re.sub(r'/\d+/?$', '/', url.split('?')[0]).replace('page/', '')
 			if root:
 				printDBG('ROOT: ' + root)
 			next_number = self.cm.ph.getSearchGroups(data, 'from.{0,8}[:]([0-9]+?)["].{,18}Next', 1, True)[0]
@@ -25342,9 +25176,6 @@ class Host(CBaseHostClass, XXXParser):
 				sort = ''
 			printDBG('SORT: ' + sort)
 			if 'search' in url:
-				Quiery = self.cm.ph.getSearchGroups(url, 'search[/]([A-Za-z0-9-]+)[/|-]', 1, True)[0]
-				Quiery = Quiery.replace('-', '%20')
-				printDBG('Quiery: ' + Quiery)
 				max_number = self.cm.ph.getSearchGroups(data, 'from.{0,8}[:]([0-9]+?)["].{,18}Last', 1, True)[0]
 				printDBG('MAX NUMBER IN SEARCH:  ' + str(max_number))
 			data = data.split('class="item  "')
@@ -25362,10 +25193,10 @@ class Host(CBaseHostClass, XXXParser):
 
 			if next_number:
 				if 'search' in url:
-					next = '%s?mode=async&function=get_block&block_id=%s&sort_by=%s&from_videos=%s' % (root, block_id, sort if sort else None, str(next_number))
+					next = '%s?mode=async&function=get_block&block_id=%s&sort_by=%s&from_videos=%s' % (root, block_id, sort, str(next_number))
 					printDBG('FULL NEXT SEARCH: ' + next)
 				else:
-					next = '%s?mode=async&function=get_block&block_id=%s&sort_by=%s&from=%s' % (root, block_id, sort if sort else None, str(next_number))
+					next = '%s?mode=async&function=get_block&block_id=%s&sort_by=%s&from=%s' % (root, block_id, sort, str(next_number))
 					printDBG('FULL NEXT: ' + next)
 				valTab.append(self.getNextItem(str(next_number), next, name, catUrl))
 			if max_number:
@@ -25476,7 +25307,7 @@ class Host(CBaseHostClass, XXXParser):
 					phImage = 'https:' + phImage
 				Videos = self.cm.ph.getSearchGroups(item, 'counter"[>]([0-9]+?)[<]', 1, True)[0]
 				if phUrl:
-					max_page = (int(Videos) + limit - 1) // limit
+					max_page = self._pagesFromCount(Videos, limit)
 					valTab.append(CDisplayListItem(phTitle, phTitle + '\n' + Videos + ' videos', CDisplayListItem.TYPE_CATEGORY, [phUrl], 'HOGTV-clips', phImage, max_page))
 			valTab.sort(key=lambda poz: poz.name)
 			if '?page' not in url:
@@ -25492,7 +25323,7 @@ class Host(CBaseHostClass, XXXParser):
 
 		if 'HOGTV-clips' == name:
 			catUrl = self.currList[Index].possibleTypesOfSearch
-			max_number = self.currList[Index].possibleTypesOfSearch if self.currList[Index].possibleTypesOfSearch else None
+			max_number = self.currList[Index].possibleTypesOfSearch if Index >= 0 else None
 			sts, data = self.getPageWithCFBypass(url)
 			if not sts or data is None or data == '':
 				return self.showNotFoundMessage(name)
@@ -25560,7 +25391,7 @@ class Host(CBaseHostClass, XXXParser):
 				phTitle = self.cm.ph.getSearchGroups(item, 'title=["]([^"]+?)["]', 1, True)[0].upper()
 				phImage = self.cm.ph.getSearchGroups(item, 'src=["]([^"]+?)["]', 1, True)[0]
 				Videos = self.cm.ph.getSearchGroups(item, 'vids"[>]([0-9]+?)[<]', 1, True)[0]
-				max_page = (int(Videos) + limit - 1) // limit
+				max_page = self._pagesFromCount(Videos, limit)
 				if phUrl:
 					valTab.append(CDisplayListItem(phTitle, phTitle + '\n' + Videos + ' videos', CDisplayListItem.TYPE_CATEGORY, [phUrl], 'FETISHSHRINE-clips', phImage, max_page))
 			valTab.sort(key=lambda poz: poz.name)
@@ -25571,7 +25402,7 @@ class Host(CBaseHostClass, XXXParser):
 
 		if 'FETISHSHRINE-clips' == name:
 			catUrl = self.currList[Index].possibleTypesOfSearch
-			approx_number = self.currList[Index].possibleTypesOfSearch if self.currList[Index].possibleTypesOfSearch else None
+			approx_number = self.currList[Index].possibleTypesOfSearch if Index >= 0 else None
 			try:
 				approx_number = int(approx_number)
 			except (ValueError, TypeError):
@@ -25640,7 +25471,7 @@ class Host(CBaseHostClass, XXXParser):
 			for item in data:
 				phUrl = self.cm.ph.getSearchGroups(item, 'href=["]([^"^#]+?)["]', 1, True)[0]
 				phTitle = self.cm.ph.getSearchGroups(item, 'category-list__name">([^<]+)<', 1, True)[0].upper()
-				Videos = self.cm.ph.getSearchGroups(item, 'category-list__count">([0-9,]+?)<', 1, True)[0].replace(',', '')  # Komma entfernen
+				Videos = self.cm.ph.getSearchGroups(item, 'category-list__count">([0-9,]+?)<', 1, True)[0].replace(',', '')
 				if phUrl:
 					valTab.append(CDisplayListItem(phTitle, phTitle + '\n' + Videos + ' videos', CDisplayListItem.TYPE_CATEGORY, [phUrl], 'WANKGALORE-clips', catImage, None))
 			valTab.sort(key=lambda poz: poz.name)
@@ -25770,9 +25601,7 @@ class Host(CBaseHostClass, XXXParser):
 			if next_number:
 				printDBG('NEXT NUMBER: ' + next_number)
 			Videos = self.cm.ph.getSearchGroups(data, r'Videos\s[(]([0-9]+?)[)]', 1, True)[0]
-			if not Videos:
-				Videos = "12000"
-			max_number = (int(Videos) // 60) + (1 if len(data) % 60 else 0)
+			max_number = self._pagesFromCount(Videos, 60)
 			printDBG('MAX NUMBER: ' + str(max_number))
 			data = data.split('grid-item item ">')
 			if len(data):
@@ -25785,7 +25614,7 @@ class Host(CBaseHostClass, XXXParser):
 				valTab.append(CDisplayListItem(decodeHtml(phTitle), '[' + Time + '] ' + decodeHtml(phTitle), CDisplayListItem.TYPE_VIDEO, [CUrlItem('', phUrl, 1)], '', phImage, None))
 			if next_number:
 				if 'search' in url:
-					Quiery = self.cm.ph.getSearchGroups(url, 'search[/]([A-Za-z0-9-]+)[/|-]', 1, True)[0]
+					Quiery = self.cm.ph.getSearchGroups(url, 'search[/]([^/?]+)', 1, True)[0]
 					Quiery = Quiery.replace('-', '%20')
 					next = '%s?mode=async&function=get_block&block_id=list_videos_videos_list_search_result&q=%s&category_ids=&sort_by=&from_videos=%s' % (root, Quiery, str(next_number))
 					printDBG('FULL NEXT SEARCH: ' + next)
@@ -25829,8 +25658,7 @@ class Host(CBaseHostClass, XXXParser):
 			if not sts or data is None or data == '':
 				return self.showNotFoundMessage(name)
 			if 'search' in url:
-				url1, sep, number = url.partition('from_videos=')
-				root = url1 + sep
+				root = url.split('?')[0]
 			else:
 				root = self.cm.ph.getSearchGroups(data, r'href=["]([^"]+?)["]\srel="canonical', 1, True)[0]
 				while root and root[-1].isdigit():
@@ -25903,8 +25731,7 @@ class Host(CBaseHostClass, XXXParser):
 			if not sts or data is None or data == '':
 				return self.showNotFoundMessage(name)
 			if 'search' in url:
-				url1, sep, number = url.partition('from_videos=')
-				root = url1 + sep
+				root = url.split('?')[0]
 			else:
 				root = self.cm.ph.getSearchGroups(data, r'href=["]([^"]+?)["]\srel="canonical', 1, True)[0]
 				while root and root[-1].isdigit():
@@ -25986,10 +25813,7 @@ class Host(CBaseHostClass, XXXParser):
 			if root.endswith('com'):
 				root = root + '/'
 			printDBG('ROOT: ' + root)
-			if 'page=' in url:
-				current = url.split('page=')[-1]
-			else:
-				current = 1
+			current = self.cm.ph.getSearchGroups(url, 'page=([0-9]+)', 1, True)[0] or 1
 			printDBG('CURRENT: ' + str(current))
 			# the link is HTML-encoded (?sort=latest&amp;page=2) - sent as it is, the site showed page 1 again
 			next = decodeHtml(self.cm.ph.getSearchGroups(data, r'rel="next"\shref=["]([^"]+?)["]', 1, True)[0])
@@ -26051,13 +25875,9 @@ class Host(CBaseHostClass, XXXParser):
 			if not sts or data is None or data == '':
 				return self.showNotFoundMessage(name)
 			root = self.cm.ph.getSearchGroups(data, r'canonical"\shref=["]([^"]+?)["]', 1, True)[0]
-			root = root.split('page')[0]
+			root = re.sub(r'page[0-9]+\.html$', '', root)
 			printDBG('ROOT: ' + root)
-			if 'page' in url:
-				current = url.split('page')[-1]
-				current = current.replace('.html', '')
-			else:
-				current = 1
+			current = self.cm.ph.getSearchGroups(url, r'page([0-9]+)\.html', 1, True)[0] or 1
 			printDBG('CURRENT: ' + str(current))
 			next = self.cm.ph.getSearchGroups(data, r'rel="next"\shref=["]([^"]+?)["]', 1, True)[0]
 			next_number = next.split('page')[-1]
@@ -26132,9 +25952,7 @@ class Host(CBaseHostClass, XXXParser):
 			printDBG('FULL NEXT : ' + next)
 			next_number = next.split('page=')[-1]
 			printDBG('NEXT NUMBER: ' + next_number)
-			max_number = re.findall('page[=]([0-9]{,4})["]', data, re.S)
-			if max_number:
-				max_number = max_number[-2]
+			max_number = sorted([0] + [int(x) for x in re.findall('page[=]([0-9]{1,4})["]', data)])[-1]
 			printDBG('MAX NUMBER: ' + str(max_number))
 			data = data.split('item-box">')
 			if len(data):
@@ -26266,8 +26084,7 @@ class Host(CBaseHostClass, XXXParser):
 				return self.showNotFoundMessage(name)
 			root = self.cm.ph.getSearchGroups(data, r'alternate"\shref=["]([^"]+?)["]\shreflang="x', 1,
 			True)[0]
-			while root and root[-2].isdigit():
-				root = root[:-2]
+			root = re.sub(r'/\d+/?$', '/', root)
 			if 'search' in url:
 				root = url.split('?mode=')[0]
 			printDBG('ROOT: ' + root)
@@ -26492,8 +26309,6 @@ class Host(CBaseHostClass, XXXParser):
 			if next_number and int(next_number) <= int(current):
 				next_number = None
 			if 'search' in url:
-				Quiery = self.cm.ph.getSearchGroups(url, r'search/[\d](.+)', 1, True)[0]
-			if 'search' in url:
 				data = self.cm.ph.getDataBeetwenMarkers(data, 'All time</a></li>', '<div class="listado-videos">', False)[1]
 			else:
 				data = self.cm.ph.getDataBeetwenMarkers(data, 'videos-container', 'videosettings" data', False)[1]
@@ -26501,7 +26316,7 @@ class Host(CBaseHostClass, XXXParser):
 			if len(data):
 				del data[0]
 			limit = len(data)
-			if allVideos and int(allVideos) > limit:
+			if limit and allVideos and int(allVideos) > limit:
 				max_number = (int(allVideos) + limit - 1) // limit
 			else:
 				max_number = None
@@ -26697,7 +26512,7 @@ class Host(CBaseHostClass, XXXParser):
 				phImage = phImage.replace(' ', '%20')
 				videos = self.cm.ph.getSearchGroups(item, r'videos"[>]([0-9]+)[\s]', 1, True)[0]
 				rate = self.cm.ph.getSearchGroups(item, r'[\s]([0-9%]+)[\s]', 1, True)[0]
-				valTab.append(CDisplayListItem(phTitle, phTitle + '\n' + videos + ' videos\nRating Negative: ' + rate, CDisplayListItem.TYPE_CATEGORY, [phUrl], 'MODPORN-clips', phImage, None))
+				valTab.append(CDisplayListItem(phTitle, phTitle + '\n' + videos + ' videos\nRating Positive: ' + rate, CDisplayListItem.TYPE_CATEGORY, [phUrl], 'MODPORN-clips', phImage, None))
 			valTab.insert(0, CDisplayListItem(menuHeader(_('Top rated')), _('Top rated'), CDisplayListItem.TYPE_CATEGORY, [self.MAIN_URL + '/top-rated/'], 'MODPORN-clips', catImage, None))
 			valTab.insert(0, CDisplayListItem(menuHeader(_('Most viewed')), _('Most viewed'), CDisplayListItem.TYPE_CATEGORY, [self.MAIN_URL + '/most-popular/'], 'MODPORN-clips', catImage, None))
 			valTab.insert(0, CDisplayListItem(menuHeader(_('Latest')), _('Latest updates'), CDisplayListItem.TYPE_CATEGORY, [self.MAIN_URL + '/latest-updates/'], 'MODPORN-clips', catImage, None))
@@ -26731,7 +26546,7 @@ class Host(CBaseHostClass, XXXParser):
 			if not max_number:
 				max_number = None
 			if 'search' in url:
-				Quiery = self.cm.ph.getSearchGroups(url, 'search[/]([A-Za-z0-9-]+)[/|-]', 1, True)[0]
+				Quiery = self.cm.ph.getSearchGroups(url, 'search[/]([^/?]+)', 1, True)[0]
 				Quiery = Quiery.replace('-', '%20')
 				printDBG('Quiery: ' + Quiery)
 			data = data.split('div class="item  ">')
@@ -26750,8 +26565,8 @@ class Host(CBaseHostClass, XXXParser):
 			if next_number:
 				if 'search' in url:
 					next = '%s?mode=async&function=get_block&block_id=list_videos_videos_list_search_result&q=%s&category_ids=&sort_by=&from_videos=%s&from_albums=%s' % (root, Quiery, str(next_number), str(next_number))
-					printDBG('FULL NEXT SEARCH: ' + next)
-				next = '%s%s/' % (root, str(next_number))
+				else:
+					next = '%s%s/' % (root, str(next_number))
 				printDBG('FULL NEXT: ' + str(next))
 				valTab.append(self.getNextItem(str(next_number), next, name, catUrl))
 			if max_number:
@@ -26810,12 +26625,12 @@ class Host(CBaseHostClass, XXXParser):
 			max_number = self.cm.ph.getSearchGroups(data, r'last\sitem.{,350}from.{,7}[:]([0-9]+)["]>', 1, True)[0]
 			if not max_number:
 				max_number = 0
+			# the order of the open list, as the pager's "Next" names it
+			sort = self.cm.ph.getSearchGroups(data, 'sort_by:([a-z_]+)[^"]*from[^"]{,7}:[0-9]+["]>\n.{,8}Next', 1, True)[0] or self.cm.ph.getSearchGroups(url, 'sort_by=([a-z_]+)', 1, True)[0]
+			if not sort:
+				sort = 'rating' if '/top-rated/' in url else 'video_viewed' if '/most-popular/' in url else 'post_date'
 			blockID = self.cm.ph.getSearchGroups(data, 'data-block-id=["]([a-z_]+)["]', 1, True)[0]
 			printDBG('BLOCK ID: ' + blockID)
-			if 'search' in url:
-				Quiery = self.cm.ph.getSearchGroups(url, 'search[/]([A-Za-z0-9-]+)[/|-]', 1, True)[0]
-				Quiery = Quiery.replace('-', '%20')
-				printDBG('Quiery: ' + Quiery)
 			data = data.split('div class="item  ">')
 			if len(data):
 				del data[0]
@@ -26831,9 +26646,9 @@ class Host(CBaseHostClass, XXXParser):
 				valTab.append(CDisplayListItem(decodeHtml(phTitle), '[' + Time + '] ' + decodeHtml(phTitle) + '\n' + Views + ' views', CDisplayListItem.TYPE_VIDEO, [CUrlItem('', phUrl, 1)], '', phImage, None))
 			if next_number:
 				if 'search' in url:
-					next = '%s?mode=async&function=get_block&block_id=custom_list_videos_videos_list_search_result&sort_by=post_date&from=%s' % (root, str(next_number))
+					next = '%s?mode=async&function=get_block&block_id=custom_list_videos_videos_list_search_result&sort_by=%s&from=%s' % (root, sort, str(next_number))
 				else:
-					next = '%s?mode=async&function=get_block&block_id=%s&sort_by=post_date&from=%s' % (root, blockID, str(next_number))
+					next = '%s?mode=async&function=get_block&block_id=%s&sort_by=%s&from=%s' % (root, blockID, sort, str(next_number))
 				printDBG('FULL NEXT: ' + str(next))
 				valTab.append(self.getNextItem(str(next_number), next, name, catUrl))
 			if int(max_number) >= 3:
@@ -27043,11 +26858,14 @@ class Host(CBaseHostClass, XXXParser):
 					seen.add(key)
 					items.append((phUrl, phTitle))
 
+			links = [(m.group(1).replace('&amp;', '&'), m.start(), m.end()) for m in re.finditer(r"<a[^>]+href=[\"']([^\"']+)[\"'][^>]*>", actorData)]
+			links = [(link if link.startswith('http') else self.MAIN_URL + link, start, end) for link, start, end in links]
+			links = [link for link in links if link[0] in seen]
+			linkOrder = [link[0] for link in links]
 			for phUrl, phTitle in items[:40]:
 				phImage = ''
-				idx = actorData.find(phUrl)
-				if idx >= 0:
-					chunk = actorData[idx - 1200 if idx > 1200 else 0:idx + 1800]
+				if phUrl in linkOrder:
+					chunk = self._cardOfLink(actorData, links, linkOrder.index(phUrl))
 					# The theme lazy-loads images: plain src="..." is always the same
 					# generic placeholder.png, the real per-video thumbnail lives in
 					# data-src. Both were tried in one alternation, but a search finds
@@ -27130,7 +26948,7 @@ class Host(CBaseHostClass, XXXParser):
 				printDBG('LAST NUMBER: ' + str(last_number))
 			data = data.split('card video-card')
 			if len(data):
-				data[0]
+				del data[0]
 			for item in data:
 				phUrl = self.MAIN_URL + '/' + self.cm.ph.getSearchGroups(item, "href=[']([^']+?)[']", 1, True)[0]
 				phTitle = self.cm.ph.getSearchGroups(item, "alt=[']([^']+?)[']", 1, True)[0]
@@ -27145,9 +26963,9 @@ class Host(CBaseHostClass, XXXParser):
 				Added = self.cm.ph.getSearchGroups(item, "span[>]([^']+?ago)[<]/span", 1, True)[0]
 				if phTitle:
 					valTab.append(CDisplayListItem(decodeHtml(phTitle), '[' + Time + '] ' + decodeHtml(phTitle) + '\n' + Views + '\nAdded: ' + Added, CDisplayListItem.TYPE_VIDEO, [CUrlItem('', phUrl, 1)], '', phImage, None))
-			if next:
+			if next and next_number:
 				valTab.append(self.getNextItem(str(next_number), next, name, catUrl))
-			if last:
+			if last and last_number:
 				valTab.append(self.getJumpItem(last_number, root, name))
 			if current and int(current) >= 3:
 				valTab.append(self.getFirstItem('', root, name))
@@ -27520,13 +27338,14 @@ class Host(CBaseHostClass, XXXParser):
 			return valTab
 
 		if 'BONGACAMS-clips' == name:
-			catUrl = self.currList[Index].possibleTypesOfSearch if Index >= 0 else None  # a new search starts at page 1
+			catUrl = (self.currList[Index].possibleTypesOfSearch if Index >= 0 else None) or ''  # a new search starts at page 1
 			next = url
-			if catUrl != 'Next':
+			if not catUrl.startswith('Next'):
 				self.page = 1
 			else:
+				catUrl = catUrl[4:]  # the live tab of the first page (---male) goes along
 				# the page the chosen row leads to (hostxxx's pager sets it): counting on is wrong after going back with CH-
-				self.page = getattr(self.currList[Index], 'listPage', None) or self.page + 1
+				self.page = self._rowPage(Index)
 			COOKIEFILE = join(GetCookieDir(), 'bongacams.cookie')
 			if catUrl.startswith('---'):
 				url1 = url
@@ -27541,7 +27360,11 @@ class Host(CBaseHostClass, XXXParser):
 			if not sts:
 				return valTab
 			x = 0
-			result = byteify(json.loads(data))
+			try:
+				result = byteify(json.loads(data))
+			except Exception:
+				printExc()
+				return self.showNotFoundMessage(name)
 			if result:
 				try:
 					for item in result["models"]:
@@ -27583,7 +27406,7 @@ class Host(CBaseHostClass, XXXParser):
 						printExc()
 			if len((result or {}).get('models') or []) >= 50:
 				# a full answer (50 models): there are more
-				valTab.append(self.getNextItem(str(self.page + 1), next, name, 'Next'))
+				valTab.append(self.getNextItem(str(self.page + 1), next, name, 'Next' + catUrl))
 			return valTab
 
 		if 'XMEGADRIVE' == name:
@@ -27699,7 +27522,7 @@ class Host(CBaseHostClass, XXXParser):
 				valTab.append(CDisplayListItem(decodeHtml(phTitle), '[' + Time + '] ' + decodeHtml(phTitle), CDisplayListItem.TYPE_VIDEO, [CUrlItem('', phUrl, 1)], '', phImage, None))
 			if next_number:
 				if 'search' in url:
-					Quiery = self.cm.ph.getSearchGroups(url, 'search[/]([A-Za-z0-9-]+)', 1, True)[0]
+					Quiery = self.cm.ph.getSearchGroups(url, 'search[/]([^/?]+)', 1, True)[0]
 					printDBG('Quiery: ' + Quiery)
 					next = '%s?mode=async&function=get_block&block_id=custom_list_videos_videos_list_search_result&q=%s&category_ids=&duration_to=&duration_from=&post_date_from=&sort_by=&from_videos=%s&from_albums=%s' % (currUrl, Quiery, str(next_number), str(next_number))
 					printDBG('FULL NEXT SEARCH: ' + next)
@@ -27748,7 +27571,7 @@ class Host(CBaseHostClass, XXXParser):
 			printDBG('NEXT NUMBER: ' + str(next_number))
 			max_page = self.cm.ph.getSearchGroups(data, 'from.{,9}[:]([0-9]+?)["]>Last', 1, True)[0]
 			if 'search' in url:
-				Quiery = self.cm.ph.getSearchGroups(url, 'search[/]([A-Za-z0-9-]+)', 1, True)[0]
+				Quiery = self.cm.ph.getSearchGroups(url, 'search[/]([^/?]+)', 1, True)[0]
 				Quiery = Quiery.replace('-', '%20')
 				printDBG('Quiery: ' + Quiery)
 			data2 = data.split('class="item  ">')
@@ -27853,7 +27676,7 @@ class Host(CBaseHostClass, XXXParser):
 			if last:
 				last_page = self.MAIN_URL + last
 				last_number = self.cm.ph.getSearchGroups(last, '[/]([0-9]+?)[/]', 1, True)[0]
-				if int(last_number) > int(next_number):
+				if int(last_number or 0) > int(next_number or 0):
 					valTab.append(self.getLastItem(str(last_number), last_page, name))
 			if prev:
 				previous = self.MAIN_URL + prev
@@ -27866,7 +27689,7 @@ class Host(CBaseHostClass, XXXParser):
 				if int(prev_number) >= 2:
 					valTab.append(self.getPreviousItem(str(prev_number), previous, name, "previous"))
 			if firstHref:
-				if int(next_number) >= 3 or int(last_number) >= 3:
+				if int(next_number or 0) >= 3 or int(last_number or 0) >= 3:
 					valTab.append(self.getFirstItem('', firstHref, name, 'first'))
 			return valTab
 
@@ -27888,7 +27711,7 @@ class Host(CBaseHostClass, XXXParser):
 				phTitle = self.cm.ph.getSearchGroups(item, 'title=["]([^ß]+?)["]', 1, True)[0].upper()
 				phImage = self.cm.ph.getSearchGroups(item, 'src=["]([^ß]+?)["]', 1, True)[0]
 				Videos = self.cm.ph.getSearchGroups(item, '[(]([0-9]+?)[)]', 1, True)[0]
-				max_page = (int(Videos) + limit - 1) // limit
+				max_page = self._pagesFromCount(Videos, limit)
 				if Videos:
 					valTab.append(CDisplayListItem(phTitle, phTitle + '\n' + Videos + ' videos', CDisplayListItem.TYPE_CATEGORY, [phUrl], 'VIKIPORN-clips', phImage, max_page))
 			valTab.sort(key=lambda poz: poz.name)
@@ -27903,7 +27726,7 @@ class Host(CBaseHostClass, XXXParser):
 
 		if 'VIKIPORN-clips' == name:
 			catUrl = self.currList[Index].possibleTypesOfSearch
-			max_page = self.currList[Index].possibleTypesOfSearch if self.currList[Index].possibleTypesOfSearch else None
+			max_page = self.currList[Index].possibleTypesOfSearch if Index >= 0 else None
 			sts, data = self.getPageWithCFBypass(url)
 			if not sts:
 				return valTab
@@ -27965,7 +27788,7 @@ class Host(CBaseHostClass, XXXParser):
 
 		if 'XXXBUNKER-clips' == name:
 			catUrl = self.currList[Index].possibleTypesOfSearch
-			max_number = self.currList[Index].possibleTypesOfSearch if self.currList[Index].possibleTypesOfSearch else None
+			max_number = self.currList[Index].possibleTypesOfSearch if Index >= 0 else None
 			printDBG('MAX NUMBER: ' + str(max_number))
 
 			sts, data = self.getPageWithCFBypass(url)
@@ -28045,7 +27868,7 @@ class Host(CBaseHostClass, XXXParser):
 			if max_page:
 				printDBG('LAST: ' + str(max_page))
 			if 'search' in url:
-				Quiery = self.cm.ph.getSearchGroups(url, 'search[/]([A-Za-z0-9-]+)[/|-]', 1, True)[0]
+				Quiery = self.cm.ph.getSearchGroups(url, 'search[/]([^/?]+)', 1, True)[0]
 				Quiery = Quiery.replace('-', '%20')
 				printDBG('Quiery: ' + Quiery)
 			data = data.split("thumb item")
@@ -28254,7 +28077,7 @@ class Host(CBaseHostClass, XXXParser):
 				phUrl = self.cm.ph.getSearchGroups(block, r'href=["\']([^"\']+?)["\']\s+class=["\']th-link-image', 1, True)[0]
 				if not phUrl:
 					phUrl = self.cm.ph.getSearchGroups(block, r'href=["\']([^"\']+?)["\']', 1, True)[0]
-				phTitle = self.cm.ph.getSearchGroups(block, r'title=["\']([^"\']+?)["\']', 1, True)[0]
+				phTitle = self._attrText(block, 'title')
 				phImage = self.cm.ph.getSearchGroups(block, r'(?:src|data-src)=["\']([^"\']+?\.(?:jpg|jpeg|png|webp)(?:\?[^"\']*)?)["\']', 1, True)[0]
 				Time = self.cm.ph.getSearchGroups(block, r'(?:duration|th-duration)[^>]*>\s*([^<]+?)\s*<', 1, True)[0]
 				Views = self.cm.ph.getSearchGroups(block, r'item["\']?\s*>\s*([0-9\s.,KM]+?\s+views)\s*<', 1, True)[0]
@@ -28386,7 +28209,7 @@ class Host(CBaseHostClass, XXXParser):
 				phUrl = self.cm.ph.getSearchGroups(block, r"href=[\"']([^\"']+?)[\"']\s+class=[\"']th-link-image", 1, True)[0]
 				if not phUrl:
 					phUrl = self.cm.ph.getSearchGroups(block, r"href=[\"']([^\"']+?)[\"']", 1, True)[0]
-				phTitle = self.cm.ph.getSearchGroups(block, r"title=[\"']([^\"']+?)[\"']", 1, True)[0]
+				phTitle = self._attrText(block, 'title')
 				phImage = self.cm.ph.getSearchGroups(block, r"(?:src|data-src)=[\"']([^\"']+?\.(?:jpg|jpeg|png|webp)(?:\?[^\"']*)?)[\"']", 1, True)[0]
 				Time = self.cm.ph.getSearchGroups(block, r"(?:duration|th-duration)[^>]*>\s*([^<]+?)\s*<", 1, True)[0]
 				Views = self.cm.ph.getSearchGroups(block, r"item[\"']?\s*>\s*([0-9\s.,KM]+?\s+views)\s*<", 1, True)[0]
@@ -28431,7 +28254,7 @@ class Host(CBaseHostClass, XXXParser):
 				del data[0]
 			for item in data:
 				phUrl = self.cm.ph.getSearchGroups(item, r'href=["\']([^"\']+?)["\']', 1, True)[0]
-				phTitle = self.cm.ph.getSearchGroups(item, r'title=["\']([^"\']+?)["\']', 1, True)[0]
+				phTitle = self._attrText(item, 'title')
 				phImage = self.cm.ph.getSearchGroups(item, r'(?:src|data-src)=["\']([^"\']+?\.(?:jpg|jpeg|png|webp)(?:\?[^"\']*)?)["\']', 1, True)[0]
 				Videos = self.cm.ph.getSearchGroups(item, r'>\s*([0-9.,KM]+\s+videos)\s*<', 1, True)[0]
 				if phUrl and phTitle:
@@ -28480,7 +28303,7 @@ class Host(CBaseHostClass, XXXParser):
 				phUrl = self.cm.ph.getSearchGroups(item, r'href=["\']([^"\']+?)["\']\s+class=', 1, True)[0]
 				if not phUrl:
 					phUrl = self.cm.ph.getSearchGroups(item, r'href=["\']([^"\']+?)["\']', 1, True)[0]
-				phTitle = self.cm.ph.getSearchGroups(item, r'title=["\']([^"\']+?)["\']', 1, True)[0]
+				phTitle = self._attrText(item, 'title')
 				phImage = self.cm.ph.getSearchGroups(item, r'(?:src|data-src)=["\']([^"\']+?\.(?:jpg|jpeg|png|webp)(?:\?[^"\']*)?)["\']', 1, True)[0]
 				Time = self.cm.ph.getSearchGroups(item, r'(?:duration|tion)[^>]*>\s*([^<]+?)\s*<', 1, True)[0]
 				Views = self.cm.ph.getSearchGroups(item, r'item["\']?\s*>\s*([0-9\s.,KM]+?\s+views)\s*<', 1, True)[0]
@@ -28545,7 +28368,7 @@ class Host(CBaseHostClass, XXXParser):
 				if int(current) > 2 and not max_page:
 					max_page = current
 			if 'search' in url:
-				Quiery = self.cm.ph.getSearchGroups(url, 'search[/]([A-Za-z0-9-]+)', 1, True)[0]
+				Quiery = self.cm.ph.getSearchGroups(url, 'search[/]([^/?]+)', 1, True)[0]
 				Quiery = Quiery.replace('-', '%20')
 				printDBG('Quiery: ' + Quiery)
 			data = data.split('div class="item')
@@ -28587,7 +28410,7 @@ class Host(CBaseHostClass, XXXParser):
 				del data[0]
 			for item in data:
 				phUrl = self.cm.ph.getSearchGroups(item, r'''href\s*=\s*["']([^"']+)["']''', 1, True)[0]
-				phTitle = self.cm.ph.getSearchGroups(item, r'''title\s*=\s*["']([^"']+)["']''', 1, True)[0]
+				phTitle = self._attrText(item, 'title')
 				phImage = self.cm.ph.getSearchGroups(item, r'''(?:src|data-src)\s*=\s*["']([^"']+)["']''', 1, True)[0]
 				phVideos = self.cm.ph.getSearchGroups(item, r'''<i[^>]*>\s*([^<]+?)\s*</i>''', 1, True)[0]
 				phRate = self.cm.ph.getSearchGroups(item, r'''like[^>]*>[^<]*<[^>]*>\s*([^<]+)''', 1, True)[0]
@@ -28632,7 +28455,7 @@ class Host(CBaseHostClass, XXXParser):
 				if 'ad-label' in item or 'exo-native-widget' in item:
 					continue
 				phUrl = self.cm.ph.getSearchGroups(item, r'''href\s*=\s*["']([^"']+)["']''', 1, True)[0]
-				phTitle = self.cm.ph.getSearchGroups(item, r'''title\s*=\s*["']([^"']+)["']''', 1, True)[0]
+				phTitle = self._attrText(item, 'title')
 				phImage = self.cm.ph.getSearchGroups(item, r'''<img[^>]+data-original\s*=\s*["']([^"']+)["']''', 1, True)[0]
 				if not phImage:
 					phImage = self.cm.ph.getSearchGroups(item, r'''<img[^>]+data-webp\s*=\s*["']([^"']+)["']''', 1, True)[0]
@@ -28841,8 +28664,7 @@ class Host(CBaseHostClass, XXXParser):
 			if not sts or data is None or data == '':
 				return self.showNotFoundMessage(name)
 			root = self.cm.ph.getSearchGroups(data, r'href=["]([^"]+?)["]\srel="canonical', 1, True)[0]
-			while root and root[-2].isdigit():
-				root = root[:-2]
+			root = re.sub(r'/\d+/?$', '/', root)
 			printDBG('ROOT: ' + root)
 			current = self.cm.ph.getSearchGroups(data, 'disabled"[>]([0-9]+)[<]/span', 1, True)[0]
 			if not current:
@@ -28874,9 +28696,9 @@ class Host(CBaseHostClass, XXXParser):
 				Rate = self.cm.ph.getSearchGroups(item, 'text"[>]([0-9%]+?)[<]', 1, True)[0]
 				if phUrl:
 					valTab.append(CDisplayListItem(decodeHtml(phTitle), '[' + Time + '] ' + decodeHtml(phTitle) + '\n' + Views + '\nRating Positive: ' + Rate, CDisplayListItem.TYPE_VIDEO, [CUrlItem('', phUrl, 1)], '', phImage, None))
-			if next:
+			if next and next_number:
 				valTab.append(self.getNextItem(str(next_number), next, name, catUrl))
-			if last:
+			if last and last_number:
 				valTab.append(self.getJumpItem(last_number, root, name))
 			if current and int(current) >= 3:
 				valTab.append(self.getFirstItem('', root, name))
@@ -28945,6 +28767,8 @@ class Host(CBaseHostClass, XXXParser):
 			checker = self.cm.ph.getSearchGroups(data, r'text-center[\s]([^"]+?)[-]found', 1, True)[0]
 			printDBG('CHECKER: ' + str(checker))
 			if checker:
+				if self.searchWorker:
+					return []
 				msg = _("NO VIDEOS FOUND FOR NOW! \nCHECK BELOW ADVANCE SEARCH RESULTS!")
 				self.sessionEx.open(MessageBox, msg, type=MessageBox.TYPE_INFO, timeout=10)
 				return self.listsItems(-1, self.MAIN_URL, 'HQFAP')
@@ -29205,7 +29029,7 @@ class Host(CBaseHostClass, XXXParser):
 			last_number = self.cm.ph.getSearchGroups(data, 'from.{0,7}[:]([0-9]+)["]>Last', 1, True)[0]
 			printDBG('LAST NUMBER: ' + str(last_number))
 			if 'search' in url:
-				Quiery = self.cm.ph.getSearchGroups(url, 'search[/]([A-Za-z0-9-]+)[/|-]', 1, True)[0]
+				Quiery = self.cm.ph.getSearchGroups(url, 'search[/]([^/?]+)', 1, True)[0]
 				Quiery = Quiery.replace('-', '%20')
 				printDBG('Quiery: ' + Quiery)
 			data = data.split('<div class="item  ">')
@@ -29349,13 +29173,13 @@ class Host(CBaseHostClass, XXXParser):
 				return valTab
 
 			seen = set()
-			videoItems = []
 
 			videoMatches = list(re.finditer(
 				r'<a[^>]+href=["\\\']([^"\\\']*/video/[^"\\\']+)["\\\'][^>]*>',
 				data, re.S | re.I
 			))
 
+			links = [(m.group(1), m.start(), m.end()) for m in videoMatches]
 			h3Titles = []
 			for hm in re.finditer(r'<h3\b[^>]*>(.*?)</h3>', data, re.S | re.I):
 				title = decodeHtml(re.sub(r'<[^>]+>', ' ', hm.group(1)))
@@ -29369,9 +29193,7 @@ class Host(CBaseHostClass, XXXParser):
 					continue
 				seen.add(phUrl)
 
-				cardStart = m.start() - 2500 if m.start() > 2500 else 0
-				cardEnd = m.end() + 2500 if m.end() + 2500 < len(data) else len(data)
-				card = data[cardStart:cardEnd]
+				card = self._cardOfLink(data, links, idx)
 
 				phTitle = ''
 				tm = re.search(r'<h3\b[^>]*>(.*?)</h3>', card, re.S | re.I)
@@ -29385,16 +29207,9 @@ class Host(CBaseHostClass, XXXParser):
 				# Explicit title attributes are only a fallback; generic UI labels
 				# such as "Watch later" must never become the clip name.
 				if not phTitle:
-					for pat in (
-						r'data-title=["\\\']([^"\\\']+)',
-						r'data-video-title=["\\\']([^"\\\']+)',
-						r'aria-label=["\\\']([^"\\\']+)',
-						r'title=["\\\']([^"\\\']+)'
-					):
-						tm = re.search(pat, card, re.I | re.S)
-						if tm:
-							candidate = decodeHtml(tm.group(1)).strip()
-							candidate = re.sub(r'\s+', ' ', candidate)
+					for attr in ('data-title', 'data-video-title', 'aria-label', 'title'):
+						candidate = re.sub(r'\s+', ' ', decodeHtml(self._attrText(card, attr))).strip()
+						if candidate:
 							if candidate.lower() not in ('watch later', 'add to favorites', 'favorite', 'play', 'watch'):
 								phTitle = candidate
 								break
@@ -29430,7 +29245,6 @@ class Host(CBaseHostClass, XXXParser):
 					phTitle, desc, CDisplayListItem.TYPE_VIDEO,
 					[CUrlItem(phTitle, phUrl, 1)], '', phImage, None
 				))
-				videoItems.append((phUrl, phTitle))
 
 			if not valTab and '/search' in url.lower():
 				for m in re.finditer(r'(https?://faplane\.com)?(/video/[a-zA-Z0-9_./-]+)', data, re.I):
@@ -29497,7 +29311,7 @@ class Host(CBaseHostClass, XXXParser):
 			printDBG('LAST NUMBER: ' + str(last_number))
 
 			if '/s/' in url:
-				Quiery = self.cm.ph.getSearchGroups(url, 's[/]([A-Za-z0-9-]+)[/|-]', 1, True)[0]
+				Quiery = self.cm.ph.getSearchGroups(url, '/s/([^/?]+)', 1, True)[0]
 				Quiery = Quiery.replace('-', '%20')
 				printDBG('Quiery: ' + Quiery)
 
@@ -29610,11 +29424,11 @@ class Host(CBaseHostClass, XXXParser):
 			if len(data):
 				del data[0]
 			for item in data:
-				phTitle = self.cm.ph.getSearchGroups(item, '''title=['"]([^"^']+?)['"]>''', 1, True)[0].title()
+				phTitle = self.cm.ph.getSearchGroups(item, '''title=['"]([^"]+?)['"]>''', 1, True)[0].title()
 				phUrl = self.cm.ph.getSearchGroups(item, '''href=['"]([^"^']+?)['"].class''', 1, True)[0]
 				phImage = self.cm.ph.getSearchGroups(item, '''src=['"]([^"^']+?)['"].alt''', 1, True)[0].replace(' ', '%20')
 				phVideos = self.cm.ph.getSearchGroups(item, '''quantity"[>]([^@^#]+?)[<]''', 1, True)[0].strip()
-				phCountry = self.cm.ph.getSearchGroups(item, '''title=['"]([^"^']+?)['"].class''', 1, True)[0].strip()
+				phCountry = self.cm.ph.getSearchGroups(item, '''title=['"]([^"]+?)['"].class''', 1, True)[0].strip()
 				phRate = self.cm.ph.getSearchGroups(item, '''rating"[>](\n.+\n.+)[<]/span''', 1, True)[0].strip()
 				valTab.append(CDisplayListItem(decodeHtml(phTitle), decodeHtml(phTitle) + '\n' + phVideos + '\nCountry: ' + phCountry + '\nRate Positive: ' + phRate, CDisplayListItem.TYPE_CATEGORY, [phUrl], 'RATXXX-clips', phImage, phImage))
 			if next:
@@ -29634,7 +29448,7 @@ class Host(CBaseHostClass, XXXParser):
 			if len(data):
 				del data[0]
 			for item in data:
-				phTitle = self.cm.ph.getSearchGroups(item, '''title=['"]([^"^']+?)['"]''', 1, True)[0].title()
+				phTitle = self._titleCase(self._attrText(item, 'title'))
 				phUrl = self.cm.ph.getSearchGroups(item, '''href=['"]([^"^']+?)['"].title''', 1, True)[0]
 				phImage = self.cm.ph.getSearchGroups(item, '''src=['"]([^"^']+?)['"].alt''', 1, True)[0]
 				phVideos = self.cm.ph.getSearchGroups(item, '''/i[>]([^@^#]+?)[<]''', 1, True)[0].strip()
@@ -29704,21 +29518,16 @@ class Host(CBaseHostClass, XXXParser):
 			printDBG('FAPNFUCK video href matches=%d' % len(video_matches))
 
 			seen = set()
-			for m in video_matches:
+			links = [(m.group(1), m.start(), data.find('>', m.end()) + 1) for m in video_matches]
+			for idx, m in enumerate(video_matches):
 				phUrl = self.cm.getFullUrl(m.group(1), self.MAIN_URL)
 				if not phUrl or phUrl in seen:
 					continue
 				seen.add(phUrl)
 
-				cardStart = m.start() - 3500
-				if cardStart < 0:
-					cardStart = 0
-				cardEnd = m.end() + 3500
-				if cardEnd > len(data):
-					cardEnd = len(data)
-				item = data[cardStart:cardEnd]
+				item = self._cardOfLink(data, links, idx)
 
-				phTitle = self.cm.ph.getSearchGroups(item, r'(?:data-title|data-video-title|title)=["\']([^"\']{2,300})["\']', 1, True)[0]
+				phTitle = self._attrText(item, '(?:data-title|data-video-title|title)')
 				if not phTitle:
 					phTitle = self.cm.ph.getSearchGroups(item, r'<(?:h[1-6]|p|span|div)[^>]*class=["\'][^"\']*(?:title|name)[^"\']*["\'][^>]*>\s*([^<]{2,300})\s*</', 1, True)[0]
 				if not phTitle:
@@ -29757,7 +29566,7 @@ class Host(CBaseHostClass, XXXParser):
 				next = self.cm.ph.getSearchGroups(data, r'href=["\']([^#>]+?)["\'].{,80}Next\s*Page', 1, True)[0]
 			if next:
 				next = self.cm.getFullUrl(next, self.MAIN_URL)
-				valTab.append(self.getNextItem('Next page', next, name, catUrl))
+				valTab.append(self.getNextItem(self._pageOfLink(next), next, name, catUrl))
 
 			return valTab
 
@@ -30103,11 +29912,10 @@ class Host(CBaseHostClass, XXXParser):
 			else:
 				current = self.cm.ph.getSearchGroups(data, 'currentPage"[:]([0-9]+?)[,]', 1, True)[0]
 			printDBG('CURRENT: ' + str(current))
-			next = self.MAIN_URL + self.cm.ph.getSearchGroups(data, r'link rel="next"\shref=["]([^"]+?)["]\s', 1, True)[0]
-			printDBG('NEXT: ' + next)
-			next = next.replace('amp;', '')
+			next = self.cm.ph.getSearchGroups(data, r'link rel="next"\shref=["]([^"]+?)["]\s', 1, True)[0]
 			if next:
-				if '?s=' in url:
+				next = self.MAIN_URL + next.replace('amp;', '')
+				if '?s=' in url or not current:
 					next_number = next.split('=')[-1]
 				else:
 					next_number = int(current) + 1
@@ -30150,7 +29958,7 @@ class Host(CBaseHostClass, XXXParser):
 				valTab.append(CDisplayListItem(phTitle, phTitle + '\n' + Videos + '\nRating Positive: ' + Rate, CDisplayListItem.TYPE_CATEGORY, [phUrl], 'TEENAGER365-clips', phImage, None))
 			valTab.sort(key=lambda poz: poz.name)
 			valTab.insert(0, CDisplayListItem(menuHeader(_('Most viewed')), _('Most viewed'), CDisplayListItem.TYPE_CATEGORY, [self.MAIN_URL + '/most-popular/'], 'TEENAGER365-clips', catImage, None))
-			valTab.insert(0, CDisplayListItem(menuHeader(_('Popular')), _('Popular'), CDisplayListItem.TYPE_CATEGORY, [self.MAIN_URL], 'TEENAGER365-clips', catImage, None))
+			valTab.insert(0, CDisplayListItem(menuHeader(_('Top rated')), _('Top rated'), CDisplayListItem.TYPE_CATEGORY, [self.MAIN_URL + '/top-rated/'], 'TEENAGER365-clips', catImage, None))
 			valTab.insert(0, CDisplayListItem(menuHeader(_('Latest')), _('Latest updates'), CDisplayListItem.TYPE_CATEGORY, [self.MAIN_URL + '/latest-updates/'], 'TEENAGER365-clips', catImage, None))
 			return searchItems(valTab, True)
 
@@ -30165,8 +29973,7 @@ class Host(CBaseHostClass, XXXParser):
 				root = url.split('?mode')[0]
 			else:
 				root = self.cm.ph.getSearchGroups(data, r'href=["]([^"]+?)["]\srel="canonical"', 1, True)[0]
-				while root and root[-2].isdigit():
-					root = root[:-2]
+				root = re.sub(r'/\d+/?$', '/', root)
 			printDBG('ROOT: ' + root)
 			current = next_number = last_number = None
 			data2 = self.cm.ph.getDataBeetwenMarkers(data, 'pagination" id=', '</div>', False)[1]
@@ -30184,7 +29991,7 @@ class Host(CBaseHostClass, XXXParser):
 					last_number = None
 			if 'search' in url:
 				printDBG('SEARCH URL: ' + url)
-				Quiery = self.cm.ph.getSearchGroups(url, 'search[/]([A-Za-z0-9-]+?)[/|?]', 1, True)[0]
+				Quiery = self.cm.ph.getSearchGroups(url, 'search[/]([^/?]+)', 1, True)[0]
 				Quiery = Quiery.replace('-', '%20')
 				printDBG('Quiery: ' + Quiery)
 			data = data.split('div class="item  ">')
@@ -30199,7 +30006,7 @@ class Host(CBaseHostClass, XXXParser):
 				Views = self.cm.ph.getSearchGroups(item, 'views"[>]([0-9.KHMkhm]+?)[<]', 1, True)[0]
 				Rate = self.cm.ph.getSearchGroups(item, r'[\s]([0-9%]+?)[\s]\s', 1, True)[0]
 				Added = self.cm.ph.getSearchGroups(item, 'em[>]([^>]+?)[<]', 1, True)[0]
-				valTab.append(CDisplayListItem(decodeHtml(phTitle), '[' + Time + '] ' + decodeHtml(phTitle) + '\nViews: ' + Views + '\nRAting Positive: ' + Rate + '\nAdded: ' + Added, CDisplayListItem.TYPE_VIDEO, [CUrlItem('', phUrl, 1)], '', phImage, None))
+				valTab.append(CDisplayListItem(decodeHtml(phTitle), '[' + Time + '] ' + decodeHtml(phTitle) + '\nViews: ' + Views + '\nRating Positive: ' + Rate + '\nAdded: ' + Added, CDisplayListItem.TYPE_VIDEO, [CUrlItem('', phUrl, 1)], '', phImage, None))
 			if next_number:
 				if 'search' in url:
 					next = '%s?mode=async&function=get_block&block_id=list_videos_videos_list_search_result&q=%s&category_ids=&sort_by=&from_videos=%s&from_albums=%s' % (root, Quiery, str(next_number), str(next_number))
@@ -30278,9 +30085,9 @@ class Host(CBaseHostClass, XXXParser):
 					phUrl = self.MAIN_URL + phUrl
 				if phUrl in seen:
 					continue
-				phTitle = self.cm.ph.getSearchGroups(card, r'<a[^>]+class=[\"\'][^\"\']*\bth\b[^\"\']*[\"\'][^>]+title=[\"\']([^\"\']+)[\"\']', 1, True)[0]
+				phTitle = self.cm.ph.getSearchGroups(card, r'<a[^>]+class=[\"\'][^\"\']*\bth\b[^\"\']*[\"\'][^>]+title="([^"]+)"', 1, True)[0]
 				if not phTitle:
-					phTitle = self.cm.ph.getSearchGroups(card, r'alt=[\"\']([^\"\']+)[\"\']', 1, True)[0]
+					phTitle = self._attrText(card, 'alt')
 				if not phTitle:
 					continue
 				# Do not locally filter FAAPY search results. The site's own search
@@ -30298,3 +30105,70 @@ class Host(CBaseHostClass, XXXParser):
 				next_url = urljoin(self.MAIN_URL + '/', next_url)
 				valTab.append(self.getNextItem(next_url.rstrip('/').split('/')[-1], next_url, name, catUrl))
 			return valTab
+
+	def _attrText(self, item, attr):
+		# text of an HTML attribute (attr is a pattern); an apostrophe inside double quotes does not end it
+		found = re.search(attr + r'''\s*=\s*(?:"([^"]+)"|'([^']+)')''', item, re.I)
+		return (found.group(1) or found.group(2)) if found else ''
+
+	def _titleCase(self, text):
+		# title() alone makes "It'S" and "&Amp;"
+		return re.sub(r"(?<=\w)'(?:S|T|D|M|Re|Ve|Ll)\b", lambda found: found.group(0).lower(), decodeHtml(text).title())
+
+	def _rowPage(self, Index):
+		# the page the chosen row leads to, 1 for a list opened from a menu or a search
+		row = self.currList[Index] if Index >= 0 else None
+		page = getattr(row, 'listPage', None)
+		if not isinstance(page, int):
+			# (a "Next page" of the global search has no listPage, only its description names the page)
+			number = re.search(r'([0-9]+)\s*$', '%s' % row.description) if getattr(row, 'imageType', '') == 'NEXT' else None
+			page = int(number.group(1)) if number else 1
+		return page
+
+	def _cardOfLink(self, data, links, idx, limit=3500):
+		# the part of the page that belongs to links[idx] (address, start and end of its <a> tag). A card begins where
+		# the tags opened before the link are closed furthest, and ends where the card of the next address begins
+		def cardStart(i):
+			pos = max(links[i][1] - limit, links[i - 1][2] if i else 0)
+			depth = lowest = 0
+			start = pos
+			for tag in re.finditer(r'<(/?)([a-zA-Z][a-zA-Z0-9]*)[^>]*>', data[pos:links[i][1]]):
+				if tag.group(2).lower() in ('img', 'br', 'hr', 'input', 'source', 'meta', 'link') or tag.group(0).endswith('/>'):
+					continue
+				depth += -1 if tag.group(1) else 1
+				if depth <= lowest:
+					lowest, start = depth, pos + tag.end()
+			return start
+
+		following = [i for i in range(idx + 1, len(links)) if links[i][0] != links[idx][0]]
+		return data[cardStart(idx):min(cardStart(following[0]) if following else len(data), links[idx][2] + limit)]
+
+	def _pagesFromCount(self, text, limit):
+		# number of pages for a "1,234 videos" text, 0 when there is no plain number ("", "1.2K")
+		text = re.sub(r'[\s,.]', '', text)
+		return (int(text) + limit - 1) // limit if text.isdigit() else 0
+
+	def _pageOfLink(self, link):
+		# page number in the address of a next page, '' without one
+		found = re.search(r'[?&;](?:p|page|from[a-z_]*)=([0-9]+)', link) or re.search(r'page[/-]?([0-9]+)', link) or \
+			re.search(r'/([0-9]+)/?(?:[?#]|$)', link) or re.search(r'[-/]([0-9]+)\.html', link)
+		return found.group(1) if found else ''
+
+	def _fourTubeLinks(self, path):
+		# (title, address) of every category (/a-z) or pornstar (/pornstar) of 4TUBE, loaded once a session: the letter
+		# lists come from the same page
+		lists = self.__dict__.setdefault('fourTubeLists', {})
+		if not lists.get(path):
+			sts, data = self.get_Page(self.MAIN_URL + path)
+			links, seen = [], set()
+			for href, text in re.findall(r"""<a\b[^>]*href=['"]([^'"]+)['"][^>]*>(.*?)</a>""", data if sts and data else '', re.I | re.S):
+				if '/categories/' in href or not re.search('/category/' if path == '/a-z' else r'/pornstar/[^/?#]+', href):
+					continue
+				phUrl = urljoin(self.MAIN_URL + '/', href)
+				title = re.sub(r'\s+', ' ', decodeHtml(re.sub(r'<[^>]+>', ' ', text))).strip()
+				if not title or title.lower() in ('all categories', 'categories') or phUrl in seen:
+					continue
+				seen.add(phUrl)
+				links.append((title, phUrl))
+			lists[path] = links
+		return lists[path]

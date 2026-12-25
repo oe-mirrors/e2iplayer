@@ -28,9 +28,11 @@ try:
 	from urlparse import urlsplit, parse_qs
 	from urllib import quote, unquote, urlencode
 	from urllib2 import urlopen  # Python 2: urllib.urlopen() has no timeout argument
+	from htmlentitydefs import name2codepoint
 except ImportError:
 	from urllib.parse import quote, unquote, urlencode, urlsplit, parse_qs
 	from urllib.request import urlopen
+	from html.entities import name2codepoint
 from os.path import join
 from Plugins.Extensions.IPTVPlayer.tools.e2ijs import js_execute
 from Screens.MessageBox import MessageBox
@@ -275,7 +277,7 @@ def fix_escaped_url(text):
 
     def replace_unicode_escapes(match):
         try:
-            return chr(int(match.group(1), 16))
+            return _character(int(match.group(1), 16))
         except Exception:
             return match.group(0)
 
@@ -530,7 +532,9 @@ class XXXParser:
 				entries.append([key, '', value])
 		# slots in AV1 (video_alt_url_codec: 'av1', VIKIPORN 1080p) play on the box with sound only
 		av1 = set(re.findall(r"(video_url|video_alt_url[0-9]*)_codec\s*:\s*'av1'", data))
-		entries = [entry for entry in entries if entry[0] not in av1]
+		# video_alt_url_redirect: '1' = no file, the player opens this address (the site's own page, its login) for a guest
+		redirects = set(re.findall(r"(video_url|video_alt_url[0-9]*)_redirect\s*:\s*'1'", data))
+		entries = [entry for entry in entries if entry[0] not in av1 and entry[0] not in redirects]
 		if not entries:
 			for tag in re.findall(r'<source\b[^>]*>', data):
 				src = self.cm.ph.getSearchGroups(tag, r'''src=["']([^"']+)["']''', 1, True)[0]
@@ -1241,10 +1245,8 @@ class XXXParser:
 			return 'https://www.x3xtube.com'
 		if url.startswith('https://hellmoms.com/'):
 			return 'https://xbabe.com'
-		if url.startswith('https://streamtape.com'):
+		if url.startswith(('https://streamtape.com', 'https://filemoon.sx')):
 			return 'xxxlist.txt'
-		if url.startswith('https://filemoon.sx'):
-			return 'https://filemoon.sx'
 		if url.startswith((
 			'https://doodstream.com', 'https://www.doodstream.com', 'https://dood.pm',
 			'https://dood.la', 'https://www.dood.la', 'https://www.dood.pm',
@@ -1506,8 +1508,8 @@ class XXXParser:
 			return 'https://www.uiporn.com'
 		if url.startswith('https://www.dafreeporn.com'):
 			return 'https://www.dafreeporn.com'
-		if url.startswith('https://www.cuckoldsporn.porn'):
-			return 'https://www.cuckoldsporn.porn'
+		if url.startswith('https://www.cuckoldsporn.com'):
+			return 'https://www.cuckoldsporn.com'
 		if url.startswith('https://some.porn'):
 			return 'https://some.porn'
 		if url.startswith('https://pornxxxvideos.net'):
@@ -2165,18 +2167,20 @@ class XXXParser:
 				r'(https?://[^"\'\s<>]+\.(?:mp4|m3u8)(?:\?[^"\'\s<>]*)?)',
 			]
 			for block in search_blocks:
+				# the best quality of the player first
+				links = [self._pickByHeight([c for c in self._mediaCandidates(block) if not re.search('(?i)hcl1 - en.mp4|trailer|preview', c[1])])]
 				for pat in patterns:
-					for match in re.finditer(pat, block, re.I):
-						videoUrl = match.group(1).replace('\\/', '/').replace('\\u0026', '&')
-						videoUrl = checkhttps(videoUrl)
-						low = videoUrl.lower()
-						if 'hcl1 - en.mp4' in low or 'trailer' in low or 'preview' in low:
-							continue
-						if '.mp4' in low or '.m3u8' in low:
-							meta = {'Referer': url, 'Origin': 'https://faapy.com', 'User-Agent': self.HTTP_HEADER.get('User-Agent', USER_AGENT)}
-							if cookieHeader:
-								meta['Cookie'] = cookieHeader
-							return urlparser.decorateUrl(videoUrl, meta)
+					links.extend(re.findall(pat, block, re.I))
+				for videoUrl in links:
+					videoUrl = checkhttps(videoUrl.replace('\\/', '/').replace('\\u0026', '&'))
+					low = videoUrl.lower()
+					if 'hcl1 - en.mp4' in low or 'trailer' in low or 'preview' in low:
+						continue
+					if '.mp4' in low or '.m3u8' in low:
+						meta = {'Referer': url, 'Origin': 'https://faapy.com', 'User-Agent': self.HTTP_HEADER.get('User-Agent', USER_AGENT)}
+						if cookieHeader:
+							meta['Cookie'] = cookieHeader
+						return urlparser.decorateUrl(videoUrl, meta)
 			return ''
 
 		if parser == 'https://hellporno.com/':
@@ -2373,6 +2377,8 @@ class XXXParser:
 			COOKIEFILE = join(GetCookieDir(), 'camhub.cookie')
 			self.defaultParams = {'use_cookie': True, 'load_cookie': True, 'save_cookie': True, 'cookiefile': COOKIEFILE, 'return_data': True}
 			sts, data = self.getPage(url, 'camhub.cookie', 'camhub.cc', self.defaultParams)
+			if not sts:
+				return ''
 			license_code = self.cm.ph.getSearchGroups(data, '''license_code:.['"]([^"^']+?)['"],''')[0].strip()
 			printDBG('LICENSE: ' + license_code)
 			if not license_code or license_code == '':
@@ -2389,7 +2395,7 @@ class XXXParser:
 					return ''
 			license_code = self.cm.ph.getSearchGroups(data, '''license_code:.['"]([^"^']+?)['"],''')[0].strip()
 			printDBG('LICENSE 2: ' + license_code)
-			videoUrl = self.cm.ph.getSearchGroups(data, '''video_url:.['"]([^"^']+?)['"]''')[0]
+			videoUrl = self._pickByHeight(self._mediaCandidates(data)) or self.cm.ph.getSearchGroups(data, '''video_url:.['"]([^"^']+?)['"]''')[0]
 			if not videoUrl:
 				videoUrl = self.cm.ph.getSearchGroups(data, '''video_alt_url:.['"]([^"^']+?)['"]''')[0]
 			printDBG('Videolink first: ' + videoUrl)
@@ -2413,7 +2419,7 @@ class XXXParser:
 				SetIPTVPlayerLastHostError(_('This entry is only an advert, there is no video.'))
 			elif not videoUrl and 'Video not available' in data:
 				# (youramateurtube.com: many list entries, mostly the ones without a thumbnail, have no file on the site)
-				SetIPTVPlayerLastHostError('The site has no video for this entry ("Video not available").')
+				SetIPTVPlayerLastHostError(_('The site has no video for this entry ("Video not available").'))
 			return videoUrl
 
 		if parser == 'https://pornbolt.com':
@@ -2501,7 +2507,6 @@ class XXXParser:
 			if videoUrls:
 				for item in videoUrls:
 					Url = item['url']
-					Name = item['name']
 					printDBG('Host url: ' + Url)
 					return Url
 			return ''
@@ -2534,6 +2539,13 @@ class XXXParser:
 				if videoUrl:
 					return urlparser.decorateUrl(videoUrl, {'Referer': url, 'User-Agent': self.HTTP_HEADER['User-Agent']})
 			return ''
+
+		if parser == 'https://www.pornhub.com/embed/':
+			viewKey = self.cm.ph.getSearchGroups(url, r'/embed/([0-9a-z]+)', 1, True)[0]
+			return self._pornhubEmbed(viewKey) if viewKey else ''
+
+		if parser == 'https://www.youporn.com/embed/':
+			return self.getResolvedURL(url.replace('/embed/', '/watch/'))
 
 		if parser == 'https://www.tube8.com/embed/':
 			return self.getResolvedURL(url.replace(r"embed/", r""))
@@ -2911,7 +2923,7 @@ class XXXParser:
 
 		if parser == 'https://www.tubewolf.com':
 			COOKIEFILE = join(GetCookieDir(), 'tubewolf.cookie')
-			for _x in range(1, 10):
+			for _x in range(2):
 				self.HTTP_HEADER = self.cm.getDefaultHeader(browser='chrome')
 				self.defaultParams = {'header': self.HTTP_HEADER, 'use_cookie': True, 'load_cookie': True, 'save_cookie': True, 'cookiefile': COOKIEFILE}
 				sts, data = self.get_Page(url)
@@ -2922,6 +2934,7 @@ class XXXParser:
 				if videoUrl:
 					# get_file without the page as Referer redirects to a short placeholder clip
 					return urlparser.decorateUrl(videoUrl, {'Referer': url, 'User-Agent': self.HTTP_HEADER['User-Agent']})
+			return ''
 
 		if parser == 'https://www.youjizz.com':
 			COOKIEFILE = join(GetCookieDir(), 'youjizz.cookie')
@@ -3192,7 +3205,7 @@ class XXXParser:
 						url = 'https://pornorussia.mobi/v/' + page
 				except Exception:
 					printExc()
-			for _x in range(1, 10):
+			for _x in range(2):
 				sts, data = self.getPage(url, 'pornorussia.cookie', 'pornorussia.mobi', self.defaultParams)
 				if not sts:
 					return ''
@@ -3203,22 +3216,24 @@ class XXXParser:
 			return ''
 
 		if parser == 'https://www.3movs.com':
-			COOKIEFILE = join(GetCookieDir(), '3movs.cookie')
-			self.defaultParams = {'use_cookie': True, 'load_cookie': True, 'save_cookie': True, 'cookiefile': COOKIEFILE, 'return_data': True}
 			sts, data = self.cm.getPage(url)
+			if not sts:
+				return ''
 			license_code = self.cm.ph.getSearchGroups(data, '''license_code:.['"]([^"^']+?)['"],''')[0].strip()
-			videoUrl = self.cm.ph.getSearchGroups(data, '''video_alt_url:.['"]([^"^']+?)['"]''')[0].replace(r'\/', '/').replace('&amp;', '&').strip()
-			if '720p' not in videoUrl or not videoUrl:
-				videoUrl = self.cm.ph.getSearchGroups(data, '''video_url:.['"]([^"^']+?)['"]''')[0].replace(r'\/', '/').replace('&amp;', '&').strip()
+			videoUrl = self._pickByHeight(self._mediaCandidates(data.replace(r'\/', '/').replace('&amp;', '&')))
+			if not videoUrl:
+				videoUrl = self.cm.ph.getSearchGroups(data, '''video_alt_url:.['"]([^"^']+?)['"]''')[0].replace(r'\/', '/').replace('&amp;', '&').strip()
+				if '720p' not in videoUrl or not videoUrl:
+					videoUrl = self.cm.ph.getSearchGroups(data, '''video_url:.['"]([^"^']+?)['"]''')[0].replace(r'\/', '/').replace('&amp;', '&').strip()
 			if 'function/0/' in videoUrl:
 				videoUrl = decryptHash(videoUrl, license_code, '16')
 			printDBG('Videolink: ' + videoUrl)
 			return videoUrl
 
 		if parser == 'https://www.camwhoresbay.com':
-			COOKIEFILE = join(GetCookieDir(), 'camwhoresbay.cookie')
-			self.defaultParams = {'use_cookie': True, 'load_cookie': True, 'save_cookie': True, 'cookiefile': COOKIEFILE, 'return_data': True}
 			sts, data = self.cm.getPage(url)
+			if not sts:
+				return ''
 			license_code = self.cm.ph.getSearchGroups(data, '''license_code:.['"]([^"^']+?)['"],''')[0].strip()
 			videoUrls = re.findall("video.{0,5}url.{0,5}'(.*?.mp4/)'", data, re.S)
 			printDBG('Videolink: ' + str(videoUrls))
@@ -3254,9 +3269,11 @@ class XXXParser:
 				return ''
 			license_code = self.cm.ph.getSearchGroups(data, '''license_code:.['"]([^"^']+?)['"],''')[0].strip()
 			printDBG('License code: ' + license_code)
-			videoUrl = self.cm.ph.getSearchGroups(data, '''video_alt_url:.['"]([^"^']+?)['"]''')[0]
-			if '720p' not in videoUrl or not videoUrl:
-				videoUrl = self.cm.ph.getSearchGroups(data, '''video_url:.['"]([^"^']+?)['"]''')[0]
+			videoUrl = self._pickByHeight([(height, link.replace('.mp4/', '.mp4')) for height, link in self._mediaCandidates(data)])
+			if not videoUrl:
+				videoUrl = self.cm.ph.getSearchGroups(data, '''video_alt_url:.['"]([^"^']+?)['"]''')[0]
+				if '720p' not in videoUrl or not videoUrl:
+					videoUrl = self.cm.ph.getSearchGroups(data, '''video_url:.['"]([^"^']+?)['"]''')[0]
 			printDBG('Videolink first: ' + videoUrl)
 			if 'function/0/' in videoUrl:
 				videoUrl = decryptHash(videoUrl, license_code, '16')
@@ -3280,11 +3297,15 @@ class XXXParser:
 				if not url.startswith('https://nudez.com') or (sts and not re.search(r'''video_url:\s*['"]function/0/[^'"]+/get_file/\d+/[0-9a-f]{32}/''', data or '')):
 					break
 				sts, data = self.getPage(url, 'deviants.cookie', 'deviants.com', self.defaultParams)
+			if not sts:
+				return ''
 			license_code = self.cm.ph.getSearchGroups(data, '''license_code:.['"]([^"^']+?)['"],''')[0].strip()
 			printDBG('License code: ' + license_code)
-			videoUrl = self.cm.ph.getSearchGroups(data, '''video_alt_url:.['"]([^"^']+?)['"]''')[0]
-			if '720p' not in videoUrl or not videoUrl:
-				videoUrl = self.cm.ph.getSearchGroups(data, '''video_url:.['"]([^"^']+?)['"]''')[0]
+			videoUrl = self._pickByHeight([(height, (link.split('?')[0] if 'br=' in link else link).replace('.mp4/', '.mp4')) for height, link in self._mediaCandidates(data)])
+			if not videoUrl:
+				videoUrl = self.cm.ph.getSearchGroups(data, '''video_alt_url:.['"]([^"^']+?)['"]''')[0]
+				if '720p' not in videoUrl or not videoUrl:
+					videoUrl = self.cm.ph.getSearchGroups(data, '''video_url:.['"]([^"^']+?)['"]''')[0]
 			printDBG('Videolink first: ' + videoUrl)
 			if 'function/0/' in videoUrl:
 				videoUrl = decryptHash(videoUrl, license_code, '16')
@@ -3314,8 +3335,10 @@ class XXXParser:
 			COOKIEFILE = join(GetCookieDir(), 'cuckoldplacetube.cookie')
 			self.defaultParams = {'use_cookie': True, 'load_cookie': True, 'save_cookie': True, 'cookiefile': COOKIEFILE, 'return_data': True}
 			sts, data = self.getPage(url, 'cuckoldplacetube.cookie', 'cuckoldplacetube.com', self.defaultParams)
+			if not sts:
+				return ''
 			license_code = self.cm.ph.getSearchGroups(data, '''license_code:.['"]([^"^']+?)['"],''')[0].strip()
-			videoUrl = re.findall("video.{1,6}url.{2,4}[']([^@]+?)['],", data, re.S)[-1]
+			videoUrl = self._pickByHeight([(height, link[:-1] if link.endswith('/') else link) for height, link in self._mediaCandidates(data)]) or (re.findall("video.{1,6}url.{2,4}[']([^@]+?)['],", data, re.S) or [''])[-1]
 			printDBG('Videolink first: ' + videoUrl)
 			if 'function/0/' in videoUrl:
 				videoUrl = decryptHash(videoUrl, license_code, '16')
@@ -3329,8 +3352,10 @@ class XXXParser:
 			COOKIEFILE = join(GetCookieDir(), 'amazingcuckold.cookie')
 			self.defaultParams = {'use_cookie': True, 'load_cookie': True, 'save_cookie': True, 'cookiefile': COOKIEFILE, 'return_data': True}
 			sts, data = self.getPage(url, 'amazingcuckold.cookie', 'amazingcuckold.com', self.defaultParams)
+			if not sts:
+				return ''
 			license_code = self.cm.ph.getSearchGroups(data, '''license_code:.['"]([^"^']+?)['"],''')[0].strip()
-			videoUrl = re.findall("video.{1,6}url.{2,4}[']([^@]+?)['],", data, re.S)[-1]
+			videoUrl = self._pickByHeight(self._mediaCandidates(data)) or (re.findall("video.{1,6}url.{2,4}[']([^@]+?)['],", data, re.S) or [''])[-1]
 			printDBG('Videolink first: ' + videoUrl)
 			if 'function/0/' in videoUrl:
 				videoUrl = decryptHash(videoUrl, license_code, '16')
@@ -3343,13 +3368,15 @@ class XXXParser:
 			self.HTTP_HEADER['Referer'] = url
 			self.defaultParams = {'header': self.HTTP_HEADER, 'use_cookie': True, 'load_cookie': True, 'save_cookie': True, 'cookiefile': COOKIEFILE}
 			sts, data = self.getPage(url, 'shareanynudes.cookie', 'shareanynudes.com', self.defaultParams)
+			if not sts:
+				return ''
 			license_code = self.cm.ph.getSearchGroups(data, '''license_code:.['"]([^"^']+?)['"],''')[0].strip()
-			videoUrl = re.findall("video.{1,6}url.{2,4}[']([^@]+?)['],", data, re.S)[-1]
+			videoUrl = self._pickByHeight(self._mediaCandidates(data)) or (re.findall("video.{1,6}url.{2,4}[']([^@]+?)['],", data, re.S) or [''])[-1]
 			printDBG('Videolink first: ' + videoUrl)
 			if 'function/0/' in videoUrl:
 				videoUrl = decryptHash(videoUrl, license_code, '16')
 			printDBG('Videolink second: ' + videoUrl)
-			return urlparser.decorateUrl(videoUrl, {'Referer': url})
+			return urlparser.decorateUrl(videoUrl, {'Referer': url}) if videoUrl else ''
 
 		if parser == 'https://analpornvids.com':
 			COOKIEFILE = join(GetCookieDir(), 'analpornvids.cookie')
@@ -3455,9 +3482,6 @@ class XXXParser:
 				if savedVideo.startswith('//'):
 					savedVideo = 'https:' + savedVideo
 				return urlparser.decorateUrl(savedVideo, {'Referer': url})
-			if not videoUrl:
-				videoUrl = self.cm.ph.getDataBeetwenMarkers(data, 'videoUrl":"', '","', False)[1]
-				videoUrl = videoUrl.replace('\\/', '/').replace('\\u0026', '&')
 			if 'm3u8' in videoUrl:
 				tmp = getDirectM3U8Playlist(videoUrl, checkContent=True, sortWithMaxBitrate=999999999)
 				for item in tmp:
@@ -3491,8 +3515,9 @@ class XXXParser:
 				return ''
 			license_code = self.cm.ph.getSearchGroups(data, r'''license_code':\s['"]([^"^']+?)['"]''')[0]
 			videoUrl = re.findall(r'''video.{,5}url':\s['"]([^"^']+?)['"]''', data, re.S)
-			if videoUrl:
-				videoUrl = self._bestLink(videoUrl)
+			videoUrl = self._bestLink(videoUrl)
+			if not videoUrl:
+				return ''
 			if 'function/0/' in videoUrl:
 				videoUrl = decryptHash(videoUrl, license_code, '16')
 			return urlparser.decorateUrl(videoUrl, {'Referer': url})
@@ -3503,8 +3528,10 @@ class XXXParser:
 			self.HTTP_HEADER['Referer'] = url
 			self.defaultParams = {'header': self.HTTP_HEADER, 'use_cookie': True, 'load_cookie': True, 'save_cookie': True, 'cookiefile': COOKIEFILE}
 			sts, data = self.getPage(url, 'avexxx.cookie', 'avexxx.com', self.defaultParams)
+			if not sts:
+				return ''
 			license_code = self.cm.ph.getSearchGroups(data, r"license_code:\s[']([^']+?)[']")[0].strip()
-			videoUrl = self.cm.ph.getSearchGroups(data, r"video.{0,8}url:\s[']([^']+?)[']")[-1]
+			videoUrl = self._pickByHeight(self._mediaCandidates(data)) or self.cm.ph.getSearchGroups(data, r"video.{0,8}url:\s[']([^']+?)[']")[-1]
 			if 'function/0/' in videoUrl:
 				videoUrl = decryptHash(videoUrl, license_code, '16')
 			HTTP_HEADER = self.cm.getDefaultHeader(browser='chrome')
@@ -3627,8 +3654,10 @@ class XXXParser:
 			self.HTTP_HEADER['Referer'] = url
 			self.defaultParams = {'header': self.HTTP_HEADER, 'use_cookie': True, 'load_cookie': True, 'save_cookie': True, 'cookiefile': COOKIEFILE}
 			sts, data = self.getPage(url, 'morehardporn.cookie', 'morehardporn.com', self.defaultParams)
+			if not sts:
+				return ''
 			license_code = self.cm.ph.getSearchGroups(data, r"license_code:\s[']([^']+?)[']")[0].strip()
-			videoUrl = self.cm.ph.getSearchGroups(data, r"video.{0,8}url:\s[']([^']+?)[']")[-1]
+			videoUrl = self._pickByHeight(self._mediaCandidates(data)) or self.cm.ph.getSearchGroups(data, r"video.{0,8}url:\s[']([^']+?)[']")[-1]
 			if 'function/0/' in videoUrl:
 				videoUrl = decryptHash(videoUrl, license_code, '16')
 			HTTP_HEADER = self.cm.getDefaultHeader(browser='chrome')
@@ -3798,6 +3827,8 @@ class XXXParser:
 			COOKIEFILE = join(GetCookieDir(), 'cambeauties.cookie')
 			self.defaultParams = {'use_cookie': True, 'load_cookie': True, 'save_cookie': True, 'cookiefile': COOKIEFILE, 'return_data': True}
 			sts, data = self.getPage(url, 'cambeauties.cookie', 'cambeauties.com', self.defaultParams)
+			if not sts:
+				return ''
 			videoUrl = ''
 			try:
 				videoUrl = self.cm.ph.getSearchGroups(data, r'''source\ssrc=["']([^"^']+?)["']\stype''', 1, True)[0]
@@ -3876,6 +3907,8 @@ class XXXParser:
 
 		if parser == 'https://www.terk.nl':
 			sts, data = self.get_Page(url)
+			if not sts:
+				return ''
 			videoUrl = self.cm.ph.getSearchGroups(data, '''source.src=['"]([^"^']+?)['"]''')[0]
 			printDBG('VideoLink: ' + videoUrl)
 			if videoUrl:
@@ -3883,7 +3916,7 @@ class XXXParser:
 			else:
 				self.MAIN_URL = 'https://shooshtime.com'
 				license_code = self.cm.ph.getSearchGroups(data, '''license_code:.['"]([^"^']+?)['"],''')[0].strip()
-				videoUrl = self.cm.ph.getSearchGroups(data, '''video_alt_url:.['"]([^"^']+?)['"]''')[0]
+				videoUrl = self._pickByHeight(self._mediaCandidates(data)) or self.cm.ph.getSearchGroups(data, '''video_alt_url:.['"]([^"^']+?)['"]''')[0]
 				if not videoUrl:
 					videoUrl = self.cm.ph.getSearchGroups(data, '''video_url:.['"]([^"^']+?)['"]''')[0]
 				if videoUrl.startswith('/'):
@@ -3900,8 +3933,10 @@ class XXXParser:
 			COOKIEFILE = join(GetCookieDir(), 'hardsexvids.cookie')
 			self.defaultParams = {'use_cookie': True, 'load_cookie': True, 'save_cookie': True, 'cookiefile': COOKIEFILE, 'return_data': True}
 			sts, data = self.getPage(url, 'hardsexvids.cookie', 'hardsexvids.com', self.defaultParams)
+			if not sts:
+				return ''
 			license_code = self.cm.ph.getSearchGroups(data, '''license_code:.['"]([^"^']+?)['"],''')[0].strip()
-			videoUrl = self.cm.ph.getSearchGroups(data, '''video_alt_url:.['"]([^"^']+?)['"]''')[0]
+			videoUrl = self._pickByHeight(self._mediaCandidates(data)) or self.cm.ph.getSearchGroups(data, '''video_alt_url:.['"]([^"^']+?)['"]''')[0]
 			if not videoUrl:
 				videoUrl = self.cm.ph.getSearchGroups(data, '''video_url:.['"]([^"^']+?)['"]''')[0]
 			if videoUrl.startswith('/'):
@@ -4077,7 +4112,7 @@ class XXXParser:
 					return ''
 				return urlparser.decorateUrl(videoUrl, {'Referer': url, 'User-Agent': USER_AGENT})
 			license_code = self.cm.ph.getSearchGroups(data, '''license_code:.['"]([^"^']+?)['"],''')[0].strip()
-			videoUrl = self.cm.ph.getSearchGroups(data, '''video_alt_url:.['"]([^"^']+?)['"]''')[0]
+			videoUrl = self._pickByHeight(self._mediaCandidates(data)) or self.cm.ph.getSearchGroups(data, '''video_alt_url:.['"]([^"^']+?)['"]''')[0]
 			if not videoUrl:
 				videoUrl = self.cm.ph.getSearchGroups(data, '''video_url:.['"]([^"^']+?)['"]''')[0]
 			printDBG('Videolink first: ' + videoUrl)
@@ -4096,46 +4131,44 @@ class XXXParser:
 			if not sts or not data:
 				return ''
 
-			candidates = []
 			patterns = [
 				r'''<source[^>]+src=["']([^"']+?)["']''',
 				r'''(?:file|videoUrl|video_url|videoSource|video_source|mediaUrl|media_url)\s*[:=]\s*["']([^"']+?)["']''',
 				r'''(?:src|url)\s*[:=]\s*["']([^"']+\.(?:m3u8|mp4)(?:\?[^"']*)?)["']''',
-				r'''https?:\/\/[^"'\s<>]+?\.(?:m3u8|mp4)(?:\?[^"'<>
-\s]*)?'''
+				r'''https?:\/\/[^"'\s<>]+?\.(?:m3u8|mp4)(?:\?[^"'<>\s]*)?'''
 			]
-			for pattern in patterns:
-				for match in re.findall(pattern, data, re.I):
-					candidates.append(match)
 
-			iframes = re.findall(r'''<iframe[^>]+src=["']([^"']+?)["']''', data, re.I)
-			for embedUrl in iframes:
+			def firstPlayable(text):
+				# the best quality of a player, else the first address in the order of the patterns
+				links = [self._pickByHeight(self._mediaCandidates(text))]
+				for pattern in patterns:
+					links.extend(re.findall(pattern, text, re.I))
+				for link in links:
+					link = checkhttps(fix_escaped_url(link).replace('&amp;', '&').strip())
+					if link.startswith('/'):
+						link = urljoin(url, link)
+					if '.m3u8' in link.lower() or re.search(r'\.mp4/?(?:\?|$)', link, re.I):
+						return link
+				return ''
+
+			videoUrl = firstPlayable(data)
+			for embedUrl in [] if videoUrl else re.findall(r'''<iframe[^>]+src=["']([^"']+?)["']''', data, re.I):
 				embedUrl = urljoin(url, embedUrl)
 				printDBG('9VIDS iframe: ' + embedUrl)
 				sts2, data2 = self.getPage(embedUrl, '9vids.cookie', '9vids.com', self.defaultParams)
 				if not sts2 or not data2:
 					continue
-				for pattern in patterns:
-					for match in re.findall(pattern, data2, re.I):
-						candidates.append(match)
-
-				scripts = re.findall(r'''<script[^>]+src=["']([^"']+?)["']''', data2, re.I)
-				for scriptUrl in scripts[:8]:
-					scriptUrl = urljoin(embedUrl, scriptUrl)
-					sts3, scriptData = self.getPage(scriptUrl, '9vids.cookie', '9vids.com', self.defaultParams)
-					if sts3 and scriptData:
-						for pattern in patterns:
-							for match in re.findall(pattern, scriptData, re.I):
-								candidates.append(match)
-
-			for videoUrl in candidates:
-				videoUrl = fix_escaped_url(videoUrl).replace('&amp;', '&').strip()
-				videoUrl = checkhttps(videoUrl)
-				if videoUrl.startswith('/'):
-					videoUrl = urljoin(url, videoUrl)
-				if '.m3u8' in videoUrl.lower() or re.search(r'\.mp4(?:\?|$)', videoUrl, re.I):
-					printDBG('9VIDS FINAL: ' + videoUrl)
-					return urlparser.decorateUrl(videoUrl, {'Referer': url, 'Origin': 'https://9vids.com', 'User-Agent': self.HTTP_HEADER.get('User-Agent', USER_AGENT)})
+				videoUrl = firstPlayable(data2)
+				for scriptUrl in [] if videoUrl else re.findall(r'''<script[^>]+src=["']([^"']+?)["']''', data2, re.I)[:8]:
+					sts3, scriptData = self.getPage(urljoin(embedUrl, scriptUrl), '9vids.cookie', '9vids.com', self.defaultParams)
+					videoUrl = firstPlayable(scriptData) if sts3 and scriptData else ''
+					if videoUrl:
+						break
+				if videoUrl:
+					break
+			if videoUrl:
+				printDBG('9VIDS FINAL: ' + videoUrl)
+				return urlparser.decorateUrl(videoUrl, {'Referer': url, 'Origin': 'https://9vids.com', 'User-Agent': self.HTTP_HEADER.get('User-Agent', USER_AGENT)})
 
 			printDBG('9VIDS PARSER: no media URL found')
 			return ''
@@ -4145,8 +4178,10 @@ class XXXParser:
 			COOKIEFILE = join(GetCookieDir(), 'porndr.cookie')
 			self.defaultParams = {'use_cookie': True, 'load_cookie': True, 'save_cookie': True, 'cookiefile': COOKIEFILE, 'return_data': True}
 			sts, data = self.getPage(url, 'porndr.cookie', 'porndr.com', self.defaultParams)
+			if not sts:
+				return ''
 			license_code = self.cm.ph.getSearchGroups(data, '''license_code:\n.+['"]([^"^']+?)['"],''')[0].strip()
-			videoUrl = self.cm.ph.getSearchGroups(data, '''video_url:\n.+[']([^"^']+?)['],''')[0]
+			videoUrl = self._pickByHeight(self._mediaCandidates(data)) or self.cm.ph.getSearchGroups(data, '''video_url:\n.+[']([^"^']+?)['],''')[0]
 			if not videoUrl:
 				videoUrl = self.cm.ph.getSearchGroups(data, '''video_alt_url:\n.+[']([^"^']+?)['],''')[0]
 			printDBG('Videolink first: ' + videoUrl)
@@ -4232,8 +4267,13 @@ class XXXParser:
 			COOKIEFILE = join(GetCookieDir(), 'justporn.cookie')
 			self.defaultParams = {'use_cookie': True, 'load_cookie': True, 'save_cookie': True, 'cookiefile': COOKIEFILE, 'return_data': True}
 			sts, data = self.getPage(url, 'justporn.cookie', 'justporn.com', self.defaultParams)
+			if not sts:
+				return ''
 			license_code = self.cm.ph.getSearchGroups(data, '''license_code:.['"]([^"^']+?)['"],''')[0].strip()
 			printDBG('LICENSE: ' + license_code)
+			videoUrl = self._pickByHeight(self._mediaCandidates(data))
+			if videoUrl:
+				return videoUrl
 			videoUrl = re.findall("video.{,6}url:.[']([^']+?)[']", data, re.S)
 			if videoUrl:
 				printDBG('Video links: ' + str(videoUrl))
@@ -4255,7 +4295,7 @@ class XXXParser:
 				# the sources best first: the first one, all of them for the quality selection
 				links = [link for index, link in enumerate(videoUrl) if link not in videoUrl[:index]]
 				# the extra "1080p" file the page names is missing on the CDN (404): only a source that answers
-				params = {'header': {'User-Agent': self.cm.getDefaultHeader(browser='chrome')['User-Agent'], 'Range': 'bytes=0-1'}}
+				params = {'header': {'User-Agent': self.cm.getDefaultHeader(browser='chrome')['User-Agent']}}
 				while len(links) > 1 and not self._redirectTarget(links[0], params):
 					links = links[1:]
 				return self._bestLink(links[::-1])
@@ -4551,8 +4591,10 @@ class XXXParser:
 			COOKIEFILE = join(GetCookieDir(), 'erogarga.cookie')
 			self.defaultParams = {'use_cookie': True, 'load_cookie': True, 'save_cookie': True, 'cookiefile': COOKIEFILE, 'return_data': True}
 			sts, data = self.getPage(url, 'erogarga.cookie', 'erogarga.com', self.defaultParams)
+			if not sts:
+				return ''
 			# 11.2026: the page carries the mp4 itself (<video class="video-js"><source src="https://<cdn>/<id>/default.mp4">)
-			videoUrl = self.cm.ph.getSearchGroups(data, r'<source\ssrc=["](https:[^"]+?)["]', 1, True)[0] if sts else ''
+			videoUrl = self.cm.ph.getSearchGroups(data, r'<source\ssrc=["](https:[^"]+?)["]', 1, True)[0]
 			if videoUrl:
 				return urlparser.decorateUrl(videoUrl, {'Referer': url})
 			EmbedUrl = self.cm.ph.getSearchGroups(data, 'iframe.+src=["](https:[^"]+)["]', 1, True)[0]
@@ -4621,10 +4663,14 @@ class XXXParser:
 			COOKIEFILE = join(GetCookieDir(), 'xmegadrive.cookie')
 			self.defaultParams = {'use_cookie': True, 'load_cookie': True, 'save_cookie': True, 'cookiefile': COOKIEFILE, 'return_data': True}
 			sts, data = self.getPage(url, 'xmegadrive.cookie', 'xmegadrive.com', self.defaultParams)
+			if not sts:
+				return ''
 			license_code = self.cm.ph.getSearchGroups(data, r"license_code:\s[']([^']+?)[']")[0].strip()
-			videoUrl = self.cm.ph.getSearchGroups(data, '''video_alt_url:.['"]([^"^']+?)['"]''')[0]
-			if '720p' not in videoUrl or not videoUrl:
-				videoUrl = self.cm.ph.getSearchGroups(data, '''video_url:.['"]([^"^']+?)['"]''')[0]
+			videoUrl = self._pickByHeight([(height, link[:-1] if link.endswith('/') else link) for height, link in self._mediaCandidates(data)])
+			if not videoUrl:
+				videoUrl = self.cm.ph.getSearchGroups(data, '''video_alt_url:.['"]([^"^']+?)['"]''')[0]
+				if '720p' not in videoUrl or not videoUrl:
+					videoUrl = self.cm.ph.getSearchGroups(data, '''video_url:.['"]([^"^']+?)['"]''')[0]
 			printDBG('Videolink first: ' + videoUrl)
 			if 'function/0/' in videoUrl:
 				videoUrl = decryptHash(videoUrl, license_code, '16')
@@ -4632,11 +4678,7 @@ class XXXParser:
 			if videoUrl.endswith('/'):
 				videoUrl = videoUrl.rpartition('/')[0]
 			printDBG('Videolink third: ' + videoUrl)
-			try:
-				return urlparser.decorateUrl(videoUrl, {'Referer': url})
-			except Exception:
-				return videoUrl
-			return ''
+			return urlparser.decorateUrl(videoUrl, {'Referer': url}) if videoUrl else ''
 
 		if parser == 'https://xhand.net':
 			printDBG('XHAND PARSER')
@@ -4653,9 +4695,12 @@ class XXXParser:
 			COOKIEFILE = join(GetCookieDir(), 'lesbian8.cookie')
 			self.defaultParams = {'use_cookie': True, 'load_cookie': True, 'save_cookie': True, 'cookiefile': COOKIEFILE, 'return_data': True}
 			sts, data = self.getPage(url, 'lesbian8.cookie', 'lesbian8.com', self.defaultParams)
+			if not sts:
+				return ''
 			license_code = self.cm.ph.getSearchGroups(data, r"license_code:\s[']([^']+?)[']")[0].strip()
-			rnd = re.search("rnd:.[']([0-9]+)[']", data).group(1)
-			videoUrl = re.findall("video.{1,6}url.{2,4}[']([^@]+?)[']", data, re.S)[-1]
+			videoUrl = self._pickByHeight(self._mediaCandidates(data)) or (re.findall("video.{1,6}url.{2,4}[']([^@]+?)[']", data, re.S) or [''])[-1]
+			if not videoUrl:
+				return ''
 			printDBG('Videolink first: ' + videoUrl)
 			if 'function/0/' in videoUrl:
 				videoUrl = decryptHash(videoUrl, license_code, '16')
@@ -4783,7 +4828,6 @@ class XXXParser:
 			self.defaultParams = {'use_cookie': True, 'load_cookie': True, 'save_cookie': True, 'cookiefile': COOKIEFILE, 'return_data': True}
 			sts, data = self.getPage(url, 'fitporn.cookie', 'fitporn.com', self.defaultParams)
 			license_code = self.cm.ph.getSearchGroups(data, '''license_code:.['"]([^"^']+?)['"],''')[0].strip()
-			rnd = re.search("rnd:.[']([0-9]+)[']", data).group(1)
 			try:
 				videoUrl = re.findall("video.{1,6}url.{2,4}['](f[^@]+?)['],", data, re.S)[-1]
 				printDBG('Videolink first: ' + videoUrl)
@@ -4857,9 +4901,7 @@ class XXXParser:
 			if not real_url.startswith('http'):
 				printDBG("FAPALITY: incorrect redirect URL")
 				return []
-			if real_url:
-				return urlparser.decorateUrl(real_url, {'Referer': url})
-			return real_url
+			return urlparser.decorateUrl(real_url, {'Referer': url})
 
 		if parser == 'https://homemade.xxx':
 			printDBG('HOMEMADE PARSER')
@@ -4902,14 +4944,16 @@ class XXXParser:
 			COOKIEFILE = join(GetCookieDir(), 'porngem.cookie')
 			self.defaultParams = {'use_cookie': True, 'load_cookie': True, 'save_cookie': True, 'cookiefile': COOKIEFILE, 'return_data': True}
 			sts, data = self.getPage(url, 'porngem.cookie', 'porngem.com', self.defaultParams)
+			if not sts:
+				return ''
 			license_code = self.cm.ph.getSearchGroups(data, "license_code:.[']([^']+?)['],")[0].strip()
 			try:
-				videoUrl = re.findall("video.{1,6}url.{2,4}[']([^']+?)[']", data, re.S)[-1]
+				videoUrl = self._pickByHeight(self._mediaCandidates(data)) or re.findall("video.{1,6}url.{2,4}[']([^']+?)[']", data, re.S)[-1]
 				printDBG('Videolink first: ' + videoUrl)
 			except Exception:
 				embedUrl = re.search('iframe.+src=["]([a-z:/0-9.]+?)["]', data).group(1)
 				sts, data2 = self.get_Page(embedUrl)
-				videoUrl = re.findall("video.{1,6}url.{2,4}[']([^']+?)[']", data2, re.S)[-1]
+				videoUrl = self._pickByHeight(self._mediaCandidates(data2)) or re.findall("video.{1,6}url.{2,4}[']([^']+?)[']", data2, re.S)[-1]
 			if 'function/0/' in videoUrl:
 				videoUrl = decryptHash(videoUrl, license_code, '16')
 				printDBG('Videolink second: ' + videoUrl)
@@ -4992,13 +5036,17 @@ class XXXParser:
 			COOKIEFILE = join(GetCookieDir(), 'tabootube.cookie')
 			self.defaultParams = {'use_cookie': True, 'load_cookie': True, 'save_cookie': True, 'cookiefile': COOKIEFILE, 'return_data': True}
 			sts, data = self.getPage(url, 'tabootube.cookie', 'tabootube.xxx', self.defaultParams)
+			if not sts:
+				return ''
 			EmbedUrl = self.cm.ph.getSearchGroups(data, r'embedUrl":\s["]([^"]+?)["],', 1, True)[0]
 			printDBG('Embed URL: ' + EmbedUrl)
 			sts, data = self.get_Page(EmbedUrl)
 			if not sts:
 				return ''
 			license_code = self.cm.ph.getSearchGroups(data, r"license_code:\s[']([^']+?)[']")[0].strip()
-			videoUrl = re.findall("video.{1,6}url.{2,4}[']([^@']+?e)[']", data, re.S)[0]
+			videoUrl = self._pickByHeight(self._mediaCandidates(data)) or (re.findall("video.{1,6}url.{2,4}[']([^@']+?e)[']", data, re.S) or [''])[0]
+			if not videoUrl:
+				return ''
 			printDBG('Videolink first: ' + videoUrl)
 			if 'function/0/' in videoUrl:
 				videoUrl = decryptHash(videoUrl, license_code, '16')
@@ -5069,15 +5117,16 @@ class XXXParser:
 			self.HTTP_HEADER['Referer'] = url
 			self.defaultParams = {'header': self.HTTP_HEADER, 'use_cookie': True, 'load_cookie': True, 'save_cookie': True, 'cookiefile': COOKIEFILE}
 			sts, data = self.getPage(url, 'pornekip.cookie', 'pornekip.com', self.defaultParams)
+			if not sts:
+				return ''
 			embedUrl = self.cm.ph.getSearchGroups(data, 'iframe.{,30}src=["]([^"]+?)["]')[0]
 			printDBG('EMBED URL (IF NEED): ' + embedUrl)
 			license_code = self.cm.ph.getSearchGroups(data, r"license_code:\s[']([^']+?)[']")[0].strip()
-			rnd = re.search("rnd:.[']([0-9]+)[']", data).group(1)
-			videoUrl = self.cm.ph.getSearchGroups(data, "video_url:.[']([^']+?)[']")[-1]
+			videoUrl = self._pickByHeight(self._mediaCandidates(data)) or self.cm.ph.getSearchGroups(data, "video_url:.[']([^']+?)[']")[-1]
 			if 'function/0/' in videoUrl:
 				videoUrl = decryptHash(videoUrl, license_code, '16')
 			printDBG('videoURL: ' + videoUrl)
-			return urlparser.decorateUrl(videoUrl, {'Referer': url})
+			return urlparser.decorateUrl(videoUrl, {'Referer': url}) if videoUrl else ''
 
 		if parser == 'https://www.sexocean.net':
 			printDBG('SEXOCEAN PARSER')
@@ -5114,13 +5163,7 @@ class XXXParser:
 			except Exception:
 				return ''
 			sources = ((obj.get('playerData') or {}).get('sources')) or []
-			videoUrl = ''
-			for s in sources:
-				if isinstance(s, dict) and s.get('quality') == '720p':
-					videoUrl = s.get('src', '')
-					break
-			if not videoUrl and sources and isinstance(sources[0], dict):
-				videoUrl = sources[0].get('src', '')
+			videoUrl = self._pickByHeight([(self._labelHeight('%s' % s.get('quality', '')), s['src']) for s in sources if isinstance(s, dict) and s.get('src')])
 			if not videoUrl:
 				return ''
 			if videoUrl.startswith('//'):
@@ -5137,7 +5180,7 @@ class XXXParser:
 			sts, data = self.getPage(url, 'fetishshrine.cookie', 'fetishshrine.com', self.defaultParams)
 			if not sts:
 				return ''
-			videoUrl = self.cm.ph.getSearchGroups(data, r"video_url:\s[']([^']+\.mp4[^']*)[']")[-1]
+			videoUrl = self._pickByHeight(self._mediaCandidates(data)) or self.cm.ph.getSearchGroups(data, r"video_url:\s[']([^']+\.mp4[^']*)[']")[-1]
 			if not videoUrl:
 				return ''
 			printDBG('videoURL: ' + videoUrl)
@@ -5169,9 +5212,10 @@ class XXXParser:
 			self.HTTP_HEADER['Referer'] = url
 			self.defaultParams = {'header': self.HTTP_HEADER, 'use_cookie': True, 'load_cookie': True, 'save_cookie': True, 'cookiefile': COOKIEFILE}
 			sts, data = self.getPage(url, 'uiporn.cookie', 'uiporn.com', self.defaultParams)
+			if not sts:
+				return ''
 			license_code = self.cm.ph.getSearchGroups(data, r"license_code:\s[']([^']+?)[']")[0].strip()
-			rnd = re.search(r"rnd:.[']([0-9]+)[']", data).group(1)
-			videoUrl = self.cm.ph.getSearchGroups(data, r"video_url:\s[']([^']+?)[']")[-1]
+			videoUrl = self._pickByHeight(self._mediaCandidates(data)) or self.cm.ph.getSearchGroups(data, r"video_url:\s[']([^']+?)[']")[-1]
 			printDBG('videoURL: ' + videoUrl)
 			HTTP_HEADER = self.cm.getDefaultHeader(browser='chrome')
 			HTTP_HEADER['Referer'] = url
@@ -5193,7 +5237,6 @@ class XXXParser:
 			embedUrl = re.search('iframe.{,30}src=["]([a-z:/0-9.]+?)["]', data).group(1)
 			sts, data2 = self.get_Page(embedUrl)
 			license_code = self.cm.ph.getSearchGroups(data2, r"license_code:\s[']([^']+?)[']")[0].strip()
-			rnd = re.search("rnd:.[']([0-9]+)[']", data2).group(1)
 			videoUrl = re.findall("video.{1,6}url.{2,4}['](f[^@]+?|http[^']+?)[']", data2, re.S)[-1]
 			printDBG('Videolink first: ' + videoUrl)
 			if 'function/0/' in videoUrl:
@@ -5317,7 +5360,7 @@ class XXXParser:
 			if not sts:
 				return ''
 			license_code = self.cm.ph.getSearchGroups(data, r"license_code:\s[']([^']+?)[']")[0].strip()
-			videoUrl = self.cm.ph.getSearchGroups(data, r"video.{,5}url.{0,1}:\s[']([^']+?)[']")[-1]
+			videoUrl = self._pickByHeight(self._mediaCandidates(data)) or self.cm.ph.getSearchGroups(data, r"video.{,5}url.{0,1}:\s[']([^']+?)[']")[-1]
 			if 'function/0/' in videoUrl:
 				videoUrl = decryptHash(videoUrl, license_code, '16')
 			printDBG('videoURL: ' + videoUrl)
@@ -5556,7 +5599,7 @@ class XXXParser:
 			if 'openload' in embedUrl:
 				msg = _('THIS VIDEO HAS BEEN REMOVED DUE TO COPYRIGHT INFRINGEMENT.\n PLEASE CHOOSE ANOTHER ONE!')
 				self.sessionEx.waitForFinishOpen(MessageBox, msg, type=MessageBox.TYPE_INFO)
-				return self.listsItems(-1, self.MAIN_URL, 'PORN4DAYS')
+				return ''
 			# the page names up to four mirrors (SERVER1_URL..): turbovidhls, direct files, streamtape, doodstream ...
 			servers = [s for s in re.findall(r'SERVER\d_URL\s*=\s*"([^"]+)"', data) if s]
 			if embedUrl and embedUrl not in servers:
@@ -5709,7 +5752,6 @@ class XXXParser:
 			self.defaultParams = {'header': self.HTTP_HEADER, 'use_cookie': True, 'load_cookie': True, 'save_cookie': True, 'cookiefile': COOKIEFILE}
 			sts, data = self.getPage(url, 'juicyvid.cookie', 'juicyvid.com', self.defaultParams)
 			license_code = self.cm.ph.getSearchGroups(data, r"license_code:\s[']([^']+?)[']")[0].strip()
-			rnd = re.search("rnd:.[']([0-9]+)[']", data).group(1)
 			videoUrl = re.findall(r"video.{,5}url.{0,1}:\s[']([^']+?)[']", data, re.S)
 			if videoUrl:
 				printDBG('Video links: ' + str(videoUrl))
@@ -5819,11 +5861,12 @@ class XXXParser:
 			self.HTTP_HEADER['Referer'] = url
 			self.defaultParams = {'header': self.HTTP_HEADER, 'use_cookie': True, 'load_cookie': True, 'save_cookie': True, 'cookiefile': COOKIEFILE}
 			sts, data = self.getPage(url, 'inxxx.cookie', 'inxxx.com', self.defaultParams)
+			if not sts:
+				return ''
 			license_code = self.cm.ph.getSearchGroups(data, r"license_code:\s[']([^']+?)[']")[0].strip()
-			videoUrl = re.findall(r"video.{,5}url.{0,1}:\s[']([^']+?)['],.{,15}postfix", data, re.S)
-			if videoUrl:
-				printDBG('Video links: ' + str(videoUrl))
-				videoUrl = videoUrl[0]
+			videoUrl = self._pickByHeight(self._mediaCandidates(data)) or (re.findall(r"video.{,5}url.{0,1}:\s[']([^']+?)['],.{,15}postfix", data, re.S) or [''])[0]
+			if not videoUrl:
+				return ''
 			if 'function/0/' in videoUrl:
 				videoUrl = decryptHash(videoUrl, license_code, '16')
 			printDBG('videoURL: ' + videoUrl)
@@ -5881,9 +5924,8 @@ class XXXParser:
 			COOKIEFILE = join(GetCookieDir(), 'whoreshub.cookie')
 			self.defaultParams = {'use_cookie': True, 'load_cookie': True, 'save_cookie': True, 'cookiefile': COOKIEFILE, 'return_data': True}
 			sts, data = self.getPage(url, 'whoreshub.cookie', 'whoreshub.com', self.defaultParams)
-			rnd = re.search("rnd:.[']([0-9]+)[']", data).group(1)
-			refID = self.cm.ph.getSearchGroups(data, '''og:image".content=["]([^@]+?)[/]contents''')[0]
-			printDBG('REFID: ' + str(refID))
+			if not sts:
+				return ''
 			license_code = self.cm.ph.getSearchGroups(data, '''license_code:.['"]([^"^']+?)['"],''')[0]
 			videoUrl = re.findall("video.{1,6}url.{1,3}[']([^']+?)[']", data, re.S)
 			videoUrl = self._bestLink(videoUrl)
@@ -5891,17 +5933,7 @@ class XXXParser:
 			if 'function/0/' in videoUrl:
 				videoUrl = decryptHash(videoUrl, license_code, '16')
 			printDBG('Videolink second: ' + videoUrl)
-			try:
-				return urlparser.decorateUrl(videoUrl, {'Referer': url})
-			except Exception:
-				videoID = re.search("file.{9,35}[/]([^']+?)[_]", videoUrl).group(1)
-				printDBG('Fetched videoID: ' + str(videoID))
-				token = re.search("1[/]([^']+?)[/]", videoUrl).group(1)
-				printDBG('Fetched Token: ' + str(token))
-				videoUrl = refID + '/contents/videos/' + videoID + '.mp4?expires=' + rnd + '&token=' + token
-				printDBG('Videolink third: ' + videoUrl)
-				return urlparser.decorateUrl(videoUrl, {'Referer': url})
-			return ''
+			return urlparser.decorateUrl(videoUrl, {'Referer': url}) if videoUrl else ''
 
 		if parser == 'https://veporn.com':
 			# VEPORN-clips stores the direct cdnUrl (an actual .mp4 file) as the
@@ -5942,33 +5974,32 @@ class XXXParser:
 			COOKIEFILE = join(GetCookieDir(), 'pornxp.cookie')
 			self.defaultParams = {'use_cookie': True, 'load_cookie': True, 'save_cookie': True, 'cookiefile': COOKIEFILE, 'return_data': True}
 			sts, data = self.getPage(url, 'pornxp.cookie', 'pornxp.org', self.defaultParams)
+			if not sts:
+				return ''
 			videoUrl = re.findall('source.src=["]([^"]+?)["].title', data, re.S)
 			printDBG('Links: ' + str(videoUrl))
-			videoUrl = "https:" + self._bestLink(videoUrl)
+			videoUrl = self._bestLink(videoUrl)
 			printDBG('LEGJOBB LINK: ' + str(videoUrl))
-			return videoUrl
+			return 'https:' + videoUrl if videoUrl else ''
 
 		if parser == 'https://pornoflix.com':
 			COOKIEFILE = join(GetCookieDir(), 'pornoflix.cookie')
 			self.defaultParams = {'use_cookie': True, 'load_cookie': True, 'save_cookie': True, 'cookiefile': COOKIEFILE, 'return_data': True}
 			sts, data = self.getPage(url, 'pornoflix.cookie', 'pornoflix.com', self.defaultParams)
+			if not sts:
+				return ''
 			videoUrl = self.cm.ph.getSearchGroups(data, '''"contentUrl":"(https?://[^"]+?)"''')[0]
 			if videoUrl:
 				return videoUrl
-			videoUrl = re.findall('source.src=["]([^"]+?)["].type', data, re.S)
-			try:
-				videoUrl = self._bestLink(videoUrl)
+			videoUrl = self._bestLink(re.findall('source.src=["]([^"]+?)["].type', data, re.S))
+			if videoUrl:
 				return videoUrl
-			except Exception:
-				headUrl = re.search('id="player.+\n.+src=["]([^"]+?)["]', data).group(1)
-				sts, data2 = self.get_Page(headUrl)
-				if not sts:
-					return ''
-				videoUrls = re.findall("a.href=[']([^']+?)[']", data2, re.S)
-				videoUrl = self._bestLink(videoUrls)
-				videoUrl = 'https:' + videoUrl
-				return videoUrl
-			return ''
+			headUrl = self.cm.ph.getSearchGroups(data, 'id="player.+\n.+src=["]([^"]+?)["]')[0]
+			sts, data2 = self.get_Page(headUrl) if headUrl else (False, '')
+			if not sts:
+				return ''
+			videoUrl = self._bestLink(re.findall("a.href=[']([^']+?)[']", data2, re.S))
+			return 'https:' + videoUrl if videoUrl else ''
 
 		if parser == 'https://pornyteen.com':
 			COOKIEFILE = join(GetCookieDir(), 'pornyteen.cookie')
@@ -6082,7 +6113,7 @@ class XXXParser:
 			sts, data = self.getPage(url, 'analdin.cookie', 'analdin.com', self.defaultParams)
 			if not sts:
 				return ''
-			videoUrl = self.cm.ph.getSearchGroups(data, r'''video_url:\s*['"]([^"^']+?)['"]''')[0].replace(r'\/', '/')
+			videoUrl = self._pickByHeight(self._mediaCandidates(data.replace(r'\/', '/'))) or self.cm.ph.getSearchGroups(data, r'''video_url:\s*['"]([^"^']+?)['"]''')[0].replace(r'\/', '/')
 			if videoUrl.startswith('/'):
 				videoUrl = 'https://www.analdin.com' + videoUrl
 			if not videoUrl:
@@ -6120,8 +6151,7 @@ class XXXParser:
 			if not sts:
 				return ''
 			videoUrl = self.cm.ph.getSearchGroups(data, '''mp4.+:['"]([^"^']+?)['"]''', 1, True)[0]
-			if videoUrl.startswith('/'):
-				videoUrl = self.MAIN_URL + videoUrl
+			videoUrl = urljoin(url, videoUrl) if videoUrl else ''  # (MAIN_URL may be another site's: RUNPORN, 4TUBE link here)
 			printDBG('This is the end: ' + videoUrl)
 			return videoUrl
 
@@ -6166,7 +6196,9 @@ class XXXParser:
 			if not sts:
 				return ''
 			url = self.cm.ph.getDataBeetwenMarkers(data, "'hls': '", "'", False)[1]
-			if 'm3u8' not in url:
+			if 'm3u8' in url:
+				videoUrl = url
+			else:
 				videoUrl = base64.b64decode(url)
 				videoUrl = videoUrl.decode("utf-8")
 				printDBG('Decoded Link: ' + str(videoUrl))
@@ -6516,7 +6548,7 @@ class XXXParser:
 			if not sts:
 				return ''
 			license_code = self.cm.ph.getSearchGroups(data, '''license_code:.['"]([^"^']+?)['"],''')[0].strip()
-			videoUrl = self.cm.ph.getSearchGroups(data, '''video_alt_url:.['"]([^"^']+?)['"]''')[0]
+			videoUrl = self._pickByHeight(self._mediaCandidates(data)) or self.cm.ph.getSearchGroups(data, '''video_alt_url:.['"]([^"^']+?)['"]''')[0]
 			if not videoUrl:
 				videoUrl = self.cm.ph.getSearchGroups(data, '''video_url:.['"]([^"^']+?)['"]''')[0]
 			if videoUrl.startswith('/'):
@@ -6720,7 +6752,7 @@ class XXXParser:
 			data2 = self.cm.ph.getDataBeetwenMarkers(data, 'var flashvars', '}', False)[1]
 			if data2:
 				printDBG('Host data2:%s' % data2)
-				return self.cm.ph.getSearchGroups(data2, r'''video_url:\s*?['"]([^"^']+?)['"]''')[0].replace('&amp;', '&')
+				return (self._pickByHeight(self._mediaCandidates(data)) or self.cm.ph.getSearchGroups(data2, r'''video_url:\s*?['"]([^"^']+?)['"]''')[0]).replace('&amp;', '&')
 			videoPage = self.cm.ph.getSearchGroups(data, '''file: ['"]([^"^']+?)['"]''')[0]
 			if videoPage:
 				printDBG('Host data file:%s' % videoPage)
@@ -6734,14 +6766,14 @@ class XXXParser:
 			if not sts:
 				return ''
 			license_code = self.cm.ph.getSearchGroups(data, r'''license_code\s*?:\s*?['"]([^"^']+?)['"]''')[0]
-			videoUrl = self.cm.ph.getSearchGroups(data, r'''video_alt_url\s*?:\s*?['"]([^"^']+?)['"]''')[0]
+			videoUrl = self._pickByHeight(self._mediaCandidates(data)) or self.cm.ph.getSearchGroups(data, r'''video_alt_url\s*?:\s*?['"]([^"^']+?)['"]''')[0]
 			if 'login' in videoUrl or '' == videoUrl:
 				videoUrl = self.cm.ph.getSearchGroups(data, r'''video_url\s*?:\s*?['"]([^"^']+?)['"]''')[0]
 			printDBG('Host license_code: %s' % license_code)
 			printDBG('Host video_url: %s' % videoUrl)
 			if 'function/0/' in videoUrl:
 				videoUrl = decryptHash(videoUrl, license_code, '16')
-			return urlparser.decorateUrl(videoUrl, {'Referer': url})
+			return urlparser.decorateUrl(videoUrl, {'Referer': url}) if videoUrl else ''
 
 		if parser == 'https://porngo.com':
 			COOKIEFILE = join(GetCookieDir(), 'porngo.cookie')
@@ -6896,7 +6928,6 @@ class XXXParser:
 				return ''
 			license_code = self.cm.ph.getSearchGroups(data, r'''license_code\s*?:\s*?['"]([^"^']+?)['"]''')[0]
 			videoUrl = self.cm.ph.getSearchGroups(data, r'''video_url\s*?:\s*?['"]([^"^']+?)['"]''')[0]
-			videoUrl = self.cm.ph.getSearchGroups(data, r'''video_url\s*?:\s*?['"]([^"^']+?)['"]''')[0]
 			printDBG('Host license_code: %s' % license_code)
 			printDBG('Host video_url: %s' % videoUrl)
 			if 'function/0/' in videoUrl:
@@ -6916,7 +6947,7 @@ class XXXParser:
 			if not sts:
 				return ''
 			license_code = self.cm.ph.getSearchGroups(data, r'''license_code\s*?:\s*?['"]([^"^']+?)['"]''')[0]
-			videoUrl = self.cm.ph.getSearchGroups(data, r'''video_url\s*?:\s*?['"]([^"^']+?)['"]''')[0]
+			videoUrl = self._pickByHeight(self._mediaCandidates(data)) or self.cm.ph.getSearchGroups(data, r'''video_url\s*?:\s*?['"]([^"^']+?)['"]''')[0]
 			if 'function/0/' in videoUrl:
 				videoUrl = decryptHash(videoUrl, license_code, '16')
 			printDBG('Final Url: ' + videoUrl)
@@ -6929,7 +6960,7 @@ class XXXParser:
 			sts, data = self.get_Page(url)
 			if not sts:
 				return ''
-			videoUrl = self.cm.ph.getDataBeetwenMarkers(data, "video_url: '", "/',", False)[1]
+			videoUrl = self._pickByHeight([(height, link.rstrip('/')) for height, link in self._mediaCandidates(data)]) or self.cm.ph.getDataBeetwenMarkers(data, "video_url: '", "/',", False)[1]
 			printDBG('VideoLink: ' + videoUrl)
 			return videoUrl
 
@@ -7039,10 +7070,8 @@ class XXXParser:
 			return '' if not sts else strwithmeta(self.cm.meta['url'], {'User-Agent': self.HTTP_HEADER['User-Agent'], 'Referer': url})  #
 
 		if parser == 'https://xcum.com':
-			COOKIEFILE = join(GetCookieDir(), 'xcum.cookie')
 			self.HTTP_HEADER = self.cm.getDefaultHeader(browser='chrome')
 			self.HTTP_HEADER['Referer'] = url
-			self.defaultParams = {'header': self.HTTP_HEADER, 'use_cookie': True, 'load_cookie': True, 'save_cookie': True, 'cookiefile': COOKIEFILE}
 			sts, data = self.cm.getPage(url)
 			if not sts:
 				return ''
@@ -7065,7 +7094,7 @@ class XXXParser:
 			if not sts:
 				return []
 			license_code = self.cm.ph.getSearchGroups(data, r'''license_code\s*?:\s*?['"]([^"^']+?)['"]''')[0]
-			videoUrl = self.cm.ph.getSearchGroups(data, r'''video_alt_url\s*?:\s*?['"]([^"^']+?)['"]''')[0]
+			videoUrl = self._pickByHeight(self._mediaCandidates(data)) or self.cm.ph.getSearchGroups(data, r'''video_alt_url\s*?:\s*?['"]([^"^']+?)['"]''')[0]
 			if videoUrl == '':
 				videoUrl = self.cm.ph.getSearchGroups(data, r'''video_url\s*?:\s*?['"]([^"^']+?)['"]''')[0]
 			if url.startswith('https://www.sexvid.xxx'):
@@ -7078,15 +7107,6 @@ class XXXParser:
 				videoUrl = decryptHash(videoUrl, license_code, '16')
 			return urlparser.decorateUrl(videoUrl, {'Referer': url, 'User-Agent': self.HTTP_HEADER['User-Agent']})
 
-		# This SPANKBANG block used to sit AFTER the generic fallback fetch below
-		# (query_data = {...}). That fallback is unconditional - it runs for any
-		# parser that reaches this point in the function - and its raw request
-		# (no Referer/Cookie) sometimes threw an exception for spankbang.com,
-		# which returned immediately and never reached this block at all. That
-		# is exactly why some videos silently had "no valid link": it depended on
-		# whether the earlier, irrelevant generic pre-fetch happened to succeed
-		# or throw, not on anything about the video itself. Moved here so this
-		# block always runs for spankbang.com regardless of that fallback.
 		if parser == 'https://beeg.com':
 			vid = self.cm.ph.getSearchGroups(url, r'beeg\.com/-?0*([0-9]+)')[0] or url.rstrip('/').rsplit('/', 1)[-1]
 			self.HTTP_HEADER = self.cm.getDefaultHeader(browser='chrome')
@@ -7149,7 +7169,7 @@ class XXXParser:
 			if not sts:
 				return ''
 			license_code = self.cm.ph.getSearchGroups(data, '''license_code:.['"]([^"^']+?)['"],''', 1, True)[0].strip()
-			videoUrl = self.cm.ph.getSearchGroups(data, '''video_alt_url:.['"]([^"^']+?)['"]''', 1, True)[0]
+			videoUrl = self._pickByHeight(self._mediaCandidates(data)) or self.cm.ph.getSearchGroups(data, '''video_alt_url:.['"]([^"^']+?)['"]''', 1, True)[0]
 			if not videoUrl:
 				videoUrl = self.cm.ph.getSearchGroups(data, '''video_url:.['"]([^"^']+?)['"]''', 1, True)[0]
 			if videoUrl and 'function/0/' in videoUrl and license_code:
@@ -8027,9 +8047,10 @@ class XXXParser:
 				if not candidates:
 					printDBG('SPANKBANG: stream API returned no usable URLs')
 					return ''
-				candidates.sort(key=lambda x: (0 if '.m3u8' in str(x[1]).lower() else 1, x[0]))
-				videoUrl = str(candidates[0][1]).replace('\\/', '/')
-				printDBG('SPANKBANG selected stream [%s]: %s' % (candidates[0][0], videoUrl))
+				candidates = [(key2, str(value).replace('\\/', '/')) for key2, value in candidates]
+				playlists = sorted(c for c in candidates if '.m3u8' in c[1].lower())
+				videoUrl = playlists[0][1] if playlists else self._pickByHeight([(self._labelHeight(key2), value) for key2, value in candidates])
+				printDBG('SPANKBANG selected stream: ' + videoUrl)
 
 			meta = {'Referer': url, 'Origin': 'https://spankbang.com', 'User-Agent': self.HTTP_HEADER.get('User-Agent', USER_AGENT)}
 			if '.m3u8' in videoUrl.lower():
@@ -8041,23 +8062,19 @@ class XXXParser:
 					return finalUrl
 			return urlparser.decorateUrl(videoUrl, meta)
 
-		query_data = {'url': url, 'use_host': False, 'use_cookie': False, 'use_post': False, 'return_data': True}
-		if parser == 'https://anacams.com':
-			# Cloudflare answers IPv6 with error 1034: the host's getPage fetches IPV4_ONLY_SITES over IPv4
-			sts, data = self.cm.getPage(url)
+		if parser in ('https://www.ah-me.com', 'https://www.homemoviestube.com', 'https://www.homepornking.com', 'https://anacams.com', 'https://hentaigasm.com',
+				'https://www.katestube.com', 'https://alpha.tnaflix.com', 'https://www.faphub.xxx', 'https://www.xvideos.com', 'https://embed.redtube.com',
+				'https://m.tube8.com', 'https://m.pornhub.com', 'https://www.pornhat.com/', 'https://www.drtuber.com', 'https://vidlox.tv', 'https://xxxkingtube.com',
+				'https://www.flyflv.com', 'https://porndig.com', 'https://sexkino.to'):
+			# the page of the sites below that need nothing special for it, the others load theirs themselves
+			sts, data = self.cm.getPage(url, {'timeout': 20})
 			if not sts:
 				printDBG('Host getResolvedURL query error')
-				return videoUrl
-		else:
-			try:
-				data = self.cm.getURLRequestData(query_data)
-			except Exception:
-				printDBG('Host getResolvedURL query error')
-				return videoUrl
+				return ''
 
 		if parser == 'https://www.ah-me.com':
 			license_code = self.cm.ph.getSearchGroups(data, '''license_code:.['"]([^"^']+?)['"],''')[0]
-			videoUrl = self.cm.ph.getSearchGroups(data, '''video_url:.['"]([^"^']+?)['"]''')[0]
+			videoUrl = self._pickByHeight(self._mediaCandidates(data)) or self.cm.ph.getSearchGroups(data, '''video_url:.['"]([^"^']+?)['"]''')[0]
 			printDBG('Videolink first: ' + videoUrl)
 			if 'function/0/' in videoUrl:
 				videoUrl = decryptHash(videoUrl, license_code, '16')
@@ -8189,7 +8206,10 @@ class XXXParser:
 					break
 			printDBG('VideoSection V10 license_code: ' + ('FOUND' if license_code else ''))
 
-			video_candidates = []
+			# the best quality of the page's own player; the <source> tags of the page may be live cams, previews or pictures
+			picked = self._pickByHeight([(height, link.split('/?br')[0].replace('.mp4/', '.mp4')) for height, link in self._mediaCandidates(data)
+				if not re.search(r'growcdnssedge|heat-preview|/static/img/|\.svg', link)])
+			video_candidates = [picked] if picked else []
 			patterns = (
 				r'''video_url\s*:\s*['"]([^'"]+)['"]''',
 				r'''video_alt_url\s*:\s*['"]([^'"]+)['"]''',
@@ -8323,7 +8343,7 @@ class XXXParser:
 			printDBG('VIDEOSECTION PARSER V11 dynamic stream scan')
 
 			def _v11_clean(value):
-				value = (value or '').strip().replace(r'\\/', '/')
+				value = (value or '').strip().replace(r'\/', '/')
 				value = value.replace('\\u002F', '/').replace('\\u002f', '/')
 				value = value.replace('\\u003A', ':').replace('\\u003a', ':')
 				value = value.replace('&amp;', '&')
@@ -8476,10 +8496,6 @@ class XXXParser:
 				videoUrl = mainUrl.replace('\\u002D', '-').replace('\\-', '-')
 				videoUrl = videoUrl.replace('m3u8\\', 'm3u8').replace('\\u003D', '=')
 				printDBG('Fixed address ' + videoUrl)
-				videoUrl2 = strwithmeta(videoUrl)
-				if sts and videoUrl2.meta.get('status_code', 0) in [410, 404]:
-					self.sessionEx.waitForFinishOpen(MessageBox, _('HIDDEN CAM SHOW IN PROGRESS. TRY AGAIN LATER!'), type=MessageBox.TYPE_INFO, timeout=30)
-					return ''
 				if self.cm.isValidUrl(videoUrl):
 					try:
 						tmp = getDirectM3U8Playlist(videoUrl)
@@ -8526,7 +8542,7 @@ class XXXParser:
 		if parser == 'https://www.katestube.com':
 			data2 = self.cm.ph.getDataBeetwenMarkers(data, 'var flashvars', '}', False)[1]
 			printDBG('Fetched data: ' + data2)
-			license_code = self.cm.ph.getSearchGroups(data2, '''license_code:.['"]([^"^']+?)['"],''')[0].strip()
+			license_code = self.cm.ph.getSearchGroups(data, '''license_code:.['"]([^"^']+?)['"],''')[0].strip()
 			if data2:
 				return self.cm.ph.getSearchGroups(data2, '''['"](https://www.katestube.com/get_file[^"^']+?)['"]''')[0].replace('&amp;', '&')
 			data2 = self.cm.ph.getDataBeetwenMarkers(data, 'sources:', ']', False)[1]
@@ -8538,7 +8554,7 @@ class XXXParser:
 				return unquote(videoUrl)
 			videoUrl = self.cm.ph.getSearchGroups(data, '''['"](https://www.katestube.com/get_file[^"^']+?)['"]''')[0].replace('&amp;', '&')
 			if not videoUrl:
-				videoUrl = self.cm.ph.getSearchGroups(data2, '''video_url:.['"]([^"^']+?)['"]''')[0].replace(r'\/', '/').replace('&amp;', '&').strip()
+				videoUrl = self.cm.ph.getSearchGroups(data, '''video_url:.['"]([^"^']+?)['"]''')[0].replace(r'\/', '/').replace('&amp;', '&').strip()
 			if 'function/0/' in videoUrl:
 				videoUrl = decryptHash(videoUrl, license_code, '16')
 			return unquote(videoUrl) if videoUrl else ''
@@ -8561,6 +8577,9 @@ class XXXParser:
 			videoUrl = self._networkPlayerConfig(url)
 			if videoUrl:
 				return videoUrl
+			sts, data = self.cm.getPage(url, {'timeout': 20})
+			if not sts:
+				return ''
 			videoPage = re.findall('source src="(.*?)"', data, re.S)
 			if videoPage:
 				printDBG('Host videoPage:' + videoPage[0])
@@ -8582,7 +8601,7 @@ class XXXParser:
 				printDBG('Videolink: ' + videoUrl)
 				url = (self._bestM3U8Variant(videoUrl) or videoUrl) if videoUrl else videoUrl
 			printDBG('Videolink: ' + url)
-			return unquote(url)
+			return strwithmeta(unquote(url), getattr(url, 'meta', {}))  # (unquote drops the headers of the variant)
 
 		if parser == 'https://www.xvideos.com':
 			printDBG('data: ' + data)
@@ -8674,6 +8693,9 @@ class XXXParser:
 			videoUrl = self._networkPlayerConfig(url)
 			if videoUrl:
 				return videoUrl
+			sts, data = self.cm.getPage(url, {'timeout': 20})
+			if not sts:
+				return ''
 			videoUrl = re.search('video_id = "(.*?)"', data, re.S)
 			if videoUrl:
 				xml = 'https://vivatube.com/player_config_json/?vid=%s&aid=0&domain_id=0&embed=0&ref=&check_speed=0' % videoUrl.group(1)
@@ -8832,16 +8854,13 @@ class XXXParser:
 
 
 def decodeUrl(text):
-	replacements = {'%20': ' ', '%21': '!', '%22': '"', '%23': '&', '%24': '$', '%25': '%', '%26': '&', '%2B': '+', '%2F': '/', '%3A': ':', '%3B': ';', '%3D': '=', '&#x3D;': '=', '%3F': '?', '%40': '@'}
-	for key, value in replacements.items():
-		text = text.replace(key, value)
-	return text
+	# the escaped characters of a link inside another text, in one pass (%252F is %2F); a space and non-ASCII stay escaped
+	return re.sub(r'%(2[1-9A-Fa-f]|3[0-9A-Fa-f]|40)', lambda match: chr(int(match.group(1), 16)), text.replace('&#x3D;', '='))
 
 
 def decodeHtml(text):
 	replacements = {
 		'&auml;': 'ä', '\\u00e4': 'ä', '&#228;': 'ä',
-		'&oacute;': 'ó', '&eacute;': 'e', '&aacute;': 'a', '&ntilde;': 'n',
 		'&Auml;': 'Ä', '\\u00c4': 'Ä', '&#196;': 'Ä',
 		'&ouml;': 'ö', '\\u00f6': 'ö', '&#246;': 'ö',
 		'&Ouml;': 'Ö', '\\u00d6': 'Ö', '&#214;': 'Ö',
@@ -8852,10 +8871,9 @@ def decodeHtml(text):
 		'&gt;': '>', '&apos;': "'", '&acute;': '\'',
 		'&ndash;': '-', '&bdquo;': '"', '&rdquo;': '"',
 		'&ldquo;': '"', '&lsquo;': '\'', '&rsquo;': '\'',
-		'&#034;': '\'', '&#038;': '&', '&#039;': '\'',
+		'&#034;': '"', '&#038;': '&', '&#039;': '\'',
 		'&#39;': '\'', '&#160;': ' ', '\\u00a0': ' ',
-		'&#174;': '', '&#225;': 'a', '&#233;': 'e',
-		'&#243;': 'o', '&#8211;': "-", '\\u2013': "-",
+		'&#174;': '', '&#8211;': "-", '\\u2013': "-",
 		'&#8216;': "'", '&#8217;': "'", '#8217;': "'",
 		'&#8220;': "'", '&#8221;': '"', '&#8222;': ',',
 		'&#x27;': "'", '&#8230;': '...', '\\u2026': '...',
@@ -8864,24 +8882,34 @@ def decodeHtml(text):
 		'&plus;': '+', '&num;': '#', '&excl;': '!',
 		'&#039': '\'', '&semi;': '', '&lbrack;': '[',
 		'&rsqb;': ']', '&nbsp;': '', '&#133;': '',
-		'&#4': '', '&#40;': '', '&atilde;': "'",
+		'&#40;': '(',
 		'&colon;': ':', '&sol;': '/', '&percnt;': '%',
-		'&commmat;': ' ', '&#58;': ':'}
+		'&commat;': '@', '&#58;': ':'}
 	for key, value in replacements.items():
 		text = text.replace(key, value)
-	# the numeric entities not listed above (&#34; in x-x-x.tube titles)
-	return re.sub(r'&#([0-9]{2,7});', _numericEntity, text)
+	# the entities not listed above (&#34; in x-x-x.tube titles, &lt;), also as .title() / .upper() leave them (&Amp; &#X27;)
 
-
-def _numericEntity(match):
-	try:
-		code = int(match.group(1))
+	def entity(match):
+		number, name = match.group(1), match.group(2)
+		if name:
+			code = name2codepoint.get(name) or name2codepoint.get(name.lower())
+			if not code:
+				return replacements.get('&%s;' % name.lower(), match.group(0))
+		else:
+			code = int(number[1:], 16) if number[0] in 'xX' else int(number)
 		try:
-			return unichr(code).encode('utf-8')  # Py2: the text is bytes  # noqa: F821
-		except NameError:
-			return chr(code)
-	except (ValueError, OverflowError):
-		return ''
+			return _character(32 if code == 160 else code)
+		except (ValueError, OverflowError):
+			return ''
+
+	return re.sub(r'&(?:#([0-9]{2,7}|[xX][0-9a-fA-F]{2,6})|([a-zA-Z][a-zA-Z0-9]{1,10}));', entity, text)
+
+
+def _character(code):
+	try:
+		return unichr(code).encode('utf-8')  # Py2: the text is bytes  # noqa: F821
+	except NameError:
+		return chr(code)
 
 
 def decryptHash(videoUrl, licenseCode, hashRange):
