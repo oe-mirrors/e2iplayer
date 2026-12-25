@@ -372,7 +372,8 @@ class Napisy24plProvider(CBaseSubProviderClass):
                 try:
                     with open(tmpFileZip, 'rb') as f:
                         content = f.read()
-                    if content.startswith(b'1\r\n') or content.startswith(b'1\n') or b'-->' in content:
+                    # a plain subtitle instead of an archive; not an HTML page (login, limit)
+                    if self.subtitleType(content):
                         shutil.copy(tmpFileZip, tmpFile)
                     else:
                         __cleanFiles()

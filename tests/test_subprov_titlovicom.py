@@ -81,13 +81,13 @@ def titlovi(files, monkeypatch):  # noqa: F811
     base, _tmp, baseErrors = files
     saved = dict(sys.modules)
     cfg = types.SimpleNamespace(plugins=types.SimpleNamespace(iptvplayer=types.SimpleNamespace(titlovi_login=_Val(''), titlovi_password=_Val(''))))
-    errors = []
+    errors, secrets = [], []
     mods = {
         'Components.config': dict(config=cfg),
         'Plugins.Extensions.IPTVPlayer.components.isubprovider': dict(CBaseSubProviderClass=type(base), CSubProviderBase=object),
         'Plugins.Extensions.IPTVPlayer.components.iptvplayerinit': dict(TranslateTXT=lambda s: s, SetIPTVPlayerLastHostError=errors.append),
         'Plugins.Extensions.IPTVPlayer.p2p3.UrlLib': dict(urllib_urlencode=urllib.parse.urlencode),
-        'Plugins.Extensions.IPTVPlayer.tools.iptvtools': dict(AtomicWriteBytes=lambda p, d: open(p, 'wb').write(d), AtomicWriteText=lambda p, t, e='utf-8', er='replace': open(p, 'wb').write(t.encode(e, er)), printDBG=lambda *a: None, printExc=lambda *a: None, GetDefaultLang=lambda: 'sr'),
+        'Plugins.Extensions.IPTVPlayer.tools.iptvtools': dict(AtomicWriteBytes=lambda p, d: open(p, 'wb').write(d), AtomicWriteText=lambda p, t, e='utf-8', er='replace': open(p, 'wb').write(t.encode(e, er)), printDBG=lambda *a: None, printExc=lambda *a: None, GetDefaultLang=lambda: 'sr', registerLogSecret=secrets.append),
     }
     for name, attrs in mods.items():
         mod = types.ModuleType(name)
@@ -113,6 +113,7 @@ def titlovi(files, monkeypatch):  # noqa: F811
         p.imdbGetOrginalByTitle = lambda imdbid: (True, {'title': 'Breaking Bad'})
         return p
     module._TOKEN.clear()
+    module.logSecrets = secrets
     yield module, make, errors
     sys.modules.clear()
     sys.modules.update(saved)
@@ -220,6 +221,7 @@ def test_token_cached_and_relogin_on_401(titlovi):
     paths = [urllib.parse.urlparse(u).path.rsplit('/', 1)[-1] for u, _p, _d in p.cm.requests]
     assert paths == ['gettoken', 'search', 'search', 'search', 'gettoken', 'search']
     assert dict(_query(p.cm.requests[-1][0]))['token'] == 'B'
+    assert module.logSecrets == ['A', 'B']  # the search url with the token goes into the debug log
     assert [x['url'] for x in p.currList] == ['https://titlovi.com/download/?type=1&mediaid=9']
     assert errors == []
 

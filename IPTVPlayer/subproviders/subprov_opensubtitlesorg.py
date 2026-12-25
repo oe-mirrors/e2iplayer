@@ -8,6 +8,7 @@ from Plugins.Extensions.IPTVPlayer.components.isubprovider import CSubProviderBa
 from Plugins.Extensions.IPTVPlayer.tools.iptvtools import (
     printDBG,
     printExc,
+    registerLogSecret,
     GetDefaultLang,
     RemoveDisallowedFilenameChars,
     rm,
@@ -247,7 +248,7 @@ class OpenSubOrgProvider(OpenSubtitlesBase):
             requestData += "</param>"
         requestData += "</params></methodCall>"
 
-        printDBG("OpenSubOrgProvider._rpcMethodCall requestData[%s]" % requestData)
+        printDBG("OpenSubOrgProvider._rpcMethodCall method[%s]" % method)
         httpParams = dict(self.defaultParams)
         httpParams['raw_post_data'] = True
         sts, data = self.cm.getPage(self.MAIN_URL, httpParams, requestData)
@@ -299,16 +300,21 @@ class OpenSubOrgProvider(OpenSubtitlesBase):
 
     def _doLogin(self, login, password):
         lang = GetDefaultLang()
-        params = [login, hex_md5(password), lang, self.USER_AGENT]
+        # the API takes the MD5 like the password; the request goes into the debug log as post data
+        passwordHash = hex_md5(password)
+        if password:
+            registerLogSecret(passwordHash)
+        params = [login, passwordHash, lang, self.USER_AGENT]
         sts, data = self._rpcMethodCall("LogIn", params)
         if sts and (None is data or 0 == len(data)):
             sts = False
-        printDBG(">>>>>>>>>>>>>>>>>>>>>>>>>>>>> data[%s]" % data)
+        printDBG("OpenSubOrgProvider._doLogin sts[%s] status[%s]" % (sts, data[0].get('status') if sts and isinstance(data[0], dict) else ''))
         if not sts:
             SetIPTVPlayerLastHostError(_('Login failed!'))
         elif ('' != login and self._checkStatus(data, 0)) or '' == login:
             if 'token' in data[0]:
                 self.loginToken = data[0]['token']
+                registerLogSecret(self.loginToken)
             else:
                 SetIPTVPlayerLastHostError(_('Get token failed!') + '\n' + _('Error message: \"%s\".\nError code: \"%s\".') % (self.lastApiError['message'], self.lastApiError['code']))
         else:

@@ -160,7 +160,6 @@ class IPTVArticleView(Screen):
         self.spinner["enabled"] = False
         #############################################
 
-        self.hostName = addParams.get('host_name')
         self.hostLogoPath = addParams.get('logo_path')
         self.downloadDir = addParams.get('download_dir')
         self.coverPath = None
@@ -279,10 +278,17 @@ class IPTVArticleView(Screen):
             self.showCoverError("decoding can not be started, %s" % DescribeImageFile(filePath))
 
     def startDownloader(self, sts, reason):
+        if None is self.cover['downloader']:
+            return  # closed before the check of the downloader was done
         if sts:
             url, downloaderParams = DMHelper.getDownloaderParamFromUrl(self.cover['src'])
             self.cover['downloader'].subscribeFor_Finish(self.downloaderEnd)
-            self.cover['downloader'].start(url, self._getDownloadFilePath(), downloaderParams)
+            filePath = self._getDownloadFilePath()
+            if self.coverPath:
+                # the list covers use the same file: it gets its name only when it is complete
+                filePath += '.part'
+                self.cover['files_to_remove'].append(filePath)
+            self.cover['downloader'].start(url, filePath, downloaderParams)
             self.showSpinner()
         else:
             self.session.open(MessageBox, _("Downloading cannot be started.\n Downloader [%s] not working properly.\n Status[%s]") % (self.cover['downloader'].getName(), reason.strip()), type=MessageBox.TYPE_ERROR, timeout=10)
@@ -297,6 +303,11 @@ class IPTVArticleView(Screen):
         if None is not self.cover['downloader']:
             if DMHelper.STS.DOWNLOADED == status:
                 filePath = self._getDownloadFilePath()
+                if self.coverPath:
+                    try:
+                        os.replace(filePath + '.part', filePath)
+                    except Exception:
+                        printExc()
                 # gzip / WebP / AVIF by content, not only a ".webp" url - see Cover.decodePreparedCover
                 if -1 != self["cover"].decodePreparedCover(filePath, self.decodePictureEnd, ' '):
                     return
@@ -352,9 +363,8 @@ class IPTVArticleView(Screen):
         if self.cover['downloader']:
             self.cover['downloader'].unsubscribeFor_Finish(self.downloaderEnd)
             downloader = self.cover['downloader']
-            self.downloader = None
+            self.cover['downloader'] = None
             downloader.terminate()
-            downloader = None
 
         for filePath in self.cover['files_to_remove']:
             if fileExists(filePath):
@@ -426,13 +436,13 @@ class IPTVArticleView(Screen):
         if 'custom_items_list' in self.artItem.richDescParams:
             for item in self.artItem.richDescParams['custom_items_list']:
                 if item and isinstance(item, tuple) and len(item) == 2:
-                    itemText = item[1].replace("|", " ")
+                    itemText = str(item[1]).replace("|", " ")
                     info.append(r"\c%08x%s|\c%08x%s" % (LC, item[0], TC, itemText))
         else:
             for item in ArticleContent.RICH_DESC_PARAMS:
                 if item in self.artItem.richDescParams:
                     label = _(ArticleContent.RICH_DESC_LABELS[item])
-                    itemText = self.artItem.richDescParams[item].replace("|", " ")
+                    itemText = str(self.artItem.richDescParams[item]).replace("|", " ")
                     info.append(r"\c%08x%s|\c%08x%s" % (LC, label, TC, itemText))
 
         text = "\n".join(info) + "\n\n" + r"\c%08x%s" % (TC, self.artItem.text.replace("[/br]", "\n").replace("|", "\n"))

@@ -177,7 +177,7 @@ class customMoviePlayer(InfoBarShowHide, InfoBarSeek, InfoBarAudioSelection, Inf
             self.onHide = []
             self.hideTimer.stop()
         except Exception:
-            printExc(customMoviePlayer._doClose)
+            printExc("customMoviePlayer._doClose")
         position, length = self.getPosition()
         # self.close(sts, self.lastPosition)
         self.close(sts, position, length)
@@ -220,14 +220,12 @@ class customMoviePlayer(InfoBarShowHide, InfoBarSeek, InfoBarAudioSelection, Inf
 class IPTVStandardMoviePlayer(standardMoviePlayer):
     def __init__(self, session, uri, title):
         self.session = session
-        self.WithoutStopClose = True
         # if '://' not in uri: uri = 'file://' + uri
         fileRef = eServiceReference(4097, 0, uri)
         fileRef.setName(title)
 
         standardMoviePlayer.__init__(self, self.session, fileRef)
         self.skinName = "MoviePlayer"
-        standardMoviePlayer.skinName = "MoviePlayer"
         self.e2iplayerEOF = False
 
     def doEofInternal(self, *args, **kwargs):
@@ -245,7 +243,6 @@ class IPTVStandardMoviePlayer(standardMoviePlayer):
 class IPTVMiniMoviePlayer(customMoviePlayer):
     def __init__(self, session, uri, title, lastPosition=None, bugEOFworkaround=0):
         self.session = session
-        self.WithoutStopClose = True
         # if '://' not in uri: uri = 'file://' + uri
         fileRef = eServiceReference(4097, 0, uri)
         fileRef.setName(title)

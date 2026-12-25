@@ -73,11 +73,6 @@ def _u(text):
     return text
 
 
-def stripYear(title):
-    """'The Matrix (1999)' -> 'The Matrix'"""
-    return re.sub(r"\s*\(\d{4}\)$", "", _u(title)).strip()
-
-
 def yearMatch(found, year):
     """True when a year is unknown or both differ by one at most (release years differ between countries)."""
     try:
@@ -206,15 +201,6 @@ def romanVariations(words):
         if variant not in variations:
             variations.append(variant)
     return variations
-
-
-def downloadRating(downloads, per_point=50):
-    """Rating 1-10 (as string) from a download count."""
-    try:
-        downloads = int(downloads or 0)
-    except (TypeError, ValueError):
-        downloads = 0
-    return str(min(10, downloads // per_point + 1))
 
 
 def _releaseTokens(name):

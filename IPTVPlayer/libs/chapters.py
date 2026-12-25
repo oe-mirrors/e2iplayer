@@ -15,8 +15,11 @@ _TS = r'(?<!\d)(?<!\d:)(?P<ts>(?:\d{1,2}:)?\d{1,2}:\d{2})(?!\d|:\d)'
 _LINK = r'(?:\]\s*\([^)\s]*\))?'
 # time first: "0:00 Intro", "- 00:00 - Intro", "• 0:00 | Intro", "[0:00] Intro", "(0:00) Intro", "[0:00](url) Intro"
 _TS_FIRST_RE = re.compile(r'^[\s\-–—•●►▶*>]*[\[(]?\s*' + _TS + r'\s*' + _LINK + r'[\])]?[\s\-–—:|•.]*(?P<title>\S.*)$')
-# time last: "Intro 0:00", "Intro - 0:00", "Intro (0:00)" - only used when no list with the time first is there
-_TS_LAST_RE = re.compile(r'^[\s\-–—•●►▶*>]*(?P<title>\S.*?)[\s\-–—:|•]*[\[(]?\s*' + _TS + r'\s*' + _LINK + r'[\])]?\s*$')
+# time last: "Intro 0:00", "Intro - 0:00", "Intro (0:00)" - only used when no list with the time first is there. The time
+# is looked for first: one pattern for the whole line needed seconds for a line of some hundred dashes
+_TS_RE = re.compile(_TS)
+_AFTER_LAST_TS_RE = re.compile(r'\s*' + _LINK + r'[\])]?\s*$')
+_LINE_START = ' \t-–—•●►▶*>'
 _MD_LINK_RE = re.compile(r'\[([^\]]*)\]\([^)\s]*\)')
 _TITLE_STRIP = ' \t-–—:|•'
 
@@ -46,6 +49,17 @@ def formatTime(ms):
 def _cleanTitle(title):
     title = _MD_LINK_RE.sub(r'\1', title)
     return re.sub(r'\s+', ' ', title).strip(_TITLE_STRIP)
+
+
+def _timeLast(line):
+    # (time, title) of a line that ends with its time, None for any other
+    for m in _TS_RE.finditer(line):
+        if _AFTER_LAST_TS_RE.match(line, m.end()):
+            title = line[:m.start()].rstrip()
+            if title[-1:] in ('[', '('):
+                title = title[:-1]
+            return m.group('ts'), title.lstrip(_LINE_START)
+    return None
 
 
 def _chapterList(entries, requireStartAtZero):
@@ -78,14 +92,15 @@ def parseChapters(text, requireStartAtZero=True):
         if not line:
             continue
         m = _TS_FIRST_RE.match(line)
-        target = first
-        if not m:
-            m = _TS_LAST_RE.match(line)
-            target = last
-        if not m:
-            continue
-        ms = timeToMs(m.group('ts'))
-        title = _cleanTitle(m.group('title'))
+        if m:
+            target, ts, title = first, m.group('ts'), m.group('title')
+        else:
+            found = _timeLast(line)
+            if not found:
+                continue
+            target, (ts, title) = last, found
+        ms = timeToMs(ts)
+        title = _cleanTitle(title)
         if ms is None or not title:
             continue
         target.append((ms, title))

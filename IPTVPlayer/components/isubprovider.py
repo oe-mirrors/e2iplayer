@@ -139,6 +139,15 @@ class CSubProviderBase(ISubProvider):
         else:
             return RetHost(RetHost.ERROR, value=[])
 
+    # where the provider is, to go back there after an aborted request
+    def getState(self):
+        return (self.currIndex, list(self.listOfprevList), list(self.listOfprevItems), self.subProvider.getCurrList(), self.subProvider.getCurrItem())
+
+    def setState(self, state):
+        self.currIndex, self.listOfprevList, self.listOfprevItems, currList, currItem = state
+        self.subProvider.setCurrList(currList)
+        self.subProvider.setCurrItem(currItem)
+
     def getCurrentList(self, refresh=0):
         if refresh == 1:
             self.subProvider.handleService(self.currIndex, refresh)
@@ -619,8 +628,8 @@ class CBaseSubProviderClass:
             errorCode = ret['code']
             if errorCode == 0:
                 errorCode = 9
-        elif '..' in ret['data']:
-            errorCode = 9
+        elif re.search(r'(?m)(?:^|[\s/\\])\.\.(?:[/\\]|\s*$)', ret['data']):
+            errorCode = 9  # a ".." folder, not "Tick...Boom.srt"
 
         # if archive is valid then upack it
         if errorCode == 0:

@@ -5,7 +5,7 @@
 from Plugins.Extensions.IPTVPlayer.components.iptvplayerinit import TranslateTXT as _, SetIPTVPlayerLastHostError
 from Plugins.Extensions.IPTVPlayer.components.isubprovider import CSubProviderBase, CBaseSubProviderClass
 from Plugins.Extensions.IPTVPlayer.subproviders.subprov_opensubtitlesorg import OpenSubtitlesBase
-from Plugins.Extensions.IPTVPlayer.tools.iptvtools import printDBG, printExc, GetDefaultLang
+from Plugins.Extensions.IPTVPlayer.tools.iptvtools import printDBG, printExc, GetDefaultLang, registerLogSecret
 from Plugins.Extensions.IPTVPlayer.libs.urlparserhelper import hex_md5
 ###################################################
 from Plugins.Extensions.IPTVPlayer.p2p3.UrlLib import urllib_quote
@@ -157,8 +157,11 @@ class OpenSubtitlesRest(OpenSubtitlesBase):
         if login == '':
             return ''
         loginUrl = 'http://api.opensubtitles.org/xml-rpc'  # NOSONAR - opensubtitles xml-rpc is used over http on purpose (box TLS)
+        passwordHash = hex_md5(password)
+        if password:
+            registerLogSecret(passwordHash)  # the API takes it like the password
         loginData = '<methodCall><methodName>LogIn</methodName><params>'
-        for value in (login, hex_md5(password), 'en', self.USER_AGENT):
+        for value in (login, passwordHash, 'en', self.USER_AGENT):
             loginData += '<param><value><string>{0}</string></value></param>'.format(xml_escape(value))
         loginData += '</params></methodCall>'
         params = {'header': self.HTTP_HEADER, 'raw_post_data': True}
@@ -170,7 +173,9 @@ class OpenSubtitlesRest(OpenSubtitlesBase):
         if not status.startswith('2'):
             self.lastDownloadError = _('Login failed!') + ' ' + status
             return ''
-        return self.cm.ph.getDataBeetwenMarkers(data, '<name>token</name>', '</string>', False)[1].rsplit('>', 1)[-1].strip()
+        token = self.cm.ph.getDataBeetwenMarkers(data, '<name>token</name>', '</string>', False)[1].rsplit('>', 1)[-1].strip()
+        registerLogSecret(token)
+        return token
 
     def handleService(self, index, refresh=0):
         printDBG('handleService start')

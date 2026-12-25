@@ -186,3 +186,15 @@ def test_search_suffix(trailer):
     assert trailer.searchSuffix('xx') == 'Trailer'
     trailer.test_settings.trailer_search_suffix.value = ' Kinotrailer HD '
     assert trailer.searchSuffix('de') == 'Kinotrailer HD'
+
+
+def test_title_without_anything_to_search_for(trailer, monkeypatch):
+    # "[REC]": MENU -> Trailer said nothing at all
+    opened = []
+    session = type("Session", (), {"open": lambda self, screen, text, **kwargs: opened.append(text)})()
+    monkeypatch.setattr(trailer, "eTimer", lambda: type("Timer", (), {"timeout": None})())
+    monkeypatch.setattr(trailer, "eConnectCallback", lambda *args: None)
+    monkeypatch.setattr(trailer, "MessageBox", type("MessageBox", (), {"TYPE_INFO": 1}))
+    search = trailer.IPTVTrailer(type("Owner", (), {"session": session})())
+    search.start("[REC]")
+    assert opened == ['No trailer found for "[REC]".'] and not search.isBusy()
