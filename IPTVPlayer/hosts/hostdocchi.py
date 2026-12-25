@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-LAST_MODIFIED = "24.10.2026"
+LAST_MODIFIED = "25.12.2026"
 # 24.10.2026 - new host: docchi.pl (anime with Polish subtitles) through its public JSON API
 #   latest episodes, trending, airing now, latest / A-Z / movies (First / Jump / Next page), genres, seasons,
 #   search; series -> episodes, movies as one video; links = the players of the episode (hoster + fansub group),
@@ -153,16 +153,23 @@ class Docchi(GenericFolderWatchedScraperMixin, CBaseHostClass):
         # the lists without an adult flag (latest episodes, trending, season) are checked against these slugs
         if self.adultSlugs is None:
             slugs = set()
+            complete = True
             for genre in ADULT_LOOKUP_GENRES:
-                for item in self.getApi("series/category?name=%s&sort=DESC" % genre) or []:
+                data = self.getApi("series/category?name=%s&sort=DESC" % genre)
+                complete = complete and data is not None
+                for item in data or []:
                     if isinstance(item, dict) and _isAdult(item):
                         slugs.add(_s(item.get("slug", "")))
+            if not complete:
+                return slugs  # a request failed: the next list asks again
             self.adultSlugs = slugs
         return self.adultSlugs
 
     def _getSeries(self, slug):
         if slug not in self.seriesCache:
             data = self.getApi("series/find/%s" % self._q(slug))
+            if data is None:
+                return None  # no answer: not cached
             self.seriesCache[slug] = data if isinstance(data, dict) and data.get("slug") else None
         return self.seriesCache[slug]
 
@@ -227,7 +234,8 @@ class Docchi(GenericFolderWatchedScraperMixin, CBaseHostClass):
     def _addLocalPage(self, cItem, items, forceFolder=False):
         pageSize = GetLocalPageSize(LOCAL_PAGE_SIZE)
         page = max(1, int(cItem.get("page", 1) or 1))
-        items = [x for x in items if isinstance(x, dict) and not _isAdult(x) and _s(x.get("slug", "")) not in self._getAdultSlugs()]
+        adult = self._getAdultSlugs()
+        items = [x for x in items if isinstance(x, dict) and not _isAdult(x) and _s(x.get("slug", "")) not in adult]
         for item in items[(page - 1) * pageSize:page * pageSize]:
             self._addSeriesItem(item, forceFolder)
         lastPage = (len(items) + pageSize - 1) // pageSize

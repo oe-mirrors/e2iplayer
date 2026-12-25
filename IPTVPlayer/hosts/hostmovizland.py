@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-LAST_MODIFIED = "12.10.2026"
+LAST_MODIFIED = "25.12.2026"
 # MovizLand (موفيز لاند) - WordPress site with Arabic / foreign / Turkish / Asian movies and series, plays,
 # anime and TV programmes.
 #   - "Latest" (/live/, the site has no further pages there), the site's movie / series / free sections,
@@ -165,7 +165,9 @@ class MovizLand(GenericFolderWatchedScraperMixin, CBaseHostClass):
                 return "video:%s" % path if path else ""
             show = cItem.get("s_title", "").lower()
             if category == "mz_series" and show:
-                return "series:%s" % show
+                # the rows of one show can stand for its seasons
+                season = cItem.get("s_season", 0)
+                return "series:%s|%s" % (show, season) if season else "series:%s" % show
             if category == "mz_season" and show:
                 return "season:%s|%s" % (show, cItem.get("s_season", 0))
         except Exception:

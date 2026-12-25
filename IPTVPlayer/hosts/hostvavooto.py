@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-LAST_MODIFIED = "13.11.2026"
+LAST_MODIFIED = "25.12.2026"
 # VAVOO.TO: IPTV live channels per country (logic of the Kodi "vavoo" addon).
 # - signature: POST www.vavoo.tv/api/app/ping (anonymous app ping) -> addonSig, valid ~15 min
 # - channel lists: POST kool.to/mediahubmx-catalog.json (filter group = country, paged by cursor)
@@ -207,9 +207,11 @@ class VavooTo(CBaseHostClass):
             return hit[1]
         items = []
         cursor = 0
+        complete = True
         for _i in range(20):
             data = self._apiPost('catalog', self._catalogBody(group, search, cursor))
             if not isinstance(data, dict):
+                complete = False
                 break
             if not self.groups:
                 try:
@@ -223,8 +225,10 @@ class VavooTo(CBaseHostClass):
             if cursor in (None, '', 0):
                 break
         channels = self._groupChannels(items)
-        if items:
-            self.cache[key] = (time.time(), channels)
+        if items and complete:
+            now = time.time()
+            self.cache = dict((k, v) for k, v in self.cache.items() if now - v[0] < self.CACHE_TIME)
+            self.cache[key] = (now, channels)
         return channels
 
     def _channelKey(self, name):

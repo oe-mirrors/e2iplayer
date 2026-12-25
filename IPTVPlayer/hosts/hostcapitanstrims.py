@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-LAST_MODIFIED = "29.11.2026"
+LAST_MODIFIED = "25.12.2026"
 # capitanstrims.st: live sport (Flashscore match list, channels per match). The player builds its HLS playlist
 #   from a WebSocket feed: a background client keeps writing it to a local m3u8 that hlsdl reads, with the
 #   segments decoded out of their PNG pixels (16.11.2026) into local .ts files - or, with hlsdl 0.41+ (decodes
@@ -168,10 +168,13 @@ class CapitanPlaylistFeed(object):
     # public
     ###################################################
     @classmethod
-    def stopAll(cls):
+    def stopUnused(cls):
+        # a feed a recording still reads goes on; a stopped one removes its own files when its thread ends
         with cls._lock:
             feeds = list(cls._active)
-            del cls._active[:]
+        feeds = [feed for feed in feeds if not feed._playlistInUse()]
+        with cls._lock:
+            cls._active[:] = [feed for feed in cls._active if feed not in feeds]
         for feed in feeds:
             feed.stop()
         cls.removeStaleFiles()
@@ -182,9 +185,10 @@ class CapitanPlaylistFeed(object):
         try:
             tmpDir = GetTmpDir()
             with cls._lock:
-                inUse = set(os.path.basename(feed.path) for feed in cls._active)
+                inUse = tuple(os.path.basename(feed.path) for feed in cls._active)
             for name in os.listdir(tmpDir):
-                if name.startswith(cls.FILE_PREFIX) and name not in inUse:
+                # "<playlist>" itself, "<playlist>.part" and the decoded segments "<playlist>.<n>.ts"
+                if name.startswith(cls.FILE_PREFIX) and not name.startswith(inUse):
                     os.remove(os.path.join(tmpDir, name))
         except Exception:
             printExc()
@@ -826,7 +830,7 @@ class CapitanStrims(CBaseHostClass):
         if "google." in self.cm.meta.get("location", "") or self.cm.meta.get("status_code") == 404:
             SetIPTVPlayerLastHostError(_("The live stream is not available at the moment."))
             return []
-        CapitanPlaylistFeed.stopAll()
+        CapitanPlaylistFeed.stopUnused()
         # a new file name per start: a stopped feed of the same token deletes its own file when its thread ends
         path = GetTmpDir("%s%s_%x.m3u8" % (CapitanPlaylistFeed.FILE_PREFIX, token, int(time.time() * 1000)))
         feed = CapitanPlaylistFeed(token, path, self.USER_AGENT, _hlsdlDecodesPixelPng())

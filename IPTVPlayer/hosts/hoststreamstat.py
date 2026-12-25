@@ -1,17 +1,14 @@
 # -*- coding: utf-8 -*-
-LAST_MODIFIED = "04.09.2025"
+LAST_MODIFIED = "25.12.2026"
 # 14.04.2021 - Blindspot
 ###################################################
-HOST_VERSION = "1.0"
 ###################################################
 # LOCAL import
 ###################################################
 from Plugins.Extensions.IPTVPlayer.components.iptvplayerinit import TranslateTXT as _
 from Plugins.Extensions.IPTVPlayer.components.ihost import CHostBase, CBaseHostClass
-from Plugins.Extensions.IPTVPlayer.tools.iptvtools import printDBG, printExc, MergeDicts
+from Plugins.Extensions.IPTVPlayer.tools.iptvtools import printDBG, printExc
 from Plugins.Extensions.IPTVPlayer.libs.urlparser import urlparser
-from Plugins.Extensions.IPTVPlayer.hosts import hosturllist as urllist
-from Plugins.Extensions.IPTVPlayer.libs import ph
 from Plugins.Extensions.IPTVPlayer.libs.urlparserhelper import getDirectM3U8Playlist, getF4MLinksWithMeta, getMPDLinksWithMeta
 from Plugins.Extensions.IPTVPlayer.p2p3.UrlLib import urllib_quote_plus
 
@@ -20,7 +17,6 @@ from Plugins.Extensions.IPTVPlayer.p2p3.UrlLib import urllib_quote_plus
 ###################################################
 # FOREIGN import
 ###################################################
-import os
 import re
 ###################################################
 
@@ -120,17 +116,17 @@ class StreamStat(CBaseHostClass):
                 desc = descs[idx]
                 desc = desc.replace("&nbsp;", " ")
             except Exception:
-                desc = "No description available currently."
+                desc = _("No description available.")
             printDBG(str(desc))
             if title == "":
                 title = "Unnamed"
-            params = {'title': title, 'icon': icon, 'url': url, 'desc': desc}
+            params = {'title': title, 'icon': icon, 'url': url, 'desc': desc, 'live': True}
             if idx < len(quality) and "HLS" in quality[idx]:
                 self.addVideo(params)
             else:
                 self.addAudio(params)
         if web and '<li class="disabled"><a><span class="glyphicon glyphicon-chevron-right"' not in dat:
-            params = {'category': 'list_items', 'title': "Next page", 'icon': None, 'url': cItem['url'], 'page': page + 1}
+            params = {'category': 'list_items', 'title': _("Next page"), 'icon': None, 'url': cItem['url'], 'page': page + 1}
             self.addDir(params)
 
     def handleService(self, index, refresh=0, searchPattern='', searchType=''):
@@ -142,8 +138,6 @@ class StreamStat(CBaseHostClass):
         category = self.currItem.get("category", '')
         title = self.currItem.get("title", '')
         icon = self.currItem.get("icon", '')
-        url = self.currItem.get("url", '')
-        desc = self.currItem.get("desc", '')
 
         printDBG("handleService: >> name[%s], category[%s], title[%s], icon[%s] " % (name, category, title, icon))
         self.currList = []

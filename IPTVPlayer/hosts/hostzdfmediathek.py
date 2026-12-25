@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-LAST_MODIFIED = "06.12.2026"
+LAST_MODIFIED = "25.12.2026"
 # 07.10.2026 - INFO (document details, moviemeta for films and
 # series), First/Jump/Next paging (A-Z, search), "Show - SxxExx" / "Title (Year)"
 # from the season/episode numbers and production year, watched key per season
@@ -253,18 +253,39 @@ class ZDFmediathek(GenericFolderWatchedScraperMixin, CBaseHostClass):
                 elif 'teaserLivevideo' == item['type']:
                     title = _('Live')
                 params = dict(cItem)
-                for key in ('content_key', 'meta_type', 'meta_title', 'meta_year', 'zdf_type'):
+                for key in ('content_key', 'cluster_name', 'meta_type', 'meta_title', 'meta_year', 'zdf_type'):
                     params.pop(key, None)
-                params.update({'category': 'list_content', 'title': title, 'content': tab})
+                params.update({'category': 'list_content', 'title': title, 'content': tab, 'good_for_fav': False})
                 if cItem.get('category') == 'list_cluster' and cItem.get('url') and item.get('name'):
+                    params.update({'good_for_fav': True, 'cluster_name': self.cleanHtmlStr(item['name'])})
                     params['content_key'] = 'folder:%s#%s' % (self.wfNormalizeUrlKey(cItem['url']), self.cleanHtmlStr(item['name']))
                 self.addDir(params)
 
     def listContent(self, cItem):
         printDBG('listCluster')
-        contentTab = cItem.get('content', [])
+        contentTab = cItem.get('content')
+        if contentTab is None:
+            contentTab = self._clusterContent(cItem)
         for item in contentTab:
             self._addItem(cItem, item)
+
+    def _clusterContent(self, cItem):
+        # a favourite of a cluster (season) carries no rows: the current ones of its programme page
+        sts, data = self.getPage(cItem.get('url', ''))
+        if not sts:
+            return []
+        try:
+            for item in json_loads(data)['cluster']:
+                if 'teaser' in item['type'] and self.cleanHtmlStr(item.get('name') or '') == cItem.get('cluster_name'):
+                    return self._getList(item, 'teaser')
+        except Exception:
+            printExc()
+        return []
+
+    def getFavouriteData(self, cItem):
+        if cItem.get('cluster_name'):
+            cItem = dict((key, value) for key, value in cItem.items() if key != 'content')
+        return CBaseHostClass.getFavouriteData(self, cItem)
 
     def _addItem(self, cItem, item):
         printDBG('_addItem')

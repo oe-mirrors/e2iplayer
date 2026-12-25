@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-LAST_MODIFIED = "04.10.2026"
+LAST_MODIFIED = "25.12.2026"
 # Al Arabiya (alarabiya.net) - the live channels (Al Arabiya, Al Hadath, Al Arabiya English, Business,
 #   Programmes, FM), the programme archive and the video sections of the site, plus the video search.
 # The site sits behind Cloudflare that only lets Chrome's TLS fingerprint through (and challenges every
@@ -227,7 +227,7 @@ class AlArabiya(GenericFolderWatchedScraperMixin, CBaseHostClass):
     def _stripProgram(title, program):
         # episode titles often repeat the programme name ("سؤال مباشر: ...")
         if program and title.startswith(program):
-            rest = re.sub(r'^\s*[-|:–—]+\s*', '', title[len(program):]).strip()
+            rest = re.sub(r'^\s*(?:[-|:]|–|—)+\s*', '', title[len(program):]).strip()
             if rest:
                 return rest
         return title
@@ -235,7 +235,7 @@ class AlArabiya(GenericFolderWatchedScraperMixin, CBaseHostClass):
     def _videoTitle(self, title, program, date):
         if IsMediaNamingNormalized() and program:
             # some episode titles start with a separator themselves ("- ...") -> no "Show - - Title"
-            rest = re.sub(r'^\s*[-|:–—]+\s*', '', self._stripProgram(title, program)).strip() or title
+            rest = re.sub(r'^\s*(?:[-|:]|–|—)+\s*', '', self._stripProgram(title, program)).strip() or title
             title = '%s - %s' % (program, rest)
         return normalizeMediathekTitle(re.sub(r'\s+-\s+(?:-\s+)+', ' - ', title), date=date)
 

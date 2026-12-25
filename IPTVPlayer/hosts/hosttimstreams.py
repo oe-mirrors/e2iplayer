@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-LAST_MODIFIED = "29.11.2026"
+LAST_MODIFIED = "25.12.2026"
 # Coding: BY MOHAMED_OS
 # Ported to the python3 framework (06.10.2026):
 #   - TimStreams (tim-streams.com, mirror timst.top - NXDOMAIN since 28.10.2026): the JSON API
@@ -595,7 +595,7 @@ def _etToTimestamp(value):
 
 class TimStreams(GenericFolderWatchedScraperMixin, CBaseHostClass):
 
-    FAV_FIELDS = ("name", "category", "type", "url", "title", "icon", "desc", "kind", "slug", "streams")
+    FAV_FIELDS = ("name", "category", "type", "url", "title", "icon", "desc", "kind", "slug", "streams", "live")
 
     def __init__(self):
         CBaseHostClass.__init__(self, {"history": "timstreams", "cookie": "timstreams.cookie"})
@@ -683,9 +683,12 @@ class TimStreams(GenericFolderWatchedScraperMixin, CBaseHostClass):
             start = _etToTimestamp(entry.get("time"))
             title = "%s - %s" % (_("Live") if start <= time.time() else self._localTime(start), name) if start else name
         desc = " | ".join(["%s%s:%s %s" % (E2ColoR("yellow"), label, E2ColoR("white"), value) for _key, label, value in self._info(kind, entry, genres)])
-        return {"name": "category", "category": ROW_CATEGORY[kind], "good_for_fav": True, "title": title, "kind": kind, "slug": slug,
-                "url": "%swatch/%s" % (self.MAIN_URL, slug), "icon": self._icon(entry.get("logo")), "desc": desc,
-                "streams": self._streams(entry)}
+        row = {"name": "category", "category": ROW_CATEGORY[kind], "good_for_fav": True, "title": title, "kind": kind, "slug": slug,
+               "url": "%swatch/%s" % (self.MAIN_URL, slug), "icon": self._icon(entry.get("logo")), "desc": desc,
+               "streams": self._streams(entry)}
+        if kind != "replay":
+            row["live"] = True
+        return row
 
     def _findEntry(self, cItem):
         kind = cItem.get("kind", "")
@@ -739,7 +742,7 @@ class TimStreams(GenericFolderWatchedScraperMixin, CBaseHostClass):
         if kind == "channel" and cItem.get("genre", "") != "":
             entries = [e for e in entries if e.get("genre") == cItem["genre"]]
         if kind == "event":
-            entries.sort(key=lambda e: e.get("time", ""))
+            entries.sort(key=lambda e: e.get("time") or "")
         rows = [r for r in (self._row(kind, e, genres) for e in entries) if r]
         lastPage = max(1, (len(rows) + PAGE_SIZE - 1) // PAGE_SIZE)
         for row in rows[(page - 1) * PAGE_SIZE: page * PAGE_SIZE]:
@@ -815,7 +818,7 @@ class TimStreams(GenericFolderWatchedScraperMixin, CBaseHostClass):
                 tokenUrl = TICKET_URL + token
         if tokenUrl:
             hlsUrl = _decodeSignedUrl(self._getBytes(tokenUrl, playerUrl), tokenUrl.rsplit("/", 1)[-1])
-            printDBG("TimStreams._resolvePlayer token [%s] -> [%s]" % (tokenUrl, hlsUrl))
+            printDBG("TimStreams._resolvePlayer [%s]" % hlsUrl)
         hlsUrl = hlsUrl or self.cm.ph.getSearchGroups(data, r"data-signed-url=[\"']([^\"']+)[\"']")[0]
         if not self.cm.isValidUrl(hlsUrl):
             return None  # not this player

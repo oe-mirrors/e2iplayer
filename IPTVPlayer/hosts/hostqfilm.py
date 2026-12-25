@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-LAST_MODIFIED = "09.10.2026"
+LAST_MODIFIED = "25.12.2026"
 # Qfilm (كيو فيلم) - PHP Melody site with movies with Arabic subtitles (new releases, Arabic/Egyptian,
 # foreign, Indian, Asian, Turkish, animation, dubbed, genres). The domain rotates: qfilm.tv redirects
 # to the current one. Its Ramadan series live on the sister site q-drama (not part of this host).
@@ -53,6 +53,7 @@ MENU_RE = re.compile(r"(?s)<li class=\"dropdown-submenu\"><a href=\"([^\"]+)\"[^
 
 class QFilm(GenericFolderWatchedScraperMixin, CBaseHostClass):
     DOMAIN_CACHE = None
+    DOMAIN_CACHE_FOR = None  # the "alternative domain" setting the cached domain belongs to
     FAV_FIELDS = ("name", "category", "type", "url", "title", "icon", "desc", "meta_type", "meta_title", "meta_year")
 
     def __init__(self):
@@ -78,13 +79,13 @@ class QFilm(GenericFolderWatchedScraperMixin, CBaseHostClass):
         return self.cm.getPageCFProtection(self._rebase(baseUrl), addParams, post_data)
 
     def selectDomain(self):
-        if QFilm.DOMAIN_CACHE:
+        altDomain = config.plugins.iptvplayer.qfilm_alt_domain.value.strip()
+        if QFilm.DOMAIN_CACHE and QFilm.DOMAIN_CACHE_FOR == altDomain:
             self.MAIN_URL = QFilm.DOMAIN_CACHE
             return
         domains = [gettytul()]
-        domain = config.plugins.iptvplayer.qfilm_alt_domain.value.strip()
-        if self.cm.isValidUrl(domain):
-            domains.insert(0, domain.rstrip("/") + "/")
+        if self.cm.isValidUrl(altDomain):
+            domains.insert(0, altDomain.rstrip("/") + "/")
         for domain in domains:
             self.MAIN_URL = domain
             # www.qfilm.tv -> 301 -> https://<current sub domain>.qfilm.tv/
@@ -92,6 +93,7 @@ class QFilm(GenericFolderWatchedScraperMixin, CBaseHostClass):
             if sts and "pm-video-thumb" in data:
                 self.MAIN_URL = self.cm.getBaseUrl(self.cm.meta.get("url", domain))
                 QFilm.DOMAIN_CACHE = self.MAIN_URL
+                QFilm.DOMAIN_CACHE_FOR = altDomain
                 return
         self.MAIN_URL = domains[-1]
 
@@ -104,8 +106,9 @@ class QFilm(GenericFolderWatchedScraperMixin, CBaseHostClass):
             url = url[2:]
         m = re.match(r"https?://[^/]+/(.*)$", url)
         url = (self.MAIN_URL + m.group(1)) if m else self.getFullUrl(url)
-        # Arabic search words in the pager links -> one percent-encoded form
-        return urllib_quote(urllib_unquote(url), safe=":/?&=#+,;@%")
+        # Arabic search words in the pager links -> percent-encoded; escapes of the query ("%26" of a search word) stay
+        path, sep, query = url.partition("?")
+        return urllib_quote(urllib_unquote(path), safe=":/&=#+,;@%") + sep + urllib_quote(query, safe=":/?&=#+,;@%")
 
     def getFullIconUrl(self, url, currUrl=None):
         url = CBaseHostClass.getFullIconUrl(self, (url or "").strip(), currUrl)

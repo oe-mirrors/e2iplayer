@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-LAST_MODIFIED = "04.10.2026"
+LAST_MODIFIED = "25.12.2026"
 # Original File from: 08/04/2026 - Mohamed Elsafty (angel_heart)
 # RadioE.ct.ws Host for IPTVPlayer - STABLE GIST VERSION
 # Uses separate maps for reliability + improved RSS parsing
@@ -179,7 +179,7 @@ class RadioECtWs(GenericFolderWatchedScraperMixin, CBaseHostClass):
         if not title or not stream:
             return None
         country = item.get("country", "") or _("Radio")
-        return {"category": "rd_station", "good_for_fav": True, "title": title, "item_id": item.get("id", title), "stream_url": stream, "url": stream,
+        return {"category": "rd_station", "good_for_fav": True, "live": True, "title": title, "item_id": item.get("id", title), "stream_url": stream, "url": stream,
                 "icon": self.getSafeIcon(item.get("cover")), "desc": country}
 
     def listRadioStations(self, cItem):
@@ -317,7 +317,7 @@ class RadioECtWs(GenericFolderWatchedScraperMixin, CBaseHostClass):
             except Exception:
                 pass
             episode = {"title": self.cleanTitle(baseName.replace("_", " ").replace("-", " ")) or fname.split("/")[-1],
-                       "url": "https://archive.org/download/%s/%s" % (identifier, fname), "format": fformat, "size": f.get("size", "0"),
+                       "url": "https://archive.org/download/%s/%s" % (identifier, re.sub(r"[ %#?]", lambda x: "%%%02X" % ord(x.group()), fname)), "format": fformat, "size": f.get("size", "0"),
                        "source": fsource, "base": baseName, "num": int(num.group(1)) if num else None, "desc": " | ".join(descParts)}
             if baseName not in seenBases:
                 seenBases[baseName] = episode

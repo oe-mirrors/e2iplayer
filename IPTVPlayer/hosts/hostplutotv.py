@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-LAST_MODIFIED = "25.10.2026"
+LAST_MODIFIED = "25.12.2026"
 # Pluto TV - free ad-supported streaming (catalogue of the country the box is in, Germany: ~200 channels):
 # live channels by category with now / next, on-demand categories -> films / series -> seasons -> episodes,
 # search. JSON API of the web app (boot.pluto.tv v4 session token), plain HLS from the stitcher.
@@ -551,9 +551,6 @@ class PlutoTV(GenericFolderWatchedScraperMixin, CBaseHostClass):
                 otherInfo['actors'] = ', '.join(clip['actors'][:8])
             text = self.cleanHtmlStr(item.get('description') or item.get('summary') or '')
             icon = self._cover(item) if cItem.get('kind') != 'episode' else icon
-        if cItem.get('season') and cItem.get('episode'):
-            otherInfo['season'] = cItem['season']
-            otherInfo['episode'] = cItem['episode']
         text = text or self.cleanHtmlStr(cItem.get('desc', '')).split('[/br]')[-1]
         if cItem.get('meta_type') and cItem.get('meta_year'):
             # moviemeta only for films with their release year (series / episodes carry no year here)
@@ -567,6 +564,10 @@ class PlutoTV(GenericFolderWatchedScraperMixin, CBaseHostClass):
                     otherInfo.setdefault(key, val)
             text = text or meta.get('plot', '')
             icon = icon or meta.get('poster', '')
+        if cItem.get('season') and cItem.get('episode'):
+            episode = formatSxxExx(cItem['season'], cItem['episode'])
+            if episode not in cItem.get('title', ''):
+                text = '[/br]'.join(x for x in (episode, text) if x)
         return [{'title': cItem.get('title', ''), 'text': text.replace('\n', '[/br]'),
                  'images': [{'title': '', 'url': icon}] if icon else [], 'other_info': otherInfo}]
 

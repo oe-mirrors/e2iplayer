@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-LAST_MODIFIED = "05.11.2026"
+LAST_MODIFIED = "25.12.2026"
 # 05.11.2026 - domain m.myseed.tv (old .pics urls of favourites rebased), alternative domain + proxy options,
 #   posters with the Cloudflare cookie; the AJAX Origin follows the current domain (further qualities again)
 # 23.10.2026 - update to current url
@@ -97,6 +97,7 @@ def _stripColors(text):
 
 class MySeed(GenericFolderWatchedScraperMixin, CBaseHostClass):
     DOMAIN_CACHE = None
+    DOMAIN_CACHE_FOR = None  # the "alternative domain" setting the cached domain belongs to
 
     def __init__(self):
         CBaseHostClass.__init__(self, {"history": "MySeed", "cookie": "MySeed.cookie"})
@@ -174,22 +175,22 @@ class MySeed(GenericFolderWatchedScraperMixin, CBaseHostClass):
         return {}
 
     def selectDomain(self):
-        if MySeed.DOMAIN_CACHE:
+        altDomain = config.plugins.iptvplayer.myseed_alt_domain.value.strip()
+        if MySeed.DOMAIN_CACHE and MySeed.DOMAIN_CACHE_FOR == altDomain:
             self.MAIN_URL = MySeed.DOMAIN_CACHE
             return
         domains = [gettytul()]
-        domain = config.plugins.iptvplayer.myseed_alt_domain.value.strip()
-        if self.cm.isValidUrl(domain):
-            domains.insert(0, domain.rstrip("/") + "/")
+        if self.cm.isValidUrl(altDomain):
+            domains.insert(0, altDomain.rstrip("/") + "/")
         for domain in domains:
             self.MAIN_URL = domain
             sts, data = self.getPage(domain)
             if sts and "ماي سيد MySeed" in data:
                 self.MAIN_URL = self.cm.getBaseUrl(self.cm.meta.get("url", domain))
-                break
-        else:
-            self.MAIN_URL = domains[-1]
-        MySeed.DOMAIN_CACHE = self.MAIN_URL
+                MySeed.DOMAIN_CACHE = self.MAIN_URL
+                MySeed.DOMAIN_CACHE_FOR = altDomain
+                return
+        self.MAIN_URL = domains[-1]
 
     def _rebase(self, url):
         # urls of favourites / old lists on a previous domain -> the current one
@@ -198,8 +199,9 @@ class MySeed(GenericFolderWatchedScraperMixin, CBaseHostClass):
         url = (url or "").replace("&amp;", "&").replace("&#038;", "&").strip()
         m = re.match(r"https?://[^/]+/(.*)$", url)
         url = (self.MAIN_URL + m.group(1)) if m else self.getFullUrl(url)
-        # Arabic slugs come raw or percent-encoded -> one percent-encoded form
-        return urllib_quote(urllib_unquote(url), safe=":/?&=#+,;@%")
+        # Arabic slugs come raw or percent-encoded -> one percent-encoded form; escapes of the query stay
+        path, sep, query = url.partition("?")
+        return urllib_quote(urllib_unquote(path), safe=":/&=#+,;@%") + sep + urllib_quote(query, safe=":/?&=#+,;@%")
 
     def _pageUrl(self, url):
         # details page of a title (old favourites / links point to its "watch/" page)

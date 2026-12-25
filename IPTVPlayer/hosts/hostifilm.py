@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-LAST_MODIFIED = "21.10.2026"
+LAST_MODIFIED = "25.12.2026"
 # 21.10.2026 - MP4s played without buffering: their moov atom sits at the end of the file, the buffered start
 #   alone does not play
 # 20.10.2026 - site and images over https again (some networks reset plain http to ifilmtv.ir), MP4s over https
@@ -141,7 +141,8 @@ class IFilmArabicHost(GenericFolderWatchedScraperMixin, CBaseHostClass):
         return None
 
     def _fullUrl(self, url):
-        # the site links raw-Arabic paths and image names with spaces - one ASCII form
+        # the site links raw-Arabic paths and image names with spaces - one ASCII form; escapes of the query ("%26" of
+        # a search word) stay
         url = (url or "").replace("&amp;", "&").strip()
         if not url:
             return ""
@@ -149,7 +150,8 @@ class IFilmArabicHost(GenericFolderWatchedScraperMixin, CBaseHostClass):
             url = "https:" + url
         url = self.getFullUrl(url)
         try:
-            url = urllib_quote(urllib_unquote(url), safe=":/?&=#+,;@%")
+            path, sep, query = url.partition("?")
+            url = urllib_quote(urllib_unquote(path), safe=":/&=#+,;@%") + sep + urllib_quote(query, safe=":/?&=#+,;@%")
         except Exception:
             printExc()
         return url

@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-LAST_MODIFIED = "09.10.2026"
+LAST_MODIFIED = "25.12.2026"
 # Hawak (فيديو هواك, www.hawak.net): PHP Melody site (Laroza template) with Arabic, Indian, Turkish, Asian and
 # foreign films, dubbed Indian/Turkish series, Arabic and Ramadan series, anime; the catalogue was last
 # extended in December 2025
@@ -92,6 +92,7 @@ def _seasonNum(text):
 
 class Hawak(GenericFolderWatchedScraperMixin, CBaseHostClass):
     DOMAIN_CACHE = None
+    DOMAIN_CACHE_FOR = None  # the "alternative domain" setting the cached domain belongs to
     FAV_FIELDS = ("name", "category", "type", "url", "title", "icon", "desc", "s_title", "s_season", "s_episode",
                   "meta_type", "meta_title", "meta_year", "src_tpl", "src_page")
 
@@ -120,22 +121,22 @@ class Hawak(GenericFolderWatchedScraperMixin, CBaseHostClass):
         return self.cm.getPageCFProtection(self._rebase(baseUrl), self._params(addParams), post_data)
 
     def selectDomain(self):
-        if Hawak.DOMAIN_CACHE:
+        altDomain = config.plugins.iptvplayer.hawak_alt_domain.value.strip()
+        if Hawak.DOMAIN_CACHE and Hawak.DOMAIN_CACHE_FOR == altDomain:
             self.MAIN_URL = Hawak.DOMAIN_CACHE
             return
         domains = [gettytul()]
-        domain = config.plugins.iptvplayer.hawak_alt_domain.value.strip()
-        if self.cm.isValidUrl(domain):
-            domains.insert(0, domain.rstrip("/") + "/")
+        if self.cm.isValidUrl(altDomain):
+            domains.insert(0, altDomain.rstrip("/") + "/")
         for domain in domains:
             self.MAIN_URL = domain
             sts, data = self.cm.getPageCFProtection(domain, self._params())
             if sts and "MELODYURL" in data:
                 self.MAIN_URL = self.cm.getBaseUrl(data.meta.get("url", domain))
-                break
-        else:
-            self.MAIN_URL = domains[-1]
-        Hawak.DOMAIN_CACHE = self.MAIN_URL
+                Hawak.DOMAIN_CACHE = self.MAIN_URL
+                Hawak.DOMAIN_CACHE_FOR = altDomain
+                return
+        self.MAIN_URL = domains[-1]
 
     def _rebase(self, url):
         # urls of favourites / old lists on a previous domain -> the current one
@@ -144,8 +145,10 @@ class Hawak(GenericFolderWatchedScraperMixin, CBaseHostClass):
         url = (url or "").replace("&amp;", "&").strip()
         m = re.match(r"https?://[^/]+/(.*)$", url)
         url = (self.MAIN_URL + m.group(1)) if m else self.getFullUrl(url)
-        # Arabic search words in the pager links ("search.php?keywords=أنت محبوبي&page=2") -> percent-encoded
-        return urllib_quote(urllib_unquote(url), safe=":/?&=#+,;@%")
+        # Arabic slugs and search words in the pager links ("search.php?keywords=أنت محبوبي&page=2") -> percent-encoded;
+        # escapes of the query ("%26" of a search word) stay
+        path, sep, query = url.partition("?")
+        return urllib_quote(urllib_unquote(path), safe=":/&=#+,;@%") + sep + urllib_quote(query, safe=":/?&=#+,;@%")
 
     def getFullIconUrl(self, url, currUrl=None):
         url = CBaseHostClass.getFullIconUrl(self, (url or "").strip(), currUrl)

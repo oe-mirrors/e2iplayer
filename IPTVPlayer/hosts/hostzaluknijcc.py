@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-LAST_MODIFIED = "17.11.2026"
+LAST_MODIFIED = "25.12.2026"
 # 04.10.2026 - zaluknij.cc rework (Polish movies and series)
 #   - Cloudflare: every request goes through getPageCFProtection (MyE2i solves the browser check, the
 #     solving User-Agent is remembered next to the cookie jar); the UA pCommon really used is taken
@@ -14,6 +14,7 @@ LAST_MODIFIED = "17.11.2026"
 #   - watched flag, downloaded flag, favourites (old favourites keep working), name normalisation
 #     ("Title (Year)", "Show - SxxExx"), sidecar, INFO via moviemeta + the site's fields
 ###################################################
+import os
 import re
 import json
 import base64
@@ -144,13 +145,32 @@ class Zaluknij(GenericFolderWatchedScraperMixin, CBaseHostClass):
             self.HEADER["User-Agent"] = cfUser
         return sts, data
 
+    def _cfCookie(self):
+        # cf_clearance + remembered UA, read again only when the cookie file changes (posters ask for it per row)
+        try:
+            stat = os.stat(self.COOKIE_FILE)
+            key = (stat.st_mtime, stat.st_size)
+        except OSError:
+            key = None
+        cache = getattr(self, "_cfCookieCache", None)
+        if cache is None or cache[0] != key:
+            cookie, userAgent = "", ""
+            if key is not None:
+                try:
+                    cookie = self.cm.getCookieItem(self.COOKIE_FILE, "cf_clearance")
+                    userAgent = remembered_user_agent(self.COOKIE_FILE)
+                except Exception:
+                    printExc()
+            cache = self._cfCookieCache = (key, cookie, userAgent)
+        return cache[1], cache[2]
+
     def fixIconUrl(self, iconUrl, referer=None):
         if not iconUrl:
             return ""
         iconUrl = self.getFullIconUrl(iconUrl.replace("/thumb/", "/big/"))
-        cf = self.cm.getCookieItem(self.COOKIE_FILE, "cf_clearance")
+        cf, userAgent = self._cfCookie()
         # the UA that solved the check (remembered across restarts), else the current one
-        meta = {"Referer": referer or self.MAIN_URL, "User-Agent": remembered_user_agent(self.COOKIE_FILE) or self.HEADER["User-Agent"]}
+        meta = {"Referer": referer or self.MAIN_URL, "User-Agent": userAgent or self.HEADER["User-Agent"]}
         if cf:
             meta["Cookie"] = "cf_clearance=%s" % cf
         return strwithmeta(iconUrl, meta)
@@ -158,7 +178,7 @@ class Zaluknij(GenericFolderWatchedScraperMixin, CBaseHostClass):
     def getDefaulIcon(self, cItem=None):
         # the site's image sits behind the same Cloudflare check as the pages: built when a row is shown
         # (with the current cf_clearance), none before the check was solved (was an HTTP 403 per row)
-        if not self.cm.getCookieItem(self.COOKIE_FILE, "cf_clearance"):
+        if not self._cfCookie()[0]:
             return ""
         return self.fixIconUrl(self.MAIN_URL + "public/dist/images/lgbt.png", self.MAIN_URL)
 
@@ -308,7 +328,7 @@ class Zaluknij(GenericFolderWatchedScraperMixin, CBaseHostClass):
             # twice (only there: the title can also be a word inside the plot)
             cleanPlot = plot
             if title and cleanPlot.lower().startswith(title.lower()):
-                cleanPlot = cleanPlot[len(title):].lstrip(" -:—–,.")
+                cleanPlot = re.sub(r"^(?:[ \-:,.]|—|–)+", "", cleanPlot[len(title):])
             params.update({"category": "list_episodes", "title": title,
                            "desc": self._desc(((_("Views"), views, "yellow"),), cleanPlot, self._yellowHeading(title)),
                            "s_title": title, "meta_type": "tv", "meta_title": _metaTitle(title), "meta_year": ""})

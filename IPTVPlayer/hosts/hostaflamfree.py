@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-LAST_MODIFIED = "18.10.2026"
+LAST_MODIFIED = "25.12.2026"
 # 17.10.2026 - new host for aflamfree.one (Arabic subtitled films and series: foreign, Arabic, Asian, Turkish,
 #   Indian, cartoons and anime): latest added (the site's /last list), sections, series and search with
 #   First page / Jump / Next page from the site's own pager; all categories, genres, languages, countries,
@@ -154,7 +154,9 @@ class AflamFree(GenericFolderWatchedScraperMixin, CBaseHostClass):
     @staticmethod
     def _quote(url):
         try:
-            return urllib_quote(urllib_unquote(url.replace("&amp;", "&").replace("&#038;", "&")), safe=":/?&=#+,;@%")
+            # only the path: "%26" / "%2B" / "%23" of a search word in the query must stay escaped
+            path, sep, query = url.replace("&amp;", "&").replace("&#038;", "&").partition("?")
+            return urllib_quote(urllib_unquote(path), safe=":/&=#+,;@%") + sep + urllib_quote(query, safe=":/?&=#+,;@%")
         except Exception:
             printExc()
         return url

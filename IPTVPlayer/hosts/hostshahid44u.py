@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-LAST_MODIFIED = "13.12.2026"
+LAST_MODIFIED = "25.12.2026"
 # Based on the preparatory work of odem2014
 # 13.12.2026 - domain shhed4u.com: shahid4us.com runs into a redirect chain of more than 10 hops that never ends
 # 01.11.2026 - domain shahid4us.com (shaahidd4u.net -> shah4u.name -> shahid4us.com); /m/<hash> answers a page with the
@@ -20,6 +20,7 @@ LAST_MODIFIED = "13.12.2026"
 import base64
 import os
 import re
+import time
 
 from Plugins.Extensions.IPTVPlayer.components.ihost import CBaseHostClass, CHostBase
 from Plugins.Extensions.IPTVPlayer.components.iptvplayerinit import TranslateTXT as _
@@ -105,7 +106,9 @@ class Shahid44u(GenericFolderWatchedScraperMixin, CBaseHostClass):
                        {"category": "list_items", "title": _("Indian TV series"), "url": cat("%D9%85%D8%B3%D9%84%D8%B3%D9%84%D8%A7%D8%AA-%D9%87%D9%86%D8%AF%D9%8A%D8%A9")},
                        {"category": "list_items", "title": _("Dubbed series"), "url": cat("%D9%85%D8%B3%D9%84%D8%B3%D9%84%D8%A7%D8%AA-%D9%85%D8%AF%D8%A8%D9%84%D8%AC%D8%A9")},
                        {"category": "list_items", "title": _("Anime Series"), "url": cat("%D9%85%D8%B3%D9%84%D8%B3%D9%84%D8%A7%D8%AA-%D8%A7%D9%86%D9%85%D9%8A")},
-                       {"category": "list_items", "title": "%s 2026" % _("Ramadan"), "url": cat("%D9%85%D8%B3%D9%84%D8%B3%D9%84%D8%A7%D8%AA-%D8%B1%D9%85%D8%B6%D8%A7%D9%86-2026")}],
+                       ] + [{"category": "list_items", "title": "%s %d" % (_("Ramadan"), year),
+                             "url": cat("%D9%85%D8%B3%D9%84%D8%B3%D9%84%D8%A7%D8%AA-%D8%B1%D9%85%D8%B6%D8%A7%D9%86-" + str(year))}
+                            for year in range(max(2026, time.localtime().tm_year), 2025, -1)],
         }
 
         self.watchedHelper = IPTVWatchedHelper("shahid44u")

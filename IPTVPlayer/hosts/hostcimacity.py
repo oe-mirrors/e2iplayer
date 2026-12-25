@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-LAST_MODIFIED = "23.10.2026"
+LAST_MODIFIED = "25.12.2026"
 # Coding: BY MOHAMED_OS
 # 23.10.2026 - update to current url
 # 06.10.2026 - ported to the python3 framework / host standard (site now "سيما وبس", cimawbs.cfd):
@@ -78,7 +78,7 @@ def _seasonNum(text):
 CAT_KEY = "category.php?cat="
 WATCH_KEY = "watch.php?vid="
 EPISODE_LINK_RE = re.compile(r'(?s)<a href="([^"]*)"([^>]*)>(.*?)</a>')
-ACTOR_SEP_RE = re.compile(r"[-.،]\s*")
+ACTOR_SEP_RE = re.compile(r"(?:-|\.|،)\s*")
 
 
 def _isCategoryHref(value):
@@ -143,6 +143,7 @@ def _joinActors(text):
 
 class CimaCity(GenericFolderWatchedScraperMixin, CBaseHostClass):
     DOMAIN_CACHE = None
+    DOMAIN_CACHE_FOR = None  # the "alternative domain" setting the cached domain belongs to
     FAV_FIELDS = ("name", "category", "type", "url", "title", "icon", "desc", "s_title", "s_season", "s_episode", "season_id",
                   "meta_type", "meta_title", "meta_year")
 
@@ -169,22 +170,23 @@ class CimaCity(GenericFolderWatchedScraperMixin, CBaseHostClass):
         return self.cm.getPageCFProtection(self._rebase(baseUrl), addParams, post_data)
 
     def selectDomain(self):
-        if CimaCity.DOMAIN_CACHE:
+        altDomain = config.plugins.iptvplayer.cimacity_alt_domain.value.strip()
+        if CimaCity.DOMAIN_CACHE and CimaCity.DOMAIN_CACHE_FOR == altDomain:
             self.MAIN_URL = CimaCity.DOMAIN_CACHE
             return
         domains = [gettytul()]
-        domain = config.plugins.iptvplayer.cimacity_alt_domain.value.strip()
-        if self.cm.isValidUrl(domain):
-            domains.insert(0, domain.rstrip("/") + "/")
+        if self.cm.isValidUrl(altDomain):
+            domains.insert(0, altDomain.rstrip("/") + "/")
         for domain in domains:
             self.MAIN_URL = domain
             sts, data = self.getPage(domain)
             if sts and "listCat" in data:
                 self.MAIN_URL = self.cm.getBaseUrl(self.cm.meta.get("url", domain))
+                CimaCity.DOMAIN_CACHE = self.MAIN_URL
+                CimaCity.DOMAIN_CACHE_FOR = altDomain
                 break
         else:
             self.MAIN_URL = domains[-1]
-        CimaCity.DOMAIN_CACHE = self.MAIN_URL
 
     def _rebase(self, url):
         # urls of favourites / old lists on a previous domain -> the current one
@@ -194,7 +196,9 @@ class CimaCity(GenericFolderWatchedScraperMixin, CBaseHostClass):
         m = re.match(r"https?://[^/]+/(.*)$", url)
         url = (self.MAIN_URL + m.group(1)) if m else self.getFullUrl(url)
         # Arabic search words in the pager links -> one percent-encoded form
-        return urllib_quote(urllib_unquote(url), safe=":/?&=#+,;@%")
+        # only the path: "%26" / "%2B" / "%23" of a search word in the query must stay escaped
+        path, sep, query = url.partition("?")
+        return urllib_quote(urllib_unquote(path), safe=":/&=#+,;@%") + sep + urllib_quote(query, safe=":/?&=#+,;@%")
 
     def getFullIconUrl(self, url, currUrl=None):
         url = CBaseHostClass.getFullIconUrl(self, (url or "").strip(), currUrl)

@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-LAST_MODIFIED = "08.10.2026"
+LAST_MODIFIED = "25.12.2026"
 # SHOUTcast radio directory (directory.shoutcast.com): top stations, genres -> sub genres -> stations,
 #   search by station name, artist or song that is playing now
 # 08.10.2026 - host standard: top stations, genre folders that reopen from favourites, artist / song search,
@@ -36,7 +36,7 @@ def gettytul():
 class ShoutcastCom(CBaseHostClass):
 
     # stable identity of a station row (listeners / current track in desc change)
-    FAV_FIELDS = ('name', 'category', 'type', 'url', 'title', 'station_id', 'genre', 'bitrate', 'format', 'website', 'icon')
+    FAV_FIELDS = ('name', 'category', 'type', 'url', 'title', 'station_id', 'genre', 'bitrate', 'format', 'website', 'icon', 'live')
     PAGE_SIZE = 100
 
     def __init__(self):
@@ -141,7 +141,7 @@ class ShoutcastCom(CBaseHostClass):
                 if track:
                     desc += '[/br]' + _('Now playing: %s') % track
                 self.addAudio({'good_for_fav': True, 'station_id': stationId, 'title': title, 'url': self.getFullUrl('?station_id=' + stationId),
-                               'genre': genre, 'bitrate': bitrate, 'format': fmt, 'website': item.get('IceUrl') or '', 'desc': desc})
+                               'genre': genre, 'bitrate': bitrate, 'format': fmt, 'website': item.get('IceUrl') or '', 'desc': desc, 'live': True})
             except Exception:
                 printExc()
         if lastPage > 1:

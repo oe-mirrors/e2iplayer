@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-LAST_MODIFIED = "10.10.2026"
+LAST_MODIFIED = "25.12.2026"
 # 10.10.2026 - new host for ask4movie.life (English films, a few series seasons; WordPress behind Cloudflare)
 #   - Latest / Genres / Year (categories of the site, with the number of titles) / Search, First / Jump / Next
 #     page with the last page from the pager
@@ -52,7 +52,6 @@ DEAD_RE = re.compile(r"//(?:[^/]+\.)?02tvseries\.", re.I)
 VIDSRC_META_API = "https://data.vidsrc.sh/api.php?type=tv&%s=%s"
 VIDSRC_META_REFERER = "https://cloudorchestranova.com/"
 IMDB_SUGGEST_URL = "https://v3.sg.media-imdb.com/suggestion/%s/%s.json"
-POSTS_PER_PAGE = 12
 
 
 class Ask4Movie(GenericFolderWatchedScraperMixin, CBaseHostClass):

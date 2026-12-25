@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-LAST_MODIFIED = "10.10.2026"
+LAST_MODIFIED = "25.12.2026"
 # 10.10.2026 - links are no longer renamed to "*name*" after use - that broke the link list's own used mark (tick + colour);
 #   lists repaired for auvio.rtbf.be (the old www.rtbf.be/auvio pages are gone): every menu now reads the site's own
 #   bff-service api (pages -> widgets -> programmes / videos / lives / radios, seasons of a programme, the whole
@@ -81,7 +81,7 @@ EPISODE_NUM_RE = re.compile(r'^\s*(?:(?:Episode|Épisode|épisode|Ep\.?)\s*)?0*(
 class RTBFBE(GenericFolderWatchedScraperMixin, CBaseHostClass):
     CHECK_GEO_LOCK = True
     FAV_FIELDS = ('name', 'category', 'type', 'url', 'title', 'icon', 'desc', 'r_kind', 'media_id', 'asset_id', 'program_id',
-                  's_title', 's_season', 's_episode')
+                  's_title', 's_season', 's_episode', 'live')
 
     def __init__(self):
         CBaseHostClass.__init__(self, {'history': 'rtbf.be', 'cookie': 'rtbf.be.cookie'})
@@ -217,7 +217,7 @@ class RTBFBE(GenericFolderWatchedScraperMixin, CBaseHostClass):
             label = ('%s - %s' % (title, subtitle)) if subtitle else title
             when = '%s - %s' % (self._time(item.get('scheduledFrom')), self._time(item.get('scheduledTo'))[-5:])
             desc = ' | '.join(v for v in (when.strip(' -'), item.get('channelLabel', '')) if v)
-            params = {'name': 'category', 'good_for_fav': False, 'title': label, 'url': self.MAIN_URL + path.lstrip('/'), 'icon': icon, 'desc': desc,
+            params = {'name': 'category', 'good_for_fav': False, 'live': True, 'title': label, 'url': self.MAIN_URL + path.lstrip('/'), 'icon': icon, 'desc': desc,
                       'r_kind': 'live', 'media_id': str(item.get('id', '')), 'asset_id': item.get('assetId', '')}
             if item.get('type') == 'AUDIO':
                 self.addAudio(params)
@@ -230,7 +230,7 @@ class RTBFBE(GenericFolderWatchedScraperMixin, CBaseHostClass):
                 return
             name = self.cleanHtmlStr(channel.get('label', ''))
             desc = ' | '.join(v for v in ('%s - %s' % (self._time(item.get('scheduledFrom')), self._time(item.get('scheduledTo'))[-5:]), title) if v.strip(' -'))
-            self.addAudio({'name': 'category', 'good_for_fav': True, 'title': name or title, 'url': self.MAIN_URL + (channel.get('path', '') or '').lstrip('/'),
+            self.addAudio({'name': 'category', 'good_for_fav': True, 'live': True, 'title': name or title, 'url': self.MAIN_URL + (channel.get('path', '') or '').lstrip('/'),
                            'icon': self._icon(channel), 'desc': desc, 'r_kind': 'radio', 'asset_id': asset})
 
     def listSections(self, cItem):
@@ -398,15 +398,22 @@ class RTBFBE(GenericFolderWatchedScraperMixin, CBaseHostClass):
         if not assetId:
             SetIPTVPlayerLastHostError(_('No stream available'))
             return []
-        token = self._bearer()
-        if not token:
-            SetIPTVPlayerLastHostError(_('No stream available'))
-            return []
-        params = dict(self.defaultParams)
-        params['use_cookie'] = False
-        params['header'] = dict(self.HTTP_HEADER, **{'Authorization': 'Bearer ' + token, 'Accept': 'application/json, text/plain, */*'})
-        data = self._getJson(REDBEE_URL + 'entitlement/%s/play' % assetId, params) or {}
-        formats = data.get('formats') or []
+        kept = bool(self.bearer)
+        for _attempt in range(2):
+            token = self._bearer()
+            if not token:
+                SetIPTVPlayerLastHostError(_('No stream available'))
+                return []
+            params = dict(self.defaultParams)
+            params['use_cookie'] = False
+            params['header'] = dict(self.HTTP_HEADER, **{'Authorization': 'Bearer ' + token, 'Accept': 'application/json, text/plain, */*'})
+            data = self._getJson(REDBEE_URL + 'entitlement/%s/play' % assetId, params) or {}
+            formats = data.get('formats') or []
+            if formats or not kept or (data and 'SESSION' not in str(data.get('message', ''))):
+                break
+            # the session of an earlier video has expired: once more with a new one
+            kept = False
+            self.bearer = {}
         geo = ((embed.get('geoloc') or {}).get('key') or '').lower()
         userGeo = self.getUserGeoLoc().lower() if geo else ''
         # an unknown own country (geoloc api down) is no reason to mark the video

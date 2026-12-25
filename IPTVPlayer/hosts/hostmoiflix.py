@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-LAST_MODIFIED = "13.11.2026"
+LAST_MODIFIED = "25.12.2026"
 # Coding: BY MOHAMED_OS
 # 06.10.2026 - ported to the python3 host standard
 #   - moiflix.fans (French movies and series): movies, series, discovery, genres, search (up to 100 hits,
@@ -235,10 +235,11 @@ class Moiflix(GenericFolderWatchedScraperMixin, CBaseHostClass):
             season = next(iter(seasons))
             self.listEpisodes(dict(cItem, s_season=season), seasons[season])
             return
+        show = cItem.get("s_title") or cItem.get("title", "")
         for season in sorted(seasons):
             params = stripPagerKeys(dict(cItem))
-            params.update({"name": "category", "category": "mfx_season", "good_for_fav": True, "s_season": season,
-                           "title": "%s %d" % (_("Season"), season), "desc": "%s: %d" % (_("Episodes"), len(seasons[season]))})
+            params.update({"name": "category", "category": "mfx_season", "good_for_fav": True, "s_title": show, "s_season": season,
+                           "title": "%s - %s %d" % (show, _("Season"), season), "desc": "%s: %d" % (_("Episodes"), len(seasons[season]))})
             self.addDir(params)
 
     def listEpisodes(self, cItem, episodes=None):

@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-LAST_MODIFIED = "04.10.2026"
+LAST_MODIFIED = "25.12.2026"
 # MP3Quran.net - Quran recitations, radios, videos, tafsir and tadabor.
 # Everything comes from the public mp3quran.net API v3 (21 languages); the
 # "Atheer radio" categories come from its api_2 endpoint (Arabic only).
@@ -342,6 +342,8 @@ class MP3Quran(GenericFolderWatchedScraperMixin, CBaseHostClass):
         name = self.currItem.get('name', None)
         category = self.currItem.get('category', '')
         searchPattern = self.currItem.get('search_pattern', searchPattern)
+        if refresh:
+            self._cache = {}
         self.currList = []
 
         if name is None:

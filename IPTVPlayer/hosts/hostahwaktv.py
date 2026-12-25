@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-LAST_MODIFIED = "09.10.2026"
+LAST_MODIFIED = "25.12.2026"
 # AhwakTV (اهواك تي في) - PHP Melody site with Egyptian / Arabic / Gulf / Turkish / foreign series
 # (Ramadan series of several years), classic and new Arabic films, foreign / Indian / Asian films, cartoons.
 # The domain rotates: ahwaktv.net redirects to the current one.
@@ -78,6 +78,7 @@ def _seasonNum(text):
 
 class AhwakTV(GenericFolderWatchedScraperMixin, CBaseHostClass):
     DOMAIN_CACHE = None
+    DOMAIN_CACHE_FOR = None  # the "alternative domain" setting the cached domain belongs to
     FAV_FIELDS = ("name", "category", "type", "url", "title", "icon", "desc", "s_title", "s_season", "s_episode", "season_id",
                   "meta_type", "meta_title", "meta_year")
 
@@ -104,13 +105,13 @@ class AhwakTV(GenericFolderWatchedScraperMixin, CBaseHostClass):
         return self.cm.getPageCFProtection(self._rebase(baseUrl), addParams, post_data)
 
     def selectDomain(self):
-        if AhwakTV.DOMAIN_CACHE:
+        altDomain = config.plugins.iptvplayer.ahwaktv_alt_domain.value.strip()
+        if AhwakTV.DOMAIN_CACHE and AhwakTV.DOMAIN_CACHE_FOR == altDomain:
             self.MAIN_URL = AhwakTV.DOMAIN_CACHE
             return
         domains = [gettytul()]
-        domain = config.plugins.iptvplayer.ahwaktv_alt_domain.value.strip()
-        if self.cm.isValidUrl(domain):
-            domains.insert(0, domain.rstrip("/") + "/")
+        if self.cm.isValidUrl(altDomain):
+            domains.insert(0, altDomain.rstrip("/") + "/")
         for domain in domains:
             self.MAIN_URL = domain
             # ahwaktv.net -> 301 -> https://<current sub domain>.ahwaktv.net/
@@ -118,6 +119,7 @@ class AhwakTV(GenericFolderWatchedScraperMixin, CBaseHostClass):
             if sts and "pm-video-thumb" in data:
                 self.MAIN_URL = self.cm.getBaseUrl(self.cm.meta.get("url", domain))
                 AhwakTV.DOMAIN_CACHE = self.MAIN_URL
+                AhwakTV.DOMAIN_CACHE_FOR = altDomain
                 return
         self.MAIN_URL = domains[-1]
 
@@ -131,7 +133,9 @@ class AhwakTV(GenericFolderWatchedScraperMixin, CBaseHostClass):
         m = re.match(r"https?://[^/]+/(.*)$", url)
         url = (self.MAIN_URL + m.group(1)) if m else self.getFullUrl(url)
         # Arabic search words in the pager links -> one percent-encoded form
-        return urllib_quote(urllib_unquote(url), safe=":/?&=#+,;@%")
+        # only the path: "%26" / "%2B" / "%23" of a search word in the query must stay escaped
+        path, sep, query = url.partition("?")
+        return urllib_quote(urllib_unquote(path), safe=":/&=#+,;@%") + sep + urllib_quote(query, safe=":/?&=#+,;@%")
 
     def getFullIconUrl(self, url, currUrl=None):
         url = CBaseHostClass.getFullIconUrl(self, (url or "").strip(), currUrl)

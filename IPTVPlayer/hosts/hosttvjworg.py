@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-LAST_MODIFIED = "08.10.2026"
+LAST_MODIFIED = "25.12.2026"
 # JW Broadcasting (tv.jw.org / jw.org videos and audio) - JSON API of the jw.org web site:
 #   categories: b.jw-cdn.org/apis/mediator/v1/categories/<lang>/<key>?detailed=1 (subcategories, media, limit/offset)
 #   one item:   .../media-items/<lang>/<languageAgnosticNaturalKey> (links, also for favourites and search hits)
@@ -14,7 +14,7 @@ from Plugins.Extensions.IPTVPlayer.components.ihost import CHostBase, CBaseHostC
 from Plugins.Extensions.IPTVPlayer.components.iptvconfigmenu import IsSidecarEnabled
 from Plugins.Extensions.IPTVPlayer.tools.iptvtools import printDBG, printExc, GetDefaultLang, CSelOneLink
 from Plugins.Extensions.IPTVPlayer.tools.iptvtypes import strwithmeta
-from Plugins.Extensions.IPTVPlayer.tools.iptvpaging import addPagingItems, isJumpItem, jumpTarget, stripPagerKeys
+from Plugins.Extensions.IPTVPlayer.tools.iptvpaging import addPagingItems, isJumpItem, jumpTarget
 from Plugins.Extensions.IPTVPlayer.tools.iptvwatchedhelper import IPTVWatchedHelper
 from Plugins.Extensions.IPTVPlayer.tools.iptvwatchedfoldermixin import GenericFolderWatchedScraperMixin, GenericFolderWatchedHostMixin
 from Plugins.Extensions.IPTVPlayer.libs.e2ijson import loads as json_loads
@@ -278,7 +278,6 @@ class TVJWORG(GenericFolderWatchedScraperMixin, CBaseHostClass):
 
     def getLinksForVideo(self, cItem):
         printDBG("TVJWORG.getLinksForVideo [%s]" % cItem.get('url', ''))
-        # the old host version had no favourites: every playable row carries its lank
         item, locale = self._getMediaItem(cItem) if cItem.get('lank') else ({}, '')
         files = item.get('files') or []
         # 3gp only when there is nothing else; a burnt-in subtitled copy only when the plain one is missing

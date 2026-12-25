@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-LAST_MODIFIED = "09.10.2026"
+LAST_MODIFIED = "25.12.2026"
 # Coding: BY MOHAMED_OS
 # 08.10.2026 - ported to the python3 framework / host standard (showbox.media):
 #   - home sections, movies, 4K movies, TV shows, top IMDb, genres, countries and search, with First page /
@@ -62,6 +62,7 @@ DETAIL_FIELDS = (("Released", "released"), ("Duration", "duration"), ("Country",
 
 class ShowBox(GenericFolderWatchedScraperMixin, CBaseHostClass):
     DOMAIN_CACHE = None
+    DOMAIN_CACHE_FOR = None  # the "alternative domain" setting the cached domain belongs to
     FAV_FIELDS = ("name", "category", "type", "url", "title", "icon", "desc", "s_title", "s_season", "s_episode", "season_id", "tid",
                   "meta_type", "meta_title", "meta_year")
 
@@ -90,22 +91,23 @@ class ShowBox(GenericFolderWatchedScraperMixin, CBaseHostClass):
         return self.cm.getPageCFProtection(self._rebase(baseUrl), addParams, post_data)
 
     def selectDomain(self):
-        if ShowBox.DOMAIN_CACHE:
+        altDomain = config.plugins.iptvplayer.showbox_alt_domain.value.strip()
+        if ShowBox.DOMAIN_CACHE and ShowBox.DOMAIN_CACHE_FOR == altDomain:
             self.MAIN_URL = ShowBox.DOMAIN_CACHE
             return
         domains = [gettytul()]
-        domain = config.plugins.iptvplayer.showbox_alt_domain.value.strip()
-        if self.cm.isValidUrl(domain):
-            domains.insert(0, domain.rstrip("/") + "/")
+        if self.cm.isValidUrl(altDomain):
+            domains.insert(0, altDomain.rstrip("/") + "/")
         for domain in domains:
             self.MAIN_URL = domain
             sts, data = self.getPage(domain)
             if sts and "flw-item" in data:
                 self.MAIN_URL = self.cm.getBaseUrl(self.cm.meta.get("url", domain))
+                ShowBox.DOMAIN_CACHE = self.MAIN_URL
+                ShowBox.DOMAIN_CACHE_FOR = altDomain
                 break
         else:
             self.MAIN_URL = domains[-1]
-        ShowBox.DOMAIN_CACHE = self.MAIN_URL
 
     def _rebase(self, url):
         # urls of favourites / old lists on a previous domain -> the current one (FebBox urls stay as they are)

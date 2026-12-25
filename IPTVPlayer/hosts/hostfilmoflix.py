@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-LAST_MODIFIED = "06.11.2026"
+LAST_MODIFIED = "25.12.2026"
 # Coding: BY MOHAMED_OS
 # FilmoFlix (French films and series, DLE): pages behind Cloudflare (getPageCFProtection), player links per
 # Turnstile token through engine/ajax/controller.php?mod=getxfield (same flow as dulourd)
@@ -71,6 +71,7 @@ LOCAL_PAGE_SIZE = 100
 
 class FilmoFlix(GenericFolderWatchedScraperMixin, CBaseHostClass, CaptchaHelper):
     DOMAIN_CACHE = None
+    DOMAIN_CACHE_FOR = None  # the "alternative domain" setting the cached domain belongs to
     FAV_FIELDS = ("name", "category", "type", "url", "title", "icon", "desc", "group", "s_title", "s_season", "s_episode", "meta_type")
 
     def __init__(self):
@@ -96,17 +97,18 @@ class FilmoFlix(GenericFolderWatchedScraperMixin, CBaseHostClass, CaptchaHelper)
         return self.cm.getPageCFProtection(self._rebase(baseUrl), addParams, post_data)
 
     def selectDomain(self):
-        if FilmoFlix.DOMAIN_CACHE:
+        altDomain = config.plugins.iptvplayer.filmoflix_alt_domain.value.strip()
+        if FilmoFlix.DOMAIN_CACHE and FilmoFlix.DOMAIN_CACHE_FOR == altDomain:
             self.MAIN_URL = FilmoFlix.DOMAIN_CACHE
             return
-        domain = config.plugins.iptvplayer.filmoflix_alt_domain.value.strip()
-        self.MAIN_URL = domain.rstrip("/") + "/" if self.cm.isValidUrl(domain) else gettytul()
+        self.MAIN_URL = altDomain.rstrip("/") + "/" if self.cm.isValidUrl(altDomain) else gettytul()
         sts, _data = self.getPage(self.MAIN_URL)
         finalUrl = self.cm.meta.get("url", self.MAIN_URL)
         if sts and SITE_DOMAIN_RE.match(finalUrl):
             # the site moves between filmoflix.* domains -> the one the old domain redirects to
             self.MAIN_URL = self.cm.getBaseUrl(finalUrl)
             FilmoFlix.DOMAIN_CACHE = self.MAIN_URL
+            FilmoFlix.DOMAIN_CACHE_FOR = altDomain
 
     def _rebase(self, url):
         # urls of favourites / older lists on a previous domain -> the current one
@@ -220,7 +222,7 @@ class FilmoFlix(GenericFolderWatchedScraperMixin, CBaseHostClass, CaptchaHelper)
             params.update({"name": "category", "good_for_fav": True, "category": "list_items", "title": title, "url": self._rebase(url)})
             self.addDir(params)
 
-    def _addCard(self, cItem, block, itemUrl, normalize):
+    def _addCard(self, cItem, block, itemUrl):
         title = self.cleanHtmlStr(self.cm.ph.getDataBeetwenNodes(block, ('<h2', '>', 'th-title'), ('</h2', '>'), False)[1]) or self.cleanHtmlStr(self.cm.ph.getSearchGroups(block, r'''(?:title|alt)=['"]([^'"]+)['"]''')[0])
         if not title:
             return
@@ -260,14 +262,13 @@ class FilmoFlix(GenericFolderWatchedScraperMixin, CBaseHostClass, CaptchaHelper)
         if not sts:
             return
 
-        normalize = IsMediaNamingNormalized()
         seen = set()
         for block in data.split('class="th-item')[1:]:
             itemUrl = self.cm.ph.getSearchGroups(block, r'href="(https?://[^"]+)"')[0]
             if not itemUrl or itemUrl in seen:
                 continue
             seen.add(itemUrl)
-            self._addCard(cItem, block, itemUrl, normalize)
+            self._addCard(cItem, block, itemUrl)
 
         if not seen:
             # empty category / page or no search hits: a marker instead of an empty list
@@ -479,11 +480,10 @@ class FilmoFlix(GenericFolderWatchedScraperMixin, CBaseHostClass, CaptchaHelper)
 
     def getArticleContent(self, cItem):
         printDBG("FilmoFlix.getArticleContent [%s]" % cItem.get("url", ""))
-        info, plot, year = {}, "", cItem.get("s_year", "")
+        info, plot, year = {}, "", ""
         sts, data = self.getPage(cItem.get("url", ""))
         if sts:
-            info, plot, siteYear = self._siteInfo(data)
-            year = year or siteYear
+            info, plot, year = self._siteInfo(data)
         mediaType = cItem.get("meta_type", "") or ("movie" if self._isMovieUrl(cItem.get("url", "")) else "tv")
         title = cItem.get("s_title", "") or cItem.get("title", "")
         meta = {}

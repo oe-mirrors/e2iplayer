@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-LAST_MODIFIED = "01.11.2026"
+LAST_MODIFIED = "25.12.2026"
 # 01.11.2026 - the site moved to hd-filme.one and was rebuilt: new cards, ?page=N paging, /suche search, player and IMDb id in the page data.
 
 import re
@@ -53,6 +53,7 @@ class HDFilme(CBaseHostClass):
         self.DEFAULT_ICON_URL = gettytul() + "brand/hdfilme/logo-footer.png"
         self.MAIN_URL = gettytul()
         self.cacheSeasons = {}
+        self.cacheSeriesUrl = ""  # the series of cacheSeasons
         self.watchedHelper = IPTVWatchedHelper("hdfilme")
         self.MENU = [
             {"category": "list_items", "title": _("New"), "url": self.getFullUrl("filme1")},
@@ -204,6 +205,7 @@ class HDFilme(CBaseHostClass):
         """Ask meinecloud for the series' seasons + episodes and (re)populate self.cacheSeasons.
         Returns (seasons, seasonNumsById); seasons is [] on failure."""
         self.cacheSeasons = {}
+        self.cacheSeriesUrl = _pageUrl(seriesUrl)
         seasonNumsById = {}
         seasons = []
         for seasonNum, siteEpisodes in self._meineCloud().seriesEpisodes(imdb):
@@ -266,7 +268,9 @@ class HDFilme(CBaseHostClass):
     def listEpisodes(self, cItem):
         printDBG("HDFilme.listEpisodes |%s|" % cItem)
         seasonId = cItem.get("season_id", "")
-        if seasonId and seasonId not in self.cacheSeasons:
+        seriesUrl = _pageUrl(cItem.get("url", "") or self.currItem.get("url", ""))
+        if seasonId and (seasonId not in self.cacheSeasons or (seriesUrl and seriesUrl != self.cacheSeriesUrl)):
+            self.cacheSeasons = {}
             self._rebuildSeasonCache(cItem)
         for item in self.cacheSeasons.get(seasonId, []):
             params = dict(item)

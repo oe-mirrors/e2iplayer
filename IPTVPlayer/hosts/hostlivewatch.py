@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-LAST_MODIFIED = "16.12.2026"
+LAST_MODIFIED = "25.12.2026"
 # Coding: BY MOHAMED_OS
 # 08.10.2026 - ported to the python3 framework / host standard
 #   - LiveWatch (livewatch.top, live TV in many countries, React app on a JSON API): countries
@@ -182,7 +182,7 @@ class LiveWatch(CBaseHostClass):
         for channel in self._channels(cItem["country"]):
             if genre and genre not in (channel.get("categories") or []):
                 continue
-            row = rows.setdefault(channel["name"], {"name": "category", "category": "lw_channel", "good_for_fav": True, "title": channel["name"],
+            row = rows.setdefault(channel["name"], {"name": "category", "category": "lw_channel", "good_for_fav": True, "live": True, "title": channel["name"],
                                                     "country": cItem["country"], "icon": "", "sources": [], "genres": []})
             row["sources"].append({"id": channel["id"], "source": channel.get("source") or "", "quality": channel.get("quality") or ""})
             row["genres"] = sorted(set(row["genres"]) | set(channel.get("categories") or []))

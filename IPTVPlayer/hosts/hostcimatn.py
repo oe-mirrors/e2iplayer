@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-LAST_MODIFIED = "09.10.2026"
+LAST_MODIFIED = "25.12.2026"
 # CimaTN (سيما تونس, www.cimatn.com): Blogger site with Tunisian films and series (Ramadan series up to 2026)
 #   - catalogue from the Blogger JSON feeds: "Latest", Tunisian films, Tunisian series, Ramadan series, short
 #     films and search, First page / Jump / Next page (count from openSearch$totalResults)
@@ -178,7 +178,9 @@ class CimaTN(GenericFolderWatchedScraperMixin, CBaseHostClass):
             pages = []
             start = 1
             while True:
-                feed = self._json("https://%s/feeds/pages/summary?alt=json&max-results=150&start-index=%d" % (host, start)).get("feed") or {}
+                feed = self._json("https://%s/feeds/pages/summary?alt=json&max-results=150&start-index=%d" % (host, start)).get("feed")
+                if not feed:
+                    return pages  # no answer: not cached, the next call asks again
                 entries = feed.get("entry") or []
                 for entry in entries:
                     url = self._entryLink(entry)

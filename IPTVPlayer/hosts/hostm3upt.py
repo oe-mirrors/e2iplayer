@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-LAST_MODIFIED = "06.12.2026"
+LAST_MODIFIED = "25.12.2026"
 # 06.12.2026 - new host for m3upt.com: Portuguese live TV, radio and programmes of its M3U list, now/next from its XMLTV EPG
 ###################################################
 # LOCAL import
@@ -164,7 +164,7 @@ class M3UPT(GenericFolderWatchedScraperMixin, CBaseHostClass):
     # a channel / programme is opened again from the list (fresh address and keys); the stored headers and keys
     # are only the fallback when the list no longer has it
     FAV_FIELDS = ('name', 'type', 'category', 'group', 'media_group', 'pattern', 'url', 'title', 'icon', 'ch_name', 'ch_id',
-                  'hdrs', 'drm_keys', 'media', 'radio')
+                  'hdrs', 'drm_keys', 'media', 'radio', 'live')
 
     def __init__(self):
         CBaseHostClass.__init__(self, {'history': 'm3upt', 'cookie': 'm3upt.cookie'})
@@ -408,6 +408,8 @@ class M3UPT(GenericFolderWatchedScraperMixin, CBaseHostClass):
         params = {'name': 'category', 'category': 'channel', 'good_for_fav': True, 'title': ch['name'], 'url': ch['url'],
                   'icon': ch['icon'], 'desc': '[/br]'.join(desc), 'group': ch['group'], 'ch_name': ch['name'], 'ch_id': ch['id'],
                   'hdrs': dict(ch['hdrs']), 'drm_keys': ch['drm_keys'], 'media': ch['media'], 'radio': ch['radio']}
+        if not ch['media']:
+            params['live'] = True
         if ch['radio']:
             self.addAudio(params)
         else:

@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-LAST_MODIFIED = "04.10.2026"
+LAST_MODIFIED = "25.12.2026"
 # 03.10.2026 - brought to the current host standard
 #   (WikiCourses, www.wikicourses.net - Arabic video courses - originally by popking (odem2014))
 #   - no f-strings (Python 2), no sleeping 3x retry wrapper, no colour codes; categories ->
@@ -58,7 +58,9 @@ class WikiCourses(GenericFolderWatchedScraperMixin, CBaseHostClass):
             url = "https:" + url
         url = self.getFullUrl(url)
         try:
-            url = urllib_quote(urllib_unquote(url), safe=":/?&=#+,;@%")
+            # only the path: "%26" / "%2B" / "%23" of a search word in the query must stay escaped
+            path, sep, query = url.partition("?")
+            url = urllib_quote(urllib_unquote(path), safe=":/&=#+,;@%") + sep + urllib_quote(query, safe=":/?&=#+,;@%")
         except Exception:
             printExc()
         return url

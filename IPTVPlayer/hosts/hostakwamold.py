@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-LAST_MODIFIED = "22.10.2026"
+LAST_MODIFIED = "25.12.2026"
 # 22.10.2026 - update new url and fix _pageId
 # 06.10.2026 - the Akwam archive (the site's old design, now under old.akwam.ss)
 #   - menu: movies / series / other sections read live from the category bar, anime, search;
@@ -111,7 +111,10 @@ class AkwamOld(GenericFolderWatchedScraperMixin, CBaseHostClass):
             return ""
         url = self.getFullUrl(url)
         try:
-            url = urllib_quote(urllib_unquote(url), safe=":/?&=#+,;@%")
+            # escaped / ? # % of a search word (it is part of the path) and the escapes of a query stay as they are
+            path, sep, query = url.partition("?")
+            path = re.sub(r"(?i)%(2[35F]|3F)", r"%25\1", path)
+            url = urllib_quote(urllib_unquote(path), safe=":/&=#+,;@%") + sep + urllib_quote(query, safe=":/?&=#+,;@%")
         except Exception:
             printExc()
         return url

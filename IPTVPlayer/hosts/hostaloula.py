@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-LAST_MODIFIED = "09.10.2026"
+LAST_MODIFIED = "25.12.2026"
 # Aloula (aloula.sba.sa) - the streaming platform of the Saudi Broadcasting Authority (SBA).
 #   - all data from the public JSON API the web site itself uses (aloula.faulio.com/api), no login:
 #     live TV channels (Saudia, SBC, Al Ekhbariya, Thikrayat, Quran, Sunna, KSA Sports 1-3 ...) and the
@@ -59,7 +59,7 @@ def _guest(item):
 
 class Aloula(GenericFolderWatchedScraperMixin, CBaseHostClass):
 
-    FAV_FIELDS = ("name", "category", "type", "url", "title", "icon", "desc", "item_id", "channel_id", "content_type", "genre_id",
+    FAV_FIELDS = ("name", "category", "type", "url", "title", "icon", "desc", "live", "item_id", "channel_id", "content_type", "genre_id",
                   "season_id", "s_title", "s_season", "s_episode", "site_plot", "meta_year", "list_url")
 
     def __init__(self):
@@ -138,7 +138,7 @@ class Aloula(GenericFolderWatchedScraperMixin, CBaseHostClass):
             logo = (channel.get("logo") or {}).get("full") or (channel.get("logo") or {}).get("small") or ""
             self.addVideo({"name": "category", "category": "al_channel", "good_for_fav": True, "title": title,
                            "url": "%sar/live/%s" % (self.MAIN_URL, channel.get("url") or channel["id"]), "channel_id": "%s" % channel["id"],
-                           "icon": self.getFullIconUrl(logo), "desc": self.cleanHtmlStr(channel.get("description", ""))})
+                           "icon": self.getFullIconUrl(logo), "desc": self.cleanHtmlStr(channel.get("description", "")), "live": True})
 
     def listGenres(self, cItem):
         contentType = cItem.get("content_type", "program")

@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-LAST_MODIFIED = "21.11.2026"
+LAST_MODIFIED = "25.12.2026"
 # 24.10.2026 - new host
 #   - TV8 Turkey (tv8.com.tr): free catch-up of the channel's own shows and series, live stream
 #   - shows from the programme page (all / ?tur=<type>), a show's tabs are its own pages (/<slug>/<tab>?page=N)
@@ -111,9 +111,10 @@ class TV8(GenericFolderWatchedScraperMixin, CBaseHostClass):
     # shows
     ###################################################
     def _programmeCards(self, url):
+        # None: the page did not load
         sts, data = self.getPage(url)
         if not sts:
-            return []
+            return None
         cards = []
         for slug, icon, title in PROGRAM_CARD_RE.findall(data):
             title = self.cleanHtmlStr(title).rstrip(".").strip()
@@ -127,11 +128,15 @@ class TV8(GenericFolderWatchedScraperMixin, CBaseHostClass):
         # the programme page: all shows; ?tur=<type>: the shows of one type
         shows = {}
         menus = {}
-        for card in self._programmeCards(PROGRAMMES_URL):
+        cards = self._programmeCards(PROGRAMMES_URL)
+        complete = cards is not None
+        for card in cards or []:
             shows.setdefault(card["slug"], card)
         for tur, _title in NAV_MENUS:
             menus[tur] = []
-            for card in self._programmeCards("%s?tur=%s" % (PROGRAMMES_URL, tur)):
+            cards = self._programmeCards("%s?tur=%s" % (PROGRAMMES_URL, tur))
+            complete = complete and cards is not None
+            for card in cards or []:
                 shows.setdefault(card["slug"], card)
                 if card["slug"] not in menus[tur]:
                     menus[tur].append(card["slug"])
@@ -143,8 +148,10 @@ class TV8(GenericFolderWatchedScraperMixin, CBaseHostClass):
         for show in allShows:
             if titles.count(show["title"]) > 1:
                 show["title"] = "%s (%s)" % (show["title"], show["slug"])
-        self.showsCache = {"menus": dict((tur, [shows[s] for s in slugs if s in shows]) for tur, slugs in menus.items()), "all": allShows}
-        return self.showsCache
+        result = {"menus": dict((tur, [shows[s] for s in slugs if s in shows]) for tur, slugs in menus.items()), "all": allShows}
+        if complete:
+            self.showsCache = result
+        return result
 
     def _addShow(self, cItem, show):
         params = stripPagerKeys(dict(cItem), ("kat_id", "tab_title", "nav", "search_pattern"))

@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-LAST_MODIFIED = "16.11.2026"
+LAST_MODIFIED = "25.12.2026"
 # 14.06.2026 - Mr.X
 # 16.11.2026 - the site moved to a new platform (shared with streamcloud.date): new lists/paging/search, menus
 # from the site's links, series IMDb id from the page data, INFO from its ld+json. Player still devideosrc.co.
@@ -159,7 +159,7 @@ class TopStreamFilm(GenericFolderWatchedScraperMixin, CBaseHostClass):
         return MeineCloud(self.cm, self.defaultParams, gettytul())
 
     def _seriesEpisodes(self, imdb):
-        if imdb not in self.cacheSeasons:
+        if not self.cacheSeasons.get(imdb):
             self.cacheSeasons = {imdb: self._meineCloud().seriesEpisodes(imdb)}
         return self.cacheSeasons[imdb]
 

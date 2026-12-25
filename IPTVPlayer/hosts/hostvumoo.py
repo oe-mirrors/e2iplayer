@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-LAST_MODIFIED = "10.10.2026"
+LAST_MODIFIED = "25.12.2026"
 # Host for vumoo.gd (English films and series, TMDb based, the players are vidsrc-style embeds)
 # 10.10.2026 - new host
 #   - Movies / TV Shows / Trending / New Releases / New Episodes / Top IMDb / Genres / Countries / Year / Search,
@@ -14,10 +14,11 @@ LAST_MODIFIED = "10.10.2026"
 import hashlib
 import re
 import struct
+import time
 from datetime import date
 
 from Plugins.Extensions.IPTVPlayer.components.ihost import CBaseHostClass, CHostBase
-from Plugins.Extensions.IPTVPlayer.components.iptvconfigmenu import IsMediaNamingNormalized, IsSidecarEnabled
+from Plugins.Extensions.IPTVPlayer.components.iptvconfigmenu import IsMediaNamingNormalized, IsSidecarEnabled, IsVidcoreResolvable
 from Plugins.Extensions.IPTVPlayer.components.iptvplayerinit import SetIPTVPlayerLastHostError
 from Plugins.Extensions.IPTVPlayer.components.iptvplayerinit import TranslateTXT as _
 from Plugins.Extensions.IPTVPlayer.libs.e2ijson import loads as json_loads
@@ -43,6 +44,7 @@ def gettytul():
 
 # the site never lists more than 50 pages (a higher page shows page 50 again)
 MAX_PAGES = 50
+GATE_TIMEOUT = 90  # seconds for the site's proof-of-work check
 # servers of the site that urlparser resolves, best first: (label of the site's button, lowercase), needs quickjs or enc-dec.app
 SERVERS = (("vidsrc.mov", False), ("vidsrc-v1", False), ("vidrock", False), ("vixsrc", False), ("vidlink", False),
            ("vidsrc.fyi", False), ("vidnest", False), ("peachify", False),
@@ -97,7 +99,8 @@ class Vumoo(GenericFolderWatchedScraperMixin, CBaseHostClass):
                 target = 2 ** (32 - bits)
                 # counter loop: range() would build a list of up to 2^26 ints on Python 2
                 n, maxN = 1, 2 ** (bits + 4)
-                while n < maxN:
+                deadline = time.time() + GATE_TIMEOUT
+                while n < maxN and (n % 4096 or time.time() < deadline):
                     digest = hashlib.sha256(ensure_binary("%s:%d" % (seed, n))).digest()
                     if struct.unpack(">I", digest[:4])[0] < target:
                         query = "seed=%s&n=%d" % (seed, n)
@@ -403,11 +406,7 @@ class Vumoo(GenericFolderWatchedScraperMixin, CBaseHostClass):
             servers = self._servers(data) if sts else []
         if not servers:
             servers = list(SERVER_FALLBACK)
-        try:
-            from Plugins.Extensions.IPTVPlayer.components.iptvconfigmenu import IsVidcoreResolvable
-            external = IsVidcoreResolvable()
-        except Exception:
-            external = False
+        external = IsVidcoreResolvable()
         needsExternal = dict(SERVERS)
         urltab = []
         for x, label in servers:

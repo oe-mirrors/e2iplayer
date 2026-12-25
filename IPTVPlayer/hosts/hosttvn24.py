@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-LAST_MODIFIED = "04.10.2026"
+LAST_MODIFIED = "25.12.2026"
 # TVN24 (tvn24.pl) - Polish news portal: the free video clips embedded in the news articles
 # Sections (Najnowsze, Polska, Swiat, Biznes, regions ...) are paged with /<section>/s-N, search = the site's search
 # box (/_i/y/f/search-results/<words>) plus the tag page /tagi/<slug> when one exists; an article page carries
@@ -214,7 +214,7 @@ class TVN24(GenericFolderWatchedScraperMixin, CBaseHostClass):
                 SetIPTVPlayerLastHostError(_("This article has no free video."))
             return []
         video = js['movie'].get('video') or {}
-        if video.get('is_protected') or (video.get('protections') and not (video.get('sources') or {}).get('mp4', {}).get('url')):
+        if video.get('is_protected') or (video.get('protections') and not ((video.get('sources') or {}).get('mp4') or {}).get('url')):
             SetIPTVPlayerLastHostError(_("Video with DRM protection."))
             return []
         sources = video.get('sources') or {}

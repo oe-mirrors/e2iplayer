@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-LAST_MODIFIED = "02.11.2026"
+LAST_MODIFIED = "25.12.2026"
 # 27.10.2026 - Movies / Series categories found by their menu label (the site renumbered its menu)
 # 21.10.2026 - the "multi server" (Megamax page on share4max.org, the only server of the pages now) plays again
 #   (urlparser knows the domain); every hoster mirror of it as an own server row ("Megamax 1080p voe"),
@@ -79,6 +79,7 @@ def _ordinal(val):
 
 class CimaLina(GenericFolderWatchedScraperMixin, CBaseHostClass):
     DOMAIN_CACHE = None
+    DOMAIN_CACHE_FOR = None  # the "alternative domain" setting the cached domain belongs to
     FAV_FIELDS = ("name", "category", "type", "url", "title", "icon", "desc", "media_type", "s_title", "s_season", "s_episode",
                   "meta_type", "meta_title", "meta_year")
 
@@ -106,22 +107,23 @@ class CimaLina(GenericFolderWatchedScraperMixin, CBaseHostClass):
         return self.cm.getPageCFProtection(baseUrl, addParams, post_data)
 
     def selectDomain(self):
-        if CimaLina.DOMAIN_CACHE:
+        altDomain = config.plugins.iptvplayer.cimalina_alt_domain.value.strip()
+        if CimaLina.DOMAIN_CACHE and CimaLina.DOMAIN_CACHE_FOR == altDomain:
             self.MAIN_URL = CimaLina.DOMAIN_CACHE
             return
         domains = list(DOMAINS)
-        altDomain = config.plugins.iptvplayer.cimalina_alt_domain.value.strip()
         if self.cm.isValidUrl(altDomain):
             domains.insert(0, altDomain.rstrip("/") + "/")
         for domain in domains:
             sts, data = self.getPage(domain)
             if sts and "moviesBlocks" in data:
                 self.MAIN_URL = self.cm.getBaseUrl(self.cm.meta.get("url", domain) or domain)
+                CimaLina.DOMAIN_CACHE = self.MAIN_URL
+                CimaLina.DOMAIN_CACHE_FOR = altDomain
                 break
             printDBG("CimaLina.selectDomain: %s is not the site" % domain)
         if not self.MAIN_URL:
             self.MAIN_URL = DOMAINS[0]
-        CimaLina.DOMAIN_CACHE = self.MAIN_URL
 
     def _rebase(self, url):
         url = (url or "").replace("&amp;", "&").replace("&#038;", "&").strip()

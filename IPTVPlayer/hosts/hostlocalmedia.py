@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-LAST_MODIFIED = "08.12.2026"
+LAST_MODIFIED = "25.12.2026"
 ###################################################
 # LOCAL import
 ###################################################
@@ -356,7 +356,7 @@ class LocalMedia(GenericFolderWatchedScraperMixin, CBaseHostClass):
         return baseUrl, entries, groups
 
     def listM3u(self, cItem, nextCategory):
-        printDBG("LocalMedia.listM3u [%s]" % cItem)
+        printDBG("LocalMedia.listM3u [%s]" % cItem.get('path', ''))
         page = cItem.get('page', 1)
         # the pages of one list do not read it again
         if page > 1 and self.m3uCache.get('path') == cItem['path']:
@@ -395,7 +395,8 @@ class LocalMedia(GenericFolderWatchedScraperMixin, CBaseHostClass):
         addPagingItems(self, cItem, page, page < lastPage, lastPage, self.PAGE_URL_TPL)
 
     def listM3uGroups(self, cItem):
-        printDBG("LocalMedia.listM3uGroups [%s]" % cItem)
+        # not the whole item: it carries every row of the group
+        printDBG("LocalMedia.listM3uGroups [%s] rows[%d]" % (cItem.get('f_group', ''), len(cItem['f_group_items'])))
         pageItems, page, lastPage = self._getPage(cItem['f_group_items'], cItem.get('page', 1))
         # the rows (and favourites made of them) do not need the whole group
         childItem = self._getChildItem(cItem)
@@ -626,13 +627,15 @@ class LocalMedia(GenericFolderWatchedScraperMixin, CBaseHostClass):
         txtPath = os_path.splitext(fullPath)[0] + '.txt'
         if not os_path.isfile(txtPath):
             return ''
-        sts, text = ReadTextFile(txtPath)
-        if not sts or not text:
-            return ''
-        text = ensure_str(text).strip().replace('\r', '')
+        # called for every row of the folder: only the start of the file
+        with open(txtPath, 'rb') as f:
+            data = f.read(8 * maxLen)
+        if data.startswith(b'\xef\xbb\xbf'):
+            data = data[3:]
+        text = data.decode('utf-8', 'ignore').strip().replace(u'\r', u'')
         if len(text) > maxLen:
-            text = text[:maxLen].rstrip() + '...'
-        return text.replace('\n', '[/br]')
+            text = text[:maxLen].rstrip() + u'...'
+        return ensure_str(text).replace('\n', '[/br]')
 
     def _addFileRow(self, cItem, item, path, category):
         params = dict(cItem)
@@ -716,7 +719,7 @@ class LocalMedia(GenericFolderWatchedScraperMixin, CBaseHostClass):
         return files
 
     def getArticleContent(self, cItem):
-        printDBG("LocalMedia.getArticleContent [%s]" % cItem)
+        printDBG("LocalMedia.getArticleContent [%s]" % (cItem.get('path', '') or cItem.get('title', '')))
         title = cItem.get('title', '')
         desc = cItem.get('desc', '')
         text = desc

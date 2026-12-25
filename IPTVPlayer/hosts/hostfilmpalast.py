@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-LAST_MODIFIED = "16.12.2026"
+LAST_MODIFIED = "25.12.2026"
 # 23.08.2026 - getSuggestionsProvider() added (forces Google search suggestions) - Kamikaze24
 # 10.10.2026 - links are no longer renamed to "*name*" after use - that broke the link list's own used mark (tick + colour)
 # 11.10.2026 - moviemeta: meta_type / meta_title / meta_year on the items, INFO merged with libs/moviemeta (the site's
@@ -14,7 +14,7 @@ import re
 from Components.config import config, ConfigYesNo, getConfigListEntry
 from Plugins.Extensions.IPTVPlayer.components.iptvplayerinit import TranslateTXT as _, SetIPTVPlayerLastHostError
 from Plugins.Extensions.IPTVPlayer.components.ihost import CHostBase, CBaseHostClass, RetHost
-from Plugins.Extensions.IPTVPlayer.tools.iptvtools import printDBG, printExc, rm
+from Plugins.Extensions.IPTVPlayer.tools.iptvtools import printDBG, printExc
 from Plugins.Extensions.IPTVPlayer.tools.iptvtypes import strwithmeta
 from Plugins.Extensions.IPTVPlayer.libs.e2ijson import loads as json_loads
 from Plugins.Extensions.IPTVPlayer.libs import ph
@@ -26,7 +26,6 @@ from Plugins.Extensions.IPTVPlayer.components.iptvconfigmenu import IsSidecarEna
 
 ###################################################
 from Plugins.Extensions.IPTVPlayer.p2p3.UrlLib import urllib_quote
-from Plugins.Extensions.IPTVPlayer.p2p3.UrlParse import urljoin
 
 ###################################################
 # FOREIGN import
@@ -178,6 +177,8 @@ class FilmPalastTo(CBaseHostClass):
         self.cacheSeries = {"letters": []}
         tab = self._listLinks(cItem, 'id="serien"', "</ul>")
         for item in tab:
+            if not item["title"]:
+                continue
             letter = item["title"][0]
             if not letter.isalpha():
                 letter = "#"
@@ -493,7 +494,6 @@ class FilmPalastTo(CBaseHostClass):
 
     def getArticleContent(self, cItem):
         printDBG("FilmPalastTo.getArticleContent [%s]" % cItem)
-        retTab = []
 
         otherInfo = {}
 
@@ -583,12 +583,10 @@ class FilmPalastTo(CBaseHostClass):
 
         CBaseHostClass.handleService(self, index, refresh, searchPattern, searchType)
         if self.MAIN_URL is None:
-            # rm(self.COOKIE_FILE)
             self.selectDomain()
 
         name = self.currItem.get("name", "")
         category = self.currItem.get("category", "")
-        mode = self.currItem.get("mode", "")
 
         printDBG("handleService: |||||||||||||||||||||||||||||||||||| name[%s], category[%s] " % (name, category))
         self.currList = []

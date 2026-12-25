@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-LAST_MODIFIED = "11.12.2026"
+LAST_MODIFIED = "25.12.2026"
 # Coding: BY MOHAMED_OS
 # 08.10.2026 - ported to the python3 framework / host standard
 #   - witanime.site (Arabic-subtitled anime, Laravel / Livewire site): latest episodes, seasonal anime,
@@ -123,7 +123,9 @@ class WitAnime(GenericFolderWatchedScraperMixin, CBaseHostClass):
         if not url.startswith("http"):
             url = CBaseHostClass.getFullUrl(self, url)
         try:
-            return urllib_quote(urllib_unquote(url), safe=":/?&=#+,;@%")
+            # only the path: "%26" / "%2B" / "%23" of a search word in the query must stay escaped
+            path, sep, query = url.partition("?")
+            return urllib_quote(urllib_unquote(path), safe=":/&=#+,;@%") + sep + urllib_quote(query, safe=":/?&=#+,;@%")
         except Exception:
             printExc()
         return url

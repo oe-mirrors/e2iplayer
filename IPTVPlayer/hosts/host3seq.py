@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-LAST_MODIFIED = "10.10.2026"
+LAST_MODIFIED = "25.12.2026"
 # 09.10.2026 - new host: u.3seq.cam ("قصة عشق", Turkish series with Arabic subtitles / dubbing, WordPress behind
 #   Cloudflare that lets normal requests through)
 #   - menus: latest episodes, series, dubbed (the site's search for "مدبلج"), movies, search - with First page /
@@ -125,7 +125,10 @@ class Seq3(GenericFolderWatchedScraperMixin, CBaseHostClass):
             url = CBaseHostClass.getFullUrl(self, url)
         url = SITE_DOMAIN_RE.sub(self.MAIN_URL.rstrip("/"), url)
         try:
-            return urllib_quote(urllib_unquote(url), safe=":/?&=#+,;@%")
+            # escaped / ? # % of a search word (it is part of the path) and the escapes of a query stay as they are
+            path, sep, query = url.partition("?")
+            path = re.sub(r"(?i)%(2[35F]|3F)", r"%25\1", path)
+            return urllib_quote(urllib_unquote(path), safe=":/&=#+,;@%") + sep + urllib_quote(query, safe=":/?&=#+,;@%")
         except Exception:
             printExc()
         return url

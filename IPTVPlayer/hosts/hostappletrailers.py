@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-LAST_MODIFIED = "09.10.2026"
+LAST_MODIFIED = "25.12.2026"
 #
 # trailers.apple.com is gone (the whole domain 301s to tv.apple.com and
 # every /trailers/*.json feed with it). This rebuild targets the Apple TV
@@ -308,8 +308,10 @@ class TrailersApple(GenericFolderWatchedScraperMixin, CBaseHostClass):
             g = self._getJson(self._apiUrl('uts/v2/browse/genre/umc.gnr.mov.%s' % ident))
             collect((g or {}).get('data', {}).get('canvas', {}).get('shelves', []))
 
+        printDBG("TrailersApple: catalog indexed, %d movies" % len(catalog))
+        if js is None or gj is None:
+            return list(catalog.values())  # a request failed: the next search asks again
         self._catalog = list(catalog.values())
-        printDBG("TrailersApple: catalog indexed, %d movies" % len(self._catalog))
         return self._catalog
 
     def listSearchResult(self, cItem, searchPattern, searchType):

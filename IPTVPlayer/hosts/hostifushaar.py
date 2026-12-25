@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-LAST_MODIFIED = "09.10.2026"
+LAST_MODIFIED = "25.12.2026"
 # iFushaar (موقع فشار) - films with Arabic subtitles (plus older episodes of a few US series); the site
 # moves between sub-domains of ifushaar.com, t.ifushaar.com redirects to the current one (e.ifushaar.com
 # on 09.10.2026)
@@ -112,7 +112,7 @@ class IFushaar(GenericFolderWatchedScraperMixin, CBaseHostClass):
             final = self.cm.meta.get("url", "")
             if re.match(r"https?://[^/]*ifushaar\.com/", final):
                 self.MAIN_URL = self.cm.getBaseUrl(final)
-        IFushaar.DOMAIN_CACHE = self.MAIN_URL
+                IFushaar.DOMAIN_CACHE = self.MAIN_URL
 
     def getMainUrl(self):
         if self.MAIN_URL is None:
@@ -121,7 +121,7 @@ class IFushaar(GenericFolderWatchedScraperMixin, CBaseHostClass):
 
     def _rebase(self, url):
         # every sub-domain of ifushaar.com (favourites, menu links on v./w.) -> the current one;
-        # Arabic slugs come raw or percent-encoded -> one percent-encoded form
+        # Arabic slugs come raw or percent-encoded -> one percent-encoded form, escapes of the query stay
         url = (url or "").replace("&amp;", "&").replace("&#038;", "&").strip()
         if not url or re.match(r"^(?!https?:)[a-z]+:", url):
             return url  # empty, file://, data: ...
@@ -132,7 +132,8 @@ class IFushaar(GenericFolderWatchedScraperMixin, CBaseHostClass):
             url = self.getMainUrl() + match.group(1)
         elif not url.startswith("http"):
             url = self.getMainUrl() + url.lstrip("/")
-        return urllib_quote(urllib_unquote(url), safe=":/?&=#+,;@%")
+        path, sep, query = url.partition("?")
+        return urllib_quote(urllib_unquote(path), safe=":/&=#+,;@%") + sep + urllib_quote(query, safe=":/?&=#+,;@%")
 
     def getFullUrl(self, url, currUrl=None):
         return self._rebase(url)

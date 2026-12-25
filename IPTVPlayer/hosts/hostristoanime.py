@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-LAST_MODIFIED = "07.10.2026"
+LAST_MODIFIED = "25.12.2026"
 # Coding: BY MOHAMED_OS
 # 06.10.2026 - ported to the python3 framework / host standard
 #   - ristoanime.me (Arabic-subtitled anime): latest episodes, anime series, anime movies, most viewed and
@@ -142,8 +142,10 @@ class RistoAnime(GenericFolderWatchedScraperMixin, CBaseHostClass):
 
     @staticmethod
     def _quote(url):
+        # escapes of the query ("%26" of a search word) stay
         try:
-            return urllib_quote(urllib_unquote(url.replace("&amp;", "&").replace("&#038;", "&")), safe=":/?&=#+,;@%")
+            path, sep, query = url.replace("&amp;", "&").replace("&#038;", "&").partition("?")
+            return urllib_quote(urllib_unquote(path), safe=":/&=#+,;@%") + sep + urllib_quote(query, safe=":/?&=#+,;@%")
         except Exception:
             printExc()
         return url

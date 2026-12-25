@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-LAST_MODIFIED = "03.11.2026"
+LAST_MODIFIED = "25.12.2026"
 # Coding: BY MOHAMED_OS
 # CpasMal (French films and series, DLE): pages behind Cloudflare (getPageCFProtection), player links per
 # Turnstile token through engine/ajax/controller.php?mod=getxfield (same flow as dulourd)
@@ -58,6 +58,7 @@ LOCAL_PAGE_SIZE = 100
 
 class CpasMal(GenericFolderWatchedScraperMixin, CBaseHostClass, CaptchaHelper):
     DOMAIN_CACHE = None
+    DOMAIN_CACHE_FOR = None  # the "alternative domain" setting the cached domain belongs to
     FAV_FIELDS = ("name", "category", "type", "url", "title", "icon", "desc", "group", "s_title", "s_year", "s_season", "s_episode", "meta_type")
 
     def __init__(self):
@@ -83,17 +84,18 @@ class CpasMal(GenericFolderWatchedScraperMixin, CBaseHostClass, CaptchaHelper):
         return self.cm.getPageCFProtection(self._rebase(baseUrl), addParams, post_data)
 
     def selectDomain(self):
-        if CpasMal.DOMAIN_CACHE:
+        altDomain = config.plugins.iptvplayer.cpasmal_alt_domain.value.strip()
+        if CpasMal.DOMAIN_CACHE and CpasMal.DOMAIN_CACHE_FOR == altDomain:
             self.MAIN_URL = CpasMal.DOMAIN_CACHE
             return
-        domain = config.plugins.iptvplayer.cpasmal_alt_domain.value.strip()
-        self.MAIN_URL = domain.rstrip("/") + "/" if self.cm.isValidUrl(domain) else gettytul()
+        self.MAIN_URL = altDomain.rstrip("/") + "/" if self.cm.isValidUrl(altDomain) else gettytul()
         sts, _data = self.getPage(self.MAIN_URL)
         finalUrl = self.cm.meta.get("url", self.MAIN_URL)
         if sts and SITE_URL_RE.match(finalUrl):
             # the site moves between cpasmal.* domains -> the one the old domain redirects to
             self.MAIN_URL = self.cm.getBaseUrl(finalUrl)
             CpasMal.DOMAIN_CACHE = self.MAIN_URL
+            CpasMal.DOMAIN_CACHE_FOR = altDomain
 
     def _rebase(self, url):
         # urls of favourites / older lists on a previous domain -> the current one

@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-LAST_MODIFIED = "04.10.2026"
+LAST_MODIFIED = "25.12.2026"
 # 03.10.2026 - revived for w.cimacub.com (ciimaclub.club is dead, cimacub.com 301s here)
 #   - categories read live from the site's "القسم" dropdown (movies / series & shows), home page
 #     "latest", search (?s=..&page=n); First Page / Jump / Next page (n/last) from the page-numbers block
@@ -98,7 +98,9 @@ class CimaClub(GenericFolderWatchedScraperMixin, CBaseHostClass):
             return ""
         url = self.getFullUrl(url)
         try:
-            url = urllib_quote(urllib_unquote(url), safe=":/?&=#+,;@%")
+            # only the path: "%26" / "%2B" / "%23" of a search word in the query must stay escaped
+            path, sep, query = url.partition("?")
+            url = urllib_quote(urllib_unquote(path), safe=":/&=#+,;@%") + sep + urllib_quote(query, safe=":/?&=#+,;@%")
             url = re.sub(r"%[0-9A-F]{2}", lambda m: m.group(0).lower(), url)
         except Exception:
             printExc()

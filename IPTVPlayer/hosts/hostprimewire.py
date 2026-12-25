@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-LAST_MODIFIED = "07.10.2026"
+LAST_MODIFIED = "25.12.2026"
 # Coding: BY MOHAMED_OS
 # 06.10.2026 - ported to the python3 host standard
 #   - primewire.mov (mirrors .pw / .zip, own domain in the settings); the /filter lists, genres, search
@@ -307,10 +307,11 @@ class PrimeWire(GenericFolderWatchedScraperMixin, CBaseHostClass):
             season = next(iter(seasons))
             self.listEpisodes(dict(cItem, s_season=season), seasons[season])
             return
+        show = cItem.get("s_title", "") or cItem.get("title", "")
         for season in sorted(seasons, key=lambda s: s or 9999):
             params = stripPagerKeys(dict(cItem), PAGING_KEYS)
-            params.update({"name": "category", "good_for_fav": True, "category": "pw_season", "s_season": season,
-                           "title": "%s %d" % (_("Season"), season) if season else _("Specials"),
+            params.update({"name": "category", "good_for_fav": True, "category": "pw_season", "s_title": show, "s_season": season,
+                           "title": "%s - %s" % (show, "%s %d" % (_("Season"), season) if season else _("Specials")),
                            "desc": "%s: %d" % (_("Episodes"), len(seasons[season]))})
             self.addDir(params)
 

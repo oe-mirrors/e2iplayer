@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-LAST_MODIFIED = "04.10.2026"
+LAST_MODIFIED = "25.12.2026"
 # 04.10.2026 - new host for moviesjoytv.org (Moviesjoy - movies and TV series, English)
 #   - WordPress "fmovie" theme (assets and player on ghostplayer.store); lists: movies, TV series,
 #     top IMDb, genres, countries, search - First page / Jump / Next page from the site's pager
@@ -279,13 +279,14 @@ class MoviesJoy(GenericFolderWatchedScraperMixin, CBaseHostClass):
         if len(seasons) == 1:
             self.listEpisodes(dict(cItem, s_season=int(seasons[0]["season_number"])))
             return
+        show = cItem.get("s_title", "") or cItem.get("title", "")
         for season in seasons:
             num = int(season["season_number"])
             params = stripPagerKeys(dict(cItem), PAGING_KEYS)
             desc = self._desc(((_("Episodes"), _str(season.get("episode_count"))), (_("First aired"), _str(season.get("air_date")))),
                               self.cleanHtmlStr(_str(season.get("overview"))))
-            params.update({"name": "category", "good_for_fav": True, "category": "mj_season", "s_season": num,
-                           "title": "%s %d" % (_("Season"), num), "desc": desc})
+            params.update({"name": "category", "good_for_fav": True, "category": "mj_season", "s_title": show, "s_season": num,
+                           "title": "%s - %s %d" % (show, _("Season"), num), "desc": desc})
             if season.get("poster_path"):
                 params["icon"] = "https://image.tmdb.org/t/p/w342" + _str(season["poster_path"])
             self.addDir(params)

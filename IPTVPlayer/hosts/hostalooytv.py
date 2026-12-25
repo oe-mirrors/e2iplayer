@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-LAST_MODIFIED = "02.11.2026"
+LAST_MODIFIED = "25.12.2026"
 # 03.10.2026 - revived for the current alooytvNN domain (AlooyTV host created by Dr HYTHAM MAHMOUD)
 #   - the old domains redirect to the link hub fitnur.com/alooytv: the site domain is read from the hub
 #     (never the hub itself), an own "Alternative domain" first; config keys renamed to alooytv_*
@@ -64,6 +64,7 @@ MOVIE_GENRES = ("movies", "masrahiyat")
 
 class AlooyTV(GenericFolderWatchedScraperMixin, CBaseHostClass):
     DOMAIN_CACHE = None
+    DOMAIN_CACHE_FOR = None  # the "alternative domain" setting the cached domain belongs to
     FAV_FIELDS = ("name", "category", "type", "url", "title", "icon", "desc", "s_title", "s_season", "s_episode",
                   "meta_type", "meta_title", "meta_year")
 
@@ -94,11 +95,11 @@ class AlooyTV(GenericFolderWatchedScraperMixin, CBaseHostClass):
         return bool(SITE_DOMAIN_RE.match(url or "")) and ("movie-container" in data or "tv-series.html" in data)
 
     def selectDomain(self):
-        if AlooyTV.DOMAIN_CACHE:
+        altDomain = config.plugins.iptvplayer.alooytv_alt_domain.value.strip()
+        if AlooyTV.DOMAIN_CACHE and AlooyTV.DOMAIN_CACHE_FOR == altDomain:
             self.MAIN_URL = AlooyTV.DOMAIN_CACHE
             return
         candidates = []
-        altDomain = config.plugins.iptvplayer.alooytv_alt_domain.value.strip()
         if self.cm.isValidUrl(altDomain):
             candidates.append(altDomain.rstrip("/") + "/")
         candidates.append(DEFAULT_DOMAIN)
@@ -107,6 +108,8 @@ class AlooyTV(GenericFolderWatchedScraperMixin, CBaseHostClass):
             finalUrl = self.cm.meta.get("url", domain) if sts else ""
             if sts and self._isSite(finalUrl, data):
                 self.MAIN_URL = self.cm.getBaseUrl(finalUrl)
+                AlooyTV.DOMAIN_CACHE = self.MAIN_URL
+                AlooyTV.DOMAIN_CACHE_FOR = altDomain
                 break
             printDBG("AlooyTV.selectDomain: %s -> %s is not the site" % (domain, finalUrl))
         if not self.MAIN_URL:
@@ -117,9 +120,14 @@ class AlooyTV(GenericFolderWatchedScraperMixin, CBaseHostClass):
                 best = max(set(found), key=found.count)
                 self.MAIN_URL = best.rstrip("/") + "/"
                 printDBG("AlooyTV.selectDomain: domain from the hub %s" % self.MAIN_URL)
+                sts, data = self.getPage(self.MAIN_URL)
+                finalUrl = self.cm.meta.get("url", self.MAIN_URL) if sts else ""
+                if sts and self._isSite(finalUrl, data):
+                    self.MAIN_URL = self.cm.getBaseUrl(finalUrl)
+                    AlooyTV.DOMAIN_CACHE = self.MAIN_URL
+                    AlooyTV.DOMAIN_CACHE_FOR = altDomain
         if not self.MAIN_URL:
             self.MAIN_URL = DEFAULT_DOMAIN
-        AlooyTV.DOMAIN_CACHE = self.MAIN_URL
 
     def _rebase(self, url):
         # urls of favourites / old lists on a previous domain -> the current one

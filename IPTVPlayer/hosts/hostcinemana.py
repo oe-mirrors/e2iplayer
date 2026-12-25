@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-LAST_MODIFIED = "04.10.2026"
+LAST_MODIFIED = "25.12.2026"
 # 03.10.2026 - host standard rework; cinemana.vip -> cinemana.cc -> cinamana.cc (Cloudflare
 #   challenges every non-browser request there, curl-impersonate included: pages need a MyE2i solve on the box)
 #   - parsers follow the 2026 Tailwind theme: list cards "<a href=".../watch=<id>/"> .. <h3>title</h3>",
@@ -135,7 +135,9 @@ class Cinemana(GenericFolderWatchedScraperMixin, CBaseHostClass):
     @staticmethod
     def _quote(url):
         try:
-            return urllib_quote(urllib_unquote(url.replace("&amp;", "&").replace("&#038;", "&")), safe=":/?&=#+,;@%")
+            # only the path: "%26" / "%2B" / "%23" of a search word in the query must stay escaped
+            path, sep, query = url.replace("&amp;", "&").replace("&#038;", "&").partition("?")
+            return urllib_quote(urllib_unquote(path), safe=":/&=#+,;@%") + sep + urllib_quote(query, safe=":/?&=#+,;@%")
         except Exception:
             printExc()
         return url

@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-LAST_MODIFIED = "05.12.2026"
+LAST_MODIFIED = "25.12.2026"
 # 18.10.2026 - new host (rewrite of the old Backup host)
 #   lists: Latest / Popular / Kino pages (static), All films / series / documentaries and genres through
 #   POST /aGET/List/ (First / Jump / Next page), search; series: season folder -> episodes
@@ -396,7 +396,7 @@ class Kinox(GenericFolderWatchedScraperMixin, CBaseHostClass):
             if not eps:
                 continue
             params = dict(cItem)
-            params.update({"category": "list_episodes", "good_for_fav": True, "title": "%s %s" % (_("Season"), num), "url": "%s#s%s" % (url, num),
+            params.update({"category": "list_episodes", "good_for_fav": True, "title": "%s - %s %s" % (cItem.get("title", ""), _("Season"), num), "url": "%s#s%s" % (url, num),
                            "s_title": cItem.get("title", ""), "s_season": num, "s_episodes": ",".join(eps), "ep_base": base,
                            "meta_type": "tv", "meta_year": year})
             self.addDir(params)

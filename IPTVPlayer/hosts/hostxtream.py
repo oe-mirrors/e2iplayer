@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-LAST_MODIFIED = "23.11.2026"
+LAST_MODIFIED = "25.12.2026"
 # 23.11.2026 - GT IPTV Player Pro accounts, plain-text guide titles, catch-up start from the guide (daylight saving),
 #   margins and HLS, "Recently added", hidden categories, separator rows, trailer link, better now / next
 # 11.10.2026 - account menu: "Information" row - INFO shows server, status, expiry, connections, creation date, stream
@@ -449,7 +449,7 @@ class XtreamApiHost(GenericFolderWatchedScraperMixin, CBaseHostClass):
     # stable identity of a row; never credentials - the account is looked up by acc_id at play time
     FAV_FIELDS = ('name', 'category', 'type', 'url', 'title', 's_title', 'icon', 'desc', 'acc', 'acc_id', 'x_kind',
                   'stream_id', 'ext', 'series_id', 'season', 'episode_id', 'ep_num', 'tv_archive', 'archive_days',
-                  'ts_start', 'ts_stop', 'start_str', 'channel', 'meta_type', 'meta_title', 'meta_year', 'cat_id', 'trailer')
+                  'ts_start', 'ts_stop', 'start_str', 'channel', 'meta_type', 'meta_title', 'meta_year', 'cat_id', 'trailer', 'live')
 
     def __init__(self):
         CBaseHostClass.__init__(self, {'history': 'xtream', 'cookie': 'xtream.cookie'})
@@ -517,14 +517,13 @@ class XtreamApiHost(GenericFolderWatchedScraperMixin, CBaseHostClass):
             params.update(extra)
         return params
 
-    def mask(self, url):
+    def mask(self, acc, text):
         # credentials out of anything that goes into the debug log
-        url = _str(url)
-        for acc in self.getAccounts():
-            for secret in (_quote(acc['pwd']), acc['pwd'], _quote(acc['user']), acc['user']):
-                if len(secret) > 1:
-                    url = url.replace('/%s/' % secret, '/***/').replace('=%s' % secret, '=***')
-        return url
+        text = _str(text)
+        for secret in (_quote(acc['pwd']), acc['pwd'], _quote(acc['user']), acc['user']):
+            if len(secret) > 1:
+                text = text.replace('/%s/' % secret, '/***/').replace('=%s' % secret, '=***')
+        return text
 
     ###################################################
     # requests
@@ -551,7 +550,7 @@ class XtreamApiHost(GenericFolderWatchedScraperMixin, CBaseHostClass):
         try:
             return json_loads(data)
         except Exception:
-            printDBG('Xtream.api: no JSON answer [%s]' % self.mask(_str(data)[:200]))
+            printDBG('Xtream.api: no JSON answer [%s]' % self.mask(acc, _str(data)[:200]))
         return None
 
     def cached(self, key, ttl, func):
@@ -561,6 +560,9 @@ class XtreamApiHost(GenericFolderWatchedScraperMixin, CBaseHostClass):
             return entry[1]
         value = func()
         if value is not None:
+            for old, entry in list(self.cache.items()):
+                if entry[0] <= now:
+                    self.cache.pop(old, None)
             self.cache[key] = (now + ttl, value)
         return value
 
@@ -817,7 +819,7 @@ class XtreamApiHost(GenericFolderWatchedScraperMixin, CBaseHostClass):
         self.addVideo(self.accParams(acc, {'name': 'category', 'category': 'xt_live', 'x_kind': 'live', 'title': title, 'channel': title,
                                            'url': 'xtream://%s/live/%s' % (acc['id'], sid), 'stream_id': sid,
                                            'icon': _str(elm.get('stream_icon')), 'desc': desc, 'tv_archive': 1 if days else 0,
-                                           'archive_days': days, 'good_for_fav': True}))
+                                           'archive_days': days, 'live': True, 'good_for_fav': True}))
 
     def addMovie(self, acc, elm):
         sid = _str(elm.get('stream_id'))
@@ -1141,7 +1143,7 @@ class XtreamApiHost(GenericFolderWatchedScraperMixin, CBaseHostClass):
             # older panels only know streaming/timeshift.php
             oldUrl = '%s/streaming/timeshift.php?username=%s&password=%s&stream=%s&start=%s&duration=%d' % (acc['host'], _quote(acc['user']), _quote(acc['pwd']), sid, startStr, minutes)
             urltab.append({'name': _("Catch-up (timeshift.php)"), 'url': strwithmeta(oldUrl, meta), 'need_resolve': 0})
-            printDBG('Xtream timeshift %s' % self.mask(urltab[0]['url']))
+            printDBG('Xtream timeshift %s' % self.mask(acc, urltab[0]['url']))
             return urltab
         sidecarTxt = ''
         metaQuery = None
@@ -1170,7 +1172,7 @@ class XtreamApiHost(GenericFolderWatchedScraperMixin, CBaseHostClass):
                     metaQuery = {}
         else:
             return []
-        printDBG('Xtream stream %s' % self.mask(url))
+        printDBG('Xtream stream %s' % self.mask(acc, url))
         name = (cItem.get('ext', '') or 'mp4').upper()
         urltab.append({'name': name, 'url': strwithmeta(url, meta), 'need_resolve': 0})
         urltab = applySidecarToLinks(urltab, buildSidecarFromItem(cItem, IsSidecarEnabled(), sidecarTxt, metaQuery))

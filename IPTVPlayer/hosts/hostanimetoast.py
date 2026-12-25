@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-LAST_MODIFIED = "24.10.2026"
+LAST_MODIFIED = "25.12.2026"
 # 24.10.2026 - new host: AnimeToast (German dub / sub anime, WordPress; own domain in the settings)
 #   series page: one tab per hoster with an "?link=N" button per episode (the ?link page holds the embed), a button
 #   for many episodes ("S21:E892-1072") opens further pages with the episode buttons; newer series load the
@@ -259,6 +259,8 @@ class AnimeToast(GenericFolderWatchedScraperMixin, CBaseHostClass):
                 if rows:
                     letters.append((letterId, title))
                     index[letterId] = rows
+            if not letters:
+                return letters, index  # no answer: not cached
             self.cache.pop(self._onMain(url), None)
             self.cache[key] = (letters, index)
         return self.cache[key]

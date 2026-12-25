@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-LAST_MODIFIED = "16.11.2026"
+LAST_MODIFIED = "25.12.2026"
 # streamcloud.date (German films and series, same platform as topstreamfilm.best): the devideosrc.co player by
 # the IMDb id of the page (libs/meinecloud.py); alternative domain in the host options, favourites follow it.
 import re
@@ -144,7 +144,8 @@ class StreamCloud(GenericFolderWatchedScraperMixin, CBaseHostClass):
             origYear = self.cm.ph.getSearchGroups(str(info.get("year", "")), r"((?:19|20)\d\d)")[0] or year
             if original and self._plain(original) != self._plain(title):
                 mid = self._suggest(original, origYear, kind)
-        self.cacheImdb[key] = mid
+        if mid:  # nothing found can also be a failed request
+            self.cacheImdb[key] = mid
         return mid
 
     @staticmethod

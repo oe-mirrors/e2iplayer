@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-LAST_MODIFIED = "12.12.2026"
+LAST_MODIFIED = "25.12.2026"
 # 12.12.2026 - meteo.pl: the UM forecast maps (the meteograms per locality were switched off)
 # 17.11.2026 - feeds: plain text files open as text, a note when the address is no feed
 # 16.11.2026 - RSS / Atom feeds from the user's own feedlist.txt
@@ -386,7 +386,7 @@ class WebStreamHost(CBaseHostClass):
                     title = '[LIVE] ' + title
                 params = {'name': 'nhl24all.ir', 'title': title, 'desc': desc, 'good_for_fav': False,
                           'url': 'nhl24all:%s:%s' % (me.get('id'), fl.get('id', '')),
-                          'icon': self.currItem.get('icon', '')}
+                          'icon': self.currItem.get('icon', ''), 'live': live}
                 self.addVideo(params)
 
     def getNhl24AllLink(self, cItem):
@@ -1518,13 +1518,20 @@ class WebStreamHost(CBaseHostClass):
         # same entry point as the other CBaseHostClass hosts (used by the test harness)
         return self.getLinksForItem(cItem)
 
-    def addVideo(self, params):
-        # live channels / webcams / radio rows are favourites unless the source says otherwise
+    @staticmethod
+    def _setRowDefaults(params):
+        # live channels / webcams / radio rows are favourites unless the source says otherwise; only the entries of a
+        # feed are files
         params.setdefault('good_for_fav', True)
+        if params.get('name') != 'feed_entry':
+            params.setdefault('live', True)
+
+    def addVideo(self, params):
+        self._setRowDefaults(params)
         CBaseHostClass.addVideo(self, params)
 
     def addAudio(self, params):
-        params.setdefault('good_for_fav', True)
+        self._setRowDefaults(params)
         CBaseHostClass.addAudio(self, params)
 
     def getLinksForFavourite(self, favData):

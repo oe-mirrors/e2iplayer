@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-LAST_MODIFIED = "10.10.2026"
+LAST_MODIFIED = "25.12.2026"
 # Radiostacja.pl: Polish radio stations (Radio ZET group, local stations), music channels by mood and the
 #   RMF ON station list, search by station name
 # 10.10.2026 - host standard: station rows are audio rows with INFO and sidecar, mood / RMF ON folders reopen
@@ -36,7 +36,7 @@ class RadiostacjaPl(CBaseHostClass):
     RMF_URL = 'https://www.rmfon.pl/json/app.txt'
     RMF_ICON = 'https://www.rmfon.pl/img/z/p1-512.jpg'
     # stable identity of a station row
-    FAV_FIELDS = ('name', 'category', 'type', 'url', 'title', 'icon', 'rmf_id', 'group', 'genre')
+    FAV_FIELDS = ('name', 'category', 'type', 'url', 'title', 'icon', 'rmf_id', 'group', 'genre', 'live')
     PAGE_SIZE = 100
 
     def __init__(self):
@@ -100,7 +100,7 @@ class RadiostacjaPl(CBaseHostClass):
         url = (item.get('stream') or '').strip()
         if not title or not self.cm.isValidUrl(url):
             return None
-        params = {'name': 'category', 'good_for_fav': True, 'title': title, 'url': url, 'icon': item.get('image', ''), 'group': group}
+        params = {'name': 'category', 'good_for_fav': True, 'live': True, 'title': title, 'url': url, 'icon': item.get('image', ''), 'group': group}
         if genre:
             params['genre'] = genre
         return params

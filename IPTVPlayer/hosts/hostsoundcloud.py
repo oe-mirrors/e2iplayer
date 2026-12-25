@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-LAST_MODIFIED = "19.11.2026"
+LAST_MODIFIED = "25.12.2026"
 # 19.11.2026 - new host for soundcloud.com: search (tracks, playlists, artists), trending by genre, featured playlists
 ###################################################
 # LOCAL import
@@ -14,11 +14,7 @@ from Plugins.Extensions.IPTVPlayer.tools.iptvtools import printDBG, printExc, Ge
 from Plugins.Extensions.IPTVPlayer.tools.iptvtypes import strwithmeta
 from Plugins.Extensions.IPTVPlayer.tools.iptvwatchedhelper import IPTVWatchedHelper
 from Plugins.Extensions.IPTVPlayer.tools.iptvwatchedfoldermixin import GenericFolderWatchedScraperMixin, GenericFolderWatchedHostMixin
-try:
-    from Plugins.Extensions.IPTVPlayer.tools.iptvpaging import addPagingItems, isJumpItem, jumpTarget
-except ImportError:
-    # E2iPlayer without tools/iptvpaging.py: only "Next page"
-    addPagingItems = isJumpItem = jumpTarget = None
+from Plugins.Extensions.IPTVPlayer.tools.iptvpaging import addPagingItems, isJumpItem, jumpTarget
 ###################################################
 # FOREIGN import
 ###################################################
@@ -260,13 +256,7 @@ class SoundCloud(GenericFolderWatchedScraperMixin, CBaseHostClass):
                      "icon": self.bigImage(u.get("avatar_url")), "desc": desc})
 
     def addPaging(self, cItem, page, hasNext, lastPage=0, pageUrlTpl="", nextParams=None):
-        if addPagingItems is not None:
-            addPagingItems(self, cItem, page, hasNext, lastPage, pageUrlTpl, nextParams)
-        elif hasNext:
-            params = dict(cItem)
-            params.update({"good_for_fav": False, "title": _("Next page"), "page": page + 1})
-            params.update(nextParams or {})
-            self.addDir(params)
+        addPagingItems(self, cItem, page, hasNext, lastPage, pageUrlTpl, nextParams)
 
     ###################################################
     # lists
@@ -411,7 +401,7 @@ class SoundCloud(GenericFolderWatchedScraperMixin, CBaseHostClass):
     def handleService(self, index, refresh=0, searchPattern="", searchType=""):
         printDBG("SoundCloud.handleService start")
         CBaseHostClass.handleService(self, index, refresh, searchPattern, searchType)
-        if isJumpItem is not None and isJumpItem(self.currItem):
+        if isJumpItem(self.currItem):
             self.currItem = jumpTarget(self, self.currItem)
         name = self.currItem.get("name", "")
         category = self.currItem.get("category", "")

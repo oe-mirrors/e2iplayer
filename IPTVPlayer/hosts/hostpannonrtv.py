@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-LAST_MODIFIED = "10.10.2026"
+LAST_MODIFIED = "25.12.2026"
 # Python3 version
 # 24.01.2026 - WhiteWolf
 # 10.10.2026 - host standard: live TV / radios from the site's own pages (no third-party playlist any more), the TV
@@ -8,7 +8,6 @@ LAST_MODIFIED = "10.10.2026"
 #   flag (show -> episode), downloaded marker, favourites (also rows of version 1.2), sidecar, "Title (YYYY-MM-DD)"
 #   naming, INFO from the site's own data, local icons, default user agent, no "requests" import
 ###################################################
-HOST_VERSION = "1.3"
 ###################################################
 # LOCAL import
 ###################################################

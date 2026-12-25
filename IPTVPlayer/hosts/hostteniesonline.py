@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-LAST_MODIFIED = "24.10.2026"
+LAST_MODIFIED = "25.12.2026"
 # 24.10.2026 - new host
 #   tenies-online.best (DLE, films / series / cartoons with Greek subtitles): lists with First / Jump / Next page,
 #   categories from the site menu, search; streams through the coverapi.store player (urlparser parserCOVERAPI)
@@ -351,7 +351,7 @@ class TeniesOnline(GenericFolderWatchedScraperMixin, CBaseHostClass):
             return []
         embed = self._coverapiUrl(data)
         desc, info = self._pageInfo(data)
-        imdb = self.cm.ph.getSearchGroups(embed, r"/(tt\d+)")[0] or cItem.get("meta_imdb", "")
+        imdb = self.cm.ph.getSearchGroups(embed, r"/(tt\d+)")[0]
         year = self.cm.ph.getSearchGroups(info.get("year", ""), r"((?:19|20)\d\d)")[0] or cItem.get("meta_year", "")
         metaQuery = sidecarMetaQuery(cItem.get("meta_type", ""), cItem.get("meta_title", ""), year, imdbId=imdb)
         meta = {"Referer": self.MAIN_URL}
@@ -373,11 +373,11 @@ class TeniesOnline(GenericFolderWatchedScraperMixin, CBaseHostClass):
     ###################################################
     def getArticleContent(self, cItem):
         printDBG("TeniesOnline.getArticleContent [%s]" % cItem)
-        desc, info, imdb = "", {}, cItem.get("meta_imdb", "")
+        desc, info, imdb = "", {}, ""
         sts, data = self.getPage(cItem.get("url", ""))
         if sts:
             desc, info = self._pageInfo(data)
-            imdb = self.cm.ph.getSearchGroups(self._coverapiUrl(data), r"/(tt\d+)")[0] or imdb
+            imdb = self.cm.ph.getSearchGroups(self._coverapiUrl(data), r"/(tt\d+)")[0]
         year = self.cm.ph.getSearchGroups(info.get("year", ""), r"((?:19|20)\d\d)")[0] or cItem.get("meta_year", "")
         mediaType = cItem.get("meta_type", "")
         meta = {}

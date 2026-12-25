@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-LAST_MODIFIED = "10.10.2026"
+LAST_MODIFIED = "25.12.2026"
 # 15.07.2022 - Blindspot
 # 10.10.2026 - host standard: the lists are read from the list page itself (one request instead of one per
 #   station; a station with several channels opens as a folder), radio / TV / webcam told apart by the stream
@@ -11,7 +11,6 @@ LAST_MODIFIED = "10.10.2026"
 # 10.10.2026 - review: the last page only when the site's pager shows it (its 9-number window made
 #   "Next page (2/9)" and a Jump limit of 9 on longer lists)
 ###################################################
-HOST_VERSION = "1.5"
 ###################################################
 # LOCAL import
 ###################################################

@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-LAST_MODIFIED = "21.10.2026"
+LAST_MODIFIED = "25.12.2026"
 # SRG SSR (SRF / RTS / RSI / RTR)
 # Rewritten for the il.srgssr.ch integrationlayer 2.0 JSON API
 # 07.10.2026 - INFO (media details, moviemeta for films), First/Next
@@ -400,18 +400,14 @@ class PlayRTSIW(GenericFolderWatchedScraperMixin, CBaseHostClass):
         preferHls = config.plugins.iptvplayer.playrtsiw_hls.value
         live = bool(cItem.get('live'))
         hd, sd = [], []
-        for res in resources:
+        # for radio keep every protocol (MP3 + HLS); for video honour the config, unless the video has nothing of that kind
+        wanted = [res for res in resources if isAudio or preferHls == ('HLS' in (res.get('protocol') or '').upper() or '.m3u8' in (res.get('url') or '').lower())]
+        for res in ([x for x in wanted if x.get('url')] or resources):
             rurl = res.get('url') or ''
             if not rurl:
                 continue
             proto = (res.get('protocol') or '').upper()
             isHls = 'HLS' in proto or '.m3u8' in rurl.lower()
-            # for radio keep every protocol (MP3 + HLS); for video honour the config
-            if not isAudio:
-                if preferHls and not isHls:
-                    continue
-                if not preferHls and isHls:
-                    continue
             if (res.get('tokenType') or 'NONE').upper() == 'AKAMAI':
                 rurl = self._akamaiToken(rurl)
             name = ('%s %s' % (proto, res.get('quality') or '')).strip()
@@ -430,11 +426,6 @@ class PlayRTSIW(GenericFolderWatchedScraperMixin, CBaseHostClass):
                 sd.append(entry)
 
         urlTab = hd + sd
-        if not urlTab:
-            for res in resources:
-                if res.get('url'):
-                    urlTab.append({'need_resolve': 0, 'name': ('%s %s' % (res.get('protocol') or '', res.get('quality') or '')).strip(),
-                                   'url': self.up.decorateUrl(res['url'], {'iptv_livestream': live})})
         if not live:
             urlTab = applySidecarToLinks(urlTab, buildSidecarFromItem(cItem, IsSidecarEnabled(), synopsis))
         return urlTab
