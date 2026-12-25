@@ -3,7 +3,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: IPTVPlayer\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-13 14:31+0000\n"
+"POT-Creation-Date: 2026-12-25 10:40+0000\n"
 "PO-Revision-Date: 2026-10-24 23:30+0000\n"
 "Last-Translator: Automatically generated\n"
 "Language-Team: Finnish\n"
@@ -2714,6 +2714,9 @@ msgstr "Google-ehdotukset"
 msgid "Google account"
 msgstr "Google-tili"
 
+msgid "Gradient: green, yellow, red"
+msgstr ""
+
 msgid "Graphic services selector"
 msgstr "Graafinen palveluvalitsin"
 
@@ -2901,6 +2904,9 @@ msgstr "INFO"
 msgid "INFO %d rows"
 msgstr "INFO %d riviä"
 
+msgid "INFO key in the player"
+msgstr ""
+
 msgid "INFO list text"
 msgstr "INFO-luettelon teksti"
 
@@ -2954,6 +2960,12 @@ msgstr "Teollisuus"
 
 msgid "Info"
 msgstr "Info"
+
+msgid "Info bar and INFO window"
+msgstr ""
+
+msgid "Info bar first, INFO window on the second press"
+msgstr ""
 
 msgid "Info bar timeout"
 msgstr "Infopalkin aikakatkaisu"
@@ -5622,6 +5634,9 @@ msgid "Slovak"
 msgstr ""
 
 msgid "Slovenian"
+msgstr ""
+
+msgid "Small"
 msgstr ""
 
 msgid "Small (16:9)"
