@@ -9,7 +9,7 @@ msgstr ""
 "Project-Id-Version: IPTVPlayer\n"
 "Report-Msgid-Bugs-To: \n"
 "POT-Creation-Date: 2026-12-25 16:46+0000\n"
-"PO-Revision-Date: 2026-12-13 23:13+0200\n"
+"PO-Revision-Date: 2026-12-26 13:49+0200\n"
 "Last-Translator: \n"
 "Language-Team: giorbak\n"
 "Language: el\n"
@@ -73,7 +73,7 @@ msgstr "Προστέθηκαν %d, παραλείφθηκαν %d."
 
 #, python-format
 msgid "%d commits behind %s"
-msgstr ""
+msgstr "%d υποβολές πίσω από το %s"
 
 #, python-format
 msgid "%d duplicate entries removed."
@@ -93,7 +93,7 @@ msgstr "Λήφθηκαν %d από %d"
 
 #, python-format
 msgid "%d of %d hosts"
-msgstr ""
+msgstr "%d από %d διακομιστές"
 
 #, python-format
 msgid "%d of %d hosts asked, %d with results"
@@ -265,7 +265,7 @@ msgid "(reading...)"
 msgstr "(ανάγνωση...)"
 
 msgid "(unchanged - type a new one to change it)"
-msgstr ""
+msgstr "(χωρίς αλλαγή - Πληκτρολογήστε νέο για να το αλλάξετε)"
 
 msgid "++"
 msgstr "++"
@@ -304,7 +304,7 @@ msgid "----- PROXIES CONFIGURATION -----"
 msgstr "----- Ρυθμίσεις Διακομιστών Μεσολάβησης -----"
 
 msgid "----- Porn Site Configuration -----"
-msgstr "----- Ρυθμίσεις ιστοσελίδων για ενήλικες -----"
+msgstr "----- Ρυθμίσεις ιστότοπων για ενήλικες -----"
 
 msgid "----- SCREENSAVER CONFIGURATION -----"
 msgstr "----- Ρυθμίσεις Προφύλαξης Οθόνης -----"
@@ -331,7 +331,7 @@ msgid "----- Show or hide Live Cams -----"
 msgstr "----- Εμφάνιση ή απόκρυψη Live Cams -----"
 
 msgid "----- Show or hide Porn Sites -----"
-msgstr "----- Εμφάνιση ή απόκρυψη ιστοσελίδων για ενήλικες -----"
+msgstr "----- Εμφάνιση ή απόκρυψη ιστότοπων για ενήλικες -----"
 
 msgid "----- TORRENT CONFIGURATION -----"
 msgstr "----- Ρυθμίσεις Torrent -----"
@@ -352,7 +352,7 @@ msgid "----------  Other  ----------"
 msgstr "----------  Άλλα  ----------"
 
 msgid "----------  Porn Sites  ----------"
-msgstr "----------  Ιστοσελίδες για ενήλικες  ----------"
+msgstr "----------  Ιστότοποι για ενήλικες  ----------"
 
 #, python-format
 msgid "----------  Search \"%s\"  ----------"
@@ -501,7 +501,7 @@ msgstr "Ηθοποιοί:"
 
 #, python-format
 msgid "Add \"%s\" to the favourites"
-msgstr ""
+msgstr "Προσθήκη του \"%s\" στα αγαπημένα"
 
 #, python-format
 msgid "Add %d items to the download queue?"
@@ -521,7 +521,7 @@ msgid "Add item to group"
 msgstr "Προσθήκη στοιχείου στην ομάδα"
 
 msgid "Add link"
-msgstr ""
+msgstr "Προσθήκη συνδέσμου"
 
 #, python-format
 msgid "Add marked items to favourites (%d)"
@@ -546,7 +546,7 @@ msgid "Add to Watchlist folder..."
 msgstr "Προσθήκη σε φάκελο της λίστας προβολής..."
 
 msgid "Add to downloader"
-msgstr ""
+msgstr "Προσθήκη στον διαχειριστή λήψεων"
 
 msgid "Added"
 msgstr "Προστέθηκε"
@@ -926,7 +926,7 @@ msgid "BLUE"
 msgstr "BLUE"
 
 msgid "Back"
-msgstr ""
+msgstr "Πίσω"
 
 msgid "Backdrop (fanart)"
 msgstr "Σκηνικό (fanart)"
@@ -1100,7 +1100,7 @@ msgid "Cancelled."
 msgstr "Ακυρώθηκε."
 
 msgid "Cancelling - waiting for the host to finish its current request"
-msgstr ""
+msgstr "Ακύρωση - Αναμονή μέχρι ο διακομιστής να ολοκληρώσει το τρέχον αίτημά του"
 
 msgid "Captcha"
 msgstr "Captcha"
@@ -1109,10 +1109,10 @@ msgid "Captcha error:"
 msgstr "Σφάλμα captcha:"
 
 msgid "Captcha skipped"
-msgstr ""
+msgstr "Παράλειψη captcha"
 
 msgid "Captcha solved"
-msgstr ""
+msgstr "Επιτυχής επίλυση captcha"
 
 msgid ""
 "Captcha solved.\n"
@@ -1263,10 +1263,10 @@ msgid "Clear the log file at plugin start"
 msgstr "Εκκαθάριση του αρχείου καταγραφής κατά την εκκίνηση του πρόσθετου"
 
 msgid "Clear view"
-msgstr ""
+msgstr "Εκκαθάριση προβολής"
 
 msgid "Client connected"
-msgstr ""
+msgstr "Συνδέθηκε πελάτης"
 
 #, python-format
 msgid "Clipped by: %s"
@@ -1347,7 +1347,7 @@ msgstr "Ρυθμίσεις"
 
 #, python-format
 msgid "Config folder \"%s\" could not be created. Some data (host order, search history, favourites, movie player preferences, ...) may not be saved."
-msgstr "Δεν ήταν δυνατή η δημιουργία του φακέλου ρυθμίσεων \"%s\". Ορισμένα δεδομένα (σειρά host, ιστορικό αναζήτησης, αγαπημένα, προτιμήσεις αναπαραγωγής ταινιών, ...) ενδέχεται να μην αποθηκευτούν."
+msgstr "Δεν ήταν δυνατή η δημιουργία του φακέλου ρυθμίσεων \"%s\". Ορισμένα δεδομένα (σειρά host, ιστορικό αναζήτησης, αγαπημένα, προτιμήσεις προγράμματος αναπαραγωγής ταινιών, ...) ενδέχεται να μην αποθηκευτούν."
 
 msgid "Configuration"
 msgstr "Ρύθμιση"
@@ -1376,7 +1376,7 @@ msgid "Confirmation error."
 msgstr "Σφάλμα επιβεβαίωσης."
 
 msgid "Connecting to server"
-msgstr ""
+msgstr "Σύνδεση με τον διακομιστή"
 
 msgid "Connection to the weeb.tv server failed."
 msgstr "Η σύνδεση με τον διακομιστή weeb.tv απέτυχε."
@@ -1415,7 +1415,7 @@ msgid "Copy it to /usr/bin/TorrServer (or a folder on HDD/USB) and make it execu
 msgstr "Αντιγράψτε το στο /usr/bin/TorrServer (ή σε φάκελο HDD/USB) και ορίστε το ως εκτελέσιμο (chmod 755)."
 
 msgid "Copy link"
-msgstr ""
+msgstr "Αντιγραφή συνδέσμου"
 
 #, python-format
 msgid "Copying file from \"%s\" to \"%s\" failed.\n"
@@ -1576,10 +1576,10 @@ msgid "Debug file does not exist - nothing to delete"
 msgstr "Το αρχείο εντοπισμού σφαλμάτων δεν υπάρχει - Τίποτα για διαγραφή"
 
 msgid "Debug file does not exist yet, waiting for it"
-msgstr ""
+msgstr "Το αρχείο εντοπισμού σφαλμάτων δεν υπάρχει ακόμη, αναμονή για τη δημιουργία του"
 
 msgid "Debug file has been deleted"
-msgstr ""
+msgstr "Το αρχείο εντοπισμού σφαλμάτων διαγράφηκε"
 
 msgid "Debug log"
 msgstr "Αρχείο καταγραφής εντοπισμού σφαλμάτων"
@@ -1591,7 +1591,7 @@ msgid "Debug option is disabled - nothing to display"
 msgstr "Η επιλογή εντοπισμού σφαλμάτων είναι απενεργοποιημένη - Τίποτα για εμφάνιση"
 
 msgid "Debug option set to console - nothing to display"
-msgstr ""
+msgstr "Η επιλογή εντοπισμού σφαλμάτων έχει οριστεί στην κονσόλα - Δεν υπάρχει τίποτα προς εμφάνιση"
 
 msgid "Debug snapshot"
 msgstr "Στιγμιότυπο εντοπισμού σφαλμάτων"
@@ -1687,7 +1687,7 @@ msgid "Delete host order and groups now"
 msgstr "Διαγραφή σειράς host και ομάδων τώρα"
 
 msgid "Delete log file"
-msgstr ""
+msgstr "Διαγραφή αρχείου καταγραφής"
 
 msgid "Delete movie metadata cache after (days, 0 = never)"
 msgstr "Διαγραφή προσωρινής μνήμης μεταδεδομένων ταινιών μετά από (ημέρες, 0 = ποτέ)"
@@ -1717,11 +1717,11 @@ msgid "Delete the cache when the torrent is closed"
 msgstr "Διαγραφή της προσωρινής μνήμης κατά το κλείσιμο του torrent"
 
 msgid "Delete the debug log file?"
-msgstr ""
+msgstr "Να διαγραφεί το αρχείο καταγραφής εντοπισμού σφαλμάτων;"
 
 #, python-format
 msgid "Delete the file %s?"
-msgstr ""
+msgstr "Να διαγραφεί το αρχείο %s;"
 
 #, python-format
 msgid "Delete the folder \"%s\"? Its hosts go back to the group."
@@ -1895,7 +1895,7 @@ msgstr ""
 "Κατάσταση[%s]"
 
 msgid "Download log file"
-msgstr ""
+msgstr "Λήψη αρχείου καταγραφής"
 
 msgid "Download manager"
 msgstr "Διαχειριστής λήψεων"
@@ -1917,7 +1917,7 @@ msgid "Download speed limit"
 msgstr "Όριο ταχύτητας λήψης"
 
 msgid "Download subtitles failed."
-msgstr ""
+msgstr "Αποτυχία λήψης υποτίτλων."
 
 msgid "Download suggested"
 msgstr "Λήψη προτεινόμενων"
@@ -2055,7 +2055,7 @@ msgid "E2iPlayer enable/disabled groups"
 msgstr "Ενεργοποίηση/Απενεργοποίηση ομάδων E2iPlayer"
 
 msgid "E2iPlayer is already playing on the TV, please stop that first."
-msgstr ""
+msgstr "Το E2iPlayer αναπαράγει ήδη περιεχόμενο στην TV. Παρακαλώ διακόψτε πρώτα την αναπαραγωγή."
 
 msgid "E2iPlayer is only a specialized web browser. It does not host any materials."
 msgstr "Το E2iPlayer είναι απλώς ένας εξειδικευμένος περιηγητής ιστού. Δεν φιλοξενεί κανένα υλικό."
@@ -2131,7 +2131,7 @@ msgid "Enable reordering mode"
 msgstr "Ενεργοπ/ση αναδιάταξης"
 
 msgid "Enabled"
-msgstr ""
+msgstr "Ενεργοποιημένο"
 
 msgid "Enabled hosts"
 msgstr "Ενεργοποιημένοι hosts"
@@ -2520,7 +2520,7 @@ msgid "File might be corrupted (size: %d bytes)."
 msgstr "Το αρχείο ενδέχεται να είναι κατεστραμμένο (μέγεθος: %d bytes)."
 
 msgid "File name (optional)"
-msgstr ""
+msgstr "Όνομα αρχείου (προαιρετικό)"
 
 msgid "File name cannot be empty!"
 msgstr "Το όνομα αρχείου δεν μπορεί να είναι κενό!"
@@ -2606,10 +2606,10 @@ msgid "Folder on HDD / USB"
 msgstr "Φάκελος σε HDD / USB"
 
 msgid "Folders"
-msgstr ""
+msgstr "Φάκελοι"
 
 msgid "Follow"
-msgstr ""
+msgstr "Παρακολούθηση"
 
 msgid "Followers"
 msgstr "Ακόλουθοι"
@@ -2773,7 +2773,7 @@ msgid "GitHub API error"
 msgstr "Σφάλμα API GitHub"
 
 msgid "GitHub did not answer - please try again later."
-msgstr ""
+msgstr "Το GitHub δεν απάντησε - Παρακαλώ δοκιμάστε ξανά αργότερα."
 
 msgid "Global"
 msgstr "Γενική"
@@ -2791,7 +2791,7 @@ msgid "Google account"
 msgstr "Λογαριασμός Google"
 
 msgid "Gradient: green, yellow, red"
-msgstr ""
+msgstr "Διαβάθμιση: πράσινο, κίτρινο, κόκκινο"
 
 msgid "Graphic services selector"
 msgstr "Επιλογέας γραφικών υπηρεσιών"
@@ -2875,13 +2875,15 @@ msgstr "Απόκρυψη κατηγοριών που περιέχουν (δια�
 
 #, python-format
 msgid "Hide site \"%s\""
-msgstr ""
+msgstr "Απόκρυψη ιστότοπου \"%s\""
 
 #, python-format
 msgid ""
 "Hide site \"%s\"?\n"
 "It can be switched on again in the hostxxx settings."
 msgstr ""
+"Να αποκρυφτεί ο ιστότοπος \"%s\";\n"
+"Μπορείτε να τον ενεργοποιήσετε ξανά από τις ρυθμίσεις hostxxx."
 
 msgid "Hide the menu (live TV visible)"
 msgstr "Απόκρυψη του μενού (ορατή η ζωντανή TV)"
@@ -2929,7 +2931,7 @@ msgid "Host"
 msgstr "Host"
 
 msgid "Host selection"
-msgstr "Επιλογή διακομιστή"
+msgstr "Επιλογή host"
 
 msgid "Host titles in lists"
 msgstr "Τίτλοι host στις λίστες"
@@ -2954,7 +2956,7 @@ msgid "Hosts"
 msgstr "Hosts"
 
 msgid "Hosts list"
-msgstr "Λίστα διακομιστών"
+msgstr "Λίστα hosts"
 
 msgid "Hosts list type"
 msgstr "Τύπος λίστας hosts"
@@ -2991,7 +2993,7 @@ msgid "INFO %d rows"
 msgstr "INFO %d σειρές"
 
 msgid "INFO key in the player"
-msgstr ""
+msgstr "Πλήκτρο INFO στο πρόγραμμα αναπαραγωγής"
 
 msgid "INFO list text"
 msgstr "Κείμενο λίστας INFO"
@@ -3045,10 +3047,10 @@ msgid "Info"
 msgstr "Πληροφορίες"
 
 msgid "Info bar and INFO window"
-msgstr ""
+msgstr "Γραμμή πληροφοριών και παράθυρο INFO"
 
 msgid "Info bar first, INFO window on the second press"
-msgstr ""
+msgstr "Πρώτα η γραμμή πληροφοριών, με δεύτερο πάτημα το παράθυρο INFO"
 
 msgid "Info bar timeout"
 msgstr "Χρονικό όριο γραμμής πληροφοριών"
@@ -3060,10 +3062,10 @@ msgid "Information about audio tracks not available."
 msgstr "Δεν υπάρχουν διαθέσιμες πληροφορίες για τα ηχητικά κομμάτια."
 
 msgid "Initial list"
-msgstr ""
+msgstr "Αρχική λίστα"
 
 msgid "Initialize Download Manager"
-msgstr ""
+msgstr "Αρχικοποίηση διαχειριστή λήψεων"
 
 msgid "Initialize web interface"
 msgstr "Αρχικοποίηση διαδικτυακής διεπαφής"
@@ -3366,7 +3368,7 @@ msgid "Last result"
 msgstr "Τελευταίο αποτέλεσμα"
 
 msgid "Last used host"
-msgstr "Τελευταίος διακομιστής που χρησιμοποιήθηκε"
+msgstr "Τελευταίος host που χρησιμοποιήθηκε"
 
 msgid "Last week"
 msgstr "Τελευταία εβδομάδα"
@@ -3496,13 +3498,13 @@ msgid "Link"
 msgstr "Σύνδεσμος"
 
 msgid "Link (http:// or https://)"
-msgstr ""
+msgstr "Σύνδεσμος (http:// ή https://)"
 
 msgid "Link copied"
-msgstr ""
+msgstr "Ο σύνδεσμος αντιγράφηκε"
 
 msgid "Link is not supported by the gstplayer. Please use the exteplayer3 if available."
-msgstr ""
+msgstr "Ο σύνδεσμος δεν υποστηρίζεται από τον gstplayer. Παρακαλώ χρησιμοποιήστε τον exteplayer3 αν είναι διαθέσιμος."
 
 msgid "Link protected with Google ReCaptcha v2"
 msgstr "Ο σύνδεσμος προστατεύεται με Google ReCaptcha v2"
@@ -3511,7 +3513,7 @@ msgid "Link protected with google recaptcha v2."
 msgstr "Ο σύνδεσμος προστατεύεται με google recaptcha v2."
 
 msgid "Links for"
-msgstr ""
+msgstr "Σύνδεσμοι για"
 
 msgid "Links from all files without categories"
 msgstr "Σύνδεσμοι από όλα τα αρχεία χωρίς κατηγορίες"
@@ -3586,7 +3588,7 @@ msgid "Loading %s failed due to following error:"
 msgstr "Η φόρτωση του %s απέτυχε λόγω του ακόλουθου σφάλματος:"
 
 msgid "Loading data, please wait"
-msgstr ""
+msgstr "Φόρτωση δεδομένων, παρακαλώ περιμένετε"
 
 msgid "Loading failed."
 msgstr "Η φόρτωση απέτυχε."
@@ -4000,7 +4002,7 @@ msgstr ""
 "Παρακαλώ αφαιρέστε τους ειδικούς χαρακτήρες."
 
 msgid "Name of the new group"
-msgstr ""
+msgstr "Όνομα νέας ομάδας"
 
 msgid "Name:"
 msgstr "Όνομα:"
@@ -4119,13 +4121,13 @@ msgid "No episodes found."
 msgstr "Δεν βρέθηκαν επεισόδια."
 
 msgid "No favorite site with a search"
-msgstr ""
+msgstr "Δεν υπάρχει αγαπημένος ιστότοπος με αναζήτηση"
 
 msgid "No frame"
 msgstr "Χωρίς πλαίσιο"
 
 msgid "No free player available for this title."
-msgstr "Δεν υπάρχει διαθέσιμο δωρεάν πρόγραμμα αναπαραγωγής για αυτόν τον τίτλο."
+msgstr "Δεν υπάρχει διαθέσιμη δωρεάν πρόγραμμα αναπαραγωγής για αυτόν τον τίτλο."
 
 msgid "No free videos or live streams here at the moment."
 msgstr "Δεν υπάρχουν αυτή τη στιγμή διαθέσιμα δωρεάν βίντεο ή ζωντανές ροές εδώ."
@@ -4134,7 +4136,7 @@ msgid "No host is open."
 msgstr "Δεν υπάρχει ανοιχτός host."
 
 msgid "No hosts are enabled."
-msgstr ""
+msgstr "Δεν είναι ενεργοποιημένος κανένας host."
 
 msgid ""
 "No item to display. \n"
@@ -4150,7 +4152,7 @@ msgid "No matching entries found."
 msgstr "Δεν βρέθηκαν αντίστοιχες καταχωρήσεις."
 
 msgid "No materials waiting in the downloader queue"
-msgstr ""
+msgstr "Δεν υπάρχουν αρχεία σε αναμονή στην ουρά λήψεων"
 
 msgid "No player found for this title."
 msgstr "Δεν βρέθηκε πρόγραμμα αναπαραγωγής για αυτόν τον τίτλο."
@@ -4172,7 +4174,7 @@ msgid "No results found for: %s"
 msgstr "Δεν βρέθηκαν αποτελέσματα για: %s"
 
 msgid "No results."
-msgstr ""
+msgstr "Δεν υπάρχουν αποτελέσματα."
 
 msgid "No self-test result yet."
 msgstr "Δεν υπάρχει ακόμη αποτέλεσμα αυτοελέγχου."
@@ -4253,13 +4255,13 @@ msgid "Nothing found on subdl.com."
 msgstr "Δεν βρέθηκε τίποτα στο subdl.com."
 
 msgid "Nothing found."
-msgstr ""
+msgstr "Δεν βρέθηκε τίποτα."
 
 msgid "Nothing found. This site only finds Russian (Cyrillic) search terms."
 msgstr "Δεν βρέθηκε τίποτα. Αυτός ο ιστότοπος βρίσκει μόνο ρωσικούς όρους αναζήτησης (Κυριλλικά)."
 
 msgid "Nothing has been downloaded yet."
-msgstr ""
+msgstr "Δεν έχει γίνει λήψη τίποτα ακόμα."
 
 msgid "Nothing open"
 msgstr "Δεν έχει ανοίξει τίποτα"
@@ -4321,7 +4323,7 @@ msgid "Older days"
 msgstr "Παλαιότερες ημέρες"
 
 msgid "Older log files"
-msgstr ""
+msgstr "Παλαιότερα αρχεία καταγραφής"
 
 msgid "Older replays"
 msgstr "Παλαιότερες επαναλήψεις"
@@ -4337,10 +4339,10 @@ msgid "Only available in %s"
 msgstr "Διαθέσιμο μόνο σε %s"
 
 msgid "Only errors and warnings"
-msgstr ""
+msgstr "Μόνο σφάλματα και προειδοποιήσεις"
 
 msgid "Only exact matches"
-msgstr ""
+msgstr "Μόνο ακριβείς αντιστοιχίες"
 
 msgid "Only files in the downloads folder can be deleted."
 msgstr "Μόνο αρχεία στον φάκελο λήψεων μπορούν να διαγραφούν."
@@ -4373,13 +4375,13 @@ msgid "Only unsupported hosters available: %s"
 msgstr "Διατίθενται μόνο μη υποστηριζόμενοι hosters: %s"
 
 msgid "Open a host from the host list."
-msgstr ""
+msgstr "Ανοίξτε έναν host από τη λίστα hosts."
 
 msgid "Open at plugin start"
 msgstr "Άνοιγμα κατά την εκκίνηση του πρόσθετου"
 
 msgid "Open in host"
-msgstr ""
+msgstr "Άνοιγμα στον host"
 
 msgid "Open issues"
 msgstr "Ανοιχτά ζητήματα"
@@ -4494,7 +4496,7 @@ msgid "PLAYED"
 msgstr "ΑΝΑΠΑΡΑΧΘΗΚΕ"
 
 msgid "POSTPROCESSING"
-msgstr ""
+msgstr "ΜΕΤΑΕΠΕΞΕΡΓΑΣΙΑ"
 
 msgid "PREVIOUS/NEXT"
 msgstr "PREVIOUS/NEXT"
@@ -4553,7 +4555,7 @@ msgid "Patriotism"
 msgstr "Πατριωτισμός"
 
 msgid "Pause"
-msgstr ""
+msgstr "Παύση"
 
 msgid "Pause between the batch lookups of one host [s]"
 msgstr "Παύση μεταξύ των διαδοχικών αναζητήσεων σε έναν host [δευτ.]"
@@ -4612,7 +4614,7 @@ msgid "Play marked items (%d)"
 msgstr "Αναπαραγωγή επιλεγμένων στοιχείων (%d)"
 
 msgid "Play on TV"
-msgstr ""
+msgstr "Αναπαραγωγή στην TV"
 
 msgid "Play the first trailer at once"
 msgstr "Άμεση αναπαραγωγή του πρώτου τρέιλερ"
@@ -4898,7 +4900,7 @@ msgid "Promote item"
 msgstr "Προώθηση στοιχείου"
 
 msgid "Protected by PIN"
-msgstr ""
+msgstr "Προστατεύεται με PIN"
 
 msgid "Protocol errors."
 msgstr "Σφάλματα πρωτοκόλλου."
@@ -5014,7 +5016,7 @@ msgid "Recent"
 msgstr "Πρόσφατα"
 
 msgid "Recent searches"
-msgstr ""
+msgstr "Πρόσφατες αναζητήσεις"
 
 msgid "Recently added"
 msgstr "Πρόσφατες προσθήκες"
@@ -5073,7 +5075,7 @@ msgid "Religion"
 msgstr "Θρησκεία"
 
 msgid "Reload list"
-msgstr ""
+msgstr "Επαναφόρτωση λίστας"
 
 msgid "Remaining"
 msgstr "Υπόλοιπο"
@@ -5199,16 +5201,16 @@ msgstr ""
 "\n"
 
 msgid "Restart GUI"
-msgstr "Επανεκκίνηση GUI"
+msgstr "Επανεκκίνηση διεπαφής χρήστη"
 
 msgid "Restart the enigma2 GUI now? Running recordings, playbacks and downloads are stopped."
-msgstr ""
+msgstr "Να γίνει τώρα επανεκκίνηση της διεπαφής χρήστη του Enigma2; Οι ενεργές εγγραφές, αναπαραγωγές και λήψεις θα διακοπούν."
 
 msgid "Resume"
-msgstr ""
+msgstr "Συνέχιση"
 
 msgid "Return to hosts list"
-msgstr ""
+msgstr "Επιστροφή στη λίστα hosts"
 
 msgid "Reused entries move back to the top again."
 msgstr "Οι επαναχρησιμοποιημένες καταχωρήσεις επιστρέφουν ξανά στην κορυφή."
@@ -5278,7 +5280,7 @@ msgid "Save subtitles (%s)"
 msgstr "Αποθήκευση υποτίτλων (%s)"
 
 msgid "Saved"
-msgstr ""
+msgstr "Αποθηκεύτηκε"
 
 #, python-format
 msgid ""
@@ -5391,14 +5393,14 @@ msgstr "Αναζήτηση: %d από %d - Τώρα %s (%d βρέθηκαν μέ
 
 #, python-format
 msgid "Searching in %s"
-msgstr ""
+msgstr "Αναζήτηση στο %s"
 
 #, python-format
 msgid "Searching subtitles for \"%s\""
 msgstr "Αναζήτηση υποτίτλων για \"%s\""
 
 msgid "Searching, please wait"
-msgstr ""
+msgstr "Αναζήτηση, παρακαλώ περιμένετε"
 
 msgid "Season"
 msgstr "Σεζόν"
@@ -5769,7 +5771,7 @@ msgstr "Σινχαλεζικά"
 
 #, python-format
 msgid "Site \"%s\" could not be switched off."
-msgstr ""
+msgstr "Δεν ήταν δυνατή η απενεργοποίηση του ιστότοπου \"%s\"."
 
 msgid "Site self-test"
 msgstr "Αυτοέλεγχος ιστότοπου"
@@ -5803,7 +5805,7 @@ msgid "Slovenian"
 msgstr "Σλοβενικά"
 
 msgid "Small"
-msgstr ""
+msgstr "Μικρό"
 
 msgid "Small (16:9)"
 msgstr "Μικρό (16:9)"
@@ -5836,10 +5838,10 @@ msgid "Some changes will be applied only after movie player restart."
 msgstr "Ορισμένες αλλαγές θα εφαρμοστούν μόνο μετά την επανεκκίνηση του προγράμματος αναπαραγωγής ταινιών."
 
 msgid "Some settings will be applied only after E2iPlayer has been closed and opened again."
-msgstr ""
+msgstr "Ορισμένες ρυθμίσεις θα εφαρμοστούν μόνο αφού κλείσετε και ανοίξετε ξανά το E2iPlayer."
 
 msgid "Some settings will be applied only after GUI restart."
-msgstr "Ορισμένες ρυθμίσεις θα εφαρμοστούν μόνο μετά την επανεκκίνηση του GUI."
+msgstr "Ορισμένες ρυθμίσεις θα εφαρμοστούν μόνο μετά την επανεκκίνηση της διεπαφής χρήστη."
 
 msgid "Sort A-Z"
 msgstr "Ταξινόμηση A-Z"
@@ -5939,7 +5941,7 @@ msgid "Stereo downmix mode for software decoder"
 msgstr "Λειτουργία στερεοφωνικής μίξης για αποκωδικοποιητή λογισμικού"
 
 msgid "Still running:"
-msgstr ""
+msgstr "Εξακολουθεί να εκτελείται:"
 
 msgid "Stop"
 msgstr "Διακοπή"
@@ -6269,7 +6271,7 @@ msgid "The 100 tags with the most videos"
 msgstr "Οι 100 ετικέτες με τα περισσότερα βίντεο"
 
 msgid "The GUI is restarting ..."
-msgstr ""
+msgstr "Γίνεται επανεκκίνηση της διεπαφής χρήστη..."
 
 msgid "The OpenSubtitles v3 server did not answer. Please try again later."
 msgstr "Ο διακομιστής OpenSubtitles v3 δεν απάντησε. Παρακαλώ δοκιμάστε ξανά αργότερα."
@@ -6368,13 +6370,13 @@ msgid "The element already exists in User Links."
 msgstr "Το στοιχείο υπάρχει ήδη στους συνδέσμους χρήστη."
 
 msgid "The favourites, watched status, search history, movie player preferences and host order are not moved to the new folder. To keep them, copy the content of the old folder there yourself."
-msgstr ""
+msgstr "Τα αγαπημένα, η κατάσταση παρακολούθησης, το ιστορικό αναζητήσεων, οι προτιμήσεις του προγράμματος αναπαραγωγής και η σειρά των hosts δεν μεταφέρονται στον νέο φάκελο. Για να τα διατηρήσετε, αντιγράψτε μόνοι σας εκεί τα περιεχόμενα του παλιού φακέλου."
 
 msgid "The feed of these channels could not be read - press OK to try again."
 msgstr "Δεν ήταν δυνατή η ανάγνωση της ροής αυτών των καναλιών - Πατήστε OK για να δοκιμάσετε ξανά."
 
 msgid "The file could not be deleted."
-msgstr ""
+msgstr "Δεν ήταν δυνατή η διαγραφή του αρχείου."
 
 msgid "The helper process ended unexpectedly."
 msgstr "Η βοηθητική διεργασία τερματίστηκε απροσδόκητα."
@@ -6406,7 +6408,7 @@ msgid "The host wanted to open a window on the TV (%s) - that only works on the 
 msgstr "Ο host προσπάθησε να ανοίξει ένα παράθυρο στην TV (%s) - Αυτό λειτουργεί μόνο στον δέκτη."
 
 msgid "The hoster is still processing this video. Please try again later."
-msgstr "Ο πάροχος φιλοξενίας εξακολουθεί να επεξεργάζεται αυτό το βίντεο. Παρακαλώ δοκιμάστε ξανά αργότερα."
+msgstr "Ο hoster εξακολουθεί να επεξεργάζεται αυτό το βίντεο. Παρακαλώ δοκιμάστε ξανά αργότερα."
 
 msgid "The hoster sends an advert redirect instead of the video at the moment. Try another hoster."
 msgstr "Ο hoster στέλνει αυτή τη στιγμή ανακατεύθυνση διαφήμισης αντί για το βίντεο. Δοκιμάστε άλλον hoster."
@@ -6427,20 +6429,20 @@ msgid "The live stream is not available at the moment."
 msgstr "Η ζωντανή ροή δεν είναι διαθέσιμη αυτή τη στιγμή."
 
 msgid "The log file was started again."
-msgstr ""
+msgstr "Το αρχείο καταγραφής ξεκίνησε ξανά."
 
 msgid "The model is offline or in a private show."
 msgstr "Το μοντέλο είναι εκτός σύνδεσης ή βρίσκεται σε ιδιωτική εκπομπή."
 
 #, python-format
 msgid "The name \"%s\" is reserved, please choose another one."
-msgstr ""
+msgstr "Το όνομα \"%s\" είναι δεσμευμένο, παρακαλώ επιλέξτε κάποιο άλλο."
 
 msgid "The number of items in the search history"
 msgstr "Αριθμός στοιχείων στο ιστορικό αναζήτησης"
 
 msgid "The older (rotated) log files are deleted too."
-msgstr ""
+msgstr "Διαγράφονται επίσης τα παλαιότερα (περιστραμμένα) αρχεία καταγραφής."
 
 #, python-format
 msgid "The page layout of %s has changed."
@@ -6514,7 +6516,7 @@ msgid "The service is overloaded. Please try again later."
 msgstr "Η υπηρεσία είναι υπερφορτωμένη. Παρακαλώ δοκιμάστε ξανά αργότερα."
 
 msgid "The settings are protected by a PIN on the receiver - here they can only be viewed."
-msgstr ""
+msgstr "Οι ρυθμίσεις προστατεύονται με PIN στον δέκτη - Εδώ μπορείτε μόνο να τις δείτε."
 
 msgid "The settings are protected by a PIN, change them on the receiver."
 msgstr "Οι ρυθμίσεις προστατεύονται με PIN, αλλάξτε τις στον δέκτη."
@@ -6531,7 +6533,7 @@ msgid "The site has no player for this video (it only shows a cam advert)."
 msgstr "Ο ιστότοπος δεν διαθέτει πρόγραμμα αναπαραγωγής για αυτό το βίντεο (εμφανίζει μόνο διαφήμιση κάμερας)."
 
 msgid "The site has no video for this entry (\"Video not available\")."
-msgstr ""
+msgstr "Ο ιστότοπος δεν διαθέτει βίντεο για αυτήν την καταχώριση (\"Το βίντεο δεν είναι διαθέσιμο\")."
 
 msgid "The site refuses all qualities of this video at the moment (HTTP 403). Try again later."
 msgstr "Ο ιστότοπος απορρίπτει προς το παρόν όλες τις ποιότητες αυτού του βίντεο (HTTP 403). Δοκιμάστε ξανά αργότερα."
@@ -6591,7 +6593,7 @@ msgid "The website did not answer (Cloudflare error %s) - it is probably down. P
 msgstr "Ο ιστότοπος δεν ανταποκρίθηκε (σφάλμα Cloudflare %s) - Πιθανότατα δεν λειτουργεί αυτή τη στιγμή. Παρακαλώ δοκιμάστε ξανά αργότερα."
 
 msgid "The whole plugin is protected by a PIN - hosts can only be used on the receiver."
-msgstr ""
+msgstr "Ολόκληρο το πρόσθετο προστατεύεται με PIN - Οι hosts μπορούν να χρησιμοποιηθούν μόνο στον δέκτη."
 
 msgid "There are no other favorite groups"
 msgstr "Δεν υπάρχουν άλλες αγαπημένες ομάδες"
@@ -6624,7 +6626,7 @@ msgstr "Δεν υπάρχει συσκευή αποθήκευσης στο \"%s\
 
 #, python-format
 msgid "There is no storage device under \"%s\". The favourites, watched status, search history and host order saved there are missing until the drive is mounted, and what is saved now is hidden or lost then."
-msgstr ""
+msgstr "Δεν υπάρχει συσκευή αποθήκευσης στο \"%s\". Τα αγαπημένα, η κατάσταση παρακολούθησης, το ιστορικό αναζητήσεων και η σειρά των hosts που είναι αποθηκευμένα εκεί δεν είναι διαθέσιμα μέχρι να προσαρτηθεί η μονάδα δίσκου και ότι έχει αποθηκευτεί τώρα είναι κρυμμένο ή χαμένο."
 
 #, python-format
 msgid "There is no storage device under \"%s\". TorrServer keeps its cache in RAM until a HDD or USB stick is mounted there."
@@ -6691,7 +6693,7 @@ msgid "This is paid content of PZPN+, it needs a purchase on the website."
 msgstr "Αυτό είναι περιεχόμενο επί πληρωμή του PZPN+, απαιτείται αγορά από τον ιστότοπο."
 
 msgid "This link is no longer in the list."
-msgstr ""
+msgstr "Αυτός ο σύνδεσμος δεν βρίσκεται πλέον στη λίστα."
 
 msgid "This mix is only available with a Mixcloud Select subscription."
 msgstr "Αυτή η μείξη είναι διαθέσιμη μόνο με συνδρομή Mixcloud Select."
@@ -7098,7 +7100,7 @@ msgid "Unzip error code[%s]."
 msgstr "Unzip κωδικός σφάλματος[%s]."
 
 msgid "Up to date"
-msgstr ""
+msgstr "Ενημερωμένο"
 
 msgid "Upbringing"
 msgstr "Ανατροφή"
@@ -7107,7 +7109,7 @@ msgid "Upcoming"
 msgstr "Προσεχώς"
 
 msgid "Update check not possible"
-msgstr ""
+msgstr "Δεν είναι δυνατός ο έλεγχος για ενημερώσεις"
 
 msgid "Updates"
 msgstr "Ενημερώσεις"
@@ -7335,10 +7337,10 @@ msgid "Volleyball"
 msgstr "Βόλεϊ"
 
 msgid "Waiting for captcha solving"
-msgstr ""
+msgstr "Αναμονή για επίλυση captcha"
 
 msgid "Waiting for client connection"
-msgstr ""
+msgstr "Αναμονή για σύνδεση πελάτη"
 
 msgid "Waiting for the result ..."
 msgstr "Αναμονή για το αποτέλεσμα ..."
@@ -7347,7 +7349,7 @@ msgid "War"
 msgstr "Πόλεμος"
 
 msgid "Watch"
-msgstr ""
+msgstr "Παρακολούθηση"
 
 msgid "Watch Videos Online"
 msgstr "Προβολή βίντεο στο διαδίκτυο"
@@ -7371,7 +7373,7 @@ msgid "Watchlist folder"
 msgstr "Φάκελος λίστας προβολής"
 
 msgid "Web interface has been reset."
-msgstr ""
+msgstr "Η διεπαφή ιστού επαναφέρθηκε."
 
 msgid "WebStreamr / AIOStreams manifest URL (your own):"
 msgstr "WebStreamr / AIOStreams manifest URL (δικό σας):"
@@ -7571,7 +7573,7 @@ msgid "Your MyE2i extension is outdated or unknown (v%s or newer needed). Please
 msgstr "Η επέκταση MyE2i είναι παλαιά ή άγνωστη (απαιτείται v%s ή νεότερη). Παρακαλώ ενημερώστε την:"
 
 msgid "Your favorite sites and a search over these sites only"
-msgstr ""
+msgstr "Οι αγαπημένοι σας ιστότοποι και αναζήτηση μόνο σε αυτούς τους ιστότοπους"
 
 msgid "Your own list of videos, in folders of your own (MENU key on a video: \"Add to Watchlist\")"
 msgstr "Η προσωπική σας λίστα βίντεο, οργανωμένη σε δικούς σας φακέλους (πατήστε MENU πάνω σε ένα βίντεο και επιλέξτε \"Προσθήκη στη λίστα προβολής\")"
@@ -7759,7 +7761,7 @@ msgid "enable / disable manual reordering"
 msgstr "ενεργοποίηση / απενεργοποίηση χειροκίνητης αναδιάταξης"
 
 msgid "entries"
-msgstr ""
+msgstr "καταχωρίσεις"
 
 msgid "expired"
 msgstr "έχει λήξει"
@@ -7804,7 +7806,7 @@ msgid "green"
 msgstr "πράσινο"
 
 msgid "has been added to the downloading queue."
-msgstr ""
+msgstr "προστέθηκε στην ουρά λήψεων."
 
 msgid "hd"
 msgstr "hd"
@@ -7879,7 +7881,7 @@ msgid "line"
 msgstr "γραμμή"
 
 msgid "lines"
-msgstr ""
+msgstr "γραμμές"
 
 msgid "loaded (no version)"
 msgstr "φορτώθηκε (χωρίς έκδοση)"
@@ -7942,7 +7944,7 @@ msgid "navy"
 msgstr "ναυτικό"
 
 msgid "needs a GUI restart"
-msgstr ""
+msgstr "απαιτείται επανεκκίνηση της διεπαφής χρήστη"
 
 msgid "netu/hqq: the player check failed, try again later."
 msgstr "netu/hqq: Ο έλεγχος του προγράμματος αναπαραγωγής απέτυχε, δοκιμάστε ξανά αργότερα."
@@ -7994,7 +7996,7 @@ msgid "not installed (Byse: slower captcha check)"
 msgstr "δεν είναι εγκαταστάθηκε (Byse: Πιο αργός έλεγχος CAPTCHA)"
 
 msgid "not installed (hosts that need JavaScript fail)"
-msgstr "δεν εγκαταστάθηκε (οι ιστότοποι που απαιτούν JavaScript δεν λειτουργούν)"
+msgstr "δεν εγκαταστάθηκε (οι hosts που απαιτούν JavaScript δεν λειτουργούν)"
 
 msgid "not installed (no DASH / ffmpeg downloads)"
 msgstr "δεν εγκαταστάθηκε (δεν υποστηρίζονται λήψεις DASH / ffmpeg)"
@@ -8048,7 +8050,7 @@ msgid "not installed (wget is used)"
 msgstr "δεν εγκαταστάθηκε (χρησιμοποιείται το wget)"
 
 msgid "not installed yet"
-msgstr ""
+msgstr "δεν έχει εγκατασταθεί ακόμη"
 
 msgid "not loadable"
 msgstr "δεν είναι δυνατή η φόρτωση"
@@ -8263,7 +8265,7 @@ msgid "the menu is empty"
 msgstr "το μενού είναι κενό"
 
 msgid "the old TorrServer did not stop"
-msgstr ""
+msgstr "ο παλιός TorrServer δεν τερματίστηκε"
 
 msgid "the worst"
 msgstr "η χειρότερη"
