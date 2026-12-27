@@ -98,6 +98,9 @@ class ConfigHostMenu(ConfigBaseWidget):
         self.openSearch()
 
     def _afterConfigAction(self, *args):
+        if not hasattr(self, 'host'):
+            # the screen was closed before the action (e.g. a sign-in) finished
+            return
         try:
             self.runSetup()
         except Exception:

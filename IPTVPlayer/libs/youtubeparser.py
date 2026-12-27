@@ -1,7 +1,7 @@
 # -*- coding: utf-8 -*-
-# Last Modified: 23.12.2026 - Change: signatureTimestamp for the signed-in TV player request
+# Last Modified: 27.12.2026 - Change: player JS for the signed-in TV player request
 # LOCAL import
-from Plugins.Extensions.IPTVPlayer.libs.youtube_dl.extractor.youtube import YoutubeIE, YT_TV_CLIENT_VERSION
+from Plugins.Extensions.IPTVPlayer.libs.youtube_dl.extractor.youtube import CYTPlayerSolver, YoutubeIE, YT_TV_CLIENT_VERSION
 from Plugins.Extensions.IPTVPlayer.libs.youtube_oauth import YouTubeOAuth
 from Plugins.Extensions.IPTVPlayer.tools.iptvtools import printDBG, printExc, IsExecutable, getDebugMode
 from Plugins.Extensions.IPTVPlayer.libs.pCommon import common
@@ -125,9 +125,9 @@ class YouTubeParser:
         m = re.search(r'"visitorData":"([^"\\]{20,2000})"', data)
         if m:
             cfg["visitor_data"] = m.group(1)
-        m = re.search(r'"STS":([0-9]+)', data)
-        if m:
-            cfg["sts"] = m.group(1)
+        playerInfo = CYTPlayerSolver.getPlayerInfo(data)
+        if playerInfo[1]:
+            cfg["player_info"] = playerInfo
         if cfg:
             YouTubeParser._ytConfig = cfg
 
@@ -161,10 +161,10 @@ class YouTubeParser:
                 printExc()
         return (YouTubeParser._ytConfig or {}).get("visitor_data") or ""
 
-    def _getSignatureTimestamp(self):
-        # the "STS" of YouTube's player JS, from the same pages
+    def _getPlayerInfo(self):
+        # (signatureTimestamp, address) of YouTube's player JS, from the same pages
         self._getVisitorData()
-        return (YouTubeParser._ytConfig or {}).get("sts") or ""
+        return (YouTubeParser._ytConfig or {}).get("player_info") or ("", "")
 
     @staticmethod
     def isDashAllowed():
@@ -236,7 +236,7 @@ class YouTubeParser:
                     if videoId != "":
                         url = "https://www.youtube.com/watch?v=" + videoId
             return YoutubeIE()._real_extract(url, allowVP9=allowVP9, authHeader=self._getAuthHeader(), getVisitorData=self._getVisitorData,
-                                              getSignatureTimestamp=self._getSignatureTimestamp)
+                                              getPlayerInfo=self._getPlayerInfo)
         except Exception:
             printExc()
             return None

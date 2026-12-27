@@ -2,7 +2,7 @@
 # -*- coding: utf-8 -*-
 import urllib.parse
 import re
-import time
+import threading
 from urllib.parse import urlparse, urlunparse, unquote as _unquote
 from Plugins.Extensions.IPTVPlayer.components.iptvplayerinit import TranslateTXT as _, SetIPTVPlayerLastHostError
 from Plugins.Extensions.IPTVPlayer.libs.pCommon import common
@@ -40,160 +40,107 @@ YT_IOS_CLIENT_VERSION = "21.26.4"
 # the same API at the host the mobile apps use: ANDROID gets one more try there when every client met the wall
 YT_PLAYER_URL = "https://www.youtube.com/youtubei/v1/player?prettyPrint=false"
 YT_APPS_PLAYER_URL = "https://youtubei.googleapis.com/youtubei/v1/player?prettyPrint=false"
-# TVHTML5 player request: this old version still lists formats (with a signatureCipher), newer ones only SABR
+# TVHTML5 player request: this old version still lists formats, newer ones only SABR. Their addresses need YouTube's
+# player JS (CYTPlayerSolver), without it googlevideo answers HTTP 403.
 YT_TV_PLAYER_VERSION = "5.20260707"
 # TVHTML5 = the only client that honours the OAuth bearer token; shared with
 # the signed-in feeds in youtubeparser.py so player and browse stay in step
 YT_TV_CLIENT_VERSION = "7.20250312.16.00"
 
 
-class CYTSignAlgoExtractor:
-    MAX_REC_DEPTH = 5  # MAX RECURSION Depth for security
-    RE_FUNCTION_NAMES = re.compile(r"[ =(,]([a-zA-Z$]+?)\([a-z0-9,]*?\)")
-    RE_OBJECTS = re.compile(r"[ =(,;]([a-zA-Z$]+?)\.([a-zA-Z$]+?)\(")
-    RE_MAIN = re.compile(r"([a-zA-Z0-9$]+)\(")
+class CYTPlayerSolver:
+    # Runs YouTube's player JS for the values it hides in the stream addresses of the web / TV clients: the "n"
+    # parameter (unchanged = HTTP 403) and the signature of a signatureCipher. The player is not parsed: the few
+    # statements that build a stream address are found by their shape, copied into a function of our own at the end of
+    # the player, and the whole script runs in quickjs / duktape (js_execute_ext). Only the "tcl" build of the player
+    # has this shape; it belongs to a signatureTimestamp ending in 001.
+    PLAYER_URL = "https://www.youtube.com/s/player/%s/player_ias_tcl.vflset/en_US/base.js"
+    PLAYER_END = "})(_yt_player);"
+    LOCK = threading.Lock()
+    # m = new X(c, !0); m[pool[key ^ k]](...);  if (f) decode(.., .., e, f, m);
+    RE_BUILD_URL = re.compile(
+        r"(?P<state>(?:[\w$.]+\[[^\[\]]{1,30}\]=[\w$]+\^\d+[;,]\s*)?)"
+        r"(?:var )?(?P<m>[\w$]+)=new (?P<cls>[\w$.]+)\((?P<c>[\w$]+),!0\)[;,]\s*"
+        r"(?P<set>(?P=m)\[(?P<pool>[\w$.]+)\[(?P<key>[\w$]+)\^\s*(?P<k>\d+)\]\]\([^(),]{1,40},[^(),]{1,40}\))[;,]\s*"
+        r"(?:if\([\w$]+\)(?:var )?|[\w$]+&&\()[\w$]+="
+        r"(?P<decode>[\w$.]+\((?:(?P=key)\^\s*)?\d+,\s*(?:(?P=key)\^\s*)?\d+,\s*(?P<e>[\w$]+),\s*(?P<f>[\w$]+),\s*(?P=m)\))")
+    JS_ENV = """var e2iG=(function(){return this;})();var globalThis=e2iG,self=e2iG,window=e2iG;
+var location={hash:'',host:'www.youtube.com',hostname:'www.youtube.com',href:'https://www.youtube.com/watch?v=e2i',origin:'https://www.youtube.com',password:'',pathname:'/watch',port:'',protocol:'https:',search:'?v=e2i',username:''};
+if(typeof Duktape!=='undefined')e2iG.Reflect=undefined;
+var document={},navigator={},XMLHttpRequest=function(){},e2iSolve=null;
+"""
+    JS_SOLVE = """
+var e2iPool=%(pool)s;
+function e2iBuild(%(key)s,%(c)s,%(e)s,%(f)s){var %(m)s;%(state)s;%(m)s=new %(cls)s(%(c)s,!0);%(set)s;if(%(f)s)%(decode)s;return %(m)s}
+e2iSolve=function(nList,sigList){
+  var out={n:{},sig:{}},key=null,base='https://youtube.com/watch?v=e2i',i;
+  for(i=0;i<e2iPool.length&&key===null;i++){
+    if(e2iPool[i]!=='set')continue;
+    try{if(e2iBuild(i^%(k)s,base,'s').get('alr')==='yes')key=i^%(k)s;}catch(e){}
+  }
+  function run(sig,n){
+    var url=e2iBuild(key,base,'s',sig?encodeURIComponent(sig):undefined),names,k;
+    url.set('n',n);
+    names=Object.keys(Object.getPrototypeOf(url));
+    for(k=0;k<names.length;k++){if(!/^(constructor|set|get|clone)$/.test(names[k])){url[names[k]]();break;}}
+    return url;
+  }
+  if(key===null)return out;
+  for(i=0;i<nList.length;i++)out.n[nList[i]]=run('',nList[i]).get('n');
+  for(i=0;i<sigList.length;i++)out.sig[sigList[i]]=decodeURIComponent(run(sigList[i],'x').get('s'));
+  return out;
+};
+"""
 
     def __init__(self, cm):
         self.cm = cm
 
-    def _getAllLocalSubFunNames(self, mainFunBody):
-        match = self.RE_FUNCTION_NAMES.findall(mainFunBody)
-        if len(match):
-            funNameTab = set(match[1:])
-            return funNameTab
-        return set()
+    @classmethod
+    def getPlayerInfo(cls, page):
+        # (signatureTimestamp, address of the player JS) from a youtube.com page, ("", "") without
+        sts = ph.search(page, r'"STS":([0-9]{5})')[0]
+        playerId = ph.search(page, r"/s\\?/player\\?/([0-9a-f]{8})\\?/")[0]
+        if not sts or not playerId:
+            return "", ""
+        return sts + "001", cls.PLAYER_URL % playerId
 
-    def _getAllObjectsWithMethods(self, mainFunBody):
-        objects = {}
-        data = self.RE_OBJECTS.findall(mainFunBody)
-        for item in data:
-            if item[1] not in ["split", "length", "slice", "join"]:
-                if item[0] not in objects:
-                    objects[item[0]] = []
-                objects[item[0]].append("%s:" % item[1])
-        return objects
+    def _getScript(self, playerUrl):
+        sts, data = self.cm.getPage(playerUrl)
+        if not sts:
+            return ""
+        matches = []
+        # the full expression only around its fixed part, it is slow on 3 MB
+        for item in re.finditer(r",!0\)[;,]\s*[\w$]+\[", data):
+            match = self.RE_BUILD_URL.search(data, max(0, item.start() - 120), item.end() + 300)
+            if match and match.start() < item.start() < match.end():
+                matches.append(match)
+        end = data.rfind(self.PLAYER_END)
+        printDBG("CYTPlayerSolver [%s] size[%d] matches[%d] end[%d]" % (playerUrl, len(data), len(matches), end))
+        if len(matches) != 1 or end < 0:
+            return ""
+        names = matches[0].groupdict()
+        names["state"] = names["state"].rstrip().rstrip(";,")
+        return self.JS_ENV + data[:end] + self.JS_SOLVE % names + data[end:]
 
-    def _findMainFunctionName(self):
-        data = self.playerData
-        patterns = [
-            r"\b[cs]\s*&&\s*[adf]\.set\([^,]+\s*,\s*encodeURIComponent\s*\(\s*(?P<sig>[a-zA-Z0-9$]+)\(",
-            r"\b[a-zA-Z0-9]+\s*&&\s*[a-zA-Z0-9]+\.set\([^,]+\s*,\s*encodeURIComponent\s*\(\s*(?P<sig>[a-zA-Z0-9$]+)\(",
-            r'\b(?P<sig>[a-zA-Z0-9$]{2})\s*=\s*function\(\s*a\s*\)\s*{\s*a\s*=\s*a\.split\(\s*""\s*\)',
-            r'(?P<sig>[a-zA-Z0-9$]+)\s*=\s*function\(\s*a\s*\)\s*{\s*a\s*=\s*a\.split\(\s*""\s*\).*a\.join\(\s*""\s*\)',
-            # Obsolete patterns
-            r'(["\'])signature\1\s*,\s*(?P<sig>[a-zA-Z0-9$]+)\(',
-            r"\.sig\|\|(?P<sig>[a-zA-Z0-9$]+)\(",
-            r"yt\.akamaized\.net/\)\s*\|\|\s*.*?\s*[cs]\s*&&\s*[adf]\.set\([^,]+\s*,\s*(?:encodeURIComponent\s*\()?\s*(?P<sig>[a-zA-Z0-9$]+)\(",
-            r"\b[cs]\s*&&\s*[adf]\.set\([^,]+\s*,\s*(?P<sig>[a-zA-Z0-9$]+)\(",
-            r"\b[a-zA-Z0-9]+\s*&&\s*[a-zA-Z0-9]+\.set\([^,]+\s*,\s*(?P<sig>[a-zA-Z0-9$]+)\(",
-            r"\bc\s*&&\s*a\.set\([^,]+\s*,\s*\([^)]*\)\s*\(\s*(?P<sig>[a-zA-Z0-9$]+)\(",
-            r"\bc\s*&&\s*[a-zA-Z0-9]+\.set\([^,]+\s*,\s*\([^)]*\)\s*\(\s*(?P<sig>[a-zA-Z0-9$]+)\(",
-            r"\bc\s*&&\s*[a-zA-Z0-9]+\.set\([^,]+\s*,\s*\([^)]*\)\s*\(\s*(?P<sig>[a-zA-Z0-9$]+)\(",
-        ]
-
-        for reg in patterns:
-            tmp = re.findall(reg, data)
-            for name in tmp:
-                if name and not any((c in name) for c in ''', '"'''):
-                    printDBG("pattern: " + reg)
-                    printDBG("name: " + name)
-                    return name.strip()
-
-        return ""
-
-    def _findFunctionByMarker(self, marker):
-        data = self.playerData
-        idxStart = 0
-        while idxStart < len(data):
-            idxStart = data.find(marker, idxStart)
-            if idxStart > 1:
-                if data[idxStart - 1] in (" ", ",", ";", "\n", "\r", "\t"):
-                    idxEnd = data.find("}", idxStart)
-                    if idxEnd > 0:
-                        return data[idxStart: idxEnd + 1]
-            else:
-                return ""
-            idxStart += len(marker)
-        return ""
-
-    def _findFunction(self, funcname):
-        data = self._findFunctionByMarker("function %s(" % funcname)
-        if data:
-            return data
-        return self._findFunctionByMarker("%s=function(" % funcname)
-
-    def _findObject(self, objname, methods):
-        data = self.playerData
-        marker = "%s={" % objname
-        idxStart = 0
-        while idxStart < len(data):
-            idxStart = data.find(marker, idxStart)
-            if idxStart > 1:
-                if data[idxStart - 1] in (" ", ",", ";", "\n", "\r", "\t"):
-                    idxEnd = data.find("};", idxStart)
-                    if idxEnd > 0:
-                        if ph.all(methods, data, idxStart, idxEnd):
-                            return data[idxStart: idxEnd + 2]
-            else:
-                return ""
-            idxStart += len(marker)
-        return ""
-
-    def decryptSignatures(self, encSignatures, playerUrl):
-        decSignatures = []
-        code = ""
-        jsname = "ytsigndec"
-        jshash = "hash7_" + playerUrl.split("://", 1)[-1]
-        if not is_js_cached(jsname, jshash):
-
-            # get main function
-            sts, self.playerData = self.cm.getPage(playerUrl)
-            if not sts:
-                return []
-
-            t1 = time.time()
-            code = []
-            mainFunctionName = self._findMainFunctionName()
-            if not mainFunctionName:
-                SetIPTVPlayerLastHostError(_("Encryption function name extraction failed!\nPlease report the problem to %s") % "https://github.com/oe-mirrors/e2iplayer/issues")
-                return []
-            printDBG("mainFunctionName >> %s" % mainFunctionName)
-
-            mainFunction = self._findFunction(mainFunctionName)
-            if not mainFunction:
-                SetIPTVPlayerLastHostError(_("Encryption function body extraction failed!\nPlease report the problem to %s") % "https://github.com/oe-mirrors/e2iplayer/issues")
-                return []
-            code.append(mainFunction)
-
-            funNames = self._getAllLocalSubFunNames(mainFunction)
-            for funName in funNames:
-                fun = self._findFunction(funName)
-                code.insert(0, fun)
-
-            objects = self._getAllObjectsWithMethods(mainFunction)
-            for objName, methods in objects.items():
-                obj = self._findObject(objName, methods)
-                code.insert(0, obj)
-
-            code.append("e2i_dec=[];for (var idx in e2i_enc){e2i_dec.push(%s(e2i_enc[idx]));};print(JSON.stringify(e2i_dec));" % mainFunctionName)
-            code = "\n".join(code)
-            printDBG("---------------------------------------")
-            printDBG("|    ALGO FOR SIGNATURE DECRYPTION    |")
-            printDBG("---------------------------------------")
-            printDBG(code)
-            printDBG("---------------------------------------")
-        else:
-            printDBG("USE ALGO FROM CACHE: %s" % jshash)
-
-        js_params = [{"code": "e2i_enc = %s;" % json_dumps(encSignatures)}]
-        js_params.append({"name": jsname, "code": code, "hash": jshash})
-        ret = js_execute_ext(js_params)
-        if ret["sts"] and 0 == ret["code"]:
-            try:
-                decSignatures = json_loads(ret["data"])
-            except Exception:
-                printExc()
-        return decSignatures
+    def solve(self, playerUrl, nList, sigList):
+        # returns ({n: solved n}, {signature: solved signature}), empty when it failed
+        with self.LOCK:
+            jsname = "ytplayer"
+            jshash = "2_" + playerUrl.split("/s/player/", 1)[-1]
+            code = ""
+            if not is_js_cached(jsname, jshash):
+                code = self._getScript(playerUrl)
+                if not code:
+                    return {}, {}
+            request = "print(JSON.stringify(e2iSolve(%s,%s)));" % (json_dumps(nList), json_dumps(sigList))
+            ret = js_execute_ext([{"name": jsname, "code": code, "hash": jshash}, {"code": request}], {"duk_memory_mb": 64})
+        try:
+            if ret["sts"] and 0 == ret["code"]:
+                data = json_loads(ret["data"].strip().split("\n")[-1])
+                return data["n"], data["sig"]
+        except Exception:
+            printExc()
+        return {}, {}
 
 
 def reportExtractorError(text):
@@ -501,20 +448,20 @@ class YoutubeIE(object):
         # manually authored / community caption tracks
         return self._caption_tracks_to_subs(self._extract_caption_tracks(video_id, source), want_asr=False)
 
-    def _real_extract(self, url, allowVP9=False, authHeader=None, getVisitorData=None, getSignatureTimestamp=None):
+    def _real_extract(self, url, allowVP9=False, authHeader=None, getVisitorData=None, getPlayerInfo=None):
         # authHeader: {"Authorization": "Bearer ..."} when the user is signed
         # in - lets the player request reach members-only / age-restricted
         # content. getVisitorData: function returning YouTube's visitorData,
-        # only called for the VISIONOS and TV clients. getSignatureTimestamp:
-        # the same for the "STS" of the player JS, TV client only.
+        # only called for the VISIONOS and TV clients. getPlayerInfo: the
+        # same for the player JS (signatureTimestamp, address), TV client only.
         # Broken into named steps below (was one 250+ line function);
         # each step's inputs/outputs are just what's in its signature/return.
         authHeader = authHeader or {}
         url = self._followNextUrlRedirect(url)
         video_id = self._extract_id(url)
 
-        isGoogleDoc, video_id, sts, video_webpage, player_response, cookieFile = \
-            self._resolvePlayerResponse(url, video_id, authHeader, getVisitorData, getSignatureTimestamp)
+        isGoogleDoc, video_id, sts, playerUrl, player_response, cookieFile = \
+            self._resolvePlayerResponse(url, video_id, authHeader, getVisitorData, getPlayerInfo)
 
         if isGoogleDoc and not sts:
             reportExtractorError("Unable to download video webpage")
@@ -523,14 +470,15 @@ class YoutubeIE(object):
             reportExtractorError("Unable to get player response")
             return []
 
+        if playerUrl and not self._solveStreamUrls(player_response.get("streamingData") or {}, playerUrl):
+            SetIPTVPlayerLastHostError(_("Decrypt Signatures Error"))
+            return []
+
         video_info = player_response.get("videoDetails", {})
         video_duration = video_info.get("lengthSeconds", "")
 
         video_url_list, is_m3u8 = self._extractFormatUrls(player_response, video_info, video_id, allowVP9)
         if not video_url_list:
-            return []
-
-        if not self._decryptSignedUrls(video_url_list, video_webpage, video_id):
             return []
 
         cookieHeader = self.cm.getCookieHeader(cookieFile) if isGoogleDoc else None
@@ -552,18 +500,19 @@ class YoutubeIE(object):
                                                           len([f for f in formats if f.get("signatureCipher") or f.get("cipher")]),
                                                           bool(streamingData.get("hlsManifestUrl")), bool(streamingData.get("serverAbrStreamingUrl")))
 
-    def _resolvePlayerResponse(self, url, video_id, authHeader, getVisitorData=None, getSignatureTimestamp=None):
+    def _resolvePlayerResponse(self, url, video_id, authHeader, getVisitorData=None, getPlayerInfo=None):
         # Resolves the player response for a video, or for a legacy embedded
         # Google Doc ("yt-video-id" placeholder). Returns (isGoogleDoc,
-        # video_id, sts, video_webpage, player_response, cookieFile) -
-        # player_response is None when nothing playable was found.
+        # video_id, sts, playerUrl, player_response, cookieFile) -
+        # player_response is None when nothing playable was found, playerUrl
+        # is only set when its stream addresses need the player JS.
         player_response = None
         if "yt-video-id" == video_id:
             video_id = self.cm.ph.getSearchGroups(url + "&", r"[\?&]docid=([^\?^&]+)[\?&]")[0]
             isGoogleDoc = True
             cookieFile = GetCookieDir("docs.google.com.cookie")
-            sts, video_webpage = self.cm.getPage(url)
-            return isGoogleDoc, video_id, sts, video_webpage, player_response, cookieFile
+            sts = self.cm.getPage(url)[0]
+            return isGoogleDoc, video_id, sts, "", player_response, cookieFile
 
         isGoogleDoc = False
         cookieFile = None
@@ -587,7 +536,7 @@ class YoutubeIE(object):
         ]
         it_clients = [(YT_PLAYER_URL, client[0] in ("92", "5"), client) for client in it_clients]
         it_clients.append((YT_APPS_PLAYER_URL, True, android))
-        video_webpage = ""
+        playerUrl = ""
         ageReason = ""
         if authHeader:
             # Signed in: InnerTube only accepts the OAuth bearer token on
@@ -611,7 +560,7 @@ class YoutubeIE(object):
             if cname == "7":
                 header.update(authHeader)
                 # without it the TV client answers "The page needs to be reloaded"
-                timestamp = getSignatureTimestamp() if getSignatureTimestamp else ""
+                timestamp, tvPlayerUrl = getPlayerInfo() if getPlayerInfo else ("", "")
                 if timestamp:
                     playbackContext = " 'playbackContext': {'contentPlaybackContext': {'signatureTimestamp': %s}}," % timestamp
             if cname in ("101", "7"):
@@ -636,11 +585,14 @@ class YoutubeIE(object):
             status = pr.get("playabilityStatus", {}).get("status", "") if isinstance(pr, dict) else ""
             streamingData = (pr.get("streamingData") or {}) if isinstance(pr, dict) else {}
             printDBG("_real_extract: player client %s -> %s %s" % (clientLabel, status or "no status", self._describeStreams(streamingData)))
-            if cname == "7" and streamingData and not streamingData.get("hlsManifestUrl") and "direct[0]" in self._describeStreams(streamingData):
-                # ciphered or SABR formats only: not playable here, the log line above tells what YouTube gives a signed-in user
+            if cname == "7" and streamingData and not streamingData.get("hlsManifestUrl") and \
+                    (pr.get("videoDetails", {}).get("isLive") or "direct[0] cipher[0]" in self._describeStreams(streamingData)):
+                # SABR only, or a running live stream in single fragments: not playable here
                 continue
             if streamingData:
-                player_response, video_webpage = pr, data
+                player_response = pr
+                if cname == "7":
+                    playerUrl = tvPlayerUrl
                 break
             if status in ("LOGIN_REQUIRED", "ERROR", "UNPLAYABLE", "AGE_VERIFICATION_REQUIRED"):
                 player_response = pr
@@ -663,30 +615,30 @@ class YoutubeIE(object):
         if not botWalled and not (player_response and player_response.get("streamingData")):
             sts, wp = self.cm.getPage("https://www.youtube.com/watch?v=%s&bpctr=9999999999&has_verified=1&" % video_id)
             if sts:
-                video_webpage = wp
                 wr = self._extract_yt_initial_variable(wp, self._YT_INITIAL_PLAYER_RESPONSE_RE, video_id, "initial player response")
                 if wr and wr.get("streamingData"):
                     player_response = wr
+                    # the page's own addresses can only be solved when it uses the "tcl" player itself
+                    timestamp, pagePlayerUrl = CYTPlayerSolver.getPlayerInfo(wp)
+                    playerUrl = pagePlayerUrl if timestamp and '"STS":%s' % timestamp in wp else ""
 
         if not (player_response and player_response.get("streamingData")):
             # nothing playable - almost always an age / sign-in wall, which
             # no anonymous YouTube client can pass any more
             SetIPTVPlayerLastHostError(ageReason or _("This video requires you to sign in to a YouTube account."))
 
-        return isGoogleDoc, video_id, sts, video_webpage, player_response, cookieFile
+        return isGoogleDoc, video_id, sts, playerUrl, player_response, cookieFile
 
     def _extractFormatUrls(self, player_response, video_info, video_id, allowVP9):
         # Returns (video_url_list, is_m3u8) built from streamingData's
-        # formats/adaptiveFormats (with cipher/signatureCipher decoding), or
-        # from the HLS manifest instead when it's a live broadcast or nothing
-        # else was playable.
+        # formats/adaptiveFormats, or from the HLS manifest instead when it's
+        # a live broadcast or nothing else was playable.
         url_map = {}
         audio_tracks = {}
         video_url_list = {}
 
         try:
             is_m3u8 = "no"
-            cipher = {}
             streaming_data = player_response.get("streamingData", {}) or {}
             # some clients (TVHTML5, a few age/members responses) return only
             # adaptiveFormats and no muxed "formats" list at all
@@ -703,36 +655,10 @@ class YoutubeIE(object):
 
                 printDBG(str(url_data))
 
-                if "url" in url_data:
-                    url_item = {"url": url_data["url"]}
-                else:
-                    cipher = ensure_str(url_data.get("cipher", "")) + ensure_str(url_data.get("signatureCipher", ""))
-                    printDBG(cipher)
-
-                    cipher = cipher.split("&")
-                    sig_item = ""
-                    s_item = ""
-                    sp_item = ""
-                    for item in cipher:
-                        if "url=" in item:
-                            url_item = {"url": _unquote(item.replace("url=", ""), None)}
-                        if "sig=" in item:
-                            sig_item = item.replace("sig=", "")
-                        if "s=" in item:
-                            s_item = item.replace("s=", "")
-                        if "sp=" in item:
-                            sp_item = item.replace("sp=", "")
-                    if sig_item:
-                        signature = sig_item
-                        url_item["url"] += "&signature=" + signature
-                    elif len(s_item):
-                        url_item["esign"] = _unquote(s_item)
-                        if len(sp_item):
-                            url_item["url"] += "&%s={0}" % sp_item
-                        else:
-                            url_item["url"] += "&signature={0}"
-                    if "ratebypass" not in url_item["url"]:
-                        url_item["url"] += "&ratebypass=yes"
+                if not url_data.get("url"):
+                    # SABR only, or a signatureCipher _solveStreamUrls could not resolve
+                    continue
+                url_item = {"url": url_data["url"]}
 
                 track = url_data.get("audioTrack") or {}
                 if track.get("id"):
@@ -808,13 +734,13 @@ class YoutubeIE(object):
         else:
             chosen, other = fallback, inBoxLang
         chosen = dict(chosen)
-        if other and other["audio_lang"] != chosen["audio_lang"] and not other.get("esign"):
+        if other and other["audio_lang"] != chosen["audio_lang"]:
             chosen["extra_audios"] = [{"url": other["url"], "lang": other["audio_lang"], "title": other["audio_label"]}]
         # playback (exteplayer3): the chosen track first, then the original, box language, English and YouTube's default
         # as DASH audio tracks to switch in the player's audio menu (YouTubeParser -> iptv_player_audios); one per language
         audios, langs = [], set()
         for t in [chosen, original, inBoxLang, first(lambda t: t["audio_lang"] == "en"), first(lambda t: t["audio_default"])]:
-            if t and not t.get("esign") and t["audio_lang"] not in langs and len(audios) < 4:
+            if t and t["audio_lang"] not in langs and len(audios) < 4:
                 langs.add(t["audio_lang"])
                 audios.append({"url": t["url"], "lang": t["audio_lang"], "title": t["audio_label"]})
         if len(audios) > 1:
@@ -823,51 +749,41 @@ class YoutubeIE(object):
             len(tracks), pref, boxLang, chosen["audio_label"], [e["title"] for e in chosen.get("extra_audios", [])]))
         return chosen
 
-    def _decryptSignedUrls(self, video_url_list, video_webpage, video_id):
-        # Fills signItems' final URLs in place (dicts are mutable, so this
-        # propagates straight into video_url_list). Returns False when the
-        # caller should abort extraction with [], True otherwise (including
-        # the common case of no ciphered formats at all).
-        signItems = []
-        signatures = []
-        for idx in range(len(video_url_list)):
-            if "esign" in video_url_list[idx][1]:
-                signItems.append(video_url_list[idx][1])
-                signatures.append(video_url_list[idx][1]["esign"])
-
-        if not signatures:
-            return True
-
-        # decrypt signatures
-        printDBG("signatures: %s" % signatures)
-        playerUrl = ""
-        tmp = ph.find(video_webpage, ("<script", ">", "player/base"))[1]
-        playerUrl = ph.getattr(tmp, "src")
-        if not playerUrl:
-            for reObj in [r'"assets"\:[^\}]+?"js"\s*:\s*"([^"]+?)"', 'src="([^"]+?)"[^>]+?name="player.*?/base"', '"jsUrl":"([^"]+?)"']:
-                playerUrl = ph.search(video_webpage, reObj)[0]
-                if playerUrl:
-                    break
-        if not playerUrl:
-            # video_webpage is the InnerTube JSON, not HTML - grab base.js
-            # from the watch page instead
-            sts, wp = self.cm.getPage("https://www.youtube.com/watch?v=%s" % video_id)
-            if sts:
-                playerUrl = self._search_regex([r'"jsUrl":"([^"]+?)"', r'"(?:PLAYER_JS_URL|jsUrl)"\s*:\s*"([^"]+base\.js)"'], wp, "player URL", default="")
-        playerUrl = self.cm.getFullUrl(playerUrl.replace("\\", ""), self.cm.meta["url"])
-        if playerUrl:
-            decSignatures = CYTSignAlgoExtractor(self.cm).decryptSignatures(signatures, playerUrl)
-            if len(signatures) == len(signItems):
-                try:
-                    for idx in range(len(signItems)):
-                        signItems[idx]["url"] = signItems[idx]["url"].format(decSignatures[idx])
-                except Exception:
-                    printExc()
-                    SetIPTVPlayerLastHostError(_("Decrypt Signatures Error"))
-                    return False
-            else:
-                return False
-        return True
+    def _solveStreamUrls(self, streamingData, playerUrl):
+        # Web / TV client formats: puts the solved "n" and signature into every address, in place. A format that could
+        # not be solved is dropped (googlevideo would refuse it). False when nothing is left to play.
+        formats = []
+        nList = []
+        sigList = []
+        for key in ("formats", "adaptiveFormats"):
+            for item in streamingData.get(key) or []:
+                url = item.get("url") or ""
+                sig, sigParam = "", ""
+                if not url:
+                    cipher = dict(urllib.parse.parse_qsl(ensure_str(item.get("signatureCipher") or item.get("cipher") or "")))
+                    url, sig, sigParam = cipher.get("url", ""), cipher.get("s", ""), cipher.get("sp", "signature")
+                nParam = _unquote(ph.search(url, r"[?&]n=([^&]+)")[0])
+                if nParam and nParam not in nList:
+                    nList.append(nParam)
+                if sig and sig not in sigList:
+                    sigList.append(sig)
+                formats.append((item, url, nParam, sig, sigParam))
+        nSolved, sigSolved = {}, {}
+        if nList or sigList:
+            nSolved, sigSolved = CYTPlayerSolver(self.cm).solve(playerUrl, nList, sigList)
+        count = 0
+        for item, url, nParam, sig, sigParam in formats:
+            item.pop("url", None)
+            if not url or (nParam and not nSolved.get(nParam)) or (sig and not sigSolved.get(sig)):
+                continue
+            if nParam:
+                url = re.sub(r"([?&]n=)[^&]+", lambda m: m.group(1) + urllib.parse.quote(nSolved[nParam], safe=""), url)
+            if sig:
+                url += "&%s=%s" % (sigParam, urllib.parse.quote(sigSolved[sig], safe=""))
+            item["url"] = url
+            count += 1
+        printDBG("YoutubeIE._solveStreamUrls n[%d/%d] signatures[%d/%d] formats[%d/%d]" % (len(nSolved), len(nList), len(sigSolved), len(sigList), count, len(formats)))
+        return count > 0 or bool(streamingData.get("hlsManifestUrl"))
 
     def _buildResults(self, video_id, player_response, video_url_list, video_duration, is_m3u8, isGoogleDoc, cookieHeader):
         caption_tracks = self._extract_caption_tracks(video_id, player_response)
