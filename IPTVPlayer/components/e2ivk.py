@@ -109,34 +109,20 @@ class E2iInput(Input):
 
 
 class E2iVKSelectionList(IPTVListComponentBase):
-    # WQHD copy used as the single source (32x32, highest res of the 3
-    # per-tier variants) - buildEntry() scales it down cleanly via
-    # fitPixmapInBox()/BT_SCALE for HD/FHD, so no separate flat-root copy
-    # is needed alongside the per-tier ones the plain-widget users need
-    ICONS_FILESNAMES = {'on': 'WQHD/radio_button_on.png', 'off': 'WQHD/radio_button_off.png'}
+    ICONS_FILESNAMES = {'on': 'skin_default/radio_button_on.svg', 'off': 'skin_default/radio_button_off.svg'}
+    FLAGS_DIR = 'flags'  # one 80x53 file each, scaled down on HD and FHD
 
     def __init__(self, withRatioButton=True, applyFontOffset=True):
         IPTVListComponentBase.__init__(self)
         screenwidth = getDesktop(0).size().width()
         if screenwidth >= 2560:
             fontSize = 32
-            # "/flags" subfolder per tier keeps flag images separate from
-            # the on-screen keyboard's own button/key-art icons (see
-            # keyArtDir below), which live directly in the tier folder -
-            # "icons/<TIER>/<feature>", the same convention every other
-            # icon set in this branch follows.
-            self.flagsDir = 'WQHD/e2ivk/flags'
-            # native pixel size of e2ivk/flags/*.png (WQHD tier) - kept
-            # exact (no BT_SCALE softening), see itemHeight below
-            self.flagSize = (80, 53)
+            self.flagSize = (80, 53)  # the size of the files
         elif screenwidth == 1920:
             fontSize = 24
-            self.flagsDir = 'FHD/e2ivk/flags'
-            # native pixel size of e2ivk/flags/*.png (FHD tier) - kept exact, see above
             self.flagSize = (60, 40)
         else:
             fontSize = 16
-            self.flagsDir = 'HD/e2ivk/flags'
             self.flagSize = (40, 27)
         # osk_font_size_offset is meant to size the on-screen keyboard itself;
         # applyFontOffset=False for uses outside it (the language picker
@@ -148,9 +134,8 @@ class E2iVKSelectionList(IPTVListComponentBase):
         # scales. At FHD/WQHD the flag icon (flagSize[1], see above) can
         # be taller than this font-only height (FHD 40 > 38, WQHD 53 >
         # 46), which would bleed into the next row - takes whichever of
-        # the two needs is larger instead of shrinking the flag to fit
-        # (which would soften it via BT_SCALE away from its native pixel
-        # size), with the same 3px margin HD's own 27-vs-30 already had.
+        # the two needs is larger instead of shrinking the flag to fit,
+        # with the same 3px margin HD's own 27-vs-30 already had.
         itemHeight = max(fontSize + 14, self.flagSize[1] + 3)
 
         try:
@@ -168,7 +153,7 @@ class E2iVKSelectionList(IPTVListComponentBase):
         self.dotSize = max(int(round(self.font[2] * 16.0 / 30.0)), 12)
         self.dictPIX = {}
         # flag pixmaps are keyed by locale (e.g. 'de_DE'), lazily loaded on
-        # first use; flagNames = the files of flagsDir (see _getFlagName())
+        # first use; flagNames = the files of FLAGS_DIR (see _getFlagName())
         self.flagPIX = {}
         self.flagNames = None
         self.withRatioButton = withRatioButton
@@ -203,7 +188,7 @@ class E2iVKSelectionList(IPTVListComponentBase):
         # missing.png (historic scripts without a country)
         if self.flagNames is None:
             try:
-                self.flagNames = sorted(os.listdir(GetIconDir(self.flagsDir)))
+                self.flagNames = sorted(os.listdir(GetIconDir(self.FLAGS_DIR)))
             except Exception:
                 printExc()
                 self.flagNames = []
@@ -223,7 +208,7 @@ class E2iVKSelectionList(IPTVListComponentBase):
 
     def _getFlagPixmap(self, locale):
         if locale not in self.flagPIX:
-            path = GetIconDir('%s/%s' % (self.flagsDir, self._getFlagName(locale)))
+            path = GetIconDir('%s/%s' % (self.FLAGS_DIR, self._getFlagName(locale)))
             try:
                 self.flagPIX[locale] = LoadPixmap(cached=True, path=path)
             except Exception:
@@ -256,13 +241,7 @@ class E2iVKSelectionList(IPTVListComponentBase):
                     res.append(MultiContentEntryPixmapAlphaBlend(pos=(dx, dy), size=(dw, dh), png=dotIcon, flags=BT_SCALE))
                 flagPix = self._getFlagPixmap(item['val'][1])
                 if flagPix is not None:
-                    # self.flagsDir above already picks a real, separate,
-                    # correctly-sized flag folder per tier (HD/e2ivk/flags,
-                    # FHD/e2ivk/flags, WQHD/e2ivk/flags), and flagW/flagH
-                    # match each folder's native pixel size exactly, so
-                    # fitPixmapInBox() below is normally a no-op - real
-                    # protection only kicks in for a mismatched locale
-                    # flag file
+                    # the 80x53 files fit WQHD, scaled down on HD and FHD
                     x, y2, w, h = fitPixmapInBox(flagPix, flagX, 0, flagW, height)
                     res.append(MultiContentEntryPixmapAlphaBlend(pos=(x, y2), size=(w, h), png=flagPix, flags=BT_SCALE))
             else:
@@ -287,8 +266,8 @@ class E2iVKOptionsList(IPTVListComponentBase):
     # established look instead of a bespoke skin.
     #
     # The icons used here aren't uniformly sized (the red/green/yellow/blue
-    # dots and the Options menu's own icons are square, menu.png/
-    # key_prevnext.png/etc. are wide rectangles), and only HD/FHD assets
+    # dots and the Options menu's own icons are square, menu.svg/
+    # key_prevnext.svg/etc. are wide rectangles), and only HD/FHD assets
     # exist. buildEntry() renders them via
     # MultiContentEntryPixmapAlphaBlend(flags=BT_SCALE) into a fit-within-
     # (iconW, iconH) box computed from each icon's own native size via
@@ -335,7 +314,7 @@ class E2iVKOptionsList(IPTVListComponentBase):
         res.append((eListboxPythonMultiContent.TYPE_TEXT, textX, 0, width - textX - 10, height, 0, RT_HALIGN_LEFT | RT_VALIGN_CENTER, item.name))
         if icon is not None:
             # fitPixmapInBox() (iptvlist.py): wide icons whose native size
-            # already matches the box (menu.png/ok.png/etc., 40x26 at HD)
+            # already matches the box (menu.svg/ok.svg/etc., 40x26 at HD)
             # are unaffected (scale factor 1.0, same pixels a plain
             # BT_SCALE stretch would produce), square ones
             # (SettingsItem.png/SearchHistoryDeleteItem.png/the language
@@ -683,12 +662,12 @@ class E2iVirtualKeyBoard(Screen):
             headerFontSize = GetVKFontSize(33)
             keyFontRegular, keyFontBig = GetVKFontSize(33), GetVKFontSize(47)
             # vkey_left/right/delete.png are cropped tight to their glyph
-            # (no padding, like b.png), so these are real box sizes now, not
+            # (no padding, like b.svg), so these are real box sizes now, not
             # inflated to compensate for mostly-transparent source canvases -
             # arrowIcon's ~4:3, deleteIcon's ~6:5, matching the crops' shape
             arrowIconW, arrowIconH = 65, 49
             deleteIconW, deleteIconH = 65, 55
-            # b.png is now vkey_delete.png rotated 180 degrees, so it shares
+            # b.svg is now vkey_delete.svg rotated 180 degrees, so it shares
             # its box shape instead of the old wide-rectangle 43x27
             backspaceIconW, backspaceIconH = deleteIconW, deleteIconH
         elif self.fullHD:
@@ -798,7 +777,7 @@ class E2iVirtualKeyBoard(Screen):
         # widget - only content that actually varies needs the latter. Still
         # needed standalone for the BOTTOM bar's own divider further down
         # (build_header() only draws the top one).
-        shadowline = iconBase + '/smallshadowline.png'
+        shadowline = iconBase + '/smallshadowline.svg'
 
         # NVK shows a titled box above the search field, search history and
         # suggestions panel alike, each sitting with a small visible gap
@@ -997,29 +976,31 @@ class E2iVirtualKeyBoard(Screen):
         self.isSuggestionVisible = None
 
         self.graphics = {}
-        # "icons/<TIER>/e2ivk" follows the same "icons/<TIER>/<feature>"
-        # convention every other icon set in this branch uses (e.g.
-        # icons/HD/buffering/).
-        keyArtDir = 'WQHD/e2ivk' if self.isWQHD else ('FHD/e2ivk' if self.fullHD else 'HD/e2ivk')
-        for key in ['pb', 'pr', 'pg', 'py', 'l', 'b', 'e', 'e_m', 'k', 'k_m', 'k_s', 'k2_m', 'k2_s', 'k3', 'k3_m', 'vkey_left', 'vkey_right', 'vkey_delete']:
-            self.graphics[key] = LoadPixmap(GetIconDir('%s/%s.png' % (keyArtDir, key)))
+        self.graphics['l'] = LoadPixmap(GetIconDir('VKGlobe.png'))
+        keyArtDir = skinchrome.getIconBase() + '/e2ivk'
+        for key in ['b', 'vkey_left', 'vkey_right', 'vkey_delete']:
+            self.graphics[key] = LoadPixmap('%s/%s.svg' % (keyArtDir, key))
+        # the key plates get their size: a key is 50/70/93 px, not in step with the 1/1.5/2 of the other symbols
+        keySize = 93 if self.isWQHD else (70 if self.fullHD else 50)
+        for key, columns in (('k', 1), ('k_m', 1), ('k_s', 1), ('k2_m', 2), ('k2_s', 2), ('k3', 8), ('k3_m', 8), ('e', 15), ('e_m', 15)):
+            self.graphics[key] = LoadPixmap('%s/%s.svg' % (keyArtDir, key), width=keySize * columns, height=keySize)
         # footer hints (MENU/INFO) + bottom-bar color keys: shared chrome
-        # icon set (skinchrome.getIconBase(), real per-tier assets), not
+        # icon set (skinchrome.getIconBase()), not
         # part of the e2ivk keyArtDir set above. vk_logo no longer loaded
         # here at all - the top bar's logo is
         # entirely skinchrome.build_header()'s own static ePixmap now
         # (see prepareSkin()), not a Python-bound pixmap.
         iconBase = skinchrome.getIconBase()
-        self.graphics['menu'] = LoadPixmap(iconBase + '/menu.png')
-        self.graphics['info'] = LoadPixmap(iconBase + '/info.png')
+        self.graphics['menu'] = LoadPixmap(iconBase + '/menu.svg')
+        self.graphics['info'] = LoadPixmap(iconBase + '/info.svg')
         # NAV/OK/EXIT hints (see prepareSkin()'s
-        # footer comment): key_steuerkreuz/ok/exit.png are the same shared
+        # footer comment): key_steuerkreuz/ok/exit.svg are the same shared
         # chrome assets iptvplayerwidget.py already uses for the same hints.
-        self.graphics['nav'] = LoadPixmap(iconBase + '/key_steuerkreuz.png')
-        self.graphics['ok'] = LoadPixmap(iconBase + '/ok.png')
-        self.graphics['exit'] = LoadPixmap(iconBase + '/exit.png')
+        self.graphics['nav'] = LoadPixmap(iconBase + '/key_steuerkreuz.svg')
+        self.graphics['ok'] = LoadPixmap(iconBase + '/ok.svg')
+        self.graphics['exit'] = LoadPixmap(iconBase + '/exit.svg')
         for color in ('red', 'green', 'yellow', 'blue'):
-            self.graphics['vk_%s' % color] = LoadPixmap(iconBase + '/%s.png' % color)
+            self.graphics['vk_%s' % color] = LoadPixmap(iconBase + '/%s.svg' % color)
 
         for i in self.KEY_IDS:
             self[str(i)] = Cover3()
@@ -1817,7 +1798,7 @@ class E2iVirtualKeyBoard(Screen):
         iconBase = skinchrome.getIconBase()
 
         def icon(name):
-            return LoadPixmap(iconBase + '/%s.png' % name)
+            return LoadPixmap(iconBase + '/%s.svg' % name)
 
         options = [
             GetKeyHelpItem('ok', _("type selected character / confirm selection"), icon('ok')),

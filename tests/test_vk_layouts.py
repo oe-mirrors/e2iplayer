@@ -14,7 +14,7 @@ import pytest
 VK_SOURCE = "IPTVPlayer/components/e2ivk.py"
 VK_DIR = "vk-layouts"  # the sources of IPTVPlayer/vk/layouts.zip
 VK_ARCHIVE = "IPTVPlayer/vk/layouts.zip"
-FLAG_DIRS = ["IPTVPlayer/icons/%s/e2ivk/flags" % tier for tier in ("HD", "FHD", "WQHD")]
+FLAG_DIRS = ["IPTVPlayer/icons/flags"]
 # historic scripts without a country: no flag
 NO_FLAG = {"00120c00", "000c0c00"}  # Futhark, Gothic
 
@@ -154,8 +154,3 @@ def test_every_layout_has_a_flag(flag_dir):
     assert _flag_name(names, "de_DE") == "de_DE.png"
     assert _flag_name(names, "sr_Cyrl-CS") == "sr_CS.png"   # without the script part
     assert _flag_name(names, "as_IN") == "hi_IN.png"        # same country
-
-
-def test_flag_sets_equal():
-    sets = [sorted(os.listdir(d)) for d in FLAG_DIRS]
-    assert sets[0] == sets[1] == sets[2]

@@ -145,14 +145,8 @@ class IPTVArticleView(Screen):
         except Exception:
             printExc()
         self.spinner = {}
-        # per-tier assets (icons/HD|FHD|WQHD), not the flat icons/ root -
-        # this spinner widget's declared "16,16" box gets auto-scaled to
-        # 16/24/32 by this screen's own resolution="1280,720", but plain
-        # Pixmap widgets never scale their pixmap CONTENT to that box, so
-        # the source file itself has to already be the right size (same
-        # bug/fix as the legacy grid's page markers, see playerselector.py)
         _spinnerIconBase = skinchrome.getIconBase()
-        self.spinner["pixmap"] = [LoadPixmap(_spinnerIconBase + '/radio_button_on.png'), LoadPixmap(_spinnerIconBase + '/radio_button_off.png')]
+        self.spinner["pixmap"] = [LoadPixmap(_spinnerIconBase + '/radio_button_on.svg'), LoadPixmap(_spinnerIconBase + '/radio_button_off.svg')]
         # spinner timer
         self.spinner["timer"] = eTimer()
         self.spinner["timer_conn"] = eConnectCallback(self.spinner["timer"].timeout, self.updateSpinner)
@@ -221,7 +215,7 @@ class IPTVArticleView(Screen):
         if self.hostLogoPath and os.path.exists(self.hostLogoPath):
             self["playerlogo"].updateIcon(self.hostLogoPath)
         else:
-            self["playerlogo"].updateIcon(skinchrome.getIconBase() + "/iptvlogo.png")
+            self["playerlogo"].updateIcon(skinchrome.getTierIconBase() + "/iptvlogo.png")
         self["playerlogo"].show()
 
     #############################################

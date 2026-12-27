@@ -26,11 +26,11 @@
 # which was hand-tuned to 17/26/35 (not a clean x1.5/x2 progression) -
 # kept as an explicit lookup for that reason.
 #
-# Bitmap icon SOURCES still don't scale up sharply on their own (a 20x20
-# HD source stretched into a 40x40 WQHD box looks soft), so getIconBase()
-# below still picks a higher-resolution source folder once the real
-# screen is wide enough - same tier logic iptvchoicebox.py already uses,
-# now shared here instead of copy-pasted per caller too.
+# The symbols (keys, colour dots, lines) are one SVG file each in ICON_BASE,
+# their width/height is the size on a 1280x720 screen. Enigma2's LoadPixmap()
+# draws an SVG below a folder named "skin_default" at the screen's own scale
+# (1.5 on FHD, 2 on WQHD), from skin XML as well as from Python - so nobody
+# has to pass a size, and the folder must keep this name.
 #
 # Everything below the header and above the footer (the actual grid/list/
 # keyboard/... content) is deliberately NOT part of this file - that
@@ -39,6 +39,7 @@
 from enigma import getDesktop
 
 ICON_ROOT = "/usr/lib/enigma2/python/Plugins/Extensions/IPTVPlayer/icons"
+ICON_BASE = ICON_ROOT + "/skin_default"
 
 # pitch (HD-reference px) between one footer color-key slot and the next.
 # Each slot's own icon+label footprint is 190px, leaving a 5px buffer to
@@ -101,7 +102,12 @@ def scalePixels(value, scale):
     return _s(value, scale)
 
 
-def getIconBase(screenwidth=None):
+def getIconBase():
+    return ICON_BASE
+
+
+def getTierIconBase(screenwidth=None):
+    # the few pictures that are no SVG (iptvlogo.png, pin/lock.png): one PNG per resolution
     if screenwidth is None:
         screenwidth = getDesktop(0).size().width()
     tier = "WQHD" if screenwidth >= 2560 else ("FHD" if screenwidth >= 1920 else "HD")
@@ -243,7 +249,7 @@ def header_height(scale=1.0):
 
 
 # MiniTV (config.plugins.iptvplayer.minitv_menus): the running TV picture in a TV frame
-# (icons/<tier>/minitv_frame.png, made from the MiniTV skins' tv_3.png). Per scale: frame size and
+# (icons/<tier>/minitv_frame.svg, made from the MiniTV skins' tv_3.png). Per scale: frame size and
 # the picture inside it (x, y, w, h) = the dark opening of the frame picture up to its white edge
 # (measured per picture; the MiniTV skin's own 26,20 left a black strip at the top)
 _MINITV_FRAME = {
@@ -291,7 +297,7 @@ def build_minitv(x, y, scale=1.0, iconBase=None, withClock=True):
         iconBase = getIconBase()
     (frameW, frameH), (picX, picY, picW, picH) = _MINITV_FRAME.get(scale, _MINITV_FRAME[1.0])
     parts = ["""
-                <ePixmap pixmap="%s/minitv_frame.png" position="%d,%d" size="%d,%d" zPosition="1" alphatest="on" />
+                <ePixmap pixmap="%s/minitv_frame.svg" position="%d,%d" size="%d,%d" zPosition="1" alphatest="on" />
                 <widget source="session.VideoPicture" render="Pig" position="%d,%d" size="%d,%d" zPosition="3" backgroundColor="transparent" />""" % (
         iconBase, x, y, frameW, frameH, x + picX, y + picY, picW, picH)]
     if withClock:
@@ -353,14 +359,14 @@ def build_header(scale=1.0, iconBase=None, logoWidgetName=None, showLogo=True):
     if not showLogo:
         logoPart = ""
     elif logoWidgetName is None:
-        logoPart = """<ePixmap pixmap="%s/iptvlogo.png" position="%d,%d" size="%d,%d" zPosition="10" alphatest="blend" transparent="1" />""" % (iconBase, logoX, logoY, logoW, logoH)
+        logoPart = """<ePixmap pixmap="%s/iptvlogo.png" position="%d,%d" size="%d,%d" zPosition="10" alphatest="blend" transparent="1" />""" % (getTierIconBase(), logoX, logoY, logoW, logoH)
     else:
         logoPart = """<widget name="%s" position="%d,%d" size="%d,%d" zPosition="10" alphatest="blend" transparent="1" />""" % (logoWidgetName, logoX, logoY, logoW, logoH)
     return """
                 <eLabel name="BG_Title" position="0,0" size="e,%d" backgroundColor="#100d0f16" zPosition="-1" />
                 %s
                 <widget source="Title" render="Label" position="%d,%d" size="e-%d,%d" foregroundColor="white" backgroundColor="black" borderWidth="1" borderColor="black" transparent="1" zPosition="1" font="Regular;%d" valign="center" />
-                <ePixmap pixmap="%s/smallshadowline.png" position="0,%d" size="e,%d" zPosition="2" />
+                <ePixmap pixmap="%s/smallshadowline.svg" position="0,%d" size="e,%d" zPosition="2" />
     """ % (dividerY, logoPart, titleX, logoY, titleRightMargin, titleH, titleFont, iconBase, dividerY, dividerH)
 
 
@@ -430,11 +436,11 @@ def build_footer(height, scale=1.0, iconBase=None, keys=('red', 'green', 'yellow
     dividerH = _s(2, scale)
     parts = ["""
                 <eLabel name="BG_Buttons" position="0,%d" size="e,%d" backgroundColor="#100d0f16" zPosition="-1" />
-                <ePixmap pixmap="%s/smallshadowline.png" position="0,%d" size="e,%d" zPosition="2" />""" % (footerY, footerH, iconBase, footerY - dividerH, dividerH)]
+                <ePixmap pixmap="%s/smallshadowline.svg" position="0,%d" size="e,%d" zPosition="2" />""" % (footerY, footerH, iconBase, footerY - dividerH, dividerH)]
     # left icon cluster (menu/nav/ok/exit) - plain gray button icons with
-    # the label baked into the pixmap itself (ok.png/exit.png/menu.png),
+    # the label baked into the pixmap itself (ok.svg/exit.svg/menu.svg),
     # same assets and look as iptvchoicebox.py's already-proven OK/EXIT
-    # chrome; key_steuerkreuz.png is the d-pad-only nav hint, kept
+    # chrome; key_steuerkreuz.svg is the d-pad-only nav hint, kept
     # alongside the explicit OK/EXIT buttons since it's the "how to move"
     # hint while they're "what this button does". MENU keeps its own
     # source="key_menu"/ConditionalShowHide wiring (some caller might
@@ -448,7 +454,7 @@ def build_footer(height, scale=1.0, iconBase=None, keys=('red', 'green', 'yellow
         g = leftIconGeometry(height, slotIdx, scale)
         slotIdx += 1
         parts.append("""
-                <widget source="key_menu" render="Pixmap" pixmap="%s/menu.png" position="%d,%d" size="%d,%d" conditional="key_menu" alphatest="blend">
+                <widget source="key_menu" render="Pixmap" pixmap="%s/menu.svg" position="%d,%d" size="%d,%d" conditional="key_menu" alphatest="blend">
                     <convert type="ConditionalShowHide" />
                 </widget>""" % (iconBase, g['x'], g['y'], g['w'], g['h']))
     if showInfo:
@@ -456,29 +462,29 @@ def build_footer(height, scale=1.0, iconBase=None, keys=('red', 'green', 'yellow
         g = leftIconGeometry(height, slotIdx, scale)
         slotIdx += 1
         parts.append("""
-                <ePixmap pixmap="%s/info.png" position="%d,%d" size="%d,%d" alphatest="blend" transparent="1" />""" % (iconBase, g['x'], g['y'], g['w'], g['h']))
+                <ePixmap pixmap="%s/info.svg" position="%d,%d" size="%d,%d" alphatest="blend" transparent="1" />""" % (iconBase, g['x'], g['y'], g['w'], g['h']))
     if showNav:
         g = leftIconGeometry(height, slotIdx, scale)
         slotIdx += 1
         parts.append("""
-                <ePixmap pixmap="%s/key_steuerkreuz.png" position="%d,%d" size="%d,%d" alphatest="blend" transparent="1" />""" % (iconBase, g['x'], g['y'], g['w'], g['h']))
+                <ePixmap pixmap="%s/key_steuerkreuz.svg" position="%d,%d" size="%d,%d" alphatest="blend" transparent="1" />""" % (iconBase, g['x'], g['y'], g['w'], g['h']))
     if showNum:
-        # "how to type a value" hint, same idea as key_steuerkreuz.png's
+        # "how to type a value" hint, same idea as key_steuerkreuz.svg's
         # "how to move"
         g = leftIconGeometry(height, slotIdx, scale)
         slotIdx += 1
         parts.append("""
-                <ePixmap pixmap="%s/key_0-9.png" position="%d,%d" size="%d,%d" alphatest="blend" transparent="1" />""" % (iconBase, g['x'], g['y'], g['w'], g['h']))
+                <ePixmap pixmap="%s/key_0-9.svg" position="%d,%d" size="%d,%d" alphatest="blend" transparent="1" />""" % (iconBase, g['x'], g['y'], g['w'], g['h']))
     if showOk:
         g = leftIconGeometry(height, slotIdx, scale)
         slotIdx += 1
         parts.append("""
-                <ePixmap pixmap="%s/ok.png" position="%d,%d" size="%d,%d" alphatest="blend" transparent="1" />""" % (iconBase, g['x'], g['y'], g['w'], g['h']))
+                <ePixmap pixmap="%s/ok.svg" position="%d,%d" size="%d,%d" alphatest="blend" transparent="1" />""" % (iconBase, g['x'], g['y'], g['w'], g['h']))
     if showExit:
         g = leftIconGeometry(height, slotIdx, scale)
         slotIdx += 1
         parts.append("""
-                <ePixmap pixmap="%s/exit.png" position="%d,%d" size="%d,%d" alphatest="blend" transparent="1" />""" % (iconBase, g['x'], g['y'], g['w'], g['h']))
+                <ePixmap pixmap="%s/exit.svg" position="%d,%d" size="%d,%d" alphatest="blend" transparent="1" />""" % (iconBase, g['x'], g['y'], g['w'], g['h']))
     numLeftIcons = slotIdx
     # width/height and labelDx below are all tuned to the 2-line color-
     # key label (see footer_height()'s comment) and to fit alongside the
@@ -503,7 +509,7 @@ def build_footer(height, scale=1.0, iconBase=None, keys=('red', 'green', 'yellow
         geom = colorKeyGeometry(height, numLeftIcons, slotIdx, scale)
         slotIdx += 1
         parts.append("""
-                <widget source="key_%s" render="Pixmap" pixmap="%s/%s.png" position="%d,%d" size="%d,%d" alphatest="blend" objectTypes="key_%s,StaticText" transparent="1">
+                <widget source="key_%s" render="Pixmap" pixmap="%s/%s.svg" position="%d,%d" size="%d,%d" alphatest="blend" objectTypes="key_%s,StaticText" transparent="1">
                     <convert type="ConditionalShowHide" />
                 </widget>
                 <widget source="key_%s" render="Label" position="%d,%d" size="%d,%d" backgroundColor="#000000" font="Regular;%d" foregroundColor="#ffffff" zPosition="+1" valign="center" halign="left" objectTypes="key_%s,StaticText" transparent="1" />""" % (

@@ -296,7 +296,7 @@ def _buildPlayerSelectorSkin(gridWidgetXML, miniTv=False):
         if not miniTv:
             return "center,center", width, height, textWidth, ""
         screenW, screenH, scale, _margin = _PLAYER_SELECTOR_MINITV[tier]
-        miniTvXML = skinchrome.build_minitv(_miniTvFrameX(tier), skinchrome.scalePixels(70, scale), scale, skinchrome.ICON_ROOT + "/" + tier)
+        miniTvXML = skinchrome.build_minitv(_miniTvFrameX(tier), skinchrome.scalePixels(70, scale), scale, skinchrome.ICON_BASE)
         return "0,0", screenW, screenH, _miniTvGridWidth(tier), miniTvXML
 
     posHD, widthHD, heightHD, textHD, miniTvHD = screenGeom('HD', 1020, 676, 980)
@@ -314,8 +314,8 @@ def _buildPlayerSelectorSkin(gridWidgetXML, miniTv=False):
                 %s
                 %s
             </screen>
-            """ % (posHD, widthHD, heightHD, skinchrome.build_header(scale=1.0, iconBase=skinchrome.ICON_ROOT + "/HD"), clockHD, miniTvHD, textHD, textHD, textHD,
-                   gridWidgetXML['HD'], skinchrome.build_footer(heightHD, scale=1.0, iconBase=skinchrome.ICON_ROOT + "/HD", showInfo=True))
+            """ % (posHD, widthHD, heightHD, skinchrome.build_header(scale=1.0, iconBase=skinchrome.ICON_BASE), clockHD, miniTvHD, textHD, textHD, textHD,
+                   gridWidgetXML['HD'], skinchrome.build_footer(heightHD, scale=1.0, iconBase=skinchrome.ICON_BASE, showInfo=True))
 
     skinFHD = """
             <screen name="PlayerSelectorWidget" position="%s" size="%d,%d" title="E2iPlayer" backgroundColor="#34111112" flags="wfNoBorder">
@@ -328,8 +328,8 @@ def _buildPlayerSelectorSkin(gridWidgetXML, miniTv=False):
                 %s
                 %s
             </screen>
-            """ % (posFHD, widthFHD, heightFHD, skinchrome.build_header(scale=1.5, iconBase=skinchrome.ICON_ROOT + "/FHD"), clockFHD, miniTvFHD, textFHD, textFHD, textFHD,
-                   gridWidgetXML['FHD'], skinchrome.build_footer(heightFHD, scale=1.5, iconBase=skinchrome.ICON_ROOT + "/FHD", showInfo=True))
+            """ % (posFHD, widthFHD, heightFHD, skinchrome.build_header(scale=1.5, iconBase=skinchrome.ICON_BASE), clockFHD, miniTvFHD, textFHD, textFHD, textFHD,
+                   gridWidgetXML['FHD'], skinchrome.build_footer(heightFHD, scale=1.5, iconBase=skinchrome.ICON_BASE, showInfo=True))
 
     skinWQHD = """
             <screen name="PlayerSelectorWidget" position="%s" size="%d,%d" title="E2iPlayer" backgroundColor="#34111112" flags="wfNoBorder">
@@ -342,8 +342,8 @@ def _buildPlayerSelectorSkin(gridWidgetXML, miniTv=False):
                 %s
                 %s
             </screen>
-            """ % (posWQHD, widthWQHD, heightWQHD, skinchrome.build_header(scale=2.0, iconBase=skinchrome.ICON_ROOT + "/WQHD"), clockWQHD, miniTvWQHD, textWQHD, textWQHD, textWQHD,
-                   gridWidgetXML['WQHD'], skinchrome.build_footer(heightWQHD, scale=2.0, iconBase=skinchrome.ICON_ROOT + "/WQHD", showInfo=True))
+            """ % (posWQHD, widthWQHD, heightWQHD, skinchrome.build_header(scale=2.0, iconBase=skinchrome.ICON_BASE), clockWQHD, miniTvWQHD, textWQHD, textWQHD, textWQHD,
+                   gridWidgetXML['WQHD'], skinchrome.build_footer(heightWQHD, scale=2.0, iconBase=skinchrome.ICON_BASE, showInfo=True))
 
     return skinHD, skinFHD, skinWQHD
 
@@ -1745,7 +1745,7 @@ if GRIDSUPPORT:
                 </widget>
                 %s
             </screen>
-            """ % (skinchrome.build_header(scale=1.0, iconBase=skinchrome.ICON_ROOT + "/HD"), _GRID_TEMPLATES, skinchrome.build_footer(676, scale=1.0, iconBase=skinchrome.ICON_ROOT + "/HD", keys=('blue',), showMenu=False))
+            """ % (skinchrome.build_header(scale=1.0, iconBase=skinchrome.ICON_BASE), _GRID_TEMPLATES, skinchrome.build_footer(676, scale=1.0, iconBase=skinchrome.ICON_BASE, keys=('blue',), showMenu=False))
 
             skinFHD = """
             <screen name="SearchResultGridWidget" position="center,center" size="1530,1014" title="E2iPlayer" backgroundColor="#34111112" flags="wfNoBorder">
@@ -1756,7 +1756,7 @@ if GRIDSUPPORT:
                 </widget>
                 %s
             </screen>
-            """ % (skinchrome.build_header(scale=1.5, iconBase=skinchrome.ICON_ROOT + "/FHD"), _GRID_TEMPLATES, skinchrome.build_footer(1014, scale=1.5, iconBase=skinchrome.ICON_ROOT + "/FHD", keys=('blue',), showMenu=False))
+            """ % (skinchrome.build_header(scale=1.5, iconBase=skinchrome.ICON_BASE), _GRID_TEMPLATES, skinchrome.build_footer(1014, scale=1.5, iconBase=skinchrome.ICON_BASE, keys=('blue',), showMenu=False))
 
             skinWQHD = """
             <screen name="SearchResultGridWidget" position="center,center" size="2040,1352" title="E2iPlayer" backgroundColor="#34111112" flags="wfNoBorder">
@@ -1767,7 +1767,7 @@ if GRIDSUPPORT:
                 </widget>
                 %s
             </screen>
-            """ % (skinchrome.build_header(scale=2.0, iconBase=skinchrome.ICON_ROOT + "/WQHD"), _GRID_TEMPLATES, skinchrome.build_footer(1352, scale=2.0, iconBase=skinchrome.ICON_ROOT + "/WQHD", keys=('blue',), showMenu=False))
+            """ % (skinchrome.build_header(scale=2.0, iconBase=skinchrome.ICON_BASE), _GRID_TEMPLATES, skinchrome.build_footer(1352, scale=2.0, iconBase=skinchrome.ICON_BASE, keys=('blue',), showMenu=False))
 
             WQHD = screenwidth and screenwidth >= 2560
             self.skin = skinWQHD if WQHD else (skinFHD if FHD else skinHD)
@@ -1929,7 +1929,7 @@ else:
             # real per-tier distinction (HD/FHD/WQHD) the rest of the
             # chrome already has.
             scale = skinchrome.getScale(screenwidth)
-            chromeIconBase = skinchrome.getIconBase(screenwidth)
+            chromeIconBase = skinchrome.getIconBase()
             headerHeight = skinchrome.header_height(scale)
             footerHeight = skinchrome.footer_height(scale)
 
@@ -1938,16 +1938,7 @@ else:
             # stack the page-dot pagination markers and the focused item's
             # name (statustext) below the header without overlapping:
             # divider line -> dots -> hostinfo -> statustext -> grid.
-            # radio_button_on/off.png is a 32x32 user-designed icon now
-            # (was a native 16x16 file before) - plain ePixmap/Pixmap
-            # widgets in this codebase never scale their pixmap content to
-            # the declared box (see this same file's own
-            # "setSelectionPixmap() isn't auto-scaled by resolution="
-            # comment above, and iptvlogo.png/e2ivk's flags/etc. always
-            # shipping separate native-sized files per tier instead of
-            # relying on any such scaling), so the box itself has to scale
-            # explicitly here, paired with real per-tier 16/24/32 assets
-            # (icons/HD|FHD|WQHD/radio_button_on|off.png).
+            # the dots are drawn in the screen's own scale (16/24/32), so the box scales too
             pageItemSize = int(round(16 * scale))
             statusTextH = int(round(30 * scale))
             # the selection marker frame is padded 45px bigger than the icon
@@ -2134,7 +2125,7 @@ else:
             # add pagination items
             for pageItemOffset in range(self.numOfPages):
                 pageItemX = self.pageItemStartX + pageItemOffset * self.pageItemSize
-                skinCoverLine = """<ePixmap zPosition="2" position="%d,%d" size="%d,%d" pixmap="%s" transparent="1" alphatest="blend" />""" % (pageItemX, self.pageItemStartY, self.pageItemSize, self.pageItemSize, chromeIconBase + '/radio_button_off.png')
+                skinCoverLine = """<ePixmap zPosition="2" position="%d,%d" size="%d,%d" pixmap="%s" transparent="1" alphatest="blend" />""" % (pageItemX, self.pageItemStartY, self.pageItemSize, self.pageItemSize, chromeIconBase + '/radio_button_off.svg')
                 skin += '\n' + skinCoverLine
             skin += '\n' + skinchrome.build_footer(windowHeight, scale=scale, iconBase=chromeIconBase, keys=('blue',), showInfo=True)
             skin += '</screen>'
@@ -2153,7 +2144,7 @@ else:
 
             self.markerPixmap = LoadPixmap(GetIconDir('PlayerSelector/marker/marker%i.png' % self.MarkerSize))
             self.markerPixmapSel = LoadPixmap(GetIconDir('PlayerSelector/marker/markerSel%i.png' % self.MarkerSize))
-            self.pageMarkerPixmap = LoadPixmap(chromeIconBase + '/radio_button_on.png')
+            self.pageMarkerPixmap = LoadPixmap(chromeIconBase + '/radio_button_on.svg')
 
             self["actions"] = ActionMap(["DirectionActions", "ColorActions", "IPTVPlayerListActions"],
             {

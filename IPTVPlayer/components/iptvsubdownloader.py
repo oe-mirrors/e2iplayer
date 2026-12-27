@@ -70,11 +70,8 @@ class IPTVSubDownloaderWidget(Screen):
     # counterpart) - confirms this screen's own layout was always meant
     # to scale uniformly, exactly what `skinchrome`'s tiered `scale=`
     # helpers already do. Not `resolution="1280,720"` auto-scale though -
-    # the spinner dots are real per-tier pixel assets
-    # (`radio_button_on/off.png`, loaded via plain `LoadPixmap` with no
-    # `BT_SCALE`, so the source file itself has to already be the tier's
-    # real size), same reasoning as E2iVirtualKeyBoard/
-    # E2iPlayerBufferingWidget.
+    # the spinner dots are drawn in the screen's own scale, same reasoning
+    # as E2iVirtualKeyBoard/E2iPlayerBufferingWidget.
     #
     # Header/footer: hand-rolled BG_Title/logo/Title-widget/shadowlines +
     # BG_Buttons/red-icon+key_red-label/ok+exit-icons replaced with
@@ -108,7 +105,7 @@ class IPTVSubDownloaderWidget(Screen):
     def __prepareSkin(self):
         scale = skinchrome.getScale()
         iconBase = skinchrome.getIconBase()
-        shadowline = iconBase + '/smallshadowline.png'
+        shadowline = iconBase + '/smallshadowline.svg'
 
         def _s(value):
             return skinchrome.scalePixels(value, scale)
@@ -190,18 +187,10 @@ class IPTVSubDownloaderWidget(Screen):
         except Exception:
             printExc()
 
-        # per-tier assets (icons/HD, FHD or WQHD, matching __prepareSkin()'s
-        # own scaled spinner box) - plain Pixmap widgets never scale their
-        # pixmap content to the declared box, so the source file itself
-        # has to already be the right size (same bug/fix as the legacy
-        # grid's page markers in playerselector.py). Real 3-tier
-        # `skinchrome.getIconBase()` now, not the old 2-tier FHD/HD-only
-        # `_spinnerIconDir` (WQHD used to silently fall back to HD-sized
-        # dots, same bug already fixed on the header/footer icons above).
         iconBase = skinchrome.getIconBase()
         self.spinnerPixmap = [
-            LoadPixmap(iconBase + "/radio_button_on.png"),
-            LoadPixmap(iconBase + "/radio_button_off.png"),
+            LoadPixmap(iconBase + "/radio_button_on.svg"),
+            LoadPixmap(iconBase + "/radio_button_off.svg"),
         ]
         self.showHostsErrorMessage = True
 

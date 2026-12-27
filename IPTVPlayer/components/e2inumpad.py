@@ -140,7 +140,7 @@ class E2iNumericKeyBoard(Screen):
                 bg = '#404551' if name.isdigit() else '#1688b2'
                 parts.append('<widget name="%s_l" position="%d,%d" size="%d,%d" zPosition="3" font="Regular;%d" halign="center" valign="center" noWrap="1" transparent="1" foregroundColor="#ffffff" backgroundColor="%s" />' % (wName, x, y, keyW, key, font, bg))
                 if name == 'back':
-                    # b.png is ~6:5, same box shape E2iVirtualKeyBoard uses for it
+                    # b.svg is ~6:5, same box shape E2iVirtualKeyBoard uses for it
                     iconW, iconH = 34, 29
                     parts.append('<widget name="back_icon" position="%d,%d" size="%d,%d" zPosition="3" scale="1" alphatest="blend" transparent="1" />' % (x + (keyW - iconW) // 2, y + (key - iconH) // 2, iconW, iconH))
         parts.append(skinchrome.build_footer_auto(height, iconBase=iconBase, keys=('green', 'blue'), showNav=True, showNum=True, showOk=True, showExit=True))
@@ -188,7 +188,7 @@ class E2iNumericKeyBoard(Screen):
         try:
             pix = {}
             for name in ('e', 'k', 'k_s', 'k_m', 'k2_s', 'k2_m', 'b'):
-                pix[name] = LoadPixmap(self._keyBase + '/%s.png' % name)
+                pix[name] = LoadPixmap(self._keyBase + '/%s.svg' % name)
             self["input_bg"].setPixmap(pix['e'])
             for rowIdx, row in enumerate(self.keyRows):
                 for colIdx, key in enumerate(row):

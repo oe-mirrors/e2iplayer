@@ -469,7 +469,7 @@ class IPTVExtMoviePlayer(Screen):
             self.progressBarFiles[0],
             self.progressBarFiles[1],
             self.progressBarFiles[2],
-            self.playerSkinFolder + "/playback_pointer.png",
+            self._symbolFile("playback_pointer"),
             clockWidget,
             subSkin
         )  # 00000000 bottom
@@ -586,6 +586,11 @@ class IPTVExtMoviePlayer(Screen):
                 return path
         return "%s/%s.png" % (self.playerSkinFolder, name)
 
+    def _symbolFile(self, name):
+        # a symbol of the player skin: name.svg (drawn sharp in every size) or name.png
+        path = os_path.join(self.playerSkinFolder, name)
+        return path + '.svg' if os_path.isfile(path + '.svg') else path + '.png'
+
     def _prescaledPixmap(self, widgetName, path):
         # Enigma2 draws a pixmap at its native size, so on FHD/WQHD the
         # images of the 1280x720 reference skin stayed small inside their
@@ -602,6 +607,8 @@ class IPTVExtMoviePlayer(Screen):
         dw = getDesktop(0).size().width()
         if not self.skinUsesRefCanvas or dw == self.REF_W:
             return None
+        if path.endswith('.svg'):
+            return self._svgPixmap(widgetName, path)
         root, ext = os_path.splitext(path)
         native = '%s_%d%s' % (root, dw, ext)
         if os_path.isfile(native):
@@ -649,13 +656,13 @@ class IPTVExtMoviePlayer(Screen):
                                                  ('loopIcon', loopIcons, 'Off', "playback_loop_off"),
                                                  ('logoIcon', self.playback, 'logoIcon', logoFile),
                                                  ('subSynchroIcon', self.subHandler['synchro'], 'icon', "sub_synchro")):
-            pixmap = self._prescaledPixmap(widgetName, folder + fileName + ".png")
+            pixmap = self._prescaledPixmap(widgetName, self._symbolFile(fileName))
             if pixmap:
                 icons[key] = pixmap
         statusIcons['SlowMotion'] = statusIcons['FastForward']
 
         for widgetName, path in (('playbackInfoBaner', folder + "playback_banner.png"),
-                                 ('goToSeekPointer', folder + "playback_pointer.png"),
+                                 ('goToSeekPointer', self._symbolFile("playback_pointer")),
                                  ('progressBar', self.progressBarFiles[0]),
                                  ('bufferingCBar', self.progressBarFiles[1]),
                                  ('bufferingBar', self.progressBarFiles[2])):
@@ -1013,7 +1020,7 @@ class IPTVExtMoviePlayer(Screen):
         self['subSynchroLabel'] = Label("0.0s")
         self['subSynchroIcon'] = Cover3()
         try:
-            self.subHandler['synchro']['icon'] = LoadPixmap(self.playerSkinFolder + "/sub_synchro.png")
+            self.subHandler['synchro']['icon'] = LoadPixmap(self._symbolFile("sub_synchro"))
         except Exception:
             printExc()
         self.hideSubSynchroControl()
@@ -1071,16 +1078,16 @@ class IPTVExtMoviePlayer(Screen):
         self.playback['loopIcons'] = {'On': None, 'Off': None}
         self.playback['statusIcons'] = {'Play': None, 'Pause': None, 'FastForward': None, 'SlowMotion': None}
         try:
-            self.playback['statusIcons']['Play'] = LoadPixmap(self.playerSkinFolder + "/playback_a_play.png")
-            self.playback['statusIcons']['Pause'] = LoadPixmap(self.playerSkinFolder + "/playback_a_pause.png")
-            self.playback['statusIcons']['FastForward'] = LoadPixmap(self.playerSkinFolder + "/playback_a_ff.png")
+            self.playback['statusIcons']['Play'] = LoadPixmap(self._symbolFile("playback_a_play"))
+            self.playback['statusIcons']['Pause'] = LoadPixmap(self._symbolFile("playback_a_pause"))
+            self.playback['statusIcons']['FastForward'] = LoadPixmap(self._symbolFile("playback_a_ff"))
             self.playback['statusIcons']['SlowMotion'] = self.playback['statusIcons']['FastForward']
             if 'gstplayer' == self.player:
-                self.playback['logoIcon'] = LoadPixmap(self.playerSkinFolder + "/playback_gstreamer_logo.png")
+                self.playback['logoIcon'] = LoadPixmap(self._symbolFile("playback_gstreamer_logo"))
             else:
-                self.playback['logoIcon'] = LoadPixmap(self.playerSkinFolder + "/playback_ffmpeg_logo.png")
-            self.playback['loopIcons']['On'] = LoadPixmap(self.playerSkinFolder + "/playback_loop_on.png")
-            self.playback['loopIcons']['Off'] = LoadPixmap(self.playerSkinFolder + "/playback_loop_off.png")
+                self.playback['logoIcon'] = LoadPixmap(self._symbolFile("playback_ffmpeg_logo"))
+            self.playback['loopIcons']['On'] = LoadPixmap(self._symbolFile("playback_loop_on"))
+            self.playback['loopIcons']['Off'] = LoadPixmap(self._symbolFile("playback_loop_off"))
         except Exception:
             printExc()
 
@@ -4392,6 +4399,15 @@ class IPTVExtMoviePlayer(Screen):
 
     # optional infobar widgets of a player skin (INFOBAR_OPTIONAL) - everything in real pixels here,
     # instance.move()/resize() are not scaled by the skin engine
+    def _svgPixmap(self, widgetName, path):
+        try:
+            size = self[widgetName].instance.size()
+            if size.width() > 0 and size.height() > 0:
+                return LoadPixmap(path, width=size.width(), height=size.height())
+        except Exception:
+            printExc()
+        return None
+
     @staticmethod
     def _rect(widget):
         instance = widget.instance
@@ -4408,7 +4424,7 @@ class IPTVExtMoviePlayer(Screen):
             self[name].hide()
 
     def _skinPixmap(self, name, fileName):
-        path = os_path.join(self.playerSkinFolder, fileName)
+        path = self._symbolFile(fileName)
         if not os_path.isfile(path):
             return None
         return self._prescaledPixmap(name, path) or LoadPixmap(path)
@@ -4430,7 +4446,7 @@ class IPTVExtMoviePlayer(Screen):
                 if path and os_path.isfile(path):
                     if -1 != poster.decodePreparedCover(path, self.infoBarPosterDecoded, 'infoBarPoster'):
                         break
-        for name, fileName in ((self.INFOBAR_POSTER_MASK, 'infobar_poster_mask.png'), (self.INFOBAR_KNOB, 'playback_knob.png')):
+        for name, fileName in ((self.INFOBAR_POSTER_MASK, 'infobar_poster_mask'), (self.INFOBAR_KNOB, 'playback_knob')):
             if self._declared(name):
                 pixmap = self._skinPixmap(name, fileName)
                 if pixmap is not None:
@@ -4462,7 +4478,7 @@ class IPTVExtMoviePlayer(Screen):
                 strip.append((idx, keyRect, valueRect[0] + valueRect[2], max(4, keyRect[3] // 5)))
             icon = 'infoBarStrip%dIcon' % idx
             if self._declared(icon):
-                pixmap = self._skinPixmap(icon, 'infobar_strip%d.png' % idx)
+                pixmap = self._skinPixmap(icon, 'infobar_strip%d' % idx)
                 if pixmap is not None:
                     self[icon].setPixmap(pixmap)
                     self.infoBarStripIcons.add(icon)

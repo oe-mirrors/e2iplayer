@@ -48,9 +48,6 @@ class IPTVVirtualKeyBoardWithCaptcha(Screen):
         # grid): every content number goes through the same `_s()` scaling
         # the chrome uses, so the keyboard itself scales up on FHD/WQHD
         # too instead of staying pinned at its HD-reference pixel size.
-        # `icons/vk/*.png` ships per-tier sized art (45x45/68x68/90x90,
-        # see self.keyPx below) matching this scale exactly, same as
-        # every other per-tier icon set in this codebase.
         scale = skinchrome.getScale()
         iconBase = skinchrome.getIconBase()
 
@@ -111,7 +108,7 @@ class IPTVVirtualKeyBoardWithCaptcha(Screen):
                            <widget name="list"   position="%d,%d" size="%d,%d" selectionDisabled="1" transparent="1" />
                        ''' % (
             contentLeft + _s(10), contentTop, CONTENT_WIDTH - _s(20), _s(100),
-            iconBase + "/vk/vkey_text.png", contentLeft + _s(25), contentTop + _s(140), _s(542), _s(80),
+            iconBase + "/vk/vkey_text.svg", contentLeft + _s(25), contentTop + _s(140), _s(542), _s(80),
             contentLeft + _s(25), contentTop + _s(105), _s(500), _s(26), _s(20),
             contentLeft + _s(25), contentTop + _s(145), _s(536), _s(34), _s(26),
             contentLeft + _s(25), contentTop + _s(195), listWidth, listHeight,
@@ -127,23 +124,18 @@ class IPTVVirtualKeyBoardWithCaptcha(Screen):
         self.smsChar = None
         self.sms = NumericalTextInput(self.smsOK)
 
-        # every vk/*.png ships per-tier (45x45/68x68/90x90, matching
-        # self.keyPx above exactly), loaded via `iconBase` (already
-        # resolved to .../icons/HD|FHD|WQHD by skinchrome.getIconBase()
-        # above), same idiom as every other per-tier icon load in this
-        # codebase (e.g. iptvbuffui.py's `_iconBase + '/buffering/...'`).
-        self.key_bg = LoadPixmap(iconBase + "/vk/vkey_bg.png")
-        self.key_sel = LoadPixmap(iconBase + "/vk/vkey_sel.png")
-        self.key_backspace = LoadPixmap(iconBase + "/vk/vkey_backspace.png")
-        self.key_all = LoadPixmap(iconBase + "/vk/vkey_all.png")
-        self.key_clr = LoadPixmap(iconBase + "/vk/vkey_clr.png")
-        self.key_esc = LoadPixmap(iconBase + "/vk/vkey_esc.png")
-        self.key_ok = LoadPixmap(iconBase + "/vk/vkey_ok.png")
-        self.key_shift = LoadPixmap(iconBase + "/vk/vkey_shift.png")
-        self.key_shift_sel = LoadPixmap(iconBase + "/vk/vkey_shift_sel.png")
-        self.key_space = LoadPixmap(iconBase + "/vk/vkey_space.png")
-        self.key_left = LoadPixmap(iconBase + "/vk/vkey_left.png")
-        self.key_right = LoadPixmap(iconBase + "/vk/vkey_right.png")
+        self.key_bg = LoadPixmap(iconBase + "/vk/vkey_bg.svg", width=self.keyPx, height=self.keyPx)
+        self.key_sel = LoadPixmap(iconBase + "/vk/vkey_sel.svg", width=self.keyPx, height=self.keyPx)
+        self.key_backspace = LoadPixmap(iconBase + "/vk/vkey_backspace.svg", width=self.keyPx, height=self.keyPx)
+        self.key_all = LoadPixmap(iconBase + "/vk/vkey_all.svg", width=self.keyPx, height=self.keyPx)
+        self.key_clr = LoadPixmap(iconBase + "/vk/vkey_clr.svg", width=self.keyPx, height=self.keyPx)
+        self.key_esc = LoadPixmap(iconBase + "/vk/vkey_esc.svg", width=self.keyPx, height=self.keyPx)
+        self.key_ok = LoadPixmap(iconBase + "/vk/vkey_ok.svg", width=self.keyPx, height=self.keyPx)
+        self.key_shift = LoadPixmap(iconBase + "/vk/vkey_shift.svg", width=self.keyPx, height=self.keyPx)
+        self.key_shift_sel = LoadPixmap(iconBase + "/vk/vkey_shift_sel.svg", width=self.keyPx, height=self.keyPx)
+        self.key_space = LoadPixmap(iconBase + "/vk/vkey_space.svg", width=self.keyPx, height=self.keyPx)
+        self.key_left = LoadPixmap(iconBase + "/vk/vkey_left.svg", width=self.keyPx, height=self.keyPx)
+        self.key_right = LoadPixmap(iconBase + "/vk/vkey_right.svg", width=self.keyPx, height=self.keyPx)
 
         self.keyImages = {
                 "BACKSPACE": self.key_backspace,

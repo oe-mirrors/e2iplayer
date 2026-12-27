@@ -64,12 +64,9 @@ class E2iPlayerBufferingWidget(Screen):
     # header instead of the full screen height.
     #
     # The buffering icon/percentage/console/addinfo box sizes AND fonts
-    # both scale together via `skinchrome.scalePixels()`, using real
-    # per-tier buffering frames (`icons/HD|FHD|WQHD/buffering/
-    # buffering_N.png`, upscaled from the original 128x128 HD set via
-    # Lanczos resampling to the same 1.0/1.5/2.0 scale every other chrome
-    # asset uses) - scaling box and font from the same `scale` keeps them
-    # in sync at every tier.
+    # both scale together via `skinchrome.scalePixels()`, with
+    # buffering frames of the same scale (skinchrome.ICON_BASE) - scaling
+    # box and font from the same `scale` keeps them in sync at every tier.
     #
     # OK/REC/EXIT sit in the standard left-icon-cluster slots (same
     # 40x26/60x38/80x51 `leftIconGeometry()` math every other chrome
@@ -80,10 +77,7 @@ class E2iPlayerBufferingWidget(Screen):
     # build_footer() itself only supplies the background band + divider
     # line here (showOk/showExit/showMenu/showNav/showNum all False, no
     # color keys) - the actual button pixmaps stay separate named widgets
-    # like before. `rec.png` (real 40x26/60x38/80x51 tiered files
-    # matching ok.png/exit.png's own convention exactly) lives in
-    # `icons/HD|FHD|WQHD/` alongside them - all 3 buttons load the same
-    # way (Cover3 + LoadPixmap(iconBase + ...) in __init__ below).
+    # like before (Cover3 + LoadPixmap(iconBase + ...) in __init__ below).
     def __prepareSkin(self, hasCover=False):
         scale = skinchrome.getScale()
         iconBase = skinchrome.getIconBase()
@@ -91,8 +85,7 @@ class E2iPlayerBufferingWidget(Screen):
         sz_h = getDesktop(0).size().height()
         headerH = skinchrome.header_height(scale)
         footerH = skinchrome.footer_height(scale)
-        # icon - real per-tier frame size (128/192/256), matching the
-        # actual buffering_N.png assets for this tier
+        # icon - frame size 128/192/256
         i_w = skinchrome.scalePixels(128, scale)
         i_h = i_w
         # percentage
@@ -222,9 +215,7 @@ class E2iPlayerBufferingWidget(Screen):
         self['rec_button'] = Cover3()
         self['exit_button'] = Cover3()
         # none of the 3 carry a static pixmap= in the skin - loaded from
-        # this branch's own tiered chrome icons instead (rec.png ships
-        # real 40x26/60x38/80x51 files matching ok.png/exit.png's own
-        # convention). setPixmap() can't be called here in __init__ -
+        # the chrome icons instead. setPixmap() can't be called here in __init__ -
         # these Cover3 widgets' .instance is only created once Enigma2
         # actually applies the skin to the screen, which happens AFTER
         # __init__ returns, not during it. Loading happens in
@@ -235,14 +226,10 @@ class E2iPlayerBufferingWidget(Screen):
         self["cover"] = Cover()
         self.coverPath = playerAdditionalParams.get('cover_path', '') or ''
         self["icon"] = SimpleAnimatedCover()
-        # prepare icon frames path - tiered per-resolution frames
-        # (icons/HD|FHD|WQHD/buffering/buffering_N.png), same iconBase as
-        # every other chrome asset, instead of one un-tiered 128x128 set
-        # shared by every resolution
         _iconBase = skinchrome.getIconBase()
         frames = []
         for idx in range(1, self.NUM_OF_ICON_FRAMES + 1):
-            frames.append(_iconBase + '/buffering/buffering_%d.png' % idx)
+            frames.append(_iconBase + '/buffering/buffering_%d.svg' % idx)
         self["icon"].loadFrames(frames)
 
         self.inMoviePlayer = False
@@ -796,9 +783,9 @@ class E2iPlayerBufferingWidget(Screen):
 
     def __loadButtonIcons(self):
         _iconBase = skinchrome.getIconBase()
-        self['ok_button'].setPixmap(LoadPixmap(_iconBase + '/ok.png'))
-        self['rec_button'].setPixmap(LoadPixmap(_iconBase + '/rec.png'))
-        self['exit_button'].setPixmap(LoadPixmap(_iconBase + '/exit.png'))
+        self['ok_button'].setPixmap(LoadPixmap(_iconBase + '/ok.svg'))
+        self['rec_button'].setPixmap(LoadPixmap(_iconBase + '/rec.svg'))
+        self['exit_button'].setPixmap(LoadPixmap(_iconBase + '/exit.svg'))
         self.__showCover()
 
     def __showCover(self):

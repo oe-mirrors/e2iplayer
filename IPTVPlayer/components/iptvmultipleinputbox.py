@@ -191,17 +191,7 @@ class IPTVMultipleInputBox(Screen):
 
         self.idx = 0
         self.activeInput = "input_0"
-        # marker widgets are a fixed 16x16 box (HD-reference) - now that
-        # resolution="1280,720" auto-scales that box to 24x24/32x32 on
-        # FHD/WQHD, the loaded pixmap content has to already be the
-        # matching tier's own real-size asset too (plain Pixmap widgets
-        # never stretch their pixmap content to an auto-scaled box, same
-        # bug/fix as the legacy grid's page markers in playerselector.py) -
-        # radio_button_on/off.png exist as real 16/24/32px files per tier,
-        # loaded fresh per instance via skinchrome.getIconBase() instead
-        # of the previous hardcoded 'HD/' (which stayed blurry-small on
-        # FHD/WQHD regardless of real screen size)
-        self.markerPixmap = [LoadPixmap(iconBase + '/radio_button_on.png'), LoadPixmap(iconBase + '/radio_button_off.png')]
+        self.markerPixmap = [LoadPixmap(iconBase + '/radio_button_on.svg'), LoadPixmap(iconBase + '/radio_button_off.svg')]
 
         self.started = False
 

@@ -339,11 +339,7 @@ class IPTVMainNavigatorList(IPTVListComponentBase):
 
 
 class IPTVRadioButtonList(IPTVMainNavigatorList):
-    # WQHD copy used as the single source (32x32, highest res of the 3
-    # per-tier variants) - buildEntry() scales it down cleanly via
-    # fitPixmapInBox()/BT_SCALE for HD/FHD, so no separate flat-root copy
-    # is needed alongside the per-tier ones the plain-widget users need
-    ICONS_FILESNAMES = {'on': 'WQHD/radio_button_on.png', 'off': 'WQHD/radio_button_off.png'}
+    ICONS_FILESNAMES = {'on': 'skin_default/radio_button_on.svg', 'off': 'skin_default/radio_button_off.svg'}
     FAILED_TEXT_COLOR = "#FF4040"
     ERROR_BADGE_W, ERROR_BADGE_H = 32, 32
 
