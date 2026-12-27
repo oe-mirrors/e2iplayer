@@ -19,10 +19,10 @@
 	<ePixmap position="186,1032" size="60,38" zPosition="10" pixmap="/usr/lib/enigma2/python/Plugins/Extensions/IPTVPlayer/icons/skin_default/key_prevnext.svg" transparent="1" alphatest="blend" scale="1"/>
 	<ePixmap position="267,1032" size="60,38" zPosition="10" pixmap="/usr/lib/enigma2/python/Plugins/Extensions/IPTVPlayer/icons/skin_default/key_updown.svg" transparent="1" alphatest="blend" scale="1"/>
 	<ePixmap position="348,1032" size="60,38" zPosition="10" pixmap="/usr/lib/enigma2/python/Plugins/Extensions/IPTVPlayer/icons/skin_default/exit.svg" transparent="1" alphatest="blend" scale="1"/>
-	<ePixmap pixmap="/usr/lib/enigma2/python/Plugins/Extensions/IPTVPlayer/skins/MiniTV_black_1080p/icons/red.png" position="507,1038" size="30,30" alphatest="blend" transparent="1" scale="1"/>
-	<ePixmap pixmap="/usr/lib/enigma2/python/Plugins/Extensions/IPTVPlayer/skins/MiniTV_black_1080p/icons/green.png" position="800,1038" size="30,30" alphatest="blend" transparent="1" scale="1"/>
-	<ePixmap pixmap="/usr/lib/enigma2/python/Plugins/Extensions/IPTVPlayer/skins/MiniTV_black_1080p/icons/yellow.png" position="1093,1038" size="30,30" alphatest="blend" transparent="1" scale="1"/>
-	<ePixmap pixmap="/usr/lib/enigma2/python/Plugins/Extensions/IPTVPlayer/skins/MiniTV_black_1080p/icons/blue.png" position="1386,1038" size="30,30" alphatest="blend" transparent="1" scale="1"/>
+	<ePixmap pixmap="/usr/lib/enigma2/python/Plugins/Extensions/IPTVPlayer/icons/list_skins/red.png" position="507,1038" size="30,30" alphatest="blend" transparent="1" scale="1"/>
+	<ePixmap pixmap="/usr/lib/enigma2/python/Plugins/Extensions/IPTVPlayer/icons/list_skins/green.png" position="800,1038" size="30,30" alphatest="blend" transparent="1" scale="1"/>
+	<ePixmap pixmap="/usr/lib/enigma2/python/Plugins/Extensions/IPTVPlayer/icons/list_skins/yellow.png" position="1093,1038" size="30,30" alphatest="blend" transparent="1" scale="1"/>
+	<ePixmap pixmap="/usr/lib/enigma2/python/Plugins/Extensions/IPTVPlayer/icons/list_skins/blue.png" position="1386,1038" size="30,30" alphatest="blend" transparent="1" scale="1"/>
 	<widget source="key_red" render="Label" position="547,1030" size="255,39" zPosition="1" font="Regular;27" halign="left" transparent="1" valign="center" noWrap="1"/>
 	<widget source="key_green" render="Label" position="840,1030" size="255,39" zPosition="1" font="Regular;27" halign="left" transparent="1" valign="center" noWrap="1"/>
 	<widget source="key_yellow" render="Label" position="1133,1030" size="255,39" zPosition="1" font="Regular;27" halign="left" transparent="1" valign="center" noWrap="1"/>

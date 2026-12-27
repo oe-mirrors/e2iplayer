@@ -288,6 +288,9 @@ class IPTVExtMoviePlayer(Screen):
         'line': ('gradient_green_red', 'dark_green', 'gradient_red_green'),
     }
 
+    # theme -> theme with the same picture where it has none of its own; after that playerskins/_shared (_symbolFile)
+    BASE_THEMES = {'sd': 'default', 'red': 'black', 'blue': 'black', 'cobalt': 'black-white', 'navy': 'cobalt', 'jersey': 'navy'}
+
     def __prepareSkin(self):
         # REF_W/REF_H: every playerskins/*/playerskin.xml (and the inline
         # fallback below) declares its widgets for a fixed 1280x720
@@ -349,7 +352,7 @@ class IPTVExtMoviePlayer(Screen):
         for idx in range(self.GRAPHIC_SUB_RECTS):
             subSkin += '<widget name="subGraphic%d" position="0,0" size="1,1" zPosition="1" transparent="1" alphatest="blend" />' % (idx + 1)
 
-        self.playbackBannerFile = "playback_banner.png"
+        self.playbackBannerFile = "playback_banner"
 
         if dw < 800:
             # skin for SD
@@ -465,7 +468,7 @@ class IPTVExtMoviePlayer(Screen):
         skin = skin % (
             screenW,
             screenH,
-            self.playerSkinFolder + "/playback_banner.png",
+            self._symbolFile("playback_banner"),
             self.progressBarFiles[0],
             self.progressBarFiles[1],
             self.progressBarFiles[2],
@@ -584,12 +587,17 @@ class IPTVExtMoviePlayer(Screen):
             path = GetPlayerSkinDir("_scaled/%s_%d.png" % (scaledBars[idx], dw))
             if os_path.exists(path):
                 return path
-        return "%s/%s.png" % (self.playerSkinFolder, name)
+        return self._symbolFile(name)
 
     def _symbolFile(self, name):
-        # a symbol of the player skin: name.svg (drawn sharp in every size) or name.png
+        # a picture of the player skin: its own name.svg (drawn sharp in every size) or name.png, else the one it shares
         path = os_path.join(self.playerSkinFolder, name)
-        return path + '.svg' if os_path.isfile(path + '.svg') else path + '.png'
+        theme = os_path.basename(os_path.normpath(self.playerSkinFolder))
+        for found in (path + '.svg', path + '.png', GetPlayerSkinDir('%s/%s.png' % (self.BASE_THEMES.get(theme, theme), name)),
+                      GetPlayerSkinDir('_shared/%s.png' % name)):
+            if os_path.isfile(found):
+                return found
+        return path + '.png'
 
     def _prescaledPixmap(self, widgetName, path):
         # Enigma2 draws a pixmap at its native size, so on FHD/WQHD the
@@ -645,7 +653,6 @@ class IPTVExtMoviePlayer(Screen):
     def _prescaleSkinPixmaps(self):
         # see _prescaledPixmap() - icons are swapped in their dicts (set on
         # status changes later), the skin-loaded images directly
-        folder = self.playerSkinFolder + "/"
         statusIcons = self.playback['statusIcons']
         loopIcons = self.playback['loopIcons']
         logoFile = "playback_gstreamer_logo" if 'gstplayer' == self.player else "playback_ffmpeg_logo"
@@ -661,7 +668,7 @@ class IPTVExtMoviePlayer(Screen):
                 icons[key] = pixmap
         statusIcons['SlowMotion'] = statusIcons['FastForward']
 
-        for widgetName, path in (('playbackInfoBaner', folder + "playback_banner.png"),
+        for widgetName, path in (('playbackInfoBaner', self._symbolFile("playback_banner")),
                                  ('goToSeekPointer', self._symbolFile("playback_pointer")),
                                  ('progressBar', self.progressBarFiles[0]),
                                  ('bufferingCBar', self.progressBarFiles[1]),
@@ -4234,7 +4241,7 @@ class IPTVExtMoviePlayer(Screen):
 
     def _bannerFile(self):
         # the infobar's picture drawn for the OSD's width when the skin has one, else the 1280 one
-        path = self.playerSkinFolder + "/" + self.playbackBannerFile
+        path = self._symbolFile(self.playbackBannerFile)
         native = '%s_%d.png' % (path[:-4], getDesktop(0).size().width())
         return native if os_path.isfile(native) else path
 
@@ -4296,7 +4303,7 @@ class IPTVExtMoviePlayer(Screen):
             else:
                 if state['default'] is None:
                     # the skin's picture as loaded at the start (a prescaled one when there was none to scale)
-                    state['default'] = LoadPixmap(self.playerSkinFolder + "/" + self.playbackBannerFile)
+                    state['default'] = LoadPixmap(self._symbolFile(self.playbackBannerFile))
                 pixmap = state['default']
             if pixmap is None:
                 return

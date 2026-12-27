@@ -17,14 +17,14 @@
 	<widget name="cover" zPosition="2" position="1043,104" size="350,472" alphatest="blend"/>
 	<widget name="playerlogo" zPosition="4" position="51,19" size="120,40" alphatest="blend"/>
 	<widget name="sequencer" position="31,75" zPosition="6" size="783,517" font="Regular; 160" halign="center" valign="center" transparent="1" backgroundColor="#191919"/>
-	<ePixmap pixmap="/usr/lib/enigma2/python/Plugins/Extensions/IPTVPlayer/skins/PiratesOfTheCaribbean_1080p/icons/red.png" position="25,778" size="30,30" alphatest="blend" transparent="1" scale="1"/>
+	<ePixmap pixmap="/usr/lib/enigma2/python/Plugins/Extensions/IPTVPlayer/icons/list_skins/red.png" position="25,778" size="30,30" alphatest="blend" transparent="1" scale="1"/>
 	<widget source="key_red" render="Label" position="68,776" size="120,34" zPosition="1" font="Regular;27" halign="left" backgroundColor="#191919" transparent="1" foregroundColor="white" shadowColor="black" shadowOffset="-1,-1"/>
-	<ePixmap pixmap="/usr/lib/enigma2/python/Plugins/Extensions/IPTVPlayer/skins/PiratesOfTheCaribbean_1080p/icons/green.png" position="227,778" size="30,30" alphatest="blend" scale="1"/>
+	<ePixmap pixmap="/usr/lib/enigma2/python/Plugins/Extensions/IPTVPlayer/icons/list_skins/green.png" position="227,778" size="30,30" alphatest="blend" scale="1"/>
 	<widget source="key_green" render="Label" position="261,776" size="177,34" zPosition="1" font="Regular;27" halign="left" backgroundColor="#191919" transparent="1" foregroundColor="white" shadowColor="black" shadowOffset="-1,-1"/>
-	<ePixmap pixmap="/usr/lib/enigma2/python/Plugins/Extensions/IPTVPlayer/skins/PiratesOfTheCaribbean_1080p/icons/yellow.png" position="471,778" size="30,30" alphatest="blend" zPosition="1" transparent="1" scale="1"/>
+	<ePixmap pixmap="/usr/lib/enigma2/python/Plugins/Extensions/IPTVPlayer/icons/list_skins/yellow.png" position="471,778" size="30,30" alphatest="blend" zPosition="1" transparent="1" scale="1"/>
 	<widget source="key_yellow" render="Label" position="513,776" size="155,34" zPosition="1" font="Regular;27" halign="left" backgroundColor="#191919" transparent="1" foregroundColor="white" shadowColor="black" shadowOffset="-1,-1"/>
-	<ePixmap pixmap="/usr/lib/enigma2/python/Plugins/Extensions/IPTVPlayer/skins/PiratesOfTheCaribbean_1080p/icons/blue.png" position="702,778" size="30,30" alphatest="blend" transparent="1" scale="1"/>
+	<ePixmap pixmap="/usr/lib/enigma2/python/Plugins/Extensions/IPTVPlayer/icons/list_skins/blue.png" position="702,778" size="30,30" alphatest="blend" transparent="1" scale="1"/>
 	<widget source="key_blue" render="Label" position="743,776" size="150,34" zPosition="1" font="Regular;27" halign="left" backgroundColor="#191919" transparent="1" foregroundColor="white" shadowColor="black" shadowOffset="-1,-1"/>
 	<ePixmap pixmap="/usr/lib/enigma2/python/Plugins/Extensions/IPTVPlayer/skins/PiratesOfTheCaribbean_1080p/icons/back-iptv4.png" position="0,1" size="1720,819" zPosition="-1" alphatest="on" transparent="0" scale="1"/>
-	<ePixmap pixmap="/usr/lib/enigma2/python/Plugins/Extensions/IPTVPlayer/skins/PiratesOfTheCaribbean_1080p/icons/cover.png" position="1022,62" size="376,535" alphatest="blend" transparent="1" zPosition="4" scale="1"/>
+	<ePixmap pixmap="/usr/lib/enigma2/python/Plugins/Extensions/IPTVPlayer/icons/list_skins/cover.png" position="1022,62" size="376,535" alphatest="blend" transparent="1" zPosition="4" scale="1"/>
 </screen>
