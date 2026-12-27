@@ -382,7 +382,7 @@ class E2iVirtualKeyBoard(Screen):
     LEFT_KEYS = [row[0] for row in KEYIDMAP[1:]]
     RIGHT_KEYS = [row[-1] for row in KEYIDMAP[1:]]
     # (name, locale, Windows KLID) - every Windows keyboard layout
-    # (kbdlayout.info); the layouts are in IPTVPlayer/vk/<KLID>.kle
+    # (kbdlayout.info); the layouts are in vk/layouts.zip (sources: vk-layouts/<KLID>.kle)
     ALL_VK_LAYOUTS = [
         ('ADLaM', 'ff_Adlm-GN', '00140c00'),
         ('Albanian', 'sq_AL', '0000041c'),
@@ -603,7 +603,7 @@ class E2iVirtualKeyBoard(Screen):
         ('Wolof', 'wo_SN', '00000488'),
         ('Yoruba', 'yo_NG', '0000046a'),
     ]
-    # built-in layout (no file needed), same as vk/00020409.kle
+    # built-in layout (no file needed), same as vk-layouts/00020409.kle
     DEFAULT_VK_LAYOUT = {
         'id': '00020409',
         'name': 'English (United States)',
@@ -1406,35 +1406,47 @@ class E2iVirtualKeyBoard(Screen):
             return ret
         return 0
 
+    def _readKeyboardLayout(self, vkLayoutId):
+        # text of a layout or None: a single file in vk/ (an own layout) first, then the archive
+        import io
+        name = '%s.kle' % vkLayoutId
+        filePath = GetE2iPlayerVKLayoutDir(name)
+        if fileExists(filePath):
+            try:
+                with io.open(filePath, encoding='utf-16', newline='') as f:
+                    return f.read()
+            except UnicodeError:
+                # some .kle files may have been saved/edited as plain UTF-8
+                with io.open(filePath, encoding='utf-8', newline='') as f:
+                    return f.read()
+        import zipfile
+        archivePath = GetE2iPlayerVKLayoutDir('layouts.zip')
+        if fileExists(archivePath):
+            with zipfile.ZipFile(archivePath) as archive:
+                if name in archive.namelist():
+                    return archive.read(name).decode('utf-8')
+        return None
+
     def loadKeyboardLayout(self, vkLayoutId):
         printDBG("loadKeyboardLayout vkLayoutId: %s" % vkLayoutId)
-        filePath = GetE2iPlayerVKLayoutDir('%s.kle' % vkLayoutId)
         if vkLayoutId == self.DEFAULT_VK_LAYOUT['id']:
             self.setVKLayout(self.DEFAULT_VK_LAYOUT)
             return
         else:
             vkLayoutItem = self.getKeyboardLayoutItem(vkLayoutId)
-            if fileExists(filePath):
-                try:
-                    from ast import literal_eval
-                    import io
-                    try:
-                        with io.open(filePath, encoding='utf-16', newline='') as f:
-                            data = f.read()
-                    except UnicodeDecodeError:
-                        # some .kle files may have been saved/edited as plain UTF-8
-                        with io.open(filePath, encoding='utf-8', newline='') as f:
-                            data = f.read()
+            errorMsg = _('"%s" Virtual Keyboard layout not available.') % vkLayoutItem[0]
+            try:
+                from ast import literal_eval
+                data = self._readKeyboardLayout(vkLayoutId)
+                if data is not None:
                     data = literal_eval(data)
                     if data['id'] != vkLayoutId:
                         raise Exception(_('Locale ID mismatched! %s <> %s') % (data['id'], vkLayoutId))
                     self.setVKLayout(data)
                     return
-                except Exception as e:
-                    printExc()
-                    errorMsg = _('Load of the Virtual Keyboard layout "%s" failed due to the following error: "%s"') % (vkLayoutItem[0], str(e))
-            else:
-                errorMsg = _('"%s" Virtual Keyboard layout not available.') % vkLayoutItem[0]
+            except Exception as e:
+                printExc()
+                errorMsg = _('Load of the Virtual Keyboard layout "%s" failed due to the following error: "%s"') % (vkLayoutItem[0], str(e))
             self.session.open(MessageBox, errorMsg, type=MessageBox.TYPE_ERROR, timeout=5)
 
     def setVKLayout(self, layout=None):
