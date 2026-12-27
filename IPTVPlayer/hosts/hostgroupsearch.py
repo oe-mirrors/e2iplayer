@@ -129,7 +129,7 @@ class GroupSearch(CBaseHostClass):
         for hostName in state['hosts']:
             for entry in state['found'].get(hostName, []):
                 self.addDir({'name': 'category', 'category': 'open_host', 'entry': len(self.entries), 'title': '%s (%d)' % (entry['title'], entry['count']),
-                             'desc': '\n'.join(entry['titles']), 'icon': 'file://' + GetIconDir('PlayerSelector/%s135.png' % entry['name'])})
+                             'desc': '\n'.join(entry['titles']), 'icon': 'file://' + GetIconDir('PlayerSelector/%s180.png' % entry['name'])})
                 self.entries.append(entry)
         summary = _('%d of %d hosts asked, %d with results') % (state['asked'], len(state['hosts']), len(state['found']))
         if state['late']:

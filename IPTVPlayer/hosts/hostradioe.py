@@ -78,7 +78,7 @@ class RadioECtWs(GenericFolderWatchedScraperMixin, CBaseHostClass):
         CBaseHostClass.__init__(self, {"history": "radioe.ct.ws", "cookie": "radioe.ct.ws.cookie"})
         self.USER_AGENT = self.cm.getDefaultUserAgent('chrome')
         self.MAIN_URL = gettytul()
-        self.DEFAULT_ICON_URL = "https://raw.githubusercontent.com/oe-mirrors/e2iplayer/python3/IPTVPlayer/icons/PlayerSelector/radioe135.png"
+        self.DEFAULT_ICON_URL = "https://raw.githubusercontent.com/oe-mirrors/e2iplayer/python3/IPTVPlayer/icons/PlayerSelector/radioe180.png"
         self.DEFAULT_ICON = self.DEFAULT_ICON_URL
         self.API_STATIONS = API_STATIONS_URL
         self.API_CATEGORIES = API_CATEGORIES_URL

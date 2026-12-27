@@ -115,7 +115,7 @@ class LuxVeritatisPL(GenericFolderWatchedScraperMixin, CBaseHostClass):
     ###################################################
     def listMainMenu(self, cItem):
         printDBG("LuxVeritatisPL.listMainMenu")
-        MAIN_CAT_TAB = [{"category": "tv_trwam", "title": "TV Trwam", "url": TRWAM_URL, "icon": "file://" + GetIconDir("PlayerSelector/luxveritatis135.png")},
+        MAIN_CAT_TAB = [{"category": "tv_trwam", "title": "TV Trwam", "url": TRWAM_URL, "icon": "file://" + GetIconDir("PlayerSelector/luxveritatis180.png")},
                         {"category": "radio", "title": "Radio Maryja", "url": RADIO_URL}] + self.searchItems()
         self.listsTab(MAIN_CAT_TAB, cItem)
 
@@ -217,7 +217,7 @@ class LuxVeritatisPL(GenericFolderWatchedScraperMixin, CBaseHostClass):
 
     def listTVTrwam(self, cItem):
         printDBG("LuxVeritatisPL.listTVTrwam")
-        icon = "file://" + GetIconDir("PlayerSelector/luxveritatis135.png")
+        icon = "file://" + GetIconDir("PlayerSelector/luxveritatis180.png")
         self.addVideo({"name": "category", "good_for_fav": True, "title": "TV Trwam - %s" % _("Live"), "url": TRWAM_URL + "na-zywo", "codename": TRWAM_CHANNEL,
                        "live": True, "icon": icon, "desc": TRWAM_URL})
         for category, title in (("trwam_days", _("Catch-up")), ("trwam_series", _("Shows"))):

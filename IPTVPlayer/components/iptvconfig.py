@@ -241,7 +241,19 @@ def _defaultIconsSize():
     return "100"
 
 
-config.plugins.iptvplayer.IconsSize = ConfigSelection(default=_defaultIconsSize(), choices=[("100", "100x100"), ("120", "120x120"), ("135", "135x135")])
+def _iconsSizeChoices():
+    # the icon files are 180x180 and scaled down; 160 and 180 leave only one row on an HD screen
+    sizes = ["100", "120", "135"]
+    try:
+        from enigma import getDesktop
+        if getDesktop(0).size().width() >= 1920:
+            sizes += ["160", "180"]
+    except Exception:
+        printExc()
+    return [(size, "%sx%s" % (size, size)) for size in sizes]
+
+
+config.plugins.iptvplayer.IconsSize = ConfigSelection(default=_defaultIconsSize(), choices=_iconsSizeChoices())
 # icon grid (native and older): a count that does not fit shrinks the cells (native) or is cut to the screen (older)
 config.plugins.iptvplayer.numOfRow = ConfigSelection(default="0", choices=[(str(n), str(n)) for n in range(1, 7)] + [("0", "auto")])
 config.plugins.iptvplayer.numOfCol = ConfigSelection(default="0", choices=[(str(n), str(n)) for n in range(1, 13)] + [("0", "auto")])

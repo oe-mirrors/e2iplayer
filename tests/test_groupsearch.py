@@ -13,7 +13,7 @@ def test_listed_in_userdefined():
 
 
 def test_icons_exist():
-    paths = ['icons/logos/groupsearchlogo.png'] + ['icons/PlayerSelector/groupsearch%d.png' % size for size in (100, 120, 135)]
+    paths = ['icons/logos/groupsearchlogo.png'] + ['icons/PlayerSelector/groupsearch180.png']
     for path in paths:
         assert os.path.isfile(os.path.join(ROOT, path)), path
 

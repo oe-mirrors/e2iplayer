@@ -41,6 +41,5 @@ def test_torrent_hosts_exist():
 
 
 def test_torrent_group_icons_exist():
-    for size in (100, 120, 135):
-        assert os.path.isfile(os.path.join(ROOT, 'icons', 'PlayerSelector', 'groups', 'torrent%d.png' % size))
+    assert os.path.isfile(os.path.join(ROOT, 'icons', 'PlayerSelector', 'groups', 'torrent180.png'))
     assert os.path.isfile(os.path.join(ROOT, 'icons', 'logos', 'groups', 'torrentlogo.png'))

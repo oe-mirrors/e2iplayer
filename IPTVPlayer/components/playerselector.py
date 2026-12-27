@@ -86,9 +86,9 @@ def _getSearchResultsHeight(numItems):
     return min(height, 660)
 
 
-# icon-grid cell templates (100/120/135 marker sizes for the 3 IconsSize
-# settings) - identical at every resolution tier since the marker-frame
-# PNG (marker/marker145/165/180.png, loaded via setSelectionPixmap())
+# icon-grid cell templates (one mode per IconsSize setting, the icon files are
+# 180x180 and scaled to it) - identical at every resolution tier since the marker-frame
+# PNG (marker/marker145/165/180/205/225.png, loaded via setSelectionPixmap())
 # isn't auto-scaled by resolution=, so the cell size has to stay a true
 # fixed pixel size regardless of tier (see the HD/FHD/WQHD skin strings
 # below). Shared by both grid screens that use this exact cell shape
@@ -102,7 +102,7 @@ def _getSearchResultsHeight(numItems):
 # which eListboxPythonMultiContent reads as a row-data colour index
 # (IndexError on every repaint).
 _GRID_TEMPLATES = """<templates>
-                        <template name="Default" fonts="Regular;19,Regular;22,Regular;25">
+                        <template name="Default" fonts="Regular;19,Regular;22,Regular;25,Regular;30,Regular;34">
                             <mode name="default" itemHeight="145" itemWidth="145">
                                 <pixmap index="0" position="22,22" size="100,100" alpha="blend" scale="centerScaled" />
                                 <text index="4" position="24,72" size="98,50" font="0" horizontalAlignment="center" verticalAlignment="bottom" wrap="wrap" foregroundColor="#000000" foregroundColorSelected="#000000" />
@@ -117,6 +117,16 @@ _GRID_TEMPLATES = """<templates>
                                 <pixmap index="0" position="22,22" size="135,135" alpha="blend" scale="centerScaled" />
                                 <text index="4" position="24,93" size="133,64" font="2" horizontalAlignment="center" verticalAlignment="bottom" wrap="wrap" foregroundColor="#000000" foregroundColorSelected="#000000" />
                                 <text index="4" position="22,91" size="135,64" font="2" horizontalAlignment="center" verticalAlignment="bottom" wrap="wrap" foregroundColor="#ffffff" foregroundColorSelected="#ffffff" />
+                            </mode>
+                            <mode name="160" itemHeight="205" itemWidth="205">
+                                <pixmap index="0" position="22,22" size="160,160" alpha="blend" scale="centerScaled" />
+                                <text index="4" position="24,109" size="158,75" font="3" horizontalAlignment="center" verticalAlignment="bottom" wrap="wrap" foregroundColor="#000000" foregroundColorSelected="#000000" />
+                                <text index="4" position="22,107" size="160,75" font="3" horizontalAlignment="center" verticalAlignment="bottom" wrap="wrap" foregroundColor="#ffffff" foregroundColorSelected="#ffffff" />
+                            </mode>
+                            <mode name="180" itemHeight="225" itemWidth="225">
+                                <pixmap index="0" position="22,22" size="180,180" alpha="blend" scale="centerScaled" />
+                                <text index="4" position="24,119" size="178,85" font="4" horizontalAlignment="center" verticalAlignment="bottom" wrap="wrap" foregroundColor="#000000" foregroundColorSelected="#000000" />
+                                <text index="4" position="22,117" size="180,85" font="4" horizontalAlignment="center" verticalAlignment="bottom" wrap="wrap" foregroundColor="#ffffff" foregroundColorSelected="#ffffff" />
                             </mode>
                         </template>
                     </templates>"""
@@ -183,8 +193,8 @@ def _gridRowsCols():
 
 
 def _gridNaturalCell(iconSize):
-    # the cell of an IconsSize mode of _GRID_TEMPLATES: 145/165/180
-    return (iconSize if iconSize in (100, 120, 135) else 100) + 45
+    # the cell of an IconsSize mode of _GRID_TEMPLATES: 145/165/180/205/225
+    return (iconSize if iconSize in (100, 120, 135, 160, 180) else 100) + 45
 
 
 def _gridLayout(tier, miniTv, iconSize):
@@ -351,7 +361,8 @@ def _buildListModeSkin():
     return _buildPlayerSelectorSkin({tier: _listModeWidget(tier, miniTv) for tier in _PLAYER_SELECTOR_GRID_GEOM}, miniTv)
 
 
-def _getPlayerSelectorIcon(key, iconSize):
+def _getPlayerSelectorIcon(key):
+    # one file per icon, 180x180: the grids scale it to "Service icon size"
     # group icons (flags/categories - PREDEFINED_GROUPS in
     # iptvhostgroups.py, plus "all"/"config") live in their own
     # PlayerSelector/groups/ subfolder, separate from the much larger set
@@ -359,11 +370,11 @@ def _getPlayerSelectorIcon(key, iconSize):
     # than hardcoding the group key list here (which would need a new
     # import/dependency on iptvhostgroups.py) - a given key only ever
     # exists in one of the two locations, never both
-    icon = GetIconDir('PlayerSelector/groups/%s%i.png' % (key, iconSize))
+    icon = GetIconDir('PlayerSelector/groups/%s180.png' % key)
     if not isfile(icon):
-        icon = GetIconDir('PlayerSelector/%s%i.png' % (key, iconSize))
+        icon = GetIconDir('PlayerSelector/%s180.png' % key)
     if not isfile(icon):
-        icon = GetIconDir('PlayerSelector/groups/comming-soon.%i.png' % iconSize)
+        icon = GetIconDir('PlayerSelector/groups/comming-soon.180.png')
     return icon
 
 
@@ -558,7 +569,7 @@ class PlayerSelectorHostList(IPTVHostSearchResultList):
     # PlayerSelectorWidget's "List view" mode - reuses
     # IPTVHostSearchResultList's sizing and icons/logos/<key>logo.png
     # lookup as-is (same visual language as the search results list),
-    # rather than the PlayerSelector/<key><iconSize>.png grid icons
+    # rather than the PlayerSelector/<key>180.png grid icons
     # PlayerSelectorWidget's grid mode uses. buildEntry()/onCreate() are
     # deliberately NOT overridden here - inheriting them unchanged from
     # IPTVHostSearchResultList (the exact class the search results/select
@@ -673,7 +684,7 @@ class _PlayerSelectorListMode:
         # Python via buildEntry() - it has no skin-defined <templates>
         # modes to switch between, unlike the grid's zoom-level styles
         if not self.listMode:
-            self["grid"].setStyle(str(self.iconSize) if self.iconSize in [120, 135] else "default")
+            self["grid"].setStyle(str(self.iconSize) if self.iconSize in (120, 135, 160, 180) else "default")
         self.setSelectionImage("")
         if self.currList and self.lastSelection and self.lastSelection < self.numOfItems:
             self["grid"].setCurrentIndex(self.lastSelection)
@@ -893,9 +904,9 @@ class _PlayerSelectorListMode:
         TextMSG += ", ".join(('stein17', 'and others'))
         self.session.open(MessageBox, TextMSG, type=MessageBox.TYPE_INFO)
 
-    def _loadIcon(self, key, iconSize):
+    def _loadIcon(self, key):
         # Enigma2 keeps 256 pictures: a longer list would push out all others (this screen holds its icons itself)
-        return LoadPixmap(self._itemIcon(key, iconSize), cached=self.numOfItems <= 200)
+        return LoadPixmap(self._itemIcon(key), cached=self.numOfItems <= 200)
 
     def _isLockedItem(self, item):
         # the entries after the groups of the group list, they stay there (numOfLockedItems)
@@ -1109,8 +1120,8 @@ class _PlayerSelectorListMode:
             return 'folder'
         return key
 
-    def _itemIcon(self, key, iconSize):
-        return _getPlayerSelectorIcon(self._itemIconKey(key), iconSize)
+    def _itemIcon(self, key):
+        return _getPlayerSelectorIcon(self._itemIconKey(key))
 
     def _itemLabel(self, key):
         # the text over a grid icon: an own folder's name while it shows the plain folder icon (the group
@@ -1458,15 +1469,15 @@ if GRIDSUPPORT:
             self.lastSelection = PlayerSelectorWidget.LAST_SELECTION.get(self.lastSelectionKey, 0)
 
             # load icons
-            self.pixmapList = [self._loadIcon(item[1], self.iconSize) for item in self.currList]
+            self.pixmapList = [self._loadIcon(item[1]) for item in self.currList]
 
             # grid content geometry (statustext/categorytext/grid position,
             # <templates> pixel sizes) is deliberately NOT auto-scaled and
             # NOT part of skinchrome: the marker-frame PNGs
-            # (marker/marker145/165/180.png) are loaded via
+            # (marker/marker145/165/180/205/225.png) are loaded via
             # setSelectionPixmap(), which Enigma2 does not auto-scale like
             # declared skin widgets, so the grid's cell size must stay a
-            # true fixed pixel size (145/165/180, tied to the IconsSize
+            # true fixed pixel size (145 to 225, tied to the IconsSize
             # setting) at every tier - a higher resolution fits more
             # same-sized cells rather than fewer, bigger ones. Only the
             # chrome (header/footer) actually scales linearly per tier.
@@ -1712,7 +1723,7 @@ if GRIDSUPPORT:
             self.pixmapList = []
             self.iconPaths = []  # the LCD shows the logo of the marked result
             for item in self.options:
-                icon = _getPlayerSelectorIcon(item.description, self.iconSize)
+                icon = _getPlayerSelectorIcon(item.description)
                 self.pixmapList.append(LoadPixmap(icon))
                 self.iconPaths.append(icon)
 
@@ -1779,7 +1790,7 @@ if GRIDSUPPORT:
 
         def layoutFinished(self):
             self.updateIcons()
-            self["grid"].setStyle(str(self.iconSize) if self.iconSize in [120, 135] else "default")
+            self["grid"].setStyle(str(self.iconSize) if self.iconSize in (120, 135, 160, 180) else "default")
             # same active-cell marker frame PlayerSelectorWidget's own grid
             # mode uses (plain backgroundColorSelected on its own is barely
             # visible) - no reordering here, so only ever the "not picked
@@ -2105,7 +2116,7 @@ else:
             labelFont = max(16, int(coverHeight * 0.19))
             for y in range(1, numOfRow + 1):
                 for x in range(1, numOfCol + 1):
-                    skinCoverLine = """<widget name="cover_%s%s" zPosition="4" position="%d,%d" size="%d,%d" transparent="1" alphatest="blend" />""" % (x, y,
+                    skinCoverLine = """<widget name="cover_%s%s" zPosition="4" position="%d,%d" size="%d,%d" scale="1" transparent="1" alphatest="blend" />""" % (x, y,
                         (gridOffsetX + tmpX * (x - 1)),  # pos X image
                         (offsetCoverY + tmpY * (y - 1)),  # pos Y image
                         coverWidth,
@@ -2297,7 +2308,7 @@ else:
 
         def _getPixmap(self, idx):
             if self.pixmapList[idx] is None:
-                self.pixmapList[idx] = self._loadIcon(self.currList[idx][1], self.IconsSize)
+                self.pixmapList[idx] = self._loadIcon(self.currList[idx][1])
             return self.pixmapList[idx]
 
         def updateIconsList(self, rangeList):
