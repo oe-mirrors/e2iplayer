@@ -14,7 +14,7 @@
 	<widget name="cover" zPosition="2" position="55,280" size="260,380" alphatest="blend" borderWidth="2" borderColor="black" backgroundColor="white"/>
 	<widget name="playerlogo" zPosition="4" position="115,220" size="120,40" alphatest="blend"/>
 	<ePixmap position="35,110" zPosition="4" size="1850,2" pixmap="/usr/lib/enigma2/python/Plugins/Extensions/IPTVPlayer/skins/Halidri_Left_1080p2/icons/line2.png" transparent="1"/>
-	<ePixmap position="35,815" zPosition="4" size="1850,2" pixmap="/usr/lib/enigma2/python/Plugins/Extensions/IPTVPlayer/skins/Halidri_Left_1080p2/icons/line2.png" transparent="1"/>
+	<widget name="separator" position="35,815" zPosition="4" size="1850,2" pixmap="/usr/lib/enigma2/python/Plugins/Extensions/IPTVPlayer/skins/Halidri_Left_1080p2/icons/line2.png" transparent="1"/>
 	<ePixmap position="46,270" zPosition="4" size="260,2" pixmap="/usr/lib/enigma2/python/Plugins/Extensions/IPTVPlayer/skins/Halidri_Left_1080p2/icons/line2.png" transparent="1"/>
 	<ePixmap position="46,648" zPosition="4" size="260,2" pixmap="/usr/lib/enigma2/python/Plugins/Extensions/IPTVPlayer/skins/Halidri_Left_1080p2/icons/line2.png" transparent="1"/>
 	<widget name="sequencer" position="234,43" zPosition="6" size="979,385" font="Regular;160" halign="center" valign="center" transparent="1" backgroundColor="black"/>

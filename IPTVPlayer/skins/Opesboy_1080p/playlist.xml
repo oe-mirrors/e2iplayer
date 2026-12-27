@@ -16,4 +16,6 @@
 	<widget name="cover" zPosition="1" position="847,215" size="387,560" alphatest="blend" borderWidth="7" borderColor="#bbff"/>
 	<widget name="playerlogo" zPosition="4" position="970,90" size="120,120" alphatest="blend"/>
 	<ePixmap pixmap="/usr/lib/enigma2/python/Plugins/Extensions/IPTVPlayer/skins/Opesboy_1080p/icons/back-iptv4.png" position="0,0" size="1920,1080" zPosition="-1" alphatest="on" transparent="0"/>
+	<widget name="statustext" position="35,414" zPosition="3" size="650,220" font="Regular;28" halign="center" valign="center" backgroundColor="background" foregroundColor="#FFFFFF" transparent="1"/>
+	<widget name="sequencer" position="25,100" zPosition="6" size="670,848" font="Regular;160" halign="center" valign="center" backgroundColor="background" foregroundColor="#FFFFFF" transparent="1"/>
 </screen>

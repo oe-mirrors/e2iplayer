@@ -1,7 +1,7 @@
 <screen size="1286,722" title="E2iPlayer" flags="wfNoBorder" position="center,center" transparent="0">
 
 	<!-- Uhrzeit & Datum ausgeblendet -->
-	<widget name="headertext" position="1400,17" zPosition="1" size="976,33" font="Regular;25" transparent="1" valign="center" backgroundColor="#191919" foregroundColor="#8D8C86" halign="left"/>
+	<widget name="headertext" position="30,4" zPosition="1" size="930,29" font="Regular;22" transparent="1" valign="center" backgroundColor="#191919" foregroundColor="#8D8C86" halign="left"/>
 	<widget name="statustext" position="84,234" zPosition="1" size="456,103" font="Regular;20" halign="center" valign="center" transparent="1" backgroundColor="#191919"/>
 
 	<widget name="list"

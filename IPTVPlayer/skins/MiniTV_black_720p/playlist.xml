@@ -35,7 +35,7 @@
 	<widget name="spinner_4" zPosition="1" position="509,330" size="24,24" transparent="1" alphatest="blend"/>
 	<ePixmap pixmap="/usr/lib/enigma2/python/Plugins/Extensions/IPTVPlayer/icons/HD/smallshadowline.png" position="0,75" size="800,2" zPosition="2"/>
 	<ePixmap pixmap="/usr/lib/enigma2/python/Plugins/Extensions/IPTVPlayer/icons/HD/smallshadowline.png" position="0,675" size="1280,2" zPosition="2"/>
-	<ePixmap pixmap="/usr/lib/enigma2/python/Plugins/Extensions/IPTVPlayer/icons/HD/smallshadowline.png" position="0,390" size="800,2" zPosition="1"/>
+	<widget name="separator" pixmap="/usr/lib/enigma2/python/Plugins/Extensions/IPTVPlayer/icons/HD/smallshadowline.png" position="0,400" size="800,2" zPosition="1"/>
 	<eLabel name="BG_Title" position="0,0" size="1280,40" backgroundColor="#00000000" zPosition="-1"/>
 	<eLabel name="BG_Buttons" position="0,675" size="1280,45" backgroundColor="#00000000" zPosition="-1"/>
 </screen>

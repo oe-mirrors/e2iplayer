@@ -511,6 +511,13 @@ class E2iPlayerWidget(Screen):
             for key, text in (("key_red", _("Close")), ("key_green", _("Download")), ("key_yellow", _("Refresh")), ("key_blue", _("More"))):
                 isNamed = customSkinXml and re.search(r"""<widget\b[^>]*\sname\s*=\s*["']%s["']""" % key, customSkinXml)
                 self[key] = Label(text) if isNamed else StaticText(text)
+            # name="separator": the line between list and description, moved with the poster grid - a picture
+            # (pixmap="...") or a plain line (backgroundColor="...")
+            separator = re.search(r"""<widget\b[^>]*\sname\s*=\s*["']separator["'][^>]*>""", customSkinXml)
+            if separator:
+                self["separator"] = Cover3() if "pixmap" in separator.group(0) else Label()
+        # a playlist.xml without that line may have a frame painted around the list: its grid keeps the list's size
+        self._gridMayGrow = not customSkinXml or "separator" in self
         # menu_pressed() is always bound in self["actions"] below and does
         # something real (per-item context menu) distinct from "Mehr"/blue
         # - needs its own StaticText for the footer's ConditionalShowHide.
@@ -835,6 +842,8 @@ class E2iPlayerWidget(Screen):
         self._autoLinkVideoKey = ''
         self._autoLinkCurrent = None
         self._autoLinkQuietPlayer = False
+        # the links on offer are torrents (or the files of one): chosen by hand, see _isAutoLinkChoice()
+        self._torrentLinks = False
         # keys of the mirrors chosen / failed to resolve since the host was opened (the
         # list is fetched anew each time): the picker shows them with a check badge and
         # dimmed text / red with the error badge. Cleared in loadHost(). See _linkMarkKeys().
@@ -2174,7 +2183,8 @@ class E2iPlayerWidget(Screen):
     def _onListModeChanged(self, grid):
         # poster grid on / off: the arrow keys and - with the built-in skin - the grid also takes the cover's
         # place on the left and part of the description below (with the line between them); another skin keeps
-        # its cover box, only a description right below the list gives the grid the same share of its height
+        # its cover box, only a description right below the list gives the grid the same share of its height (a
+        # playlist.xml only with a "separator" line)
         self["gridActions"].setEnabled(grid)
         if grid and self._usingBuiltinSkin:
             self["cover"].hide()
@@ -2221,16 +2231,20 @@ class E2iPlayerWidget(Screen):
 
     def _growGridIntoConsole(self, grid):
         # another skin: the poster grid takes GRID_CONSOLE_SHARE of a description box right below the list (one
-        # poster row more in e.g. MetrixHD); the cover box and every other widget stay where the skin put them
+        # poster row more in e.g. MetrixHD) and the "separator" line between them moves along; the cover box and
+        # every other widget stay where the skin put them
+        if not self._gridMayGrow:
+            return
         try:
             listInstance = self["list"].instance
             consoleInstance = self["console"].instance
+            separatorInstance = self["separator"].instance if "separator" in self else None
             if listInstance is None or consoleInstance is None:
                 return
             if self._gridGeometry is None:
                 self._gridGeometry = [(widget.position().x(), widget.position().y(),
                                        widget.size().width(), widget.size().height())
-                                      for widget in (listInstance, consoleInstance)]
+                                      for widget in (listInstance, consoleInstance, separatorInstance) if widget is not None]
             listGeo, consoleGeo = self._gridGeometry[0], self._gridGeometry[1]
             if not self._consoleBelowList(listGeo, consoleGeo):
                 return
@@ -2240,6 +2254,9 @@ class E2iPlayerWidget(Screen):
             listInstance.resize(eSize(w, h + extra))
             consoleInstance.move(ePoint(consoleX, consoleY + extra))
             consoleInstance.resize(eSize(consoleW, consoleH - extra))
+            if separatorInstance is not None:
+                lineX, lineY = self._gridGeometry[2][:2]
+                separatorInstance.move(ePoint(lineX, lineY + extra))
             self._gridConsoleShortened = bool(extra)
         except Exception:
             printExc()
@@ -3012,8 +3029,9 @@ class E2iPlayerWidget(Screen):
         self.selectLinkForCurrVideo(linkList, parentKey)
 
     def _isAutoLinkChoice(self):
-        # links are chosen without the "Select link" list: the option, or the autoplay sequencer
-        return config.plugins.iptvplayer.auto_select_link.value or self.autoPlaySeqStarted
+        # links are chosen without the "Select link" list: the option (not for torrents: their names tell more
+        # than a quality - release, size, seeds), or the autoplay sequencer
+        return (config.plugins.iptvplayer.auto_select_link.value and not self._torrentLinks) or self.autoPlaySeqStarted
 
     def _isLinkFailed(self, link):
         return link.failed or not self._failedLinkUrls.isdisjoint(self._linkMarkKeys(link))
@@ -3651,6 +3669,7 @@ class E2iPlayerWidget(Screen):
         # mirror list (not the quality list of a resolved mirror): a new choice, a run before is over
         mirrorLevel = not parentLinkKey
         if mirrorLevel:
+            self._torrentLinks = any(linkpicker.isTorrentUrl(link.url) for link in links)
             self._autoLinkQueue = []
             self._autoLinkCurrent = None
             self._playLinkMirror = ''
@@ -3687,6 +3706,8 @@ class E2iPlayerWidget(Screen):
         self._currentLinkOptions = links
         if allowAuto:
             preferred = config.plugins.iptvplayer.preferred_quality.value
+            if self._torrentLinks and not self.autoPlaySeqStarted:
+                preferred = ''
             if self._isAutoLinkChoice():
                 # the sequencer never asks either; a mirror that fails to resolve or to play hands over to the next one
                 queue = linkpicker.autoOrder(links, preferred, self._isLinkFailed)

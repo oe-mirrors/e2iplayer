@@ -17,4 +17,5 @@
 	<widget name="cover" zPosition="1" position="1100,90" size="600,400" alphatest="blend"/>
 	<widget name="playerlogo" zPosition="1" position="1720,700" size="120,60" alphatest="blend"/>
 	<ePixmap pixmap="/usr/lib/enigma2/python/Plugins/Extensions/IPTVPlayer/skins/ViXBMC_1080p/icons/back-iptv4.png" position="0,0" size="1920,1080" zPosition="-1" alphatest="on" transparent="0"/>
+	<widget name="sequencer" position="77,100" zPosition="6" size="804,848" font="Regular;160" halign="center" valign="center" backgroundColor="background" foregroundColor="#FFFFFF" transparent="1"/>
 </screen>

@@ -13,7 +13,7 @@
 	<widget name="console" position="6,458" zPosition="1" size="1224,189" font="Regular; 18" transparent="1" backgroundColor="background" foregroundColor="#32CD32"/>
 	<widget name="cover" zPosition="2" position="5,72" size="224,336" alphatest="blend" borderWidth="2" borderColor="white" backgroundColor="black"/>
 	<widget name="playerlogo" zPosition="4" position="1108,6" size="120,40" alphatest="blend"/>
-	<ePixmap zPosition="4" position="8,452" size="1224,2" pixmap="/usr/lib/enigma2/python/Plugins/Extensions/IPTVPlayer/skins/Rafalcoo_720p/icons/line.png" transparent="1"/>
+	<widget name="separator" zPosition="4" position="8,452" size="1224,2" pixmap="/usr/lib/enigma2/python/Plugins/Extensions/IPTVPlayer/skins/Rafalcoo_720p/icons/line.png" transparent="1"/>
 	<widget name="sequencer" position="222,73" zPosition="6" size="1000,368" font="Regular;128" halign="center" valign="center" transparent="1" backgroundColor="black"/>
 	<widget name="spinner" zPosition="2" position="551,240" size="16,16" transparent="1" alphatest="blend"/>
 	<widget name="spinner_1" zPosition="1" position="551,240" size="16,16" transparent="1" alphatest="blend"/>

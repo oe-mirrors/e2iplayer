@@ -16,4 +16,6 @@
 	<widget name="cover" zPosition="2" position="532,402" size="326,510" alphatest="blend"/>
 	<widget name="playerlogo" zPosition="9" position="1000,333" size="120,40" alphatest="blend"/>
 	<ePixmap pixmap="/usr/lib/enigma2/python/Plugins/Extensions/IPTVPlayer/skins/Sky_1080p/icons/back-iptv4.png" position="0,0" size="1920,1080" zPosition="-1" alphatest="on" transparent="0"/>
+	<widget name="statustext" position="53,560" zPosition="3" size="446,220" font="Regular;28" halign="center" valign="center" backgroundColor="background" foregroundColor="#FFFFFF" transparent="1"/>
+	<widget name="sequencer" position="43,348" zPosition="6" size="466,644" font="Regular;160" halign="center" valign="center" backgroundColor="background" foregroundColor="#FFFFFF" transparent="1"/>
 </screen>

@@ -147,3 +147,25 @@ def test_prepared_picture_is_reused_and_old_ones_go(backdrop, monkeypatch):
         os.utime(path, (idx, idx))
     backdrop._prune(backdrop.BACKDROP_KEEP)
     assert len([n for n in os.listdir(str(backdrop.tmp)) if n.startswith('backdrop_')]) == backdrop.BACKDROP_KEEP
+
+
+def test_only_online_never_takes_the_hosts_picture(backdrop):
+    backdrop.setting.value = 'only_online'
+    host = {'url': 'a', 'backdrop': 'https://host/item.jpg'}
+    # nothing sure found: no picture rather than the host's
+    assert backdrop.backdropUrl(host, [{'backdrop': 'https://host/info.jpg'}]) == ''
+    assert backdrop.calls == []
+    # by the IMDb id
+    assert backdrop.backdropUrl(dict(host, meta_type='movie', meta_imdb='tt0172495'), []) == 'https://img/backdrop.jpg'
+
+
+def test_only_online_looks_up_an_item_without_an_info_query(backdrop):
+    item = {'url': 'a', 'backdrop': 'https://host/item.jpg', 'meta_type': 'movie', 'meta_title': 'Gladiator', 'meta_year': '2000'}
+    backdrop.moviemeta.found[('movie', 'Gladiator', '2000')] = {'imdb_id': 'tt0172495', 'info': {'year': '2000'}}
+    backdrop.setting.value = 'only_online'
+    assert backdrop.backdropUrl(item, []) == 'https://img/backdrop.jpg'
+    # a title alone finds namesakes
+    assert backdrop.backdropUrl(dict(item, meta_year=''), []) == ''
+    # the other settings ask nothing on their own
+    backdrop.setting.value = 'online'
+    assert backdrop.backdropUrl(dict(item, backdrop=''), []) == ''

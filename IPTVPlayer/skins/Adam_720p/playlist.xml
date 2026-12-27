@@ -27,6 +27,6 @@
 	<widget source="key_blue" render="Label" position="245,638" size="150,27" zPosition="1" font="Regular;22" halign="left" backgroundColor="#191919" transparent="1" foregroundColor="white" shadowColor="black" shadowOffset="-1,-1"/>
 	<eLabel position="407,66" size="2,604" transparent="0" zPosition="5" backgroundColor="#666666"/>
 	<eLabel position="2,63" size="1199,2" transparent="0" zPosition="5" backgroundColor="#666666"/>
-	<eLabel position="408,501" size="792,2" transparent="0" zPosition="5" backgroundColor="#666666"/>
+	<widget name="separator" position="408,501" size="792,2" transparent="0" zPosition="5" backgroundColor="#666666"/>
 	<eLabel position="2,594" size="405,2" transparent="0" zPosition="5" backgroundColor="#666666"/>
 </screen>

@@ -83,6 +83,12 @@ def pickByQuality(links, preferred):
     return None
 
 
+def isTorrentUrl(url):
+    # a magnet link or a .torrent file
+    url = str(url or '').lower()
+    return url.startswith('magnet:') or url.split('?', 1)[0].split('#', 1)[0].endswith('.torrent')
+
+
 def isTrailer(link):
     return 'trailer' in (link.name or '').lower()
 

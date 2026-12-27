@@ -113,3 +113,11 @@ def test_auto_order_skips_failed_unless_all_failed():
     assert _names(lp.autoOrder(links, "", lambda link: link.failed)) == ["B", "C"]
     allFailed = [Link("A", failed=True), Link("B", failed=True)]
     assert _names(lp.autoOrder(allFailed, "", lambda link: link.failed)) == ["A", "B"]
+
+
+def test_torrent_urls():
+    assert lp.isTorrentUrl("magnet:?xt=urn:btih:0123456789abcdef")
+    assert lp.isTorrentUrl("https://site.example/file/Movie.1080p.torrent?key=1")
+    assert not lp.isTorrentUrl("https://torrent.example/embed/123")
+    assert not lp.isTorrentUrl("https://www.youtube.com/watch?v=abc")
+    assert not lp.isTorrentUrl(None)

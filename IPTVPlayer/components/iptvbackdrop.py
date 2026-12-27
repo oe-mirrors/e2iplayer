@@ -32,7 +32,7 @@ BACKDROP_DIR = 'backdrops'
 
 
 def backdropMode():
-    # 'off', 'host' (only the host's picture) or 'online' (else the metadata services)
+    # 'off', 'host' (only the host's picture), 'online' (else the metadata services) or 'only_online'
     try:
         return config.plugins.iptvplayer.backdrop.value
     except Exception:
@@ -58,14 +58,15 @@ def backdropUrl(cItem, hostItems=None):
     mode = backdropMode()
     if mode == 'off':
         return ''
-    for item in list(hostItems or []) + [cItem]:
-        url = _hostBackdrop(item)
-        if url:
-            return url
-    if mode != 'online' or not isinstance(cItem, dict):
+    if mode != 'only_online':
+        for item in list(hostItems or []) + [cItem]:
+            url = _hostBackdrop(item)
+            if url:
+                return url
+    if mode not in ('online', 'only_online') or not isinstance(cItem, dict):
         return ''
     try:
-        mediaType, imdbId = matchedTitle(cItem)
+        mediaType, imdbId = matchedTitle(cItem, mode == 'only_online')
         if mediaType not in ('movie', 'tv') or not imdbId:
             return ''
         from Plugins.Extensions.IPTVPlayer.libs.moviemeta import getImage169
@@ -178,17 +179,21 @@ def _metaYear(meta):
     return int(year) if year.isdigit() else 0
 
 
-def matchedTitle(cItem):
+def matchedTitle(cItem, askItemMeta=False):
     # blocking (the lookups are cached by then): (media type, IMDb id) of the title the item's INFO page found,
     # ('', '') when that is not sure enough - then no backdrop rather than another title's picture (forum 25.11.:
     # "The Substitute" without a year showed a namesake series' backdrop)
     # - the host's own IMDb id of the item (meta_imdb)
     # - the lookup that answered on the INFO page (getInfoQuery): by an IMDb id, or by title AND year - the title
     #   it found must be within a year of the host's year (a title alone finds namesakes)
+    # - askItemMeta: no lookup on the INFO page (a host with its own details asks none) - the item's meta_type /
+    #   meta_title / meta_year are looked up now, under the same rule
     from Plugins.Extensions.IPTVPlayer.libs.moviemeta import getInfoQuery, getMeta
     if _isImdbId(cItem.get('meta_imdb', '')):
         return cItem.get('meta_type', ''), cItem['meta_imdb']
     query = getInfoQuery(cItem)
+    if not query and askItemMeta and cItem.get('meta_type') and cItem.get('meta_title'):
+        query = {'type': cItem['meta_type'], 'title': cItem['meta_title'], 'year': cItem.get('meta_year', '')}
     if not query:
         return '', ''
     mediaType = query.get('type', '')
