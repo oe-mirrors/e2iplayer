@@ -75,7 +75,7 @@ def lists():
     stub(BASE + '.tools.listselection', isMarked=lambda item: False)
     stub('Components.GUIComponent', GUIComponent=_GUIComponent)
     stub('Components.MultiContent', MultiContentEntryPixmapAlphaBlend=lambda **kwargs: kwargs['png'])
-    stub('enigma', eListboxPythonMultiContent=_Content, eListbox=object, gFont=lambda *a: a, RT_HALIGN_LEFT=1, RT_VALIGN_CENTER=2,
+    stub('enigma', eListboxPythonMultiContent=_Content, eListbox=object, eSize=_Size, gFont=lambda *a: a, RT_HALIGN_LEFT=1, RT_VALIGN_CENTER=2,
          getDesktop=lambda idx: types.SimpleNamespace(size=lambda: _Size(1920, 1080)), BT_SCALE=4)
     stub('Tools.LoadPixmap', LoadPixmap=lambda path, cached: path)
     stub('skin', parseColor=None)
@@ -95,6 +95,37 @@ def test_icon_box_follows_the_row_of_the_skin(lists):
     assert boxes == (48, 44, 2)
     widget.applyListFont()   # the settings were opened and closed
     assert (widget.l.itemHeight, widget.ICON_W, widget.ICON_Y) == boxes
+
+
+@pytest.mark.parametrize("height, rowHeight", [(680, None), (848, 44), (1130, 73), (350, 32), (384, 32), (853, 59)])
+@pytest.mark.parametrize("factor", [0.85, 1.0, 1.4])
+def test_whole_rows_only(lists, height, rowHeight, factor):
+    # the main list: no half row at the bottom, the list hardly gets lower and the rows hardly change
+    class Instance:
+        def __init__(self):
+            self.value = _Size(1000, height)
+
+        def size(self):
+            return self.value
+
+        def resize(self, size):
+            self.value = size
+
+    lists.skinchrome.listFontScale = lambda: factor
+    lists.skinchrome.listFont = lambda width=0: ("Regular", 28, int(round(40 * factor)), 0)
+    plain = lists.IPTVMainNavigatorList()
+    main = type('Main', (lists.IPTVMainNavigatorList,), {'WHOLE_ROWS': True})()
+    for widget in (plain, main):
+        widget.instance = Instance()
+        widget.skinAttributes = [('itemHeight', str(rowHeight))] if rowHeight else []
+        widget.applySkin(None, None)
+    row, listHeight = main.l.itemHeight, main.instance.size().height()
+    assert listHeight % row == 0 and height - row < listHeight <= height
+    wanted = (rowHeight or 40) * factor
+    assert abs(row - wanted) <= wanted / (2 * (height // wanted)) + 1
+    main.applyListFont()   # the settings were opened and closed: nothing shrinks further
+    assert (main.l.itemHeight, main.instance.size().height()) == (row, listHeight)
+    assert plain.instance.size().height() == height
 
 
 @pytest.mark.parametrize("name, privateData, icon", [

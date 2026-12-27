@@ -39,7 +39,7 @@ from Tools.LoadPixmap import LoadPixmap
 from Plugins.Extensions.IPTVPlayer.components.iptvlcd import listSummaryIfWanted
 from Tools.Directories import fileExists
 from Tools.NumericalTextInput import NumericalTextInput
-from enigma import eTimer, ePoint, eSize, gFont
+from enigma import eTimer, ePoint, eSize, gFont, getDesktop
 
 ####################################################
 #                   IPTV components
@@ -400,6 +400,15 @@ class E2iPlayerWidget(Screen):
             skinchrome.build_footer(self.HEIGHT, scale=1.0, iconBase=iconBase, keys=(), showMenu=True, showNav=False, showOk=False, showExit=False),
         )
 
+    @staticmethod
+    def _selectionPixmapForScreen(xml):
+        # Enigma2 scales a playlist.xml with a resolution="..." attribute, but never the picture of the selected row:
+        # "selbutton.png" -> "selbutton_1280.png" (the width of the screen) where the skin brings one
+        def replace(match):
+            path = "%s_%d.png" % (match.group(2), getDesktop(0).size().width())
+            return match.group(1) + path + '"' if fileExists(path) else match.group(0)
+        return re.sub(r"""(selectionPixmap\s*=\s*")([^"]+)\.png\"""", replace, xml)
+
     def __init__(self, session):
         printDBG("E2iPlayerWidget.__init__ desktop IPTV_VERSION[%s] %s\n" % (E2iPlayerWidget.IPTV_VERSION, GetShortSystemInfo()))
         self.session = session
@@ -419,7 +428,7 @@ class E2iPlayerWidget(Screen):
             if fileExists(path):
                 try:
                     with open(path, "r") as f:
-                        self.skin = f.read()
+                        self.skin = self._selectionPixmapForScreen(f.read())
                     self._usingBuiltinSkin = False
                     # without its comments: a commented-out widget declares nothing
                     customSkinXml = re.sub(r"<!--.*?-->", "", self.skin, flags=re.S)

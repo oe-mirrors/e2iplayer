@@ -11,7 +11,7 @@
 ###################################################
 # LOCAL import
 ###################################################
-from Plugins.Extensions.IPTVPlayer.tools.iptvtools import printExc, GetSkinsList, GetHostsList
+from Plugins.Extensions.IPTVPlayer.tools.iptvtools import printExc, GetSkinsList, GetMergedSkin, GetHostsList
 from Plugins.Extensions.IPTVPlayer import _
 ###################################################
 
@@ -254,6 +254,10 @@ config.plugins.iptvplayer.skinforceinternal = ConfigYesNo(default=False)
 # (on = our IPTVChoiceBoxWidget, off = native Enigma2 ChoiceBox)
 config.plugins.iptvplayer.skinforceallinternal = ConfigYesNo(default=False)
 config.plugins.iptvplayer.skin = ConfigSelection(default="", choices=GetSkinsList())
+# the setting still names the HD version of a skin that is one with its Full HD version now
+if GetMergedSkin(config.plugins.iptvplayer.skin.saved_value):
+    config.plugins.iptvplayer.skin.value = GetMergedSkin(config.plugins.iptvplayer.skin.saved_value)
+    config.plugins.iptvplayer.skin.save()
 config.plugins.iptvplayer.use_colors = ConfigYesNo(default=True)
 # clock/date in the app's own chrome header (E2iPlayerWidget,
 # PlayerSelectorWidget, IPTVFavouritesMainWidget) - not to be confused

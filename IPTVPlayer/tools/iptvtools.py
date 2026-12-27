@@ -1597,13 +1597,32 @@ def GetHostsOrderList(fileName="iptvplayerhostsorder"):
     return list
 
 
+# HD versions of list skins whose Full HD version scales itself to every resolution now
+MERGED_SKINS = {name + '_720p': name + '_1080p' for name in ('Adam', 'Joker', 'MiniTV_black', 'PiratesOfTheCaribbean', 'Rafalcoo')}
+
+
+def GetMergedSkin(name):
+    # the skin that took the place of a removed one, '' when name is still there or was never merged
+    if name in MERGED_SKINS and not os.path.isdir(GetSkinsDir(name)):
+        return MERGED_SKINS[name]
+    return ''
+
+
+def GetSkinTitle(name):
+    # "Halidri_Left_1080p2" -> "Halidri Left 2": the skins scale themselves, the resolution they were drawn for
+    # tells nothing
+    return re.sub(r'_(?:720|1080)p(\d*)$', r' \1', name).replace('_', ' ').strip()
+
+
 def GetSkinsList():
     printDBG('getSkinsList begin')
     skins = []
     SKINS_PATH = resolveFilename(SCOPE_PLUGINS, 'Extensions/IPTVPlayer/skins/')
     fileList = os.listdir(SKINS_PATH)
-    for filename in fileList:
-        skins.append((filename, filename))
+    titles = [GetSkinTitle(filename) for filename in fileList]
+    for filename, title in zip(fileList, titles):
+        # two folders with the same title (an older version copied by hand): their full names
+        skins.append((filename, title if titles.count(title) == 1 else filename))
     skins.sort()
     skins.insert(0, ("", _("Default")))
     printDBG('getSkinsList end')

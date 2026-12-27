@@ -20,7 +20,7 @@ from Plugins.Extensions.IPTVPlayer.tools.listselection import isMarked
 ###################################################
 from Components.GUIComponent import GUIComponent
 from Components.MultiContent import MultiContentEntryPixmapAlphaBlend
-from enigma import eListboxPythonMultiContent, eListbox, gFont, RT_HALIGN_LEFT, RT_VALIGN_CENTER, getDesktop, BT_SCALE
+from enigma import eListboxPythonMultiContent, eListbox, eSize, gFont, RT_HALIGN_LEFT, RT_VALIGN_CENTER, getDesktop, BT_SCALE
 from Tools.LoadPixmap import LoadPixmap
 from skin import parseColor
 ###################################################
@@ -157,6 +157,8 @@ class IPTVMainNavigatorList(IPTVListComponentBase):
         'INFO': 'InfoItem.png',  # an info / changelog row: image_type 'INFO'
         'CUSTOM': 'CustomItem.png',  # a tool row of a host (hostxxx site self-test): image_type 'CUSTOM'
     }
+    # True: no half row at the bottom, whatever height the skin gives the list (applyListFont / fitListHeight)
+    WHOLE_ROWS = False
 
     def __init__(self):
         IPTVListComponentBase.__init__(self)
@@ -172,41 +174,46 @@ class IPTVMainNavigatorList(IPTVListComponentBase):
         # the row height the screen's skin gives the list (itemHeight="..."), in real pixels: it wins over the one
         # set here (the main screen's 32 at 1280x720 = 48 at FHD), so it is the base of "List font size" then
         self.skinRowHeight = 0
+        # the height the skin gives the list
+        self.skinListHeight = 0
         self.applyListFont()
 
     def applySkin(self, desktop, parent):
         skinRow = any(attrib == 'itemHeight' for attrib, value in (self.skinAttributes or []))
         ret = IPTVListComponentBase.applySkin(self, desktop, parent)
-        if skinRow:
-            try:
+        try:
+            if self.instance is not None:
+                self.skinListHeight = self.instance.size().height()
+            if skinRow:
                 self.skinRowHeight = self.l.getItemSize().height()
-                if self.skinRowHeight > 0:
-                    self.applyListFont()
-            except Exception:
-                printExc()
+            if self.skinRowHeight > 0 or self.WHOLE_ROWS:
+                self.applyListFont()
+        except Exception:
+            printExc()
         return ret
+
+    def fitListHeight(self):
+        # WHOLE_ROWS: the pixels that are left below the last whole row are taken off the list
+        if self.WHOLE_ROWS and self.instance is not None and self.skinListHeight > self.font[2]:
+            self.instance.resize(eSize(self.instance.size().width(), self.skinListHeight // self.font[2] * self.font[2]))
 
     def applyListFont(self):
         # font and row height (skinchrome.listFont: the skin's "iptvlistitem" alias or the tier default, times
         # the "List font size" option) and everything sized from the row. Also called for a list that is
         # already on screen when the settings were closed (E2iPlayerWidget.configCallback).
         self.font = skinchrome.listFont(self.screenwidth)
+        rowH = self.font[2]
+        factor = skinchrome.listFontScale()
         if self.skinRowHeight > 0:
-            factor = skinchrome.listFontScale()
-            rowH = self.skinRowHeight
-            if factor != 1.0:
-                rowH = int(round(rowH * factor))
-                # whole rows only: the list's height divided evenly (no half row cut off at the bottom)
-                try:
-                    listH = self.instance.size().height() if self.instance is not None else 0
-                    if listH > rowH:
-                        rowH = listH // max(1, int(round(listH / float(rowH))))
-                except Exception:
-                    printExc()
-            self.font = self.font[:2] + (rowH,) + self.font[3:]
+            rowH = int(round(self.skinRowHeight * factor))
+        # whole rows only: the list's height divided evenly (no half row cut off at the bottom)
+        if self.skinListHeight > rowH and (self.WHOLE_ROWS or (self.skinRowHeight > 0 and factor != 1.0)):
+            rowH = self.skinListHeight // max(1, int(round(self.skinListHeight / float(rowH))))
+        self.font = self.font[:2] + (rowH,) + self.font[3:]
         self.l.setFont(0, gFont("Regular", 40))
         self.l.setFont(1, gFont(self.font[0], self.font[1]))
         self.l.setItemHeight(self.font[2])
+        self.fitListHeight()
 
         # item icon box (imageType pixmap) and the watched/started overlay
         # drawn on top of it, sized to the row's own itemHeight instead of

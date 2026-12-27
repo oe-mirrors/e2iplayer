@@ -14,6 +14,7 @@ from Tools.LoadPixmap import LoadPixmap
 from Components.Pixmap import Pixmap
 from enigma import ePicLoad, ePoint, eTimer
 import os
+import struct
 
 
 def PicLoadPara(width, height, filename):
@@ -22,11 +23,18 @@ def PicLoadPara(width, height, filename):
     # OpenPLi, OpenViX and others crash in ePicLoad.getData with it on (EXIF info never allocated).
     try:
         with open(filename, 'rb') as f:
-            head = f.read(12)
+            head = f.read(24)
     except Exception:
         head = b''
-    autoOrient = 12 == len(head) and (head[1:4] == b'PNG' or head[6:10] == b'JFIF' or head[:3] == b'\xff\xd8\xff')
-    return (width, height, 1, 1, False, 1, "#FF000000", autoOrient)
+    autoOrient = 12 <= len(head) and (head[1:4] == b'PNG' or head[6:10] == b'JFIF' or head[:3] == b'\xff\xd8\xff')
+    # A PNG that would end one pixel short of its widget (a 120x40 logo in 160x53 becomes 159x53) fills it
+    # completely (aspect 0, 0): Enigma2 leaves the free pixel column/row uninitialised, a dotted line.
+    aspect = 1
+    if 24 == len(head) and head[1:4] == b'PNG':
+        picWidth, picHeight = struct.unpack('>II', head[16:24])
+        if picWidth and picHeight and (0 < width - height * picWidth / float(picHeight) < 2 or 0 < height - width * picHeight / float(picWidth) < 2):
+            aspect = 0
+    return (width, height, aspect, aspect, False, 1, "#FF000000", autoOrient)
 
 
 class Cover(Pixmap):

@@ -1,4 +1,4 @@
-<screen position="center,center" size="1920,1080" title="E2iPlayer" flags="wfBorder">
+<screen position="center,center" resolution="1920,1080" size="1920,1080" title="E2iPlayer" flags="wfNoBorder">
 	<widget source="global.CurrentTime" render="Label" position="1573,14" size="120,32" font="Regular; 30" backgroundColor="background" transparent="1" foregroundColor="#bbff" halign="center" zPosition="1" valign="center">
 		<convert type="ClockToText">Default</convert>
 	</widget>
@@ -9,14 +9,18 @@
 	<widget name="statustext" position="250,832" size="1260,35" font="Regular;27" halign="center" valign="center" backgroundColor="FNCMainPodlogaColor" transparent="1"/>
 	<widget name="list" position="561,148" zPosition="0" size="804,848" itemHeight="44" enableWrapAround="3" scrollbarMode="showOnDemand" selectionPixmap="/usr/lib/enigma2/python/Plugins/Extensions/IPTVPlayer/skins/Estuary_1080p/icons/selbutton.png" transparent="1"/>
 	<widget name="console" position="30,131" size="509,816" zPosition="1" font="Regular;33" backgroundcolor="FNCMainPodlogaColor" transparent="1" halign="left" valign="center"/>
-	<widget name="spinner" zPosition="3" position="825,540" size="16,16" transparent="1" alphatest="blend"/>
-	<widget name="spinner_1" zPosition="2" position="825,540" size="16,16" transparent="1" alphatest="blend"/>
-	<widget name="spinner_2" zPosition="2" position="857,540" size="16,16" transparent="1" alphatest="blend"/>
-	<widget name="spinner_3" zPosition="2" position="841,540" size="16,16" transparent="1" alphatest="blend"/>
-	<widget name="spinner_4" zPosition="2" position="873,540" size="16,16" transparent="1" alphatest="blend"/>
+	<widget name="spinner" zPosition="3" position="809,536" size="24,24" transparent="1" alphatest="blend"/>
+	<widget name="spinner_1" zPosition="2" position="809,536" size="24,24" transparent="1" alphatest="blend"/>
+	<widget name="spinner_2" zPosition="2" position="833,536" size="24,24" transparent="1" alphatest="blend"/>
+	<widget name="spinner_3" zPosition="2" position="857,536" size="24,24" transparent="1" alphatest="blend"/>
+	<widget name="spinner_4" zPosition="2" position="881,536" size="24,24" transparent="1" alphatest="blend"/>
 	<widget name="cover" zPosition="2" position="1447,243" size="387,560" alphatest="blend" borderWidth="8" borderColor="white"/>
 	<widget name="playerlogo" zPosition="4" position="1547,137" size="120,40" alphatest="blend"/>
-	<ePixmap pixmap="/usr/lib/enigma2/python/Plugins/Extensions/IPTVPlayer/skins/Estuary_1080p/icons/back-iptv4.png" position="0,0" size="1920,1080" zPosition="-1" alphatest="on" transparent="0"/>
-	<ePixmap pixmap="/usr/lib/enigma2/python/Plugins/Extensions/IPTVPlayer/skins/Estuary_1080p/icons/cover.png" position="1458,256" size="384,544" alphatest="blend" transparent="1" zPosition="4"/>
+	<ePixmap pixmap="/usr/lib/enigma2/python/Plugins/Extensions/IPTVPlayer/skins/Estuary_1080p/icons/back-iptv4.png" position="0,0" size="1920,1080" zPosition="-1" alphatest="on" transparent="0" scale="1"/>
+	<ePixmap pixmap="/usr/lib/enigma2/python/Plugins/Extensions/IPTVPlayer/skins/Estuary_1080p/icons/cover.png" position="1458,256" size="376,535" alphatest="blend" transparent="1" zPosition="4" scale="1"/>
 	<widget name="sequencer" position="561,148" zPosition="6" size="804,848" font="Regular;160" halign="center" valign="center" backgroundColor="background" foregroundColor="#FFFFFF" transparent="1"/>
+	<widget source="key_red" render="Label" position="1500,838" size="332,40" zPosition="5" font="Regular;30" halign="right" valign="center" noWrap="1" backgroundColor="background" foregroundColor="#FFFFFF" transparent="1"/>
+	<widget source="key_green" render="Label" position="1500,894" size="332,40" zPosition="5" font="Regular;30" halign="right" valign="center" noWrap="1" backgroundColor="background" foregroundColor="#FFFFFF" transparent="1"/>
+	<widget source="key_yellow" render="Label" position="1500,952" size="332,40" zPosition="5" font="Regular;30" halign="right" valign="center" noWrap="1" backgroundColor="background" foregroundColor="#FFFFFF" transparent="1"/>
+	<widget source="key_blue" render="Label" position="1500,1007" size="332,40" zPosition="5" font="Regular;30" halign="right" valign="center" noWrap="1" backgroundColor="background" foregroundColor="#FFFFFF" transparent="1"/>
 </screen>
