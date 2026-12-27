@@ -203,11 +203,10 @@ class IPTVMainNavigatorList(IPTVListComponentBase):
         # already on screen when the settings were closed (E2iPlayerWidget.configCallback).
         self.font = skinchrome.listFont(self.screenwidth)
         rowH = self.font[2]
-        factor = skinchrome.listFontScale()
         if self.skinRowHeight > 0:
-            rowH = int(round(self.skinRowHeight * factor))
+            rowH = int(round(self.skinRowHeight * skinchrome.listFontScale()))
         # whole rows only: the list's height divided evenly (no half row cut off at the bottom)
-        if self.skinListHeight > rowH and (self.WHOLE_ROWS or (self.skinRowHeight > 0 and factor != 1.0)):
+        if self.skinListHeight > rowH and (self.WHOLE_ROWS or (self.skinRowHeight > 0 and rowH != self.skinRowHeight)):
             rowH = self.skinListHeight // max(1, int(round(self.skinListHeight / float(rowH))))
         self.font = self.font[:2] + (rowH,) + self.font[3:]
         self.l.setFont(0, gFont("Regular", 40))
