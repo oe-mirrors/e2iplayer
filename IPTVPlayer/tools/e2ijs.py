@@ -117,6 +117,8 @@ def _cacheFiles(name, useQuickJS):
 
 
 def js_execute_ext(items, params={}):
+    # params: timeout_sec, duk_memory_mb (our duk stops at 10 MB without it)
+    dukMemory = '-m %d ' % params['duk_memory_mb'] if params.get('duk_memory_mb') else ''
     fileList = []
     tmpFiles = []
 
@@ -185,7 +187,7 @@ def js_execute_ext(items, params={}):
                             tmpFiles.append(path)
 
                         # compile
-                        if 0 != duktape_execute('-c "%s" "%s" ' % (cacheFileName, path))['code']:
+                        if 0 != duktape_execute('%s-t 60 -c "%s" "%s" ' % (dukMemory, cacheFileName, path))['code']:
                             raise Exception('Compile to bytecode file "%s" > "%s" failed!' % (path, cacheFileName))
 
                     # update meta
@@ -208,7 +210,8 @@ def js_execute_ext(items, params={}):
             ret = quickjs_execute(fileList, params.get('timeout_sec', 20))
         else:
             # an endless script must end too; duktape is the slow engine for the slow boxes, so it gets more time
-            ret = duktape_execute('-t %s ' % params.get('timeout_sec', 60) + ' '.join(['"%s"' % file for file in fileList]))
+            # -b: duktape 2.x refuses the cached bytecode files without it
+            ret = duktape_execute('-b %s-t %s ' % (dukMemory, params.get('timeout_sec', 60)) + ' '.join(['"%s"' % file for file in fileList]))
     except Exception:
         printExc()
 

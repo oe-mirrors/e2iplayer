@@ -12,6 +12,9 @@ STREAMS = {"playabilityStatus": {"status": "OK"}, "streamingData": {"adaptiveFor
 BOT = {"playabilityStatus": {"status": "LOGIN_REQUIRED", "reason": "Sign in to confirm you're not a bot"}}
 GONE = {"playabilityStatus": {"status": "ERROR", "reason": "Video unavailable"}}
 RELOAD = {"playabilityStatus": {"status": "UNPLAYABLE", "reason": "The page needs to be reloaded."}}
+LIVE = {"playabilityStatus": {"status": "OK"}, "videoDetails": {"isLive": True}, "streamingData": STREAMS["streamingData"]}
+SABR = {"playabilityStatus": {"status": "OK"}, "streamingData": {"serverAbrStreamingUrl": "https://x/", "adaptiveFormats": [{"itag": 140}]}}
+PLAYER = "https://www.youtube.com/s/player/01234567/player_ias_tcl.vflset/en_US/base.js"
 CIPHERED = {"playabilityStatus": {"status": "OK"}, "streamingData": {"adaptiveFormats": [{"itag": 140, "signatureCipher": "s=x"}]}}
 WALL = ["3", "101", "92", "5", "apps3"]  # every anonymous try at the bot wall
 AUTH = {"Authorization": "Bearer t"}
@@ -39,7 +42,9 @@ def _resolve(env, answers, auth=None):  # noqa: F811 - the fixture of test_hls_s
         return (True, json.dumps(answer)) if answer else (False, "")
 
     ie.cm.getPage = getPage
-    response = ie._resolvePlayerResponse("https://www.youtube.com/watch?v=abc", "abc", auth or {}, lambda: "VISITOR", lambda: "20802001")[4]
+    playerUrl, response = ie._resolvePlayerResponse("https://www.youtube.com/watch?v=abc", "abc", auth or {}, lambda: "VISITOR", lambda: ("20802001", PLAYER))[3:5]
+    # only the addresses of the TV client need the player JS
+    assert playerUrl == (PLAYER if asked[-1] == "7" and (response or {}).get("streamingData") else "")
     return asked, response, env.hostErrors
 
 
@@ -77,13 +82,45 @@ def test_bot_wall_next_client_plays(env):  # noqa: F811
         assert asked == WALL[:idx + 1] and response == STREAMS and not errors
 
 
-def test_signed_in_ciphered_formats_are_not_played(env):  # noqa: F811
+def test_signed_in_streams_are_played(env):  # noqa: F811
     answers = dict((client, BOT) for client in WALL)
-    asked, response, errors = _resolve(env, dict(answers, **{"7": CIPHERED}), AUTH)
-    assert asked == WALL + ["7"] and response == BOT and errors == [BOT["playabilityStatus"]["reason"]]
+    for streams in (STREAMS, CIPHERED):
+        asked, response, errors = _resolve(env, dict(answers, **{"7": streams}), AUTH)
+        assert asked == WALL + ["7"] and response == streams and not errors
 
 
-def test_signed_in_direct_links_are_played(env):  # noqa: F811
+def test_signed_in_live_fragments_and_sabr_are_not_played(env):  # noqa: F811
     answers = dict((client, BOT) for client in WALL)
-    asked, response, errors = _resolve(env, dict(answers, **{"7": STREAMS}), AUTH)
-    assert response == STREAMS and not errors
+    for streams in (LIVE, SABR):
+        del env.hostErrors[:]
+        asked, response, errors = _resolve(env, dict(answers, **{"7": streams}), AUTH)
+        assert asked == WALL + ["7"] and response == BOT and errors == [BOT["playabilityStatus"]["reason"]]
+
+
+def test_signed_in_live_with_hls_is_played(env):  # noqa: F811
+    live = dict(LIVE, streamingData=dict(LIVE["streamingData"], hlsManifestUrl="https://x/hls"))
+    answers = dict((client, BOT) for client in WALL)
+    asked, response, errors = _resolve(env, dict(answers, **{"7": live}), AUTH)
+    assert response == live and not errors
+
+
+def test_solved_values_go_into_the_addresses(env):  # noqa: F811
+    ie = _youtube(env)
+    yt = sys.modules[PKG + ".libs.youtube_dl.extractor.youtube"]
+    asked = []
+
+    def solve(self, playerUrl, nList, sigList):
+        asked.append((playerUrl, nList, sigList))
+        return {"raw": "sol/ved"}, {"a=b": "b=a"}
+
+    yt.CYTPlayerSolver.solve = solve
+    plain = {"url": "https://x/v?itag=18&n=raw&c=TVHTML5"}
+    ciphered = {"signatureCipher": "s=a%3Db&sp=sig&url=https%3A%2F%2Fx%2Fv%3Fitag%3D140%26n%3Draw"}
+    unsolved = {"url": "https://x/v?itag=22&n=other"}
+    assert ie._solveStreamUrls({"formats": [plain, unsolved], "adaptiveFormats": [ciphered]}, PLAYER)
+    assert asked == [(PLAYER, ["raw", "other"], ["a=b"])]
+    assert plain["url"] == "https://x/v?itag=18&n=sol%2Fved&c=TVHTML5"
+    assert ciphered["url"] == "https://x/v?itag=140&n=sol%2Fved&sig=b%3Da"
+    # googlevideo would refuse it
+    assert "url" not in unsolved
+    assert not ie._solveStreamUrls({"formats": [{"url": "https://x/v?n=other"}]}, PLAYER)
