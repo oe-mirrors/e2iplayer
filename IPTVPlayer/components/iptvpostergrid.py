@@ -17,7 +17,7 @@ from Plugins.Extensions.IPTVPlayer.tools.listselection import isMarked
 ###################################################
 from Components.config import config
 from Components.MultiContent import MultiContentEntryPixmapAlphaBlend
-from enigma import eListboxPythonMultiContent, ePicLoad, eTimer, gFont, getDesktop, BT_SCALE, \
+from enigma import eListboxPythonMultiContent, ePicLoad, eSize, eTimer, gFont, getDesktop, BT_SCALE, \
     RT_HALIGN_CENTER, RT_VALIGN_TOP, RT_WRAP
 from collections import OrderedDict
 import os
@@ -183,6 +183,7 @@ class IPTVPosterGridList(IPTVMainNavigatorList):
     SELECTED_COLOR = 0x001b5a91
     # pictures of a list that decide the tile shape (fewer when the list has fewer)
     SHAPE_VOTES = 4
+    WHOLE_ROWS = True
 
     def __init__(self):
         IPTVMainNavigatorList.__init__(self)
@@ -235,6 +236,11 @@ class IPTVPosterGridList(IPTVMainNavigatorList):
             self._scheduleRedraw()
         else:
             self.listItemHeight = None
+
+    def fitListHeight(self):
+        # the grid uses the whole height, its rows have their own size
+        if not getattr(self, 'gridMode', False):
+            IPTVMainNavigatorList.fitListHeight(self)
 
     def setPosterSource(self, posterPath, posterFailed=None, errorPath=''):
         # without one (no thumbnails) every list stays a list
@@ -309,6 +315,9 @@ class IPTVPosterGridList(IPTVMainNavigatorList):
         self.gridMode = grid
         # the grid draws its own highlight on the chosen tile
         self.instance.setSelectionEnable(0 if grid else 1)
+        # the height of the skin again: the screen remembers it and makes the grid larger from there
+        if self.skinListHeight > 0:
+            self.instance.resize(eSize(self.instance.size().width(), self.skinListHeight))
         for fnc in self.onModeChanged:
             try:
                 fnc(grid)
@@ -316,6 +325,7 @@ class IPTVPosterGridList(IPTVMainNavigatorList):
                 printExc()
         if not grid and self.listItemHeight:
             self.l.setItemHeight(self.listItemHeight)
+        self.fitListHeight()
 
     def getCurrent(self):
         if not self.gridMode:

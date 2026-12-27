@@ -68,6 +68,9 @@ class _Instance(object):
     def size(self):
         return _Size(self.w, self.h)
 
+    def resize(self, size):
+        self.w, self.h = size.width(), size.height()
+
     def getCurrentIndex(self):
         return self.index
 
@@ -126,6 +129,7 @@ class _BaseList(object):
     def __init__(self):
         self.l = _Content()
         self.font = ("Regular", 18, 35, 0)
+        self.skinListHeight = 0
         self.dictPIX = {}
         self.ICON_W = 31
         self.watchedBadgePIX = self.startedBadgePIX = self.selectMarkerPIX = None
@@ -155,6 +159,10 @@ class _BaseList(object):
 
     def buildEntry(self, item):
         return ['list', item]
+
+    def fitListHeight(self):
+        if self.skinListHeight:
+            self.instance.resize(_Size(self.instance.w, self.skinListHeight // self.font[2] * self.font[2]))
 
 
 class _Item(object):
@@ -192,7 +200,7 @@ def pg():
     cfg = types.SimpleNamespace(plugins=types.SimpleNamespace(iptvplayer=option))
     _stubModule("Components.config", config=cfg)
     _stubModule("Components.MultiContent", MultiContentEntryPixmapAlphaBlend=lambda **kw: ('pixmap', kw))
-    _stubModule("enigma", eListboxPythonMultiContent=types.SimpleNamespace(TYPE_TEXT=TYPE_TEXT), ePicLoad=_PicLoad,
+    _stubModule("enigma", eListboxPythonMultiContent=types.SimpleNamespace(TYPE_TEXT=TYPE_TEXT), ePicLoad=_PicLoad, eSize=_Size,
                 eTimer=_Timer, gFont=lambda *a: a,
                 getDesktop=lambda n: types.SimpleNamespace(size=lambda: _Size(1280, 720)),
                 BT_SCALE=1, RT_HALIGN_CENTER=2, RT_VALIGN_TOP=4, RT_WRAP=8)
@@ -287,6 +295,20 @@ def test_mode_follows_list_and_option(pg):
     pg._cfg.plugins.iptvplayer.poster_grid.value = False
     grid.setList([(x,) for x in _items(30)])
     assert not grid.gridMode
+
+
+def test_grid_gets_the_whole_height(pg):
+    # the list ends with its last whole row, the grid (and the screen that makes it larger) starts from the skin's height
+    grid = _grid(pg)
+    grid.skinListHeight = 400
+    grid.fitListHeight()
+    assert grid.instance.h == 385
+    heights = []
+    grid.onModeChanged.append(lambda mode: heights.append(grid.instance.h))
+    grid.setList([(x,) for x in _items(30)])
+    assert grid.gridMode and grid.instance.h == 400
+    grid.setList([(x,) for x in _items(4, icons=False)])
+    assert heights == [400, 400] and grid.instance.h == 385
 
 
 def test_no_poster_source_no_grid(pg):

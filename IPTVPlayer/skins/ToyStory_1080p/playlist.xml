@@ -1,4 +1,4 @@
-<screen position="center,center" size="1920,1080" title="E2iPlayer" flags="wfBorder">
+<screen position="center,center" resolution="1920,1080" size="1920,1080" title="E2iPlayer" flags="wfNoBorder">
 	<widget source="global.CurrentTime" render="Label" position="80,50" size="120,32" font="Regular; 30" backgroundColor="background" transparent="1" foregroundColor="#FFFFFF" halign="center" zPosition="1" valign="center">
 		<convert type="ClockToText">Default</convert>
 	</widget>
@@ -8,12 +8,18 @@
 	<widget name="headertext" position="600,8" zPosition="1" size="1300,64" font="Regular; 35" transparent="1" valign="center" backgroundColor="#bbff" foregroundColor="#bbff" halign="left"/>
 	<widget name="list" position="22,240" size="540,669" enableWrapAround="1" transparent="1" selectionPixmap="/usr/lib/enigma2/python/Plugins/Extensions/IPTVPlayer/skins/ToyStory_1080p/icons/selbutton.png"/>
 	<widget name="console" position="620,390" size="900,670" zPosition="1" font="Regular;36"  transparent="1"/>
-	<widget name="spinner" zPosition="3" position="925,200" size="16,16" transparent="1" alphatest="blend"/>
-	<widget name="spinner_1" zPosition="2" position="925,200" size="16,16" transparent="1" alphatest="blend"/>
-	<widget name="spinner_2" zPosition="2" position="957,200" size="16,16" transparent="1" alphatest="blend"/>
-	<widget name="spinner_3" zPosition="2" position="941,200" size="16,16" transparent="1" alphatest="blend"/>
-	<widget name="spinner_4" zPosition="2" position="973,200" size="16,16" transparent="1" alphatest="blend"/>
+	<widget name="spinner" zPosition="3" position="909,196" size="24,24" transparent="1" alphatest="blend"/>
+	<widget name="spinner_1" zPosition="2" position="909,196" size="24,24" transparent="1" alphatest="blend"/>
+	<widget name="spinner_2" zPosition="2" position="933,196" size="24,24" transparent="1" alphatest="blend"/>
+	<widget name="spinner_3" zPosition="2" position="957,196" size="24,24" transparent="1" alphatest="blend"/>
+	<widget name="spinner_4" zPosition="2" position="981,196" size="24,24" transparent="1" alphatest="blend"/>
 	<widget name="cover" zPosition="2" position="1520,330" size="320,520" alphatest="blend"  />
 	<widget name="playerlogo" zPosition="1" position="1100,280" size="120,40" transparent="1"  alphatest="blend"/>
-	<ePixmap pixmap="/usr/lib/enigma2/python/Plugins/Extensions/IPTVPlayer/skins/ToyStory_1080p/icons/back-iptv4.png" position="0,0" size="1920,1080" zPosition="-1" alphatest="on" transparent="0"/>
+	<ePixmap pixmap="/usr/lib/enigma2/python/Plugins/Extensions/IPTVPlayer/skins/ToyStory_1080p/icons/back-iptv4.png" position="0,0" size="1920,1080" zPosition="-1" alphatest="on" transparent="0" scale="1"/>
+	<widget name="statustext" position="32,464" zPosition="3" size="520,220" font="Regular;28" halign="center" valign="center" backgroundColor="background" foregroundColor="#FFFFFF" transparent="1"/>
+	<widget name="sequencer" position="22,240" zPosition="6" size="540,669" font="Regular;160" halign="center" valign="center" backgroundColor="background" foregroundColor="#FFFFFF" transparent="1"/>
+	<widget source="key_red" render="Label" position="65,1035" size="170,40" zPosition="5" font="Regular;30" halign="center" valign="center" noWrap="1" backgroundColor="background" foregroundColor="#FF4040" shadowColor="black" shadowOffset="-2,-2" transparent="1"/>
+	<widget source="key_green" render="Label" position="440,1035" size="240,40" zPosition="5" font="Regular;30" halign="center" valign="center" noWrap="1" backgroundColor="background" foregroundColor="#50E050" shadowColor="black" shadowOffset="-2,-2" transparent="1"/>
+	<widget source="key_yellow" render="Label" position="776,1035" size="240,40" zPosition="5" font="Regular;30" halign="center" valign="center" noWrap="1" backgroundColor="background" foregroundColor="#FFF020" shadowColor="black" shadowOffset="-2,-2" transparent="1"/>
+	<widget source="key_blue" render="Label" position="1350,1035" size="206,40" zPosition="5" font="Regular;30" halign="center" valign="center" noWrap="1" backgroundColor="background" foregroundColor="#80B0FF" shadowColor="black" shadowOffset="-2,-2" transparent="1"/>
 </screen>
