@@ -8552,6 +8552,20 @@ class pageParser(CaptchaHelper):
                     if src.startswith('/'):
                         src = "https://%s%s" % (urlparser.getDomain(baseUrl), src)
 
+                    # fix 281226: the CDN answers 403 without a playback ticket; the player fetches it from
+                    # /playback-ticket ({"ticket", "exp"}, about 12 hours) and sets it as ?pt= on the master - the
+                    # server then writes it into every variant and segment link itself
+                    if not re.search(r"[?&]pt=", src):
+                        ticketHeader = dict(HTTP_HEADER)
+                        ticketHeader['Accept'] = 'application/json, text/plain, */*'
+                        ticketUrl = "%splayback-ticket?src=%s" % (host if host.endswith('/') else host + '/', urllib_quote(src, safe=""))
+                        sts, ticket = self.cm.getPage(ticketUrl, {"header": ticketHeader})
+                        ticket = json_loads(ticket).get('ticket', '') if sts and ticket.strip().startswith('{') else ''
+                        if ticket:
+                            src += ("&" if "?" in src else "?") + "pt=" + urllib_quote(str(ticket), safe="")
+                        else:
+                            printDBG("parserVIDNEO no playback ticket")
+
                     url = urlparser.decorateUrl(src, {
                         "User-Agent": HTTP_HEADER["User-Agent"],
                         "Referer": baseUrl,
