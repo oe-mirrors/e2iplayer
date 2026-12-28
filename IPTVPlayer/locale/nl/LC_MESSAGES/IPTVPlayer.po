@@ -3,7 +3,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: IPTVPlayer\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-25 16:46+0000\n"
+"POT-Creation-Date: 2026-12-28 08:42+0000\n"
 "PO-Revision-Date: 2026-02-02 21:43+0100\n"
 "Last-Translator: Snoete\n"
 "Language-Team: Dutch\n"
@@ -2136,22 +2136,6 @@ msgstr "Alleen versleutelde verbindingen"
 
 msgid "Encrypted stream list - not supported"
 msgstr "Versleutelde streamlijst - niet ondersteund"
-
-#, python-format
-msgid ""
-"Encryption function body extraction failed!\n"
-"Please report the problem to %s"
-msgstr ""
-"Coderingsfunctie extractie mislukt!\n"
-"Meld het probleem bij %s"
-
-#, python-format
-msgid ""
-"Encryption function name extraction failed!\n"
-"Please report the problem to %s"
-msgstr ""
-"Coderingsfunctie naam extractie mislukt!\n"
-"Meld het probleem bij %s"
 
 msgid "End time"
 msgstr ""
@@ -4349,6 +4333,9 @@ msgstr "Alleen links kunnen naar een groep worden verplaatst."
 
 #, python-format
 msgid "Only loaded up to %s"
+msgstr ""
+
+msgid "Only online"
 msgstr ""
 
 #, python-format

@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: \n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-25 16:46+0000\n"
+"POT-Creation-Date: 2026-12-28 08:42+0000\n"
 "PO-Revision-Date: 2026-07-27 16:49+0200\n"
 "Last-Translator: Warder <ciksa@seznam.cz>\n"
 "Language-Team: \n"
@@ -2142,22 +2142,6 @@ msgstr "Csak titkosított kapcsolatok"
 
 msgid "Encrypted stream list - not supported"
 msgstr "Titkosított streamlista - nem támogatott"
-
-#, python-format
-msgid ""
-"Encryption function body extraction failed!\n"
-"Please report the problem to %s"
-msgstr ""
-"A titkosítási funkció szövegtörzsének kinyerése sikertelen!\n"
-"Kérjük, jelentse a problémát a következő címre: %s"
-
-#, python-format
-msgid ""
-"Encryption function name extraction failed!\n"
-"Please report the problem to %s"
-msgstr ""
-"A titkosítási függvény nevének kinyerése sikertelen!\n"
-"Kérjük, jelentse a problémát a következő címre: %s"
 
 msgid "End time"
 msgstr ""
@@ -4356,6 +4340,9 @@ msgstr "Csak linkek helyezhetők át csoportba."
 
 #, python-format
 msgid "Only loaded up to %s"
+msgstr ""
+
+msgid "Only online"
 msgstr ""
 
 #, python-format

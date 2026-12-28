@@ -3,7 +3,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: IPTVPlayer\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-25 16:46+0000\n"
+"POT-Creation-Date: 2026-12-28 08:42+0000\n"
 "PO-Revision-Date: 2026-10-24 23:30+0000\n"
 "Last-Translator: Automatically generated\n"
 "Language-Team: Finnish\n"
@@ -2135,22 +2135,6 @@ msgstr "Vain salatut yhteydet"
 
 msgid "Encrypted stream list - not supported"
 msgstr "Salattu suoratoistoluettelo - ei tuettu"
-
-#, python-format
-msgid ""
-"Encryption function body extraction failed!\n"
-"Please report the problem to %s"
-msgstr ""
-"Salausfunktion rungon poiminta epäonnistui!\n"
-"Ilmoita ongelmasta osoitteeseen %s"
-
-#, python-format
-msgid ""
-"Encryption function name extraction failed!\n"
-"Please report the problem to %s"
-msgstr ""
-"Salausfunktion nimen poiminta epäonnistui!\n"
-"Ilmoita ongelmasta osoitteeseen %s"
 
 msgid "End time"
 msgstr ""
@@ -4348,6 +4332,9 @@ msgstr "Vain linkkejä voi siirtää ryhmään."
 
 #, python-format
 msgid "Only loaded up to %s"
+msgstr ""
+
+msgid "Only online"
 msgstr ""
 
 #, python-format

@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: E2iPlayer\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-25 16:46+0000\n"
+"POT-Creation-Date: 2026-12-28 08:42+0000\n"
 "PO-Revision-Date: 2026-09-27 08:11+0200\n"
 "Last-Translator: \n"
 "Language-Team: IPTVPlayer\n"
@@ -2139,22 +2139,6 @@ msgstr "Connexions chiffrées uniquement"
 
 msgid "Encrypted stream list - not supported"
 msgstr "Liste de flux chiffrée - non prise en charge"
-
-#, python-format
-msgid ""
-"Encryption function body extraction failed!\n"
-"Please report the problem to %s"
-msgstr ""
-"L'extraction du corps de la fonction de chiffrement a échoué !\n"
-"Veuillez signaler le problème à %s"
-
-#, python-format
-msgid ""
-"Encryption function name extraction failed!\n"
-"Please report the problem to %s"
-msgstr ""
-"L'extraction du nom de la fonction de chiffrement a échoué !\n"
-"Veuillez signaler le problème à %s"
 
 msgid "End time"
 msgstr ""
@@ -4352,6 +4336,9 @@ msgstr "Seuls les liens peuvent être déplacés dans un groupe."
 
 #, python-format
 msgid "Only loaded up to %s"
+msgstr ""
+
+msgid "Only online"
 msgstr ""
 
 #, python-format

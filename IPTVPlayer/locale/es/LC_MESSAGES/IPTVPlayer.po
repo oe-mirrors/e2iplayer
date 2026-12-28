@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: E2iPlayer OE-Mirrors Version\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-25 16:46+0000\n"
+"POT-Creation-Date: 2026-12-28 08:42+0000\n"
 "PO-Revision-Date: 2026-10-05 20:00+0200\n"
 "Last-Translator: polinene\n"
 "Language-Team: polinene\n"
@@ -2143,22 +2143,6 @@ msgstr "Solo conexiones cifradas"
 
 msgid "Encrypted stream list - not supported"
 msgstr "Lista de streams cifrada - no compatible"
-
-#, python-format
-msgid ""
-"Encryption function body extraction failed!\n"
-"Please report the problem to %s"
-msgstr ""
-"Encryption function body extraction failed!\n"
-"Por favor reporte el problema a %s"
-
-#, python-format
-msgid ""
-"Encryption function name extraction failed!\n"
-"Please report the problem to %s"
-msgstr ""
-"Encryption function body extraction failed!\n"
-"Por favor reporte el problema a %s"
 
 msgid "End time"
 msgstr ""
@@ -4359,6 +4343,9 @@ msgstr "Solo los enlaces se pueden mover a un grupo."
 
 #, python-format
 msgid "Only loaded up to %s"
+msgstr ""
+
+msgid "Only online"
 msgstr ""
 
 #, python-format

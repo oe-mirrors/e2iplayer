@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: \n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-25 16:46+0000\n"
+"POT-Creation-Date: 2026-12-28 08:42+0000\n"
 "PO-Revision-Date: 2026-12-25 17:59+0100\n"
 "Last-Translator: Masta2002\n"
 "Language-Team: \n"
@@ -2139,22 +2139,6 @@ msgstr "الاتصالات المشفّرة فقط"
 
 msgid "Encrypted stream list - not supported"
 msgstr "قائمة البث المشفّرة - غير مدعومة"
-
-#, python-format
-msgid ""
-"Encryption function body extraction failed!\n"
-"Please report the problem to %s"
-msgstr ""
-"فشل استخراج محتوى دالة التشفير!\n"
-"يرجى الإبلاغ عن المشكلة إلى %s"
-
-#, python-format
-msgid ""
-"Encryption function name extraction failed!\n"
-"Please report the problem to %s"
-msgstr ""
-"فشل استخراج اسم دالة التشفير!\n"
-"يرجى الإبلاغ عن المشكلة إلى %s"
 
 msgid "End time"
 msgstr "وقت الانتهاء"
@@ -4357,6 +4341,9 @@ msgstr "يمكن نقل الروابط فقط إلى مجموعة."
 #, python-format
 msgid "Only loaded up to %s"
 msgstr "تم التحميل حتى %s فقط"
+
+msgid "Only online"
+msgstr ""
 
 #, python-format
 msgid "Only the %d oldest new commits are shown"

@@ -3,7 +3,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: IPTVPlayer\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-25 16:46+0000\n"
+"POT-Creation-Date: 2026-12-28 08:42+0000\n"
 "PO-Revision-Date: 2018-03-25 18:50+100\n"
 "Last-Translator: nunigaia\n"
 "Language-Team: BH team\n"
@@ -2139,22 +2139,6 @@ msgstr "Apenas ligações encriptadas"
 
 msgid "Encrypted stream list - not supported"
 msgstr "Lista de streams encriptada - não suportada"
-
-#, python-format
-msgid ""
-"Encryption function body extraction failed!\n"
-"Please report the problem to %s"
-msgstr ""
-"Falha ao extrair o corpo da função de encriptação!\n"
-"Por favor, reporte o problema a %s"
-
-#, python-format
-msgid ""
-"Encryption function name extraction failed!\n"
-"Please report the problem to %s"
-msgstr ""
-"Falha ao extrair o nome da função de encriptação!\n"
-"Por favor, reporte o problema a %s"
 
 msgid "End time"
 msgstr ""
@@ -4352,6 +4336,9 @@ msgstr "Só as ligações podem ser movidas para um grupo."
 
 #, python-format
 msgid "Only loaded up to %s"
+msgstr ""
+
+msgid "Only online"
 msgstr ""
 
 #, python-format

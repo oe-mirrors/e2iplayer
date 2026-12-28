@@ -3,7 +3,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: IPTVPlayer\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-25 16:46+0000\n"
+"POT-Creation-Date: 2026-12-28 08:42+0000\n"
 "PO-Revision-Date: 2026-10-08 20:17+0000\n"
 "Last-Translator: Automatically generated\n"
 "Language-Team: Bulgarian\n"
@@ -2135,22 +2135,6 @@ msgstr "Само шифровани връзки"
 
 msgid "Encrypted stream list - not supported"
 msgstr "Шифрован списък с потоци - не се поддържа"
-
-#, python-format
-msgid ""
-"Encryption function body extraction failed!\n"
-"Please report the problem to %s"
-msgstr ""
-"Извличането на тялото на функцията за шифроване е неуспешно!\n"
-"Съобщете за проблема на %s"
-
-#, python-format
-msgid ""
-"Encryption function name extraction failed!\n"
-"Please report the problem to %s"
-msgstr ""
-"Извличането на името на функцията за шифроване е неуспешно!\n"
-"Моля, съобщете за проблема на %s"
 
 msgid "End time"
 msgstr ""
@@ -4348,6 +4332,9 @@ msgstr "Само връзки могат да се преместват в гр�
 
 #, python-format
 msgid "Only loaded up to %s"
+msgstr ""
+
+msgid "Only online"
 msgstr ""
 
 #, python-format

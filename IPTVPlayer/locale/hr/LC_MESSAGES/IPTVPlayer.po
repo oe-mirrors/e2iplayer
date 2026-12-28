@@ -3,7 +3,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: IPTVPlayer\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-25 16:46+0000\n"
+"POT-Creation-Date: 2026-12-28 08:42+0000\n"
 "PO-Revision-Date: 2026-10-24 23:30+0000\n"
 "Last-Translator: Automatically generated\n"
 "Language-Team: Croatian\n"
@@ -2135,22 +2135,6 @@ msgstr "Samo šifrirane veze"
 
 msgid "Encrypted stream list - not supported"
 msgstr "Šifrirani popis streamova - nije podržano"
-
-#, python-format
-msgid ""
-"Encryption function body extraction failed!\n"
-"Please report the problem to %s"
-msgstr ""
-"Izdvajanje tijela funkcije šifriranja nije uspjelo!\n"
-"Prijavite problem na %s"
-
-#, python-format
-msgid ""
-"Encryption function name extraction failed!\n"
-"Please report the problem to %s"
-msgstr ""
-"Izdvajanje imena funkcije šifriranja nije uspjelo!\n"
-"Prijavite problem na %s"
 
 msgid "End time"
 msgstr ""
@@ -4348,6 +4332,9 @@ msgstr "Samo se poveznice mogu premjestiti u grupu."
 
 #, python-format
 msgid "Only loaded up to %s"
+msgstr ""
+
+msgid "Only online"
 msgstr ""
 
 #, python-format

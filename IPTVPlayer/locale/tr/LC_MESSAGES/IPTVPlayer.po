@@ -3,7 +3,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: IPTVPlayer\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-25 16:46+0000\n"
+"POT-Creation-Date: 2026-12-28 08:42+0000\n"
 "PO-Revision-Date: 2026-03-13 15:06+0300\n"
 "Last-Translator: audi06_19 <audi06_19@hotmail.com>\n"
 "Language-Team: Turkish\n"
@@ -2136,22 +2136,6 @@ msgstr "Yalnızca şifreli bağlantılar"
 
 msgid "Encrypted stream list - not supported"
 msgstr "Şifreli yayın listesi - desteklenmiyor"
-
-#, python-format
-msgid ""
-"Encryption function body extraction failed!\n"
-"Please report the problem to %s"
-msgstr ""
-"Şifreleme fonksiyonu gövdesi çıkarılamadı!\n"
-"Lütfen sorunu %s adresine bildirin"
-
-#, python-format
-msgid ""
-"Encryption function name extraction failed!\n"
-"Please report the problem to %s"
-msgstr ""
-"Şifreleme fonksiyonu adı çıkarılamadı!\n"
-"Lütfen sorunu %s adresine bildirin"
 
 msgid "End time"
 msgstr ""
@@ -4349,6 +4333,9 @@ msgstr "Bir gruba yalnızca bağlantılar taşınabilir."
 
 #, python-format
 msgid "Only loaded up to %s"
+msgstr ""
+
+msgid "Only online"
 msgstr ""
 
 #, python-format
