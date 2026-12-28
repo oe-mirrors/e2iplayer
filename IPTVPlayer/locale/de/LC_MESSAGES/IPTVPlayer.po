@@ -4,7 +4,7 @@ msgstr ""
 "Project-Id-Version: IPTVPlayer\n"
 "Report-Msgid-Bugs-To: \n"
 "POT-Creation-Date: 2026-12-28 08:42+0000\n"
-"PO-Revision-Date: 2026-12-25 18:00+0100\n"
+"PO-Revision-Date: 2026-12-28 09:45+0100\n"
 "Last-Translator: Masta2002\n"
 "Language-Team: oATV Team\n"
 "Language: de_DE\n"
@@ -4342,7 +4342,7 @@ msgid "Only loaded up to %s"
 msgstr "Erst bis %s geladen"
 
 msgid "Only online"
-msgstr ""
+msgstr "Nur online"
 
 #, python-format
 msgid "Only the %d oldest new commits are shown"
