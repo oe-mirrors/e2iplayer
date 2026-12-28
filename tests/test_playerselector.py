@@ -103,7 +103,7 @@ def load(monkeypatch):
         spec.loader.exec_module(module)
         module.LoadPixmap = lambda path, **kwargs: loadedIcons.append(path) or path
         module.loadedIcons = loadedIcons
-        module._getPlayerSelectorIcon = lambda key, size: '%s%d.png' % (key, size)
+        module._getPlayerSelectorIcon = lambda key: '%s180.png' % key
         module._setSelectionPixmap = module._getSkinSelectedColor = lambda *a: None
         return module
     monkeypatch.setattr(builtins, '_', lambda text: text, raising=False)
@@ -122,7 +122,7 @@ def _screen(module, keys, listMode, locked=0, groupName='selectgroup'):
     screen.__dict__.update(
         widgets={}, session=_Any(), listMode=listMode, simpleListMode=False, inList=entries, currList=entries, outList=[], numOfItems=len(entries), numOfLockedItems=locked,
         reorderingMode=False, reorderingItemSelected=False, moveIndex=-1, lastSelection=0, lockedEntries=[],
-        pixmapList=[None if listMode else module._getPlayerSelectorIcon(key, size) for key in keys],
+        pixmapList=[None if listMode else module._getPlayerSelectorIcon(key) for key in keys],
         groupName=groupName, groupObj=None, folderKey=None, lastSelectionKey=groupName, iconSize=size, IconsSize=size, numOfCol=4, numOfRow=2, currLine=0, currPage=0,
         dispX=0, dispY=0, offsetCoverX=0, offsetCoverY=0, coverWidth=size, coverHeight=size, disWidth=1, disHeight=1, markerWidth=1, markerHeight=1, pageItemStartX=0,
         pageItemStartY=0, pageItemSize=1, markerPixmap=None, markerPixmapSel=None)
@@ -147,7 +147,7 @@ def _keys(screen):
 
 
 def _inStep(module, screen):
-    return screen.listMode or screen.pixmapList == [module._getPlayerSelectorIcon(key, 135) for key in _keys(screen)]
+    return screen.listMode or screen.pixmapList == [module._getPlayerSelectorIcon(key) for key in _keys(screen)]
 
 
 @pytest.mark.parametrize("native, listMode", VARIANTS)

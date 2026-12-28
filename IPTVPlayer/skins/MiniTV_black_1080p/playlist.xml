@@ -14,15 +14,15 @@
 	<widget name="console" position="35,715" zPosition="1" size="1450,265" font="Regular;22" scrollbarMode="showOnDemand" scrollbarSliderBorderWidth="2" scrollbarSliderForegroundColor="#0000a2f3" scrollbarborder="#00002b66" enableWrapAround="1" transparent="1" backgroundColor="#00000000" halign="left"/>
 	<widget name="cover" zPosition="2" position="1486,525" size="333,480" alphatest="blend" borderWidth="2" borderColor="white" backgroundColor="black"/>
 	<widget name="playerlogo" zPosition="4" position="center,21" size="150,50" alphatest="blend"/>
-	<ePixmap position="24,1032" size="60,38" zPosition="10" pixmap="/usr/lib/enigma2/python/Plugins/Extensions/IPTVPlayer/icons/FHD/info.png" transparent="1" alphatest="blend" scale="1"/>
-	<ePixmap position="105,1032" size="60,38" zPosition="10" pixmap="/usr/lib/enigma2/python/Plugins/Extensions/IPTVPlayer/icons/FHD/ok.png" transparent="1" alphatest="blend" scale="1"/>
-	<ePixmap position="186,1032" size="60,38" zPosition="10" pixmap="/usr/lib/enigma2/python/Plugins/Extensions/IPTVPlayer/icons/FHD/key_prevnext.png" transparent="1" alphatest="blend" scale="1"/>
-	<ePixmap position="267,1032" size="60,38" zPosition="10" pixmap="/usr/lib/enigma2/python/Plugins/Extensions/IPTVPlayer/icons/FHD//key_updown.png" transparent="1" alphatest="blend" scale="1"/>
-	<ePixmap position="348,1032" size="60,38" zPosition="10" pixmap="/usr/lib/enigma2/python/Plugins/Extensions/IPTVPlayer/icons/FHD/exit.png" transparent="1" alphatest="blend" scale="1"/>
-	<ePixmap pixmap="/usr/lib/enigma2/python/Plugins/Extensions/IPTVPlayer/skins/MiniTV_black_1080p/icons/red.png" position="507,1038" size="30,30" alphatest="blend" transparent="1" scale="1"/>
-	<ePixmap pixmap="/usr/lib/enigma2/python/Plugins/Extensions/IPTVPlayer/skins/MiniTV_black_1080p/icons/green.png" position="800,1038" size="30,30" alphatest="blend" transparent="1" scale="1"/>
-	<ePixmap pixmap="/usr/lib/enigma2/python/Plugins/Extensions/IPTVPlayer/skins/MiniTV_black_1080p/icons/yellow.png" position="1093,1038" size="30,30" alphatest="blend" transparent="1" scale="1"/>
-	<ePixmap pixmap="/usr/lib/enigma2/python/Plugins/Extensions/IPTVPlayer/skins/MiniTV_black_1080p/icons/blue.png" position="1386,1038" size="30,30" alphatest="blend" transparent="1" scale="1"/>
+	<ePixmap position="24,1032" size="60,38" zPosition="10" pixmap="/usr/lib/enigma2/python/Plugins/Extensions/IPTVPlayer/icons/skin_default/info.svg" transparent="1" alphatest="blend" scale="1"/>
+	<ePixmap position="105,1032" size="60,38" zPosition="10" pixmap="/usr/lib/enigma2/python/Plugins/Extensions/IPTVPlayer/icons/skin_default/ok.svg" transparent="1" alphatest="blend" scale="1"/>
+	<ePixmap position="186,1032" size="60,38" zPosition="10" pixmap="/usr/lib/enigma2/python/Plugins/Extensions/IPTVPlayer/icons/skin_default/key_prevnext.svg" transparent="1" alphatest="blend" scale="1"/>
+	<ePixmap position="267,1032" size="60,38" zPosition="10" pixmap="/usr/lib/enigma2/python/Plugins/Extensions/IPTVPlayer/icons/skin_default/key_updown.svg" transparent="1" alphatest="blend" scale="1"/>
+	<ePixmap position="348,1032" size="60,38" zPosition="10" pixmap="/usr/lib/enigma2/python/Plugins/Extensions/IPTVPlayer/icons/skin_default/exit.svg" transparent="1" alphatest="blend" scale="1"/>
+	<ePixmap pixmap="/usr/lib/enigma2/python/Plugins/Extensions/IPTVPlayer/icons/list_skins/red.png" position="507,1038" size="30,30" alphatest="blend" transparent="1" scale="1"/>
+	<ePixmap pixmap="/usr/lib/enigma2/python/Plugins/Extensions/IPTVPlayer/icons/list_skins/green.png" position="800,1038" size="30,30" alphatest="blend" transparent="1" scale="1"/>
+	<ePixmap pixmap="/usr/lib/enigma2/python/Plugins/Extensions/IPTVPlayer/icons/list_skins/yellow.png" position="1093,1038" size="30,30" alphatest="blend" transparent="1" scale="1"/>
+	<ePixmap pixmap="/usr/lib/enigma2/python/Plugins/Extensions/IPTVPlayer/icons/list_skins/blue.png" position="1386,1038" size="30,30" alphatest="blend" transparent="1" scale="1"/>
 	<widget source="key_red" render="Label" position="547,1030" size="255,39" zPosition="1" font="Regular;27" halign="left" transparent="1" valign="center" noWrap="1"/>
 	<widget source="key_green" render="Label" position="840,1030" size="255,39" zPosition="1" font="Regular;27" halign="left" transparent="1" valign="center" noWrap="1"/>
 	<widget source="key_yellow" render="Label" position="1133,1030" size="255,39" zPosition="1" font="Regular;27" halign="left" transparent="1" valign="center" noWrap="1"/>
@@ -33,7 +33,7 @@
 	<widget name="spinner_2" zPosition="1" position="561,530" size="24,24" transparent="1" alphatest="blend"/>
 	<widget name="spinner_3" zPosition="1" position="585,530" size="24,24" transparent="1" alphatest="blend"/>
 	<widget name="spinner_4" zPosition="1" position="609,530" size="24,24" transparent="1" alphatest="blend"/>
-	<widget name="separator" pixmap="/usr/lib/enigma2/python/Plugins/Extensions/IPTVPlayer/icons/FHD/smallshadowline.png" position="0,710" size="1135,3" zPosition="2" scale="1"/>
+	<widget name="separator" pixmap="/usr/lib/enigma2/python/Plugins/Extensions/IPTVPlayer/icons/skin_default/smallshadowline.svg" position="0,710" size="1135,3" zPosition="2" scale="1"/>
 	<eLabel name="BG_Title" position="0,0" size="1920,90" backgroundColor="#00000000" zPosition="-1"/>
 	<eLabel name="BG_Buttons" position="0,1008" size="1920,72" backgroundColor="#00000000" zPosition="-1"/>
 </screen>

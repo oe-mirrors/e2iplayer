@@ -193,7 +193,7 @@ class IPTVPicturePlayerWidget(Screen):
         sz_w = getDesktop(0).size().width()
         sz_h = getDesktop(0).size().height()
         scale = skinchrome.getScale(sz_w)
-        iconBase = skinchrome.getIconBase(sz_w)
+        iconBase = skinchrome.getIconBase()
         headerH = skinchrome.header_height(scale)
         footerH = skinchrome.footer_height(scale)
         # content area is the full screen minus the chrome header/footer -
@@ -282,11 +282,10 @@ class IPTVPicturePlayerWidget(Screen):
         self["icon"] = SimpleAnimatedCover()
         self["picture"] = Cover()
 
-        # prepare icon frames path - icons/HD|FHD|WQHD/buffering/buffering_N.png, like iptvbuffui.py
         _iconBase = skinchrome.getIconBase()
         frames = []
         for idx in range(1, self.NUM_OF_ICON_FRAMES + 1):
-            frames.append(_iconBase + '/buffering/buffering_%d.png' % idx)
+            frames.append(_iconBase + '/buffering/buffering_%d.svg' % idx)
         self["icon"].loadFrames(frames)
 
         # main Timer

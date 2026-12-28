@@ -1258,7 +1258,7 @@ def test_modern_skin_has_the_widgets_of_every_skin_and_its_own(panelModule, skin
     # "modern small" has no info row
     for idx in range(1, 6) if skin == "modern" else ():
         assert {'infoBarStrip%dKey' % idx, 'infoBarStrip%dValue' % idx} <= names
-    for fileName in ("playerclock.xml", "settings.json", "playback_banner.png", "infobar_poster_mask.png", "playback_knob.png"):
+    for fileName in ("playerclock.xml", "settings.json", "playback_banner.png", "infobar_poster_mask.png", "playback_knob.svg"):
         assert os.path.isfile(os.path.join(ROOT, "playerskins", skin, fileName)), fileName
 
 
@@ -1288,7 +1288,7 @@ def test_modern_skin_pictures_for_every_osd_resolution(panelModule, skin):
     from PIL import Image
     folder = os.path.join(ROOT, "playerskins", skin)
     bases = [name for name in os.listdir(folder) if name.endswith('.png') and not re.search(r'_(1920|2560)\.png$', name) and name != 'sub_synchro.png']
-    assert len(bases) >= 14
+    assert {'playback_banner.png', 'infobar_poster_mask.png', 'playback_progress.png'} <= set(bases)
     for name in bases:
         with Image.open(os.path.join(folder, name)) as img:
             baseW, baseH = img.size
@@ -1361,7 +1361,7 @@ def test_modern_skin_rating_strip_icons_and_12h_clock(panelModule, skin):
         assert not [name for name in os.listdir(folder) if name.startswith('infobar_strip')]
     for idx in range(1, 6) if skin == "modern" else ():
         assert 'infoBarStrip%dIcon' % idx in names
-        assert os.path.isfile(os.path.join(folder, 'infobar_strip%d.png' % idx))
+        assert os.path.isfile(os.path.join(folder, 'infobar_strip%d.svg' % idx))
         # the symbol lies left of its label
         icon = re.search(r'name="infoBarStrip%dIcon"[^>]*?position="(\d+),(\d+)"[^>]*?size="(\d+),(\d+)"' % idx, modern).groups()
         key = re.search(r'name="infoBarStrip%dKey"[^>]*?position="(\d+),(\d+)"' % idx, modern).groups()

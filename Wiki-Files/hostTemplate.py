@@ -66,7 +66,7 @@ class Template(GenericFolderWatchedScraperMixin, CBaseHostClass):
         # names of the search history file and the cookie file of this host
         CBaseHostClass.__init__(self, {'history': 'template', 'cookie': 'template.cookie'})
         self.MAIN_URL = gettytul()
-        # DEFAULT_ICON_URL (icon of rows without their own) is icons/PlayerSelector/template135.png by itself;
+        # DEFAULT_ICON_URL (icon of rows without their own) is icons/PlayerSelector/template180.png by itself;
         # set self.DEFAULT_ICON_URL only for another picture
         # one header for the whole host - a random UA per request breaks session cookies
         self.HEADER = self.cm.getDefaultHeader(browser='chrome')

@@ -109,7 +109,7 @@ class SearchHistoryEditor(Screen):
     # screen does (`keyMenu()`'s options popup) - same reasoning
     # `iptvplayerwidget.py` already documents for its own identical
     # choice. MENU only ever shows an icon in this chrome (the word is
-    # baked into `menu.png` itself), no adjacent text label the way color
+    # baked into `menu.svg` itself), no adjacent text label the way color
     # keys get one - `self.IDS_MENU_OPTIONS`/`self.IDS_DISABLE_REORDERING`
     # still get pushed into `key_menu`'s source (keeps `key_menu`
     # non-empty so `ConditionalShowHide` keeps the icon visible in both
@@ -648,7 +648,7 @@ class SearchHistoryEditor(Screen):
         iconBase = skinchrome.getIconBase()
 
         def icon(name):
-            return LoadPixmap(iconBase + '/%s.png' % name)
+            return LoadPixmap(iconBase + '/%s.svg' % name)
 
         menuIcon = icon('menu')
         # E2iVKOptionsList.buildEntry() (e2ivk.py) renders each row as a

@@ -940,11 +940,11 @@ class CBaseHostClass:
             self.DEFAULT_ICON_URL = self._hostLogoIcon()
 
     def _hostLogoIcon(self):
-        # hosts/hostxyz.py -> icons/PlayerSelector/xyz135.png, a host sets DEFAULT_ICON_URL itself for anything else
+        # hosts/hostxyz.py -> icons/PlayerSelector/xyz180.png, a host sets DEFAULT_ICON_URL itself for anything else
         moduleName = self.__class__.__module__.rsplit('.', 1)[-1]
         if not moduleName.startswith('host'):
             return ''
-        path = GetIconDir('PlayerSelector/%s135.png' % moduleName[4:])
+        path = GetIconDir('PlayerSelector/%s180.png' % moduleName[4:])
         return 'file://' + path if os.path.isfile(path) else ''
 
     def getHistoryText(self):

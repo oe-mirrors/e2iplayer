@@ -6,12 +6,15 @@ import ast
 import io
 import os
 import re
+import types
+import zipfile
 
 import pytest
 
 VK_SOURCE = "IPTVPlayer/components/e2ivk.py"
-VK_DIR = "IPTVPlayer/vk"
-FLAG_DIRS = ["IPTVPlayer/icons/%s/e2ivk/flags" % tier for tier in ("HD", "FHD", "WQHD")]
+VK_DIR = "vk-layouts"  # the sources of IPTVPlayer/vk/layouts.zip
+VK_ARCHIVE = "IPTVPlayer/vk/layouts.zip"
+FLAG_DIRS = ["IPTVPlayer/icons/flags"]
 # historic scripts without a country: no flag
 NO_FLAG = {"00120c00", "000c0c00"}  # Futhark, Gothic
 
@@ -78,6 +81,41 @@ def test_layout_list():
     assert sorted(f[:-4] for f in os.listdir(VK_DIR) if f.endswith(".kle")) == sorted(ids)
 
 
+def test_archive_is_up_to_date():
+    # else: python CI/pack_vk_layouts.py
+    assert os.listdir(os.path.dirname(VK_ARCHIVE)) == ["layouts.zip"]
+    with zipfile.ZipFile(VK_ARCHIVE) as archive:
+        packed = {name[:-4]: ast.literal_eval(archive.read(name).decode("utf-8")) for name in archive.namelist()}
+    assert packed == {item[2]: _read_kle(item[2]) for item in LAYOUTS}
+
+
+def _reader(folder):
+    # E2iVirtualKeyBoard._readKeyboardLayout() on a folder of its own
+    with open(VK_SOURCE, encoding="utf-8") as f:
+        cls = next(n for n in ast.parse(f.read()).body if isinstance(n, ast.ClassDef) and n.name == "E2iVirtualKeyBoard")
+    fnc = [n for n in cls.body if isinstance(n, ast.FunctionDef) and n.name == "_readKeyboardLayout"]
+    space = {"fileExists": os.path.isfile, "GetE2iPlayerVKLayoutDir": lambda name="": os.path.join(str(folder), name)}
+    exec(compile(ast.Module(body=fnc, type_ignores=[]), VK_SOURCE, "exec"), space)
+    return types.MethodType(space["_readKeyboardLayout"], object())
+
+
+def test_layout_from_the_archive():
+    read = _reader("IPTVPlayer/vk")
+    assert ast.literal_eval(read("00000407")) == _read_kle("00000407")
+    assert read("ffffffff") is None
+
+
+@pytest.mark.parametrize("encoding", ["utf-16", "utf-8"])
+def test_own_layout_file_goes_first(tmp_path, encoding):
+    with zipfile.ZipFile(str(tmp_path / "layouts.zip"), "w") as archive:
+        archive.writestr("00000407.kle", "packed")
+    read = _reader(tmp_path)
+    assert read("00000407") == "packed"
+    with io.open(str(tmp_path / "00000407.kle"), "w", encoding=encoding) as f:
+        f.write(u"{'id': '\xe4'}")
+    assert read("00000407") == u"{'id': '\xe4'}"
+
+
 @pytest.mark.parametrize("name,locale,layout_id", LAYOUTS)
 def test_kle_file(name, locale, layout_id):
     layout = _read_kle(layout_id)
@@ -116,8 +154,3 @@ def test_every_layout_has_a_flag(flag_dir):
     assert _flag_name(names, "de_DE") == "de_DE.png"
     assert _flag_name(names, "sr_Cyrl-CS") == "sr_CS.png"   # without the script part
     assert _flag_name(names, "as_IN") == "hi_IN.png"        # same country
-
-
-def test_flag_sets_equal():
-    sets = [sorted(os.listdir(d)) for d in FLAG_DIRS]
-    assert sets[0] == sets[1] == sets[2]

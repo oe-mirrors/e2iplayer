@@ -408,7 +408,7 @@ def test_stop_during_conversion_removes_the_temp_files(env, tmp_path):
     assert list(tmp_path.iterdir()) == [] and dl.sidecarImgTmpPath == ""
 
 
-@pytest.mark.parametrize("icon", ["file:///usr/lib/enigma2/python/Plugins/Extensions/IPTVPlayer/icons/PlayerSelector/qoranway135.png",
+@pytest.mark.parametrize("icon", ["file:///usr/lib/enigma2/python/Plugins/Extensions/IPTVPlayer/icons/PlayerSelector/qoranway180.png",
                                   "/usr/lib/enigma2/python/Plugins/Extensions/IPTVPlayer/icons/logos/qoranwaylogo.png"])
 def test_local_host_icon_is_no_cover(env, tmp_path, icon):
     # wget can not read file://, and the host's own icon is no cover of the video: no .jpg, the download finishes

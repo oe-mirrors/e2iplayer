@@ -20,12 +20,12 @@
 	<ePixmap pixmap="/usr/lib/enigma2/python/Plugins/Extensions/IPTVPlayer/skins/Qater_1080p/icons/back-iptv4.png" position="0,0" size="1920,1080" zPosition="-2" alphatest="on" transparent="0" scale="1"/>
 	<widget name="statustext" position="860,554" zPosition="3" size="522,220" font="Regular;28" halign="center" valign="center" backgroundColor="background" foregroundColor="#FFFFFF" transparent="1"/>
 	<widget name="sequencer" position="850,267" zPosition="6" size="542,795" font="Regular;160" halign="center" valign="center" backgroundColor="background" foregroundColor="#FFFFFF" transparent="1"/>
-	<ePixmap pixmap="/usr/lib/enigma2/python/Plugins/Extensions/IPTVPlayer/skins/Qater_1080p/icons/red.png" position="105,993" size="30,30" zPosition="1" alphatest="blend" transparent="1" scale="1"/>
+	<ePixmap pixmap="/usr/lib/enigma2/python/Plugins/Extensions/IPTVPlayer/icons/list_skins/red.png" position="105,993" size="30,30" zPosition="1" alphatest="blend" transparent="1" scale="1"/>
 	<widget source="key_red" render="Label" position="145,990" size="305,36" zPosition="1" font="Regular;27" halign="left" valign="center" noWrap="1" backgroundColor="background" foregroundColor="#FFFFFF" transparent="1"/>
-	<ePixmap pixmap="/usr/lib/enigma2/python/Plugins/Extensions/IPTVPlayer/skins/Qater_1080p/icons/green.png" position="460,993" size="30,30" zPosition="1" alphatest="blend" transparent="1" scale="1"/>
+	<ePixmap pixmap="/usr/lib/enigma2/python/Plugins/Extensions/IPTVPlayer/icons/list_skins/green.png" position="460,993" size="30,30" zPosition="1" alphatest="blend" transparent="1" scale="1"/>
 	<widget source="key_green" render="Label" position="500,990" size="305,36" zPosition="1" font="Regular;27" halign="left" valign="center" noWrap="1" backgroundColor="background" foregroundColor="#FFFFFF" transparent="1"/>
-	<ePixmap pixmap="/usr/lib/enigma2/python/Plugins/Extensions/IPTVPlayer/skins/Qater_1080p/icons/yellow.png" position="105,1035" size="30,30" zPosition="1" alphatest="blend" transparent="1" scale="1"/>
+	<ePixmap pixmap="/usr/lib/enigma2/python/Plugins/Extensions/IPTVPlayer/icons/list_skins/yellow.png" position="105,1035" size="30,30" zPosition="1" alphatest="blend" transparent="1" scale="1"/>
 	<widget source="key_yellow" render="Label" position="145,1032" size="305,36" zPosition="1" font="Regular;27" halign="left" valign="center" noWrap="1" backgroundColor="background" foregroundColor="#FFFFFF" transparent="1"/>
-	<ePixmap pixmap="/usr/lib/enigma2/python/Plugins/Extensions/IPTVPlayer/skins/Qater_1080p/icons/blue.png" position="460,1035" size="30,30" zPosition="1" alphatest="blend" transparent="1" scale="1"/>
+	<ePixmap pixmap="/usr/lib/enigma2/python/Plugins/Extensions/IPTVPlayer/icons/list_skins/blue.png" position="460,1035" size="30,30" zPosition="1" alphatest="blend" transparent="1" scale="1"/>
 	<widget source="key_blue" render="Label" position="500,1032" size="305,36" zPosition="1" font="Regular;27" halign="left" valign="center" noWrap="1" backgroundColor="background" foregroundColor="#FFFFFF" transparent="1"/>
 </screen>

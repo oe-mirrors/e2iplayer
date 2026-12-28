@@ -57,7 +57,7 @@ class ConfigBaseWidget(Screen, ConfigListScreen):
     #
     # The footer's own "is this entry also LEFT/RIGHT-adjustable?" hint
     # (mirrors "footnote" up in the header, which stays text-based) uses
-    # key_prevnext.png (the existing "<>" icon, same one E2iPlayerWidget's
+    # key_prevnext.svg (the existing "<>" icon, same one E2iPlayerWidget's
     # footer already uses) instead of literal "< >" characters, so it
     # stays consistent with every other footer hint here being an icon,
     # not text - it's just one more conditional icon in the same
@@ -108,7 +108,7 @@ class ConfigBaseWidget(Screen, ConfigListScreen):
             <widget name="footnote" position="150,12" size="100,30" foregroundColor="white" backgroundColor="black" borderWidth="1" borderColor="black" transparent="1" zPosition="1" font="Regular;24" valign="center" />
             <ePixmap pixmap="%s/iptvlogo.png" position="12,10" size="100,40" alphatest="blend" transparent="1" />
             <eLabel name="BG_Title" position="0,0" size="%d,60" backgroundColor="#100d0f16" zPosition="-1" />
-            <ePixmap pixmap="%s/smallshadowline.png" position="0,60" size="%d,2" zPosition="2" />
+            <ePixmap pixmap="%s/smallshadowline.svg" position="0,60" size="%d,2" zPosition="2" />
             %s
             <widget name="key_menu_icon" position="%d,%d" size="%d,%d" zPosition="1" transparent="1" alphatest="blend" />
             <widget name="key_ok_icon" position="%d,%d" size="%d,%d" zPosition="1" transparent="1" alphatest="blend" />
@@ -123,7 +123,7 @@ class ConfigBaseWidget(Screen, ConfigListScreen):
         """ % (
             position, width, height,
             listWidth, height - 130, rowHeight, fontSize,
-            iconBase, width, iconBase, width,
+            skinchrome.getTierIconBase(), width, iconBase, width,
             miniTv,
             geomMenu['x'], geomMenu['y'], geomMenu['w'], geomMenu['h'],
             geomOk['x'], geomOk['y'], geomOk['w'], geomOk['h'],
@@ -343,18 +343,18 @@ class ConfigBaseWidget(Screen, ConfigListScreen):
         # Skipped for an external skin (no key_*_icon widgets).
         if not self._externalSkin:
             _footerIconBase = skinchrome.getIconBase()
-            self["key_menu_icon"].setPixmap(LoadPixmap(_footerIconBase + '/menu.png'))
-            self["key_ok_icon"].setPixmap(LoadPixmap(_footerIconBase + '/ok.png'))
-            self["key_prevnext_icon"].setPixmap(LoadPixmap(_footerIconBase + '/key_prevnext.png'))
-            self["key_exit_icon"].setPixmap(LoadPixmap(_footerIconBase + '/exit.png'))
-            self["key_red_icon"].setPixmap(LoadPixmap(_footerIconBase + '/red.png'))
-            self["key_green_icon"].setPixmap(LoadPixmap(_footerIconBase + '/green.png'))
+            self["key_menu_icon"].setPixmap(LoadPixmap(_footerIconBase + '/menu.svg'))
+            self["key_ok_icon"].setPixmap(LoadPixmap(_footerIconBase + '/ok.svg'))
+            self["key_prevnext_icon"].setPixmap(LoadPixmap(_footerIconBase + '/key_prevnext.svg'))
+            self["key_exit_icon"].setPixmap(LoadPixmap(_footerIconBase + '/exit.svg'))
+            self["key_red_icon"].setPixmap(LoadPixmap(_footerIconBase + '/red.svg'))
+            self["key_green_icon"].setPixmap(LoadPixmap(_footerIconBase + '/green.svg'))
             if self._hasDefaults():
-                self["key_yellow_icon"].setPixmap(LoadPixmap(_footerIconBase + '/yellow.png'))
+                self["key_yellow_icon"].setPixmap(LoadPixmap(_footerIconBase + '/yellow.svg'))
             if self.HAS_BLUE_KEY:
-                self["key_blue_icon"].setPixmap(LoadPixmap(_footerIconBase + '/blue.png'))
+                self["key_blue_icon"].setPixmap(LoadPixmap(_footerIconBase + '/blue.svg'))
             if self.HAS_INFO_KEY:
-                self["key_info_icon"].setPixmap(LoadPixmap(_footerIconBase + '/info.png'))
+                self["key_info_icon"].setPixmap(LoadPixmap(_footerIconBase + '/info.svg'))
             if self._configFontSize != 20:
                 # "List font size": the values (and one-text rows) use the image's own value font, scale it too
                 try:

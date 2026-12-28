@@ -338,7 +338,7 @@ class E2iPlayerWidget(Screen):
                 <widget name="spinner_3" zPosition="1" position="790,200" size="16,16" transparent="1" alphatest="blend" />
                 <widget name="spinner_4" zPosition="1" position="806,200" size="16,16" transparent="1" alphatest="blend" />
                 <!-- a named widget: it moves down together with the poster grid (_onListModeChanged) -->
-                <widget name="separator" pixmap="%s/smallshadowline.png" position="20,494" size="1240,2" zPosition="2" />
+                <widget name="separator" pixmap="%s/smallshadowline.svg" position="20,494" size="1240,2" zPosition="2" />
                 <!-- zPosition 2, above the header's own Title label (1) -
                      that label's black background now spans much wider
                      than the old hand-written title box did, and would
@@ -614,14 +614,8 @@ class E2iPlayerWidget(Screen):
         self.lastPluginVersion = ''
         self.checkUpdateConsole = None
 
-        # per-tier assets (icons/HD|FHD|WQHD), not the flat icons/ root -
-        # this spinner's declared "16,16" box gets auto-scaled to
-        # 16/24/32 by this screen's own resolution="1280,720", but plain
-        # Pixmap widgets never scale their pixmap CONTENT to that box, so
-        # the source file itself has to already be the right size (same
-        # bug/fix as the legacy grid's page markers in playerselector.py)
         _spinnerIconBase = skinchrome.getIconBase()
-        self.spinnerPixmap = [LoadPixmap(_spinnerIconBase + '/radio_button_on.png'), LoadPixmap(_spinnerIconBase + '/radio_button_off.png')]
+        self.spinnerPixmap = [LoadPixmap(_spinnerIconBase + '/radio_button_on.svg'), LoadPixmap(_spinnerIconBase + '/radio_button_off.svg')]
         self.useAlternativePlayer = False
 
         # CacheDir on missing storage -> the plugin's own cache/ (with a notice); skipped once already there.
@@ -1823,7 +1817,7 @@ class E2iPlayerWidget(Screen):
         iconBase = skinchrome.getIconBase()
 
         def icon(name):
-            return LoadPixmap(iconBase + '/%s.png' % name)
+            return LoadPixmap(iconBase + '/%s.svg' % name)
 
         options = [
             GetKeyHelpItem('ok', _("open / play the selected item"), icon('ok')),
@@ -3115,21 +3109,21 @@ class E2iPlayerWidget(Screen):
             # unlike these widgets' positions (see
             # _repositionFooterKeys())
             _footerIconBase = skinchrome.getIconBase()
-            self["key_red_icon"].setPixmap(LoadPixmap(_footerIconBase + '/red.png'))
-            self["key_green_icon"].setPixmap(LoadPixmap(_footerIconBase + '/green.png'))
-            self["key_yellow_icon"].setPixmap(LoadPixmap(_footerIconBase + '/yellow.png'))
-            self["key_blue_icon"].setPixmap(LoadPixmap(_footerIconBase + '/blue.png'))
-            self["key_nav_icon"].setPixmap(LoadPixmap(_footerIconBase + '/key_steuerkreuz.png'))
-            self["key_num_icon"].setPixmap(LoadPixmap(_footerIconBase + '/key_0-9.png'))
-            # key_updown.png (up/down arrows), NOT key_prevnext.png (left/
-            # right arrows, already covered by key_steuerkreuz.png's own
+            self["key_red_icon"].setPixmap(LoadPixmap(_footerIconBase + '/red.svg'))
+            self["key_green_icon"].setPixmap(LoadPixmap(_footerIconBase + '/green.svg'))
+            self["key_yellow_icon"].setPixmap(LoadPixmap(_footerIconBase + '/yellow.svg'))
+            self["key_blue_icon"].setPixmap(LoadPixmap(_footerIconBase + '/blue.svg'))
+            self["key_nav_icon"].setPixmap(LoadPixmap(_footerIconBase + '/key_steuerkreuz.svg'))
+            self["key_num_icon"].setPixmap(LoadPixmap(_footerIconBase + '/key_0-9.svg'))
+            # key_updown.svg (up/down arrows), NOT key_prevnext.svg (left/
+            # right arrows, already covered by key_steuerkreuz.svg's own
             # d-pad) - this hints PAGE UP/PAGE DOWN specifically
-            self["key_prevnext_icon"].setPixmap(LoadPixmap(_footerIconBase + '/key_updown.png'))
-            self["key_play_icon"].setPixmap(LoadPixmap(_footerIconBase + '/play.png'))
-            self["key_info_icon"].setPixmap(LoadPixmap(_footerIconBase + '/info.png'))
-            self["key_text_icon"].setPixmap(LoadPixmap(_footerIconBase + '/text.png'))
-            self["key_ok_icon"].setPixmap(LoadPixmap(_footerIconBase + '/ok.png'))
-            self["key_exit_icon"].setPixmap(LoadPixmap(_footerIconBase + '/exit.png'))
+            self["key_prevnext_icon"].setPixmap(LoadPixmap(_footerIconBase + '/key_updown.svg'))
+            self["key_play_icon"].setPixmap(LoadPixmap(_footerIconBase + '/play.svg'))
+            self["key_info_icon"].setPixmap(LoadPixmap(_footerIconBase + '/info.svg'))
+            self["key_text_icon"].setPixmap(LoadPixmap(_footerIconBase + '/text.svg'))
+            self["key_ok_icon"].setPixmap(LoadPixmap(_footerIconBase + '/ok.svg'))
+            self["key_exit_icon"].setPixmap(LoadPixmap(_footerIconBase + '/exit.svg'))
         self._runStartupStorageSteps()
 
     def _runStartupStorageSteps(self, ret=None):
@@ -4224,7 +4218,7 @@ class E2iPlayerWidget(Screen):
 
     def getScreenSaverInfo(self):
         # title and pictures of the black menu screensaver: the open host, else E2iPlayer itself
-        e2iLogo = skinchrome.getIconBase() + '/iptvlogo.png'
+        e2iLogo = skinchrome.getTierIconBase() + '/iptvlogo.png'
         if self.hostName:
             return self.hostTitle or self.hostName, [self.hostLogoPath or '', e2iLogo]
         return 'E2iPlayer', [e2iLogo]

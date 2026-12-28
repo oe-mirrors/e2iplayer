@@ -86,9 +86,9 @@ def _getSearchResultsHeight(numItems):
     return min(height, 660)
 
 
-# icon-grid cell templates (100/120/135 marker sizes for the 3 IconsSize
-# settings) - identical at every resolution tier since the marker-frame
-# PNG (marker/marker145/165/180.png, loaded via setSelectionPixmap())
+# icon-grid cell templates (one mode per IconsSize setting, the icon files are
+# 180x180 and scaled to it) - identical at every resolution tier since the marker-frame
+# PNG (marker/marker145/165/180/205/225.png, loaded via setSelectionPixmap())
 # isn't auto-scaled by resolution=, so the cell size has to stay a true
 # fixed pixel size regardless of tier (see the HD/FHD/WQHD skin strings
 # below). Shared by both grid screens that use this exact cell shape
@@ -102,7 +102,7 @@ def _getSearchResultsHeight(numItems):
 # which eListboxPythonMultiContent reads as a row-data colour index
 # (IndexError on every repaint).
 _GRID_TEMPLATES = """<templates>
-                        <template name="Default" fonts="Regular;19,Regular;22,Regular;25">
+                        <template name="Default" fonts="Regular;19,Regular;22,Regular;25,Regular;30,Regular;34">
                             <mode name="default" itemHeight="145" itemWidth="145">
                                 <pixmap index="0" position="22,22" size="100,100" alpha="blend" scale="centerScaled" />
                                 <text index="4" position="24,72" size="98,50" font="0" horizontalAlignment="center" verticalAlignment="bottom" wrap="wrap" foregroundColor="#000000" foregroundColorSelected="#000000" />
@@ -117,6 +117,16 @@ _GRID_TEMPLATES = """<templates>
                                 <pixmap index="0" position="22,22" size="135,135" alpha="blend" scale="centerScaled" />
                                 <text index="4" position="24,93" size="133,64" font="2" horizontalAlignment="center" verticalAlignment="bottom" wrap="wrap" foregroundColor="#000000" foregroundColorSelected="#000000" />
                                 <text index="4" position="22,91" size="135,64" font="2" horizontalAlignment="center" verticalAlignment="bottom" wrap="wrap" foregroundColor="#ffffff" foregroundColorSelected="#ffffff" />
+                            </mode>
+                            <mode name="160" itemHeight="205" itemWidth="205">
+                                <pixmap index="0" position="22,22" size="160,160" alpha="blend" scale="centerScaled" />
+                                <text index="4" position="24,109" size="158,75" font="3" horizontalAlignment="center" verticalAlignment="bottom" wrap="wrap" foregroundColor="#000000" foregroundColorSelected="#000000" />
+                                <text index="4" position="22,107" size="160,75" font="3" horizontalAlignment="center" verticalAlignment="bottom" wrap="wrap" foregroundColor="#ffffff" foregroundColorSelected="#ffffff" />
+                            </mode>
+                            <mode name="180" itemHeight="225" itemWidth="225">
+                                <pixmap index="0" position="22,22" size="180,180" alpha="blend" scale="centerScaled" />
+                                <text index="4" position="24,119" size="178,85" font="4" horizontalAlignment="center" verticalAlignment="bottom" wrap="wrap" foregroundColor="#000000" foregroundColorSelected="#000000" />
+                                <text index="4" position="22,117" size="180,85" font="4" horizontalAlignment="center" verticalAlignment="bottom" wrap="wrap" foregroundColor="#ffffff" foregroundColorSelected="#ffffff" />
                             </mode>
                         </template>
                     </templates>"""
@@ -183,8 +193,8 @@ def _gridRowsCols():
 
 
 def _gridNaturalCell(iconSize):
-    # the cell of an IconsSize mode of _GRID_TEMPLATES: 145/165/180
-    return (iconSize if iconSize in (100, 120, 135) else 100) + 45
+    # the cell of an IconsSize mode of _GRID_TEMPLATES: 145/165/180/205/225
+    return (iconSize if iconSize in (100, 120, 135, 160, 180) else 100) + 45
 
 
 def _gridLayout(tier, miniTv, iconSize):
@@ -286,7 +296,7 @@ def _buildPlayerSelectorSkin(gridWidgetXML, miniTv=False):
         if not miniTv:
             return "center,center", width, height, textWidth, ""
         screenW, screenH, scale, _margin = _PLAYER_SELECTOR_MINITV[tier]
-        miniTvXML = skinchrome.build_minitv(_miniTvFrameX(tier), skinchrome.scalePixels(70, scale), scale, skinchrome.ICON_ROOT + "/" + tier)
+        miniTvXML = skinchrome.build_minitv(_miniTvFrameX(tier), skinchrome.scalePixels(70, scale), scale, skinchrome.ICON_BASE)
         return "0,0", screenW, screenH, _miniTvGridWidth(tier), miniTvXML
 
     posHD, widthHD, heightHD, textHD, miniTvHD = screenGeom('HD', 1020, 676, 980)
@@ -304,8 +314,8 @@ def _buildPlayerSelectorSkin(gridWidgetXML, miniTv=False):
                 %s
                 %s
             </screen>
-            """ % (posHD, widthHD, heightHD, skinchrome.build_header(scale=1.0, iconBase=skinchrome.ICON_ROOT + "/HD"), clockHD, miniTvHD, textHD, textHD, textHD,
-                   gridWidgetXML['HD'], skinchrome.build_footer(heightHD, scale=1.0, iconBase=skinchrome.ICON_ROOT + "/HD", showInfo=True))
+            """ % (posHD, widthHD, heightHD, skinchrome.build_header(scale=1.0, iconBase=skinchrome.ICON_BASE), clockHD, miniTvHD, textHD, textHD, textHD,
+                   gridWidgetXML['HD'], skinchrome.build_footer(heightHD, scale=1.0, iconBase=skinchrome.ICON_BASE, showInfo=True))
 
     skinFHD = """
             <screen name="PlayerSelectorWidget" position="%s" size="%d,%d" title="E2iPlayer" backgroundColor="#34111112" flags="wfNoBorder">
@@ -318,8 +328,8 @@ def _buildPlayerSelectorSkin(gridWidgetXML, miniTv=False):
                 %s
                 %s
             </screen>
-            """ % (posFHD, widthFHD, heightFHD, skinchrome.build_header(scale=1.5, iconBase=skinchrome.ICON_ROOT + "/FHD"), clockFHD, miniTvFHD, textFHD, textFHD, textFHD,
-                   gridWidgetXML['FHD'], skinchrome.build_footer(heightFHD, scale=1.5, iconBase=skinchrome.ICON_ROOT + "/FHD", showInfo=True))
+            """ % (posFHD, widthFHD, heightFHD, skinchrome.build_header(scale=1.5, iconBase=skinchrome.ICON_BASE), clockFHD, miniTvFHD, textFHD, textFHD, textFHD,
+                   gridWidgetXML['FHD'], skinchrome.build_footer(heightFHD, scale=1.5, iconBase=skinchrome.ICON_BASE, showInfo=True))
 
     skinWQHD = """
             <screen name="PlayerSelectorWidget" position="%s" size="%d,%d" title="E2iPlayer" backgroundColor="#34111112" flags="wfNoBorder">
@@ -332,8 +342,8 @@ def _buildPlayerSelectorSkin(gridWidgetXML, miniTv=False):
                 %s
                 %s
             </screen>
-            """ % (posWQHD, widthWQHD, heightWQHD, skinchrome.build_header(scale=2.0, iconBase=skinchrome.ICON_ROOT + "/WQHD"), clockWQHD, miniTvWQHD, textWQHD, textWQHD, textWQHD,
-                   gridWidgetXML['WQHD'], skinchrome.build_footer(heightWQHD, scale=2.0, iconBase=skinchrome.ICON_ROOT + "/WQHD", showInfo=True))
+            """ % (posWQHD, widthWQHD, heightWQHD, skinchrome.build_header(scale=2.0, iconBase=skinchrome.ICON_BASE), clockWQHD, miniTvWQHD, textWQHD, textWQHD, textWQHD,
+                   gridWidgetXML['WQHD'], skinchrome.build_footer(heightWQHD, scale=2.0, iconBase=skinchrome.ICON_BASE, showInfo=True))
 
     return skinHD, skinFHD, skinWQHD
 
@@ -351,7 +361,8 @@ def _buildListModeSkin():
     return _buildPlayerSelectorSkin({tier: _listModeWidget(tier, miniTv) for tier in _PLAYER_SELECTOR_GRID_GEOM}, miniTv)
 
 
-def _getPlayerSelectorIcon(key, iconSize):
+def _getPlayerSelectorIcon(key):
+    # one file per icon, 180x180: the grids scale it to "Service icon size"
     # group icons (flags/categories - PREDEFINED_GROUPS in
     # iptvhostgroups.py, plus "all"/"config") live in their own
     # PlayerSelector/groups/ subfolder, separate from the much larger set
@@ -359,11 +370,11 @@ def _getPlayerSelectorIcon(key, iconSize):
     # than hardcoding the group key list here (which would need a new
     # import/dependency on iptvhostgroups.py) - a given key only ever
     # exists in one of the two locations, never both
-    icon = GetIconDir('PlayerSelector/groups/%s%i.png' % (key, iconSize))
+    icon = GetIconDir('PlayerSelector/groups/%s180.png' % key)
     if not isfile(icon):
-        icon = GetIconDir('PlayerSelector/%s%i.png' % (key, iconSize))
+        icon = GetIconDir('PlayerSelector/%s180.png' % key)
     if not isfile(icon):
-        icon = GetIconDir('PlayerSelector/groups/comming-soon.%i.png' % iconSize)
+        icon = GetIconDir('PlayerSelector/groups/comming-soon.180.png')
     return icon
 
 
@@ -558,7 +569,7 @@ class PlayerSelectorHostList(IPTVHostSearchResultList):
     # PlayerSelectorWidget's "List view" mode - reuses
     # IPTVHostSearchResultList's sizing and icons/logos/<key>logo.png
     # lookup as-is (same visual language as the search results list),
-    # rather than the PlayerSelector/<key><iconSize>.png grid icons
+    # rather than the PlayerSelector/<key>180.png grid icons
     # PlayerSelectorWidget's grid mode uses. buildEntry()/onCreate() are
     # deliberately NOT overridden here - inheriting them unchanged from
     # IPTVHostSearchResultList (the exact class the search results/select
@@ -673,7 +684,7 @@ class _PlayerSelectorListMode:
         # Python via buildEntry() - it has no skin-defined <templates>
         # modes to switch between, unlike the grid's zoom-level styles
         if not self.listMode:
-            self["grid"].setStyle(str(self.iconSize) if self.iconSize in [120, 135] else "default")
+            self["grid"].setStyle(str(self.iconSize) if self.iconSize in (120, 135, 160, 180) else "default")
         self.setSelectionImage("")
         if self.currList and self.lastSelection and self.lastSelection < self.numOfItems:
             self["grid"].setCurrentIndex(self.lastSelection)
@@ -893,9 +904,9 @@ class _PlayerSelectorListMode:
         TextMSG += ", ".join(('stein17', 'and others'))
         self.session.open(MessageBox, TextMSG, type=MessageBox.TYPE_INFO)
 
-    def _loadIcon(self, key, iconSize):
+    def _loadIcon(self, key):
         # Enigma2 keeps 256 pictures: a longer list would push out all others (this screen holds its icons itself)
-        return LoadPixmap(self._itemIcon(key, iconSize), cached=self.numOfItems <= 200)
+        return LoadPixmap(self._itemIcon(key), cached=self.numOfItems <= 200)
 
     def _isLockedItem(self, item):
         # the entries after the groups of the group list, they stay there (numOfLockedItems)
@@ -1109,8 +1120,8 @@ class _PlayerSelectorListMode:
             return 'folder'
         return key
 
-    def _itemIcon(self, key, iconSize):
-        return _getPlayerSelectorIcon(self._itemIconKey(key), iconSize)
+    def _itemIcon(self, key):
+        return _getPlayerSelectorIcon(self._itemIconKey(key))
 
     def _itemLabel(self, key):
         # the text over a grid icon: an own folder's name while it shows the plain folder icon (the group
@@ -1458,15 +1469,15 @@ if GRIDSUPPORT:
             self.lastSelection = PlayerSelectorWidget.LAST_SELECTION.get(self.lastSelectionKey, 0)
 
             # load icons
-            self.pixmapList = [self._loadIcon(item[1], self.iconSize) for item in self.currList]
+            self.pixmapList = [self._loadIcon(item[1]) for item in self.currList]
 
             # grid content geometry (statustext/categorytext/grid position,
             # <templates> pixel sizes) is deliberately NOT auto-scaled and
             # NOT part of skinchrome: the marker-frame PNGs
-            # (marker/marker145/165/180.png) are loaded via
+            # (marker/marker145/165/180/205/225.png) are loaded via
             # setSelectionPixmap(), which Enigma2 does not auto-scale like
             # declared skin widgets, so the grid's cell size must stay a
-            # true fixed pixel size (145/165/180, tied to the IconsSize
+            # true fixed pixel size (145 to 225, tied to the IconsSize
             # setting) at every tier - a higher resolution fits more
             # same-sized cells rather than fewer, bigger ones. Only the
             # chrome (header/footer) actually scales linearly per tier.
@@ -1712,7 +1723,7 @@ if GRIDSUPPORT:
             self.pixmapList = []
             self.iconPaths = []  # the LCD shows the logo of the marked result
             for item in self.options:
-                icon = _getPlayerSelectorIcon(item.description, self.iconSize)
+                icon = _getPlayerSelectorIcon(item.description)
                 self.pixmapList.append(LoadPixmap(icon))
                 self.iconPaths.append(icon)
 
@@ -1734,7 +1745,7 @@ if GRIDSUPPORT:
                 </widget>
                 %s
             </screen>
-            """ % (skinchrome.build_header(scale=1.0, iconBase=skinchrome.ICON_ROOT + "/HD"), _GRID_TEMPLATES, skinchrome.build_footer(676, scale=1.0, iconBase=skinchrome.ICON_ROOT + "/HD", keys=('blue',), showMenu=False))
+            """ % (skinchrome.build_header(scale=1.0, iconBase=skinchrome.ICON_BASE), _GRID_TEMPLATES, skinchrome.build_footer(676, scale=1.0, iconBase=skinchrome.ICON_BASE, keys=('blue',), showMenu=False))
 
             skinFHD = """
             <screen name="SearchResultGridWidget" position="center,center" size="1530,1014" title="E2iPlayer" backgroundColor="#34111112" flags="wfNoBorder">
@@ -1745,7 +1756,7 @@ if GRIDSUPPORT:
                 </widget>
                 %s
             </screen>
-            """ % (skinchrome.build_header(scale=1.5, iconBase=skinchrome.ICON_ROOT + "/FHD"), _GRID_TEMPLATES, skinchrome.build_footer(1014, scale=1.5, iconBase=skinchrome.ICON_ROOT + "/FHD", keys=('blue',), showMenu=False))
+            """ % (skinchrome.build_header(scale=1.5, iconBase=skinchrome.ICON_BASE), _GRID_TEMPLATES, skinchrome.build_footer(1014, scale=1.5, iconBase=skinchrome.ICON_BASE, keys=('blue',), showMenu=False))
 
             skinWQHD = """
             <screen name="SearchResultGridWidget" position="center,center" size="2040,1352" title="E2iPlayer" backgroundColor="#34111112" flags="wfNoBorder">
@@ -1756,7 +1767,7 @@ if GRIDSUPPORT:
                 </widget>
                 %s
             </screen>
-            """ % (skinchrome.build_header(scale=2.0, iconBase=skinchrome.ICON_ROOT + "/WQHD"), _GRID_TEMPLATES, skinchrome.build_footer(1352, scale=2.0, iconBase=skinchrome.ICON_ROOT + "/WQHD", keys=('blue',), showMenu=False))
+            """ % (skinchrome.build_header(scale=2.0, iconBase=skinchrome.ICON_BASE), _GRID_TEMPLATES, skinchrome.build_footer(1352, scale=2.0, iconBase=skinchrome.ICON_BASE, keys=('blue',), showMenu=False))
 
             WQHD = screenwidth and screenwidth >= 2560
             self.skin = skinWQHD if WQHD else (skinFHD if FHD else skinHD)
@@ -1779,7 +1790,7 @@ if GRIDSUPPORT:
 
         def layoutFinished(self):
             self.updateIcons()
-            self["grid"].setStyle(str(self.iconSize) if self.iconSize in [120, 135] else "default")
+            self["grid"].setStyle(str(self.iconSize) if self.iconSize in (120, 135, 160, 180) else "default")
             # same active-cell marker frame PlayerSelectorWidget's own grid
             # mode uses (plain backgroundColorSelected on its own is barely
             # visible) - no reordering here, so only ever the "not picked
@@ -1918,7 +1929,7 @@ else:
             # real per-tier distinction (HD/FHD/WQHD) the rest of the
             # chrome already has.
             scale = skinchrome.getScale(screenwidth)
-            chromeIconBase = skinchrome.getIconBase(screenwidth)
+            chromeIconBase = skinchrome.getIconBase()
             headerHeight = skinchrome.header_height(scale)
             footerHeight = skinchrome.footer_height(scale)
 
@@ -1927,16 +1938,7 @@ else:
             # stack the page-dot pagination markers and the focused item's
             # name (statustext) below the header without overlapping:
             # divider line -> dots -> hostinfo -> statustext -> grid.
-            # radio_button_on/off.png is a 32x32 user-designed icon now
-            # (was a native 16x16 file before) - plain ePixmap/Pixmap
-            # widgets in this codebase never scale their pixmap content to
-            # the declared box (see this same file's own
-            # "setSelectionPixmap() isn't auto-scaled by resolution="
-            # comment above, and iptvlogo.png/e2ivk's flags/etc. always
-            # shipping separate native-sized files per tier instead of
-            # relying on any such scaling), so the box itself has to scale
-            # explicitly here, paired with real per-tier 16/24/32 assets
-            # (icons/HD|FHD|WQHD/radio_button_on|off.png).
+            # the dots are drawn in the screen's own scale (16/24/32), so the box scales too
             pageItemSize = int(round(16 * scale))
             statusTextH = int(round(30 * scale))
             # the selection marker frame is padded 45px bigger than the icon
@@ -2105,7 +2107,7 @@ else:
             labelFont = max(16, int(coverHeight * 0.19))
             for y in range(1, numOfRow + 1):
                 for x in range(1, numOfCol + 1):
-                    skinCoverLine = """<widget name="cover_%s%s" zPosition="4" position="%d,%d" size="%d,%d" transparent="1" alphatest="blend" />""" % (x, y,
+                    skinCoverLine = """<widget name="cover_%s%s" zPosition="4" position="%d,%d" size="%d,%d" scale="1" transparent="1" alphatest="blend" />""" % (x, y,
                         (gridOffsetX + tmpX * (x - 1)),  # pos X image
                         (offsetCoverY + tmpY * (y - 1)),  # pos Y image
                         coverWidth,
@@ -2123,7 +2125,7 @@ else:
             # add pagination items
             for pageItemOffset in range(self.numOfPages):
                 pageItemX = self.pageItemStartX + pageItemOffset * self.pageItemSize
-                skinCoverLine = """<ePixmap zPosition="2" position="%d,%d" size="%d,%d" pixmap="%s" transparent="1" alphatest="blend" />""" % (pageItemX, self.pageItemStartY, self.pageItemSize, self.pageItemSize, chromeIconBase + '/radio_button_off.png')
+                skinCoverLine = """<ePixmap zPosition="2" position="%d,%d" size="%d,%d" pixmap="%s" transparent="1" alphatest="blend" />""" % (pageItemX, self.pageItemStartY, self.pageItemSize, self.pageItemSize, chromeIconBase + '/radio_button_off.svg')
                 skin += '\n' + skinCoverLine
             skin += '\n' + skinchrome.build_footer(windowHeight, scale=scale, iconBase=chromeIconBase, keys=('blue',), showInfo=True)
             skin += '</screen>'
@@ -2142,7 +2144,7 @@ else:
 
             self.markerPixmap = LoadPixmap(GetIconDir('PlayerSelector/marker/marker%i.png' % self.MarkerSize))
             self.markerPixmapSel = LoadPixmap(GetIconDir('PlayerSelector/marker/markerSel%i.png' % self.MarkerSize))
-            self.pageMarkerPixmap = LoadPixmap(chromeIconBase + '/radio_button_on.png')
+            self.pageMarkerPixmap = LoadPixmap(chromeIconBase + '/radio_button_on.svg')
 
             self["actions"] = ActionMap(["DirectionActions", "ColorActions", "IPTVPlayerListActions"],
             {
@@ -2297,7 +2299,7 @@ else:
 
         def _getPixmap(self, idx):
             if self.pixmapList[idx] is None:
-                self.pixmapList[idx] = self._loadIcon(self.currList[idx][1], self.IconsSize)
+                self.pixmapList[idx] = self._loadIcon(self.currList[idx][1])
             return self.pixmapList[idx]
 
         def updateIconsList(self, rangeList):
