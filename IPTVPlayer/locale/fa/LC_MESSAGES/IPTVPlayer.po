@@ -3,7 +3,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: IPTVPlayer\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-25 16:46+0000\n"
+"POT-Creation-Date: 2026-12-28 08:42+0000\n"
 "PO-Revision-Date: \n"
 "Last-Translator: Persian Prince <persianpros@gmail.com>\n"
 "Language-Team: IPTVPlayer\n"
@@ -2138,22 +2138,6 @@ msgstr "فقط اتصال‌های رمزگذاری‌شده"
 
 msgid "Encrypted stream list - not supported"
 msgstr "فهرست جریان رمزگذاری‌شده - پشتیبانی نمی‌شود"
-
-#, python-format
-msgid ""
-"Encryption function body extraction failed!\n"
-"Please report the problem to %s"
-msgstr ""
-"استخراج بدنه تابع رمزگذاری ناموفق بود!\n"
-"لطفاً مشکل را به %s گزارش دهید"
-
-#, python-format
-msgid ""
-"Encryption function name extraction failed!\n"
-"Please report the problem to %s"
-msgstr ""
-"استخراج نام تابع رمزگذاری ناموفق بود!\n"
-"لطفاً مشکل را به %s گزارش دهید"
 
 msgid "End time"
 msgstr ""
@@ -4351,6 +4335,9 @@ msgstr "فقط پیوندها را می‌توان به یک گروه منتقل
 
 #, python-format
 msgid "Only loaded up to %s"
+msgstr ""
+
+msgid "Only online"
 msgstr ""
 
 #, python-format

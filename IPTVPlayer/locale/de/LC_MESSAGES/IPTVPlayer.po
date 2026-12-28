@@ -3,7 +3,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: IPTVPlayer\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-25 16:46+0000\n"
+"POT-Creation-Date: 2026-12-28 08:42+0000\n"
 "PO-Revision-Date: 2026-12-25 18:00+0100\n"
 "Last-Translator: Masta2002\n"
 "Language-Team: oATV Team\n"
@@ -2138,22 +2138,6 @@ msgstr "Nur verschlüsselte Verbindungen"
 
 msgid "Encrypted stream list - not supported"
 msgstr "Verschlüsselte Streamliste - nicht unterstützt"
-
-#, python-format
-msgid ""
-"Encryption function body extraction failed!\n"
-"Please report the problem to %s"
-msgstr ""
-"Body-Extraktion der Verschlüsselungsfunktion fehlgeschlagen!\n"
-"Bitte melden Sie dieses Problem an %s"
-
-#, python-format
-msgid ""
-"Encryption function name extraction failed!\n"
-"Please report the problem to %s"
-msgstr ""
-"Name-Extraktion der Verschlüsselungsfunktion fehlgeschlagen!\n"
-"Bitte melden Sie dieses Problem an %s"
 
 msgid "End time"
 msgstr "Endzeit"
@@ -4356,6 +4340,9 @@ msgstr "Nur Links können in eine Gruppe verschoben werden."
 #, python-format
 msgid "Only loaded up to %s"
 msgstr "Erst bis %s geladen"
+
+msgid "Only online"
+msgstr ""
 
 #, python-format
 msgid "Only the %d oldest new commits are shown"

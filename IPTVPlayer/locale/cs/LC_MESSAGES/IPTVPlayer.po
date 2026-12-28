@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: \n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-25 16:46+0000\n"
+"POT-Creation-Date: 2026-12-28 08:42+0000\n"
 "PO-Revision-Date: 2026-07-27 16:39+0200\n"
 "Last-Translator: Warder <ciksa@seznam.cz>\n"
 "Language-Team: \n"
@@ -2140,22 +2140,6 @@ msgstr "Pouze šifrovaná připojení"
 
 msgid "Encrypted stream list - not supported"
 msgstr "Šifrovaný seznam streamů - není podporován"
-
-#, python-format
-msgid ""
-"Encryption function body extraction failed!\n"
-"Please report the problem to %s"
-msgstr ""
-"Extrakce těla šifrovací funkce selhala!\n"
-"Nahlaste prosím problém na %s"
-
-#, python-format
-msgid ""
-"Encryption function name extraction failed!\n"
-"Please report the problem to %s"
-msgstr ""
-"Extrakce názvu šifrovací funkce selhala!\n"
-"Nahlaste prosím problém na %s"
 
 msgid "End time"
 msgstr ""
@@ -4353,6 +4337,9 @@ msgstr "Do skupiny lze přesunout jen odkazy."
 
 #, python-format
 msgid "Only loaded up to %s"
+msgstr ""
+
+msgid "Only online"
 msgstr ""
 
 #, python-format

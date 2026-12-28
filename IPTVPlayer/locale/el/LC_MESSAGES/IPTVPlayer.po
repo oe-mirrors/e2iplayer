@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: IPTVPlayer\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-25 16:46+0000\n"
+"POT-Creation-Date: 2026-12-28 08:42+0000\n"
 "PO-Revision-Date: 2026-12-26 13:49+0200\n"
 "Last-Translator: \n"
 "Language-Team: giorbak\n"
@@ -2141,22 +2141,6 @@ msgstr "Μόνο κρυπτογραφημένες συνδέσεις"
 
 msgid "Encrypted stream list - not supported"
 msgstr "Κρυπτογραφημένη λίστα ροών - Δεν υποστηρίζεται"
-
-#, python-format
-msgid ""
-"Encryption function body extraction failed!\n"
-"Please report the problem to %s"
-msgstr ""
-"Η εξαγωγή του σώματος της συνάρτησης κρυπτογράφησης απέτυχε!\n"
-"Παρακαλώ αναφέρετε το πρόβλημα στο %s"
-
-#, python-format
-msgid ""
-"Encryption function name extraction failed!\n"
-"Please report the problem to %s"
-msgstr ""
-"Η εξαγωγή του ονόματος της συνάρτησης κρυπτογράφησης απέτυχε!\n"
-"Παρακαλώ αναφέρετε το πρόβλημα στο %s"
 
 msgid "End time"
 msgstr "Ώρα λήξης"
@@ -4359,6 +4343,9 @@ msgstr "Μόνο οι σύνδεσμοι μπορούν να μετακινηθ�
 #, python-format
 msgid "Only loaded up to %s"
 msgstr "Φορτώθηκαν μόνο μέχρι το %s"
+
+msgid "Only online"
+msgstr ""
 
 #, python-format
 msgid "Only the %d oldest new commits are shown"
