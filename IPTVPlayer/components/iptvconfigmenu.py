@@ -1175,19 +1175,19 @@ def GetMoviePlayer(buffering=False, useAlternativePlayer=False):
         player = config.plugins.iptvplayer.defaultMoviePlayer0
         alternativePlayer = config.plugins.iptvplayer.alternativeMoviePlayer0
 
-    if player.value == 'auto':
+    # fix 281226: a configured player whose binary is not on the receiver (any more) was returned as it is - the
+    # playback then started a missing program (exit code 127). It is replaced like 'auto' by the first one that is
+    # there; the alternative never is the same player as the default one
+    if player.value not in availablePlayers:
+        if player.value != 'auto':
+            printDBG("GetMoviePlayer player [%s] is not installed, [%s] is used" % (player.value, availablePlayers[0]))
         player = CFakeMoviePlayerOption(availablePlayers[0], GetMoviePlayerName(availablePlayers[0]))
-    try:
-        availablePlayers.remove(player.value)
-    except Exception:
-        printExc()
+    availablePlayers.remove(player.value)
 
-    if alternativePlayer.value == 'auto':
+    if alternativePlayer.value not in availablePlayers:
+        if alternativePlayer.value not in ('auto', player.value):
+            printDBG("GetMoviePlayer alternative player [%s] is not installed, [%s] is used" % (alternativePlayer.value, availablePlayers[0]))
         alternativePlayer = CFakeMoviePlayerOption(availablePlayers[0], GetMoviePlayerName(availablePlayers[0]))
-    try:
-        availablePlayers.remove(alternativePlayer.value)
-    except Exception:
-        printExc()
 
     if useAlternativePlayer:
         return alternativePlayer
