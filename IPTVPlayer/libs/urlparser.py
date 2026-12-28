@@ -4605,17 +4605,29 @@ class pageParser(CaptchaHelper):
         printDBG("parserVIDZY baseUrl[%s]" % baseUrl)
         HTTP_HEADER = self.cm.getDefaultHeader()
         referer = baseUrl.meta.get("Referer", "") if hasattr(baseUrl, "meta") else ""
+        # the mirrors serve the same file ids; one of them may give the wait page or be down while another has the player
+        # upd 281226: vidzy.cc and vidzy.lol answer 522 after 20 seconds, vidzy.org and vidzy.live play - a link to one
+        # of the two is asked last, and no page request waits longer than 12 seconds
         pageUrls = [str(baseUrl)]
-        if urlparser.getDomain(baseUrl) != "vidzy.cc":
-            # the mirrors serve the same file ids; one of them may give the wait page while vidzy.cc has the player
-            pageUrls.append(re.sub(r"^(https?://)[^/]+", r"\1vidzy.cc", str(baseUrl)))
+        for mirror in ("vidzy.org", "vidzy.live", "vidzy.cc"):
+            mirrorUrl = re.sub(r"^(https?://)[^/]+", lambda m: m.group(1) + mirror, str(baseUrl))
+            if mirrorUrl not in pageUrls:
+                pageUrls.append(mirrorUrl)
+        if urlparser.getDomain(baseUrl) in ("vidzy.cc", "vidzy.lol"):
+            pageUrls.append(pageUrls.pop(0))
         streamUrl = waitPage = ""
         for pageUrl in pageUrls:
             host = urlparser.getDomain(pageUrl, False)
             HTTP_HEADER["Referer"] = referer or host
-            sts, data = self.cm.getPage(pageUrl, {"header": HTTP_HEADER})
+            sts, data = self.cm.getPage(pageUrl, {"header": HTTP_HEADER, "timeout": 12})
             if not sts:
                 continue
+            # upd 281226: video.js page with the stream in a variable: var TOK="..",EXP="..",
+            # SRC="https:\/\/uNN.vidzy.org\/hls\/<code>\/master.m3u8?s=<TOK>&e=<EXP>" (_vidzySignedHls)
+            src = self.cm.ph.getSearchGroups(data, r"""\bSRC\s*=\s*["'](https?:[^"']+)["']""")[0].replace("\\/", "/")
+            if src and "/troll/" not in src:
+                streamUrl = src
+                break
             # upd 261026: the player now lists the stream as plain videojs sources ({src: ".../master.m3u8"}), the
             # "/troll/" urls stay decoys; the kk decoding below is kept for pages that still use it
             for src in re.findall(r"sources\s*:\s*\[\s*\{\s*src\s*:\s*[\"'](https?://[^\"']+)[\"']", data):
@@ -4651,6 +4663,9 @@ class pageParser(CaptchaHelper):
         streamUrl = urlparser.decorateUrl(streamUrl, {"User-Agent": HTTP_HEADER["User-Agent"], "Referer": host, "Origin": host[:-1]})
         if ".m3u8" not in streamUrl:
             return [{"name": "MP4", "url": streamUrl}]
+        urltab = self._vidzySignedHls(streamUrl)
+        if urltab:
+            return urltab
         # fix 071026: the CDN answers 403 to OpenSSL clients (Python, pycurl and exteplayer3/ffmpeg on the box,
         # box log 07.10.) for the playlists and every segment - only a browser TLS fingerprint gets through.
         # With curl-impersonate on the box E2iPlayer downloads the segments itself (ImpersonateHLSDownloader,
@@ -4665,6 +4680,117 @@ class pageParser(CaptchaHelper):
             else:
                 SetIPTVPlayerLastHostError(_("%s blocks the connection of the receiver (HTTP 403). It only plays with curl-impersonate installed on the receiver - otherwise please choose another server.") % "Vidzy")
         return urltab
+
+    def _vidzySignedHls(self, streamUrl):
+        # add 281226: .../hls/<code>/master.m3u8?s=<token>&e=<expiry> (about 4 hours): every request below the master
+        # (variant, audio and subtitle playlists, segments, sub.vtt) needs the same ?s=&e= - the links in the
+        # playlists are relative and carry none (403), the site's player adds it to each request. So: local media
+        # playlists with absolute, signed segment links (as parserVIDSRC), played through the buffering. Films have
+        # their sound as separate audio renditions -> one merge:// link per language (as parserPEESTREAM); series
+        # episodes are one stream with sound. Returns [] for every other kind of link
+        masterUrl = str(streamUrl)
+        sig = masterUrl.split("?", 1)[1] if "?" in masterUrl else ""
+        if "/hls/" not in masterUrl or not re.search(r"(?:^|&)s=", sig):
+            return []
+        meta = dict((key, streamUrl.meta[key]) for key in ("User-Agent", "Referer", "Origin") if streamUrl.meta.get(key))
+        params = {"header": dict(meta, Accept="*/*")}
+
+        def signed(url):
+            return url if re.search(r"[?&]s=", url) else url + ("&" if "?" in url else "?") + sig
+
+        def attrs(line):
+            return dict((key, value.strip('"')) for key, value in re.findall(r'([A-Z0-9-]+)=("[^"]*"|[^,]*)', line))
+
+        def entries(data):
+            return [x.strip() for x in data.splitlines() if x.strip() and not x.strip().startswith("#")]
+
+        sts, master = self.cm.getPage(masterUrl, params)
+        if not sts or "#EXTM3U" not in master:
+            return []
+        variants, audios, subs = [], [], []
+        lines = master.splitlines()
+        for idx, line in enumerate(lines):
+            line = line.strip()
+            if line.startswith("#EXT-X-MEDIA:"):
+                item = attrs(line)
+                if item.get("URI") and item.get("TYPE") in ("AUDIO", "SUBTITLES"):
+                    (audios if item["TYPE"] == "AUDIO" else subs).append(item)
+            elif line.startswith("#EXT-X-STREAM-INF"):
+                item = attrs(line)
+                uri = (entries("\n".join(lines[idx + 1:idx + 4])) or [""])[0]
+                height = re.search(r"x(\d+)", item.get("RESOLUTION", ""))
+                variant = (int(height.group(1)) if height else 0, int(item["BANDWIDTH"]) if item.get("BANDWIDTH", "").isdigit() else 0, urljoin(masterUrl, uri))
+                if uri and variant not in variants:
+                    variants.append(variant)
+        if not variants and "#EXTINF" in master:
+            variants.append((0, 0, masterUrl))
+        variants.sort(reverse=True)
+        fileId = re.sub(r"[^0-9A-Za-z]", "", masterUrl.split("?")[0].split("/hls/", 1)[1].split("/")[0])[-16:] or "hls"
+
+        def localPlaylist(url, name):
+            # the media playlist with absolute, signed links as a local file; "" when there is none
+            sts, data = self.cm.getPage(signed(url), params)
+            if not sts or "#EXTINF" not in data:
+                return ""
+            out = []
+            for line in data.splitlines():
+                line = line.strip()
+                if line and not line.startswith("#"):
+                    line = signed(urljoin(url, line))
+                elif 'URI="' in line:
+                    line = re.sub(r'URI="([^"]+)"', lambda m: 'URI="%s"' % signed(urljoin(url, m.group(1))), line)
+                out.append(line)
+            path = GetTmpDir("vidzy_%s_%s.m3u8" % (fileId, name))
+            try:
+                with open(path, "wb") as f:
+                    f.write(ensure_binary("\n".join(out) + "\n"))
+            except Exception:
+                printExc()
+                return ""
+            return path
+
+        _removeOldPlaylists("vidzy_")
+        audioFiles = []
+        for idx, item in enumerate(audios):
+            path = localPlaylist(urljoin(masterUrl, item["URI"]), "a%d" % idx)
+            if path:
+                audioFiles.append((path, item.get("LANGUAGE", ""), item.get("NAME") or item.get("LANGUAGE") or "audio %d" % (idx + 1)))
+        if audios and not audioFiles:
+            return []  # the video segments of such a master have no sound
+        # each subtitle rendition is a playlist with one sub.vtt
+        subTracks = []
+        for item in subs[:12]:
+            subUrl = urljoin(masterUrl, item["URI"])
+            sts, data = self.cm.getPage(signed(subUrl), params)
+            files = entries(data) if sts else []
+            if len(files) == 1:
+                subTracks.append({"title": item.get("NAME") or item.get("LANGUAGE") or "HLS", "lang": item.get("LANGUAGE", ""),
+                                  "url": strwithmeta(signed(urljoin(subUrl, files[0])), meta), "format": "vtt"})
+        partMeta = dict(meta, iptv_proto="m3u8", iptv_buffering="required")
+        links = []
+        for num, (height, bitrate, variantUrl) in enumerate(variants):
+            videoPath = localPlaylist(variantUrl, "v%d" % num)
+            if not videoPath:
+                continue
+            linkMeta = dict(partMeta)
+            if bitrate:
+                linkMeta["iptv_bitrate"] = bitrate
+            if subTracks:
+                linkMeta["external_sub_tracks"] = subTracks
+            name = "vidzy %sp" % height if height else "vidzy HLS"
+            if not audioFiles:
+                links.append({"name": name, "url": urlparser.decorateUrl(videoPath, linkMeta)})
+                continue
+            for audioPath, lang, label in audioFiles:
+                mergeMeta = dict(linkMeta)
+                mergeMeta.update({"audio_url": strwithmeta(audioPath, partMeta), "video_url": strwithmeta(videoPath, partMeta), "ff_out_container": "mpegts",
+                                  "iptv_audio_lang": lang, "iptv_audio_label": label})
+                # a download takes the other languages along as further tracks of the file (FFMPEGDownloader)
+                others = [{"url": x[0], "lang": x[1], "title": x[2]} for x in audioFiles if x[0] != audioPath]
+                if others:
+                    mergeMeta["iptv_extra_audios"] = others
+                links.append({"name": "[%s] %s" % (label, name), "url": urlparser.decorateUrl("merge://audio_url|video_url", mergeMeta)})
+        return links
 
     def parserSTREAMUP(self, baseUrl):  # fix 300426
         printDBG("parserSTREAMUP baseUrl[%s]" % baseUrl)
