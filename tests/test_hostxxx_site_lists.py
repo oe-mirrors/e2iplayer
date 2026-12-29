@@ -2,6 +2,7 @@
 # Offline tests of hostxxx.py list handlers and xxxparser.py branches: the real modules with Enigma2 stubbed and
 # hand-written page snippets, no request leaves the PC. They check the logic (which page comes next, which quality is
 # picked, that one odd card does not cost the list), not whether a site still looks like the snippet.
+import hashlib
 import importlib.util
 import json
 import os
@@ -129,7 +130,7 @@ def _load(tmpDir):
     sys.modules[PKG + ".libs.urlparser"].urlparser.decorateUrl = lambda url, meta=None: _Str(url, meta)
     module(PKG + ".libs.pCommon", common=_Common)
     module(PKG + ".libs.youtube_dl.utils", clean_html=lambda html: re.sub("<[^>]+>", "", html))
-    module(PKG + ".libs.urlparserhelper", getDirectM3U8Playlist=lambda *a, **k: [], unpackJSPlayerParams=lambda *a, **k: "", TEAMCASTPL_decryptPlayerParams=None)
+    module(PKG + ".libs.urlparserhelper", getDirectM3U8Playlist=lambda *a, **k: [], localPlaylistUrl=lambda *a: None, unpackJSPlayerParams=lambda *a, **k: "", TEAMCASTPL_decryptPlayerParams=None)
 
     def real(name, *path):
         spec = importlib.util.spec_from_file_location(name, os.path.join(ROOT, *path))
@@ -463,7 +464,7 @@ def kvsPage(*heights):
 
 
 @pytest.mark.parametrize("url", [
-    "https://faapy.com/videos/1/a/", "https://www.camhub.cc/videos/1/a/", "https://avexxx.com/videos/1/a/", "https://morehardporn.com/video/1/a/", "https://9vids.com/videos/1/a/",
+    "https://faapy.com/videos/1/a/", "https://www.camhub.cc/videos/1/a/", "https://morehardporn.com/video/1/a/", "https://9vids.com/videos/1/a/",
     "https://www.pornekip.com/videos/1/a/", "https://www.fetishshrine.com/videos/1/a/", "https://www.uiporn.com/videos/1/a/", "https://mondetube.com/videos/1/a/",
     "https://www.inxxx.com/v/1/", "https://www.analdin.com/videos/1/a/", "https://www.pornicom.com/videos/1/a/", "https://ruleporn.com/a/", "https://www.megatube.xxx/a.html",
     "https://www.ah-me.com/videos/1/a/", "https://videosection.com/video/1", "https://www.tabootube.xxx/video/1/a/", "https://www.porndr.com/videos/1/a/", "https://www.3movs.com/videos/1/a/",
@@ -582,3 +583,67 @@ def test_entities_in_titles(site, text, plain):
 
 def test_escaped_link(site):
     assert site.parser.decodeUrl("https%3A%2F%2Fc.test%2Fa%20b%23c.mp4%3Fx%3D%252F") == "https://c.test/a%20b#c.mp4?x=%2F"
+
+
+# ---- sites rebuilt in 12.2026
+
+def test_avexxx_playback_address(site):
+    answer = '{"url":"https://cdn.test/a.mp4","variants":[{"url":"https://cdn.test/480.mp4","height":480},{"url":"https://cdn.test/720.mp4","height":720}]}'
+    link = site.link("https://avexxx.com/watch/a_1", {"/playback": answer, ".": '<div data-playback-url="/watch/a_1/playback">'})
+    assert link.startswith("https://cdn.test/720.mp4")
+    assert not site.link("https://avexxx.com/watch/a_1", {"/playback": "error", ".": '<div data-playback-url="/watch/a_1/playback">'})
+
+
+def test_avexxx_list(site):
+    card = '<article class="tube-card"><img src="https://cdn.test/p.jpg"><div class="tube-card-meta"><span>Today</span> <span>370 views</span></div><h2><a href="/watch/a_1" title="It&#39;s A">A</a></h2></article>'
+    items = site.handler("AVEXXX-clips", "https://avexxx.com/videos", {".": card + '<a rel="next" href="/videos?page=2&amp;x=1">'})
+    assert (items[0].name, items[0].urlItems[0].url) == ("It's A", "https://avexxx.com/watch/a_1")
+    assert items[-1].urlItems[0] == "https://avexxx.com/videos?page=2&x=1"
+
+
+def test_pimpbunny_next_page_of_a_search_is_the_videos_one(site):
+    card = '<a class="_root_1 b6m-video" href="/videos/a/"><img src="https://pimpbunny.com/1.jpg?format=avif&amp;quality=100" alt="A"><div class="_duration_1">04:33</div></a>'
+    pager = "".join('<a href="/search/x/?%s_page=2" aria-label="Next page">' % x for x in ("videos", "models", "albums"))
+    items = site.handler("PIMPBUNNY-clips", "https://pimpbunny.com/search/x/", {".": card + pager})
+    assert items[0].iconimage.endswith("format=avif&quality=100")
+    assert items[-1].urlItems[0] == "https://pimpbunny.com/search/x/?videos_page=2"
+
+
+def test_minified_netfapx_list(site):
+    card = '<article\nclass=pinbox><a\nhref=https://netfapx.com/2026/12/%s/ ><img\nid=1 src=https://netfapx.com/%s.jpg width=350 alt="%s"></a></article>'
+    page = "<link\nrel=next href=https://netfapx.com/page/2/ >" + card % ("a", "a", "A") + card % ("b", "b", "B")
+    items = site.handler("NETFAPX-clips", "https://netfapx.com/", {".": page})
+    assert [i.name for i in videos(items)] == ["A", "B"]
+    assert items[-1].urlItems[0] == "https://netfapx.com/page/2/"
+
+
+def test_bdsmtube_and_megatube_files(site):
+    assert site.link("https://bdsm.one/vids/12/a/", {"/video/12/stream": '{"high":"https://v.test/h.mp4","low":"https://v.test/l.mp4"}'}).startswith("https://v.test/h.mp4")
+    page = '<div data-hd="https://www.megatube.xxx/get_file/1/a.mp4/" data-sd="https://www.megatube.xxx/get_file/1/a_low.mp4/">'
+    assert site.link("https://www.megatube.xxx/a.html", {".": page}) == "https://www.megatube.xxx/get_file/1/a.mp4"
+
+
+def test_vagina_age_page_is_confirmed(site):
+    gate = '<form method="post" action="/leeftijd"><input type="hidden" name="t" value="12ab"><input type="hidden" name="r" value="/x"></form>'
+    page = '<div class="list-item "><a href="/sexfilms/view/a" class="thumbnail-link" title="A"><img src="data:x" data-src="https://c.test/1.jpg"></a>'
+    items = site.handler("VAGINA-clips", "https://vagina.nl/sexfilms/newest", {"/leeftijd": page, ".": gate})
+    assert videos(items)[0].urlItems[0].url == "https://vagina.nl/sexfilms/view/a"
+    assert videos(site.handler("VAGINA-clips", "https://vagina.nl/sexfilms/newest", {".": gate})) == []
+
+
+def test_xtremestream_token_player_over_the_local_server(site, monkeypatch):
+    mask = hashlib.sha256(b"M|ab|tok").digest()
+    manifest = json.dumps({"cdn": ["c.test"], "720": {"n": 1, "td": 6, "durs": [6]}}).encode()
+    answers = {"key": b"k" * 16, "manifest": bytes(x ^ mask[i % 32] for i, x in enumerate(manifest))}
+    served = []
+
+    def local(name, playlist, keyPath, key):
+        served.append((playlist, keyPath, key))
+        return "http://127.0.0.1:1/dash/x.m3u8"
+    monkeypatch.setattr(site.host.__class__, "_xtremestreamRead", lambda self, url, header: answers[url.split("&op=")[1]], raising=False)
+    for helper, start, reason in ((local, "http://127.0.0.1:", "hlsseg1,hlsseg2"), (lambda *a: None, "", None)):
+        monkeypatch.setattr(site.parser, "localPlaylistUrl", helper)
+        url = site.host._xtremestreamToken("https://x.xtremestream.xyz", "ab", "tok", "https://x.xtremestream.xyz/p", "UA")
+        assert url.startswith(start) and url.meta["iptv_buffering"] == "required" and url.meta.get("iptv_buffering_reason") == reason
+    playlist, keyPath, key = served[0]
+    assert 'URI="%s"' % keyPath in playlist and "https://c.test/cdn/down/ab/720_enc/7200.html" in playlist and key == b"k" * 16

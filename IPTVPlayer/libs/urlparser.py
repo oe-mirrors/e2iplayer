@@ -588,6 +588,7 @@ class urlparser:
             "luluvdoo.com": self.pp.parserJWPLAYER,
             "luluvid.com": self.pp.parserJWPLAYER,
             "luluvido.com": self.pp.parserJWPLAYER,  # add 061026
+            "luplaylu.com": self.pp.parserJWPLAYER,  # add 281226 (LuluStream)
             "lumiawatch.top": self.pp.parserJWPLAYER,  # add 061026
             "luvstream.cc": self.pp.parserJWPLAYER,  # add 071026 (watchxxxfree)
             "lycoris.cafe": self.pp.parserLYCORIS,  # add 241026 (docchi)

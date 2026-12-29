@@ -5,6 +5,7 @@ import json
 import os
 import re
 import sys
+import threading
 import types
 
 import pytest
@@ -189,7 +190,7 @@ def xxx(tmp_path_factory):
 	module(BASE + ".components.asynccall", IsThreadTerminated=lambda *args: False, AsyncMethod=nothing)
 	module(BASE + ".libs.linklisteditor", openLinkListFileEditor=nothing)
 	module(BASE + ".libs.urlparser", urlparser=_urlparser)
-	module(BASE + ".libs.urlparserhelper", getDirectM3U8Playlist=nothing, unpackJSPlayerParams=nothing, TEAMCASTPL_decryptPlayerParams=nothing)
+	module(BASE + ".libs.urlparserhelper", getDirectM3U8Playlist=nothing, localPlaylistUrl=lambda *a: None, unpackJSPlayerParams=nothing, TEAMCASTPL_decryptPlayerParams=nothing)
 	module(BASE + ".libs.urlmetahelper", buildSidecarFromItem=nothing, decorateUrl=nothing)
 	module(BASE + ".libs.pCommon", common=_Common)
 	module(BASE + ".libs.youtube_dl.utils", clean_html=lambda text: re.sub("<[^>]*>", "", text))
@@ -647,3 +648,112 @@ def test_info_text_without_escaped_tags(xxx):
 	# TABOOTUBE: the description holds its tags escaped, on the video page even twice
 	for page in ("&lt;p&gt;Watch A &amp; B&lt;/p&gt; 1 < 2", "&amp;lt;p&amp;gt;Watch A &amp; B&amp;lt;/p&amp;gt; 1 < 2"):
 		assert xxx.parseVideoPageInfo('<meta property="og:description" content="%s">' % page)["description"] == "Watch A & B 1 < 2"
+
+
+def test_pornoreino_cards(host):
+	card = '''<div class="video-card  "><a href="https://en.pornoreino.com/videos/a-b" title="A B" data-rt="1:2"><img src="https://i/1.jpg" alt="It's A B" data-preview="x"/>
+<span class="num">61K</span><span class="sr-only"> views</span><span class="num">82%</span><span class="sr-only"> liked</span><span class="duration"><span class="num">34:56</span></span></a></div>'''
+	page = card + '<a class="page-btn next" aria-label="Next" href="/latest-updates/2" rel="next">'
+	rows = _open(host, _row("https://en.pornoreino.com/latest-updates", "PORNOREINO-clips"), page)
+	assert [(row.name, row.urlItems[0].url) for row in _videos(rows)] == [("It's A B", "https://en.pornoreino.com/videos/a-b")]
+	assert _next(rows).urlItems[0] == "https://en.pornoreino.com/latest-updates/2"
+
+
+@pytest.mark.parametrize("working, expected", [(("a",), ("", ["a"])), (("c",), ("", ["a", "b", "c"])), ((), ("link", ["a", "b", "c"]))])
+def test_selftest_asks_more_than_one_video(host, xxx, monkeypatch, working, expected):
+	asked = []
+
+	def link(video, checkStream):
+		asked.append(video.name)
+		return ("", ["ok"]) if video.name in working else ("link", ["no link"])
+	videos = [_row("https://x/%s" % name, 0, name=name, type="VIDEO") for name in "abc"]
+	monkeypatch.setattr(host, "_selfTestLink", link, raising=False)
+	monkeypatch.setattr(host, "listsItems", lambda *args: videos)
+	monkeypatch.setitem(type(host).listsItems.__globals__, "fixListImages", lambda items: items)
+	ok, failed, detail = host._selfTestSite("https://x", "x", ["link"])
+	assert (",".join(failed), asked) == expected
+	assert ok is (not failed) and detail.count("no link") == len(failed)
+
+
+def _mye2iSite(asked, answered):
+	# a site behind a browser check: libs/recaptcha_mye2i.py notes the page, 'open' False after a cancelled window
+	def site(siteUrl, handler, checks):
+		run = threading.current_thread().e2iMyE2iRun
+		asked.append(run["open"])
+		run["sites"].append(siteUrl + "/page")
+		if not run["open"] or not answered:
+			run["open"] = False
+			return False, ["list"], "no videos"
+		return True, [], "20 videos"
+	return site
+
+
+@pytest.mark.parametrize("withMyE2i, answered, stage", [(False, True, "mye2i"), (True, True, ""), (True, False, "mye2i")])
+def test_selftest_browser_check_is_no_failure(host, monkeypatch, withMyE2i, answered, stage):
+	asked = []
+	host.sessionEx = types.SimpleNamespace(messages=[])
+	monkeypatch.setattr(host, "_selfTestSite", _mye2iSite(asked, answered), raising=False)
+	result = host._selfTestOne("X", "https://x.com", "X", [], withMyE2i)
+	assert asked == [withMyE2i] and result["ok"] is (not stage) and result["stage"] == stage
+	assert ("x.com" in result["detail"]) is bool(stage)
+	assert threading.current_thread().e2iMyE2iRun is None
+
+
+def test_selftest_menu_has_a_run_for_the_mye2i_sites(host, monkeypatch):
+	last = {"time": 1, "checks": ["link"], "sites": {"A": {"ok": True}, "B": {"ok": False, "stage": "list"}, "C": {"ok": False, "stage": "mye2i"}, "D": {"ok": False, "stage": "mye2i"}}}
+	runs = []
+	monkeypatch.setattr(host, "_selfTestLoad", lambda: last, raising=False)
+	monkeypatch.setattr(host, "_selfTest", lambda checks, keys=None, withMyE2i=False: runs.append((checks, sorted(keys), withMyE2i)) or {}, raising=False)
+	monkeypatch.setattr(host, "_selfTestSites", lambda: [], raising=False)
+	monkeypatch.setattr(host, "_selfTestChecks", lambda: [], raising=False)
+	monkeypatch.setattr(host, "_selfTestReportPath", lambda: "/tmp/x.txt", raising=False)
+	urls = [row.urlItems[0] for row in host.listsItems(-1, "menu", "XXXTEST")]
+	assert urls == ["quick|all", "full|all", "full|failed", "full|mye2i", "result"]
+	host.listsItems(-1, "full|failed", "XXXTEST")
+	host.listsItems(-1, "full|mye2i", "XXXTEST")
+	assert runs == [(["link"], ["B"], False), (["link"], ["C", "D"], True)]
+	assert " 1 ok, 1 " in host._selfTestSummary(last) and "2 need MyE2i" in host._selfTestSummary(last)
+
+
+def test_mye2i_site_asks_once_and_keeps_the_release(host, xxx, monkeypatch):
+	asked, answer = [], [(True, _Meta("page", {}))]
+
+	def cf(url, params=None, post_data=None):
+		asked.append((url, params["impersonate"], params["cookiefile"].endswith("hostxxx.cookie")))
+		return answer[0]
+	monkeypatch.setattr(host.cm, "getPageCFProtection", cf, raising=False)
+	_Web.pages, _Web.requests = [(".", 403)], []
+	refused = type(host).__init__.__globals__["_mye2iRefused"]
+	refused.clear()
+	assert host.cm.getPage("https://en.xtapes.tw/a", {})[0] and asked == [("https://en.xtapes.tw/a", False, True)] and not _Web.requests
+	# the requests of getPageCFProtection itself and those of the global search stay normal ones
+	host.cm.getPage("https://en.xtapes.tw/a", {"CFProtection": True})
+	monkeypatch.setattr(host, "searchWorker", True, raising=False)
+	host.cm.getPage("https://en.xtapes.tw/a", {})
+	monkeypatch.setattr(host, "searchWorker", False, raising=False)
+	host.cm.getPage("https://notxtapes.tw/a", {})
+	assert len(asked) == 1 and len(_Web.requests) == 3
+	# refused although released: the next pages do not open the window again
+	answer[0] = (False, _Meta("", {"status_code": 403}))
+	host.cm.getPage("https://en.xtapes.tw/b", {})
+	host.cm.getPage("https://en.xtapes.tw/c", {})
+	assert len(asked) == 2
+	refused.clear()
+	# a self-test run without windows is no refusal
+	threading.current_thread().e2iMyE2iRun = {"open": False, "sites": []}
+	try:
+		host.cm.getPage("https://en.xtapes.tw/b", {})
+	finally:
+		threading.current_thread().e2iMyE2iRun = None
+	assert not refused
+
+
+def test_allpornstream_cards(host, xxx):
+	# the cards since 12.2026: "isolate" in the class, posts without data-images show the picture of the site's image service
+	card = ('<div class="group relative isolate flex h-full min-h" data-href="/post/%s" data-title="Clip %s"%s><img alt="x" srcSet="/api/images?src=x&amp;width=96 96w"'
+		' src="/api/images?src=https%%3A%%2F%%2Fimg.example%%2F%s.webp&amp;width=1080"/><span class="backdrop-blur-sm">12:34</span></div>')
+	page = card % ("1", "1", ' data-images="[&quot;https://cdn.example/1.webp&quot;,&quot;https://cdn.example/2.webp&quot;]"', "1") + card % ("2", "2", "", "2")
+	rows = host.movieEntries(xxx.MOVIE_NETWORK["ALLPORNSTREAM"], page, "https://allpornstream.com/posts?page=1")
+	assert [tuple("%s" % x for x in row) for row in rows] == [
+		("Clip 1", "https://allpornstream.com/post/1", "https://cdn.example/1.webp", "12:34"),
+		("Clip 2", "https://allpornstream.com/post/2", "https://allpornstream.com/api/images?src=https%3A%2F%2Fimg.example%2F2.webp&width=1080", "12:34")]

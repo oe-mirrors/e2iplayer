@@ -7,7 +7,7 @@ from Plugins.Extensions.IPTVPlayer.iptvdm.iptvdh import DMHelper
 from Plugins.Extensions.IPTVPlayer.libs.urlparser import urlparser
 from Plugins.Extensions.IPTVPlayer.libs.pCommon import common
 from Plugins.Extensions.IPTVPlayer.components.iptvplayerinit import TranslateTXT as _, SetIPTVPlayerLastHostError
-from Plugins.Extensions.IPTVPlayer.libs.urlparserhelper import getDirectM3U8Playlist as _getDirectM3U8Playlist, unpackJSPlayerParams, TEAMCASTPL_decryptPlayerParams
+from Plugins.Extensions.IPTVPlayer.libs.urlparserhelper import getDirectM3U8Playlist as _getDirectM3U8Playlist, localPlaylistUrl, unpackJSPlayerParams, TEAMCASTPL_decryptPlayerParams
 from Plugins.Extensions.IPTVPlayer.p2p3.UrlParse import urljoin
 from Plugins.Extensions.IPTVPlayer.p2p3.manipulateStrings import ensure_binary, ensure_str
 import re
@@ -195,10 +195,10 @@ def checkhttps(url):
 
 
 # sites of the txxx network (hostxxx.py TXXX_NETWORK), same videofile API; abxxx ... boobse: only reached over 4TUBE partner links, privatehomeclips over PORNZOG embeds
-TXXX_NETWORK_SITES = ('https://hotmovs.com', 'https://vjav.com', 'https://thegay.com', 'https://shemalez.com', 'https://upornia.com', 'https://hdzog.com', 'https://vxxx.com', 'https://abxxx.com', 'https://abebony.com', 'https://ablesbian.com', 'https://bdsmx-porn.com', 'https://bdsmx.tube', 'https://boobse.com', 'https://privatehomeclips.com')
+TXXX_NETWORK_SITES = ('https://hotmovs.com', 'https://vjav.com', 'https://thegay.com', 'https://shemalez.com', 'https://inporn.com', 'https://upornia.com', 'https://hdzog.com', 'https://vxxx.com', 'https://abxxx.com', 'https://abebony.com', 'https://ablesbian.com', 'https://bdsmx-porn.com', 'https://bdsmx.tube', 'https://boobse.com', 'https://privatehomeclips.com')
 
 # plain KVS sites (hostxxx.py KVS_NETWORK), resolved by the shared KVS branch
-KVS_SITES = ('https://x-x-x.tube', 'https://camgirlfap.com', 'https://pornditt.com', 'https://v.pornditt.com', 'https://myporntape.com', 'https://c.terebon.net', 'https://r17.mixporn.space', 'https://www.analegg.com', 'https://javmix.com', 'https://area51.porn', 'https://ikisoda.com', 'https://porno1.hu', 'https://freshporno.org', 'https://www.freepornvideos.xxx', 'https://www.fpo.xxx', 'https://heroero.com', 'https://porndd.com', 'https://amateurporn.me', 'https://allclassic.porn', 'https://celebsroulette.com', 'https://watcherotic.com', 'https://www.vipporns.com', 'https://pornve.com', 'https://www.bigtitslust.com', 'https://bigassporn.tv', 'https://blowjobs.pro', 'https://lesbianporn8.net', 'https://allmatureporn.tv', 'https://blackporn24.com', 'https://footstockings.com', 'https://milfporn8.net', 'https://porno24.to', 'https://yourlesbians.com', 'https://giantess.porn', 'https://homo.xxx', 'https://mygoodporn.tv', 'https://tickle.porn', 'https://www.18pussy.porn', 'https://zeenite.com', 'https://www1.yabuchka.xyz', 'https://www.fulleroticmovies.net', 'https://wwv.ruporno.net', 'https://www.xxxvideo.sex', 'https://www.boundhub.com', 'https://www.bemyhole.com', 'https://thisvid.com', 'https://www.pervertium.com', 'https://www.deviants.com', 'https://www.babestube.com', 'https://www.interracial.com', 'https://www.cartoonporn.com', 'https://www.momvids.com', 'https://www.bravotube.net')
+KVS_SITES = ('https://x-x-x.tube', 'https://camgirlfap.com', 'https://pornditt.com', 'https://v.pornditt.com', 'https://myporntape.com', 'https://c.terebon.net', 'https://r18.mixporn.space', 'https://r17.mixporn.space', 'https://www.analegg.com', 'https://javmix.com', 'https://area51.porn', 'https://ikisoda.com', 'https://porno1.hu', 'https://freshporno.org', 'https://www.freepornvideos.xxx', 'https://www.fpo.xxx', 'https://heroero.com', 'https://porndd.com', 'https://amateurporn.me', 'https://allclassic.porn', 'https://celebsroulette.com', 'https://watcherotic.com', 'https://www.vipporns.com', 'https://pornve.com', 'https://www.bigtitslust.com', 'https://bigassporn.tv', 'https://blowjobs.pro', 'https://lesbianporn8.net', 'https://allmatureporn.tv', 'https://blackporn24.com', 'https://footstockings.com', 'https://milfporn8.net', 'https://porno24.to', 'https://yourlesbians.com', 'https://giantess.porn', 'https://homo.xxx', 'https://mygoodporn.tv', 'https://tickle.porn', 'https://www.18pussy.porn', 'https://zeenite.com', 'https://www1.yabuchka.xyz', 'https://www.fulleroticmovies.net', 'https://wwv.ruporno.net', 'https://www.xxxvideo.sex', 'https://www.boundhub.com', 'https://www.bemyhole.com', 'https://thisvid.com', 'https://www.pervertium.com', 'https://www.deviants.com', 'https://www.babestube.com', 'https://www.interracial.com', 'https://www.cartoonporn.com', 'https://www.momvids.com', 'https://www.bravotube.net', 'https://www.tubxporn.com', 'https://www.thepornbang.com', 'https://yesporn.vip')
 
 # sites of one list/player template (hostxxx.py CARDTUBE_NETWORK), resolved by the shared CARDTUBE branch
 CARDTUBE_SITES = ('https://bigbumbabes.com', 'https://bigbuttholes.com', 'https://bigtitsxl.com', 'https://desiresxl.com', 'https://ebonyplayz.com', 'https://fukxl.com', 'https://fuqster.com', 'https://maturepussies.com', 'https://maturexy.com', 'https://momxl.com', 'https://p0rnvid.com', 'https://porndreamz.com', 'https://w1mp.com', 'https://w4nkr.com')
@@ -323,6 +323,18 @@ class XXXParser:
 			if not sts or 'window.location.href = window.location.href' not in data:
 				break
 			printDBG('ANYBUNNY: decoy page, asking again (%d)' % (attempt + 1))
+		return sts, data
+
+	def vaginaPage(self, url, params):
+		# a page of vagina.nl: since 12.2026 an age page comes first ("I am 18 or older", <form action="/leeftijd">), confirmed
+		# like in the browser; the site keeps the answer in its cookie vnl_18
+		sts, data = self.cm.getPage(url, params)
+		if sts and 'action="/leeftijd"' in data:
+			form = self.cm.ph.getSearchGroups(data, r'(?s)action="/leeftijd">(.*?)</form>', 1, True)[0]
+			fields = dict((name, decodeHtml(value)) for name, value in re.findall(r'<input[^>]+name="([^"]+)" value="([^"]*)"', form))
+			sts, data = self.cm.getPage('https://vagina.nl/leeftijd', params, fields)
+			if not sts or 'action="/leeftijd"' in data:
+				return False, ''
 		return sts, data
 
 	def _pickByHeight(self, candidates):
@@ -803,7 +815,8 @@ class XXXParser:
 		# host-links-manager player: data-servers="[{&quot;u&quot;:&quot;https:\/\/voe.sx\/e\/...&quot;,...}]")
 		# (link-checker plugin attributes - API addresses with keys, "deleted" replacements - are no mirrors: dropped
 		# before the unescape, which would end their value at its first &quot;)
-		data = re.sub(r'''\sdata-fl-(?:api|replace|header|source|patterns)=(?:"[^"]*"|'[^']*')''', '', data)
+		# (pornbusy: data-trailer holds the hover clips of other videos, some on hoster domains)
+		data = re.sub(r'''\sdata-(?:trailer|fl-(?:api|replace|header|source|patterns))=(?:"[^"]*"|'[^']*')''', '', data)
 		data = data.replace('\\/', '/').replace('\\u0026', '&').replace('\\"', '"').replace('&quot;', '"')
 		media = self._mediaCandidates(data)
 		# (pornbusy's own jwplayer: file: "https://yn.zpi.cx/<n>/<id>.webm", an MP4 behind a redirect)
@@ -811,7 +824,7 @@ class XXXParser:
 		media += [(self._labelHeight(m.split('?')[0]), m) for m in re.findall(r'''itemprop=["']contentUrl["'][^>]*?content=["'](https?://[^"']+\.(?:mp4|m3u8)(?:\?[^"']*)?)["']''', data)]
 		# pinthis theme (netfapx): an empty <source>, the file comes from admin-ajax.php
 		ajax = re.search(r'''"ajax_url":"([^"]+/admin-ajax\.php)","post_id":"([0-9]+)"''', data)
-		if ajax and '<source src=""' in data:
+		if ajax and re.search(r'<source\s+src(?:=""|\s+type)', data):
 			header = dict(self.cm.getDefaultHeader(browser='chrome'), Referer=pageUrl)
 			header['X-Requested-With'] = 'XMLHttpRequest'
 			sts, link = self.cm.getPage(ajax.group(1), {'header': header, 'return_data': True}, {'action': 'get_video_url', 'idpost': ajax.group(2)})
@@ -836,7 +849,7 @@ class XXXParser:
 		for link in links:
 			# (a doubly escaped JSON string leaves backslashes at the end: ...jpg\\)
 			link = urljoin(pageUrl, link.strip().rstrip('\\'))
-			if not link.startswith('http') or re.search(r'(?i)\.(?:js|css|jpe?g|png|webp|gif|svg|ico|woff2?|xml)(?:[?#]|$)', link):
+			if not link.startswith('http') or re.search(r'(?i)\.(?:js|css|jpe?g|png|webp|gif|svg|ico|woff2?|xml|vtt)(?:[?#]|$)', link):
 				continue
 			host = link.split('/')[2].lower()
 			if isOwn(link):
@@ -912,7 +925,8 @@ class XXXParser:
 		# XtremeStream's token player (ftk_engine.js): proto_api.php?op=key gives the AES-128 key (only with the header
 		# X-XS-P: 1), op=manifest the qualities as JSON XORed with SHA-256("M|<id>|<token>") - segment counts, durations
 		# and the CDN hosts. The segments are plain HLS AES-128 (IV = segment number) behind *.html names on those hosts.
-		# hlsdl reads a local playlist and key (a path without "://"): one playlist per quality in the tmp folder.
+		# hlsdl reads a local playlist and key (a path without "://"): one playlist per quality in the tmp folder;
+		# exteplayer3 188 plays it over the local server without the buffer.
 		# the token is bound to the client's address (IPv4 / IPv6): the player page, the key and the manifest all over
 		# _xtremestreamRead (pycurl for the page and urllib for the key took different address families: 403, box 10.2026)
 		api = '%s/player/proto_api.php?data=%s&vt=%s&op=' % (base, videoId, token)
@@ -961,7 +975,8 @@ class XXXParser:
 			except Exception:
 				printExc()
 				continue
-			candidates.append((int(quality), urlparser.decorateUrl(path, dict(meta))))
+			url = localPlaylistUrl('xtremestream/%s/%s' % (videoId, quality), '\n'.join(lines) + '\n', keyName, key)
+			candidates.append((int(quality), urlparser.decorateUrl(url or path, dict(meta, iptv_buffering_reason='hlsseg1,hlsseg2') if url else dict(meta))))
 		if not candidates:
 			SetIPTVPlayerLastHostError(_('Video link not found.'))
 			return ''
@@ -3530,16 +3545,19 @@ class XXXParser:
 			sts, data = self.getPage(url, 'avexxx.cookie', 'avexxx.com', self.defaultParams)
 			if not sts:
 				return ''
-			license_code = self.cm.ph.getSearchGroups(data, r"license_code:\s[']([^']+?)[']")[0].strip()
-			videoUrl = self._pickByHeight(self._mediaCandidates(data)) or self.cm.ph.getSearchGroups(data, r"video.{0,8}url:\s[']([^']+?)[']")[-1]
-			if 'function/0/' in videoUrl:
-				videoUrl = decryptHash(videoUrl, license_code, '16')
-			HTTP_HEADER = self.cm.getDefaultHeader(browser='chrome')
-			HTTP_HEADER['Referer'] = url
-			real_url = self._followRedirect(videoUrl, {'header': HTTP_HEADER, 'return_data': False})
-			if not real_url:
-				return []
-			return urlparser.decorateUrl(real_url, {'Referer': url})
+			# (12.2026) the player's POST answers {"url": .., "variants": [{"url": "<mp4>", "height": 720}, ..]}
+			playback = self.cm.ph.getSearchGroups(data, r'data-playback-url="([^"]+)"', 1, True)[0]
+			if not playback:
+				return ''
+			self.HTTP_HEADER.update({'Origin': parser, 'X-Tube-Action': '1', 'Accept': '*/*'})
+			sts, data = self.cm.getPage(urljoin(parser, decodeHtml(playback)), dict(self.defaultParams, return_data=True), {})
+			try:
+				answer = json.loads(data) if sts else {}
+			except Exception:
+				printExc()
+				answer = {}
+			videoUrl = self._pickByHeight([(int(v.get('height') or 0), v['url']) for v in answer.get('variants') or [] if v.get('url')]) or answer.get('url')
+			return urlparser.decorateUrl(videoUrl, {'Referer': url, 'User-Agent': self.HTTP_HEADER['User-Agent']}) if videoUrl else ''
 
 		if parser == 'https://cherrygasp.com':
 			COOKIEFILE = join(GetCookieDir(), 'cherrygasp.cookie')
@@ -4322,25 +4340,32 @@ class XXXParser:
 			return urlparser.decorateUrl(videoUrl, {'Referer': 'https://engorgedtits.com/', 'User-Agent': self.HTTP_HEADER.get('User-Agent', '')})
 
 		if parser == 'https://bdsm.one':
-			printDBG('BDSMTUBE PARSER')
-			COOKIEFILE = join(GetCookieDir(), 'bdsm.cookie')
-			self.defaultParams = {'use_cookie': True, 'load_cookie': True, 'save_cookie': True, 'cookiefile': COOKIEFILE, 'return_data': True}
-			sts, data = self.getPage(url, 'bdsm.cookie', 'bdsm.one', self.defaultParams)
-			videoUrl = re.findall('source-video" src=["]([^"]+?)["]', data, re.S)
-			if videoUrl:
-				printDBG('Video links: ' + str(videoUrl))
-				videoUrl = videoUrl[0]
-				return videoUrl
+			# (12.2026) the player asks api.bdsm.one/video/<id>/stream -> {"high": "<mp4>", "low": "<mp4>"}
+			videoId = self.cm.ph.getSearchGroups(url, r'/vids/([0-9]+)', 1, True)[0]
+			if not videoId:
+				return ''
+			self.HTTP_HEADER = self.cm.getDefaultHeader(browser='chrome')
+			self.HTTP_HEADER['Referer'] = parser + '/'
+			sts, data = self.cm.getPage('https://api.bdsm.one/video/%s/stream' % videoId, {'header': self.HTTP_HEADER, 'return_data': True})
+			try:
+				files = json.loads(data) if sts else {}
+			except Exception:
+				printExc()
+				files = {}
+			videoUrl = files.get('high') or files.get('low')
+			return urlparser.decorateUrl(videoUrl, {'Referer': parser + '/', 'User-Agent': self.HTTP_HEADER['User-Agent']}) if videoUrl else ''
 
 		if parser == 'https://vagina.nl':
 			printDBG('VAGINA PARSER')
 			COOKIEFILE = join(GetCookieDir(), 'vagina.cookie')
 			self.defaultParams = {'use_cookie': True, 'load_cookie': True, 'save_cookie': True, 'cookiefile': COOKIEFILE, 'return_data': True}
-			sts, data = self.getPage(url, 'vagina.cookie', 'vagina.nl', self.defaultParams)
+			sts, data = self.vaginaPage(url, self.defaultParams)
+			if not sts:
+				return ''
 			videoUrl = re.findall('video".content=["]([^"]+?)["]/><meta.proper', data, re.S)
 			if videoUrl:
 				printDBG('Video links: ' + str(videoUrl))
-				videoUrl = videoUrl[0]
+				videoUrl = decodeHtml(videoUrl[0])
 				return videoUrl
 
 		if parser == 'https://indianporntube.net':
@@ -4348,10 +4373,10 @@ class XXXParser:
 			COOKIEFILE = join(GetCookieDir(), 'indianporntube.cookie')
 			self.USER_AGENT = 'Mozilla/5.0 (iPad; CPU OS 8_1_3 like Mac OS X) AppleWebKit/600.1.4 (KHTML, like Gecko) Version/8.0 Mobile/12B466 Safari/600.1.4'
 			self.defaultParams = {'use_cookie': True, 'load_cookie': True, 'save_cookie': True, 'cookiefile': COOKIEFILE, 'return_data': True}
-			time.sleep(5)
 			sts, data = self.getPage(url, 'indianporntube.cookie', 'indianporntube.net', self.defaultParams)
-			data = self.cm.ph.getDataBeetwenMarkers(data, 'VIDEO CONTENT', '#thisPlayer', False)[1]
-			videoUrl = self.cm.ph.getSearchGroups(data, '''source src=["]([^"]+?)["]''')[0]
+			if not sts:
+				return ''
+			videoUrl = self.cm.ph.getSearchGroups(data, r'''(?s)id="thisPlayer".*?<source[^>]*?\ssrc="([^"]+)"''')[0]
 			if videoUrl:
 				printDBG('READY LINK: ' + str(videoUrl))
 				return videoUrl
@@ -4429,7 +4454,8 @@ class XXXParser:
 			if '/rpn/' in url:
 				# run.porn lists other tubes' videos: /rpn/<token> redirects to the video's own page (videosection.com) or
 				# a short link of it (tbnvid.com/v/... -> www.tubeon.com/video/...) - resolved by that site's parser
-				sts, data = self.getPage(url, 'runporn.cookie', 'run.porn', dict(self.defaultParams, with_metadata=True))
+				header = self.cm.getDefaultHeader(browser='chrome')
+				sts, data = self.getPage(url, 'runporn.cookie', 'run.porn', dict(self.defaultParams, header=header, with_metadata=True))
 				landing = getattr(data, 'meta', {}).get('url', '') if sts else ''
 				# (by the host only: the landing urls carry "utm_source=run.porn")
 				origin, path = self.cm.ph.getSearchGroups(landing, r'''^(https?://[^/?#]+)(/[^?#]*)?''', 2, True)
@@ -4439,6 +4465,11 @@ class XXXParser:
 				if 'xhamster' in origin and (path or '').startswith('/videos/'):
 					# a mirror (xhamster46.desi): the XHAMSTER resolver picks the quality
 					landing = 'https://xhamster.com' + path
+				if re.match(r'https?://(?:www\.)?hdsex\.org$', origin):
+					# (no site of the list) one HLS playlist: <source src=".../stream/720p/index.m3u8?h=..">, its token
+					# bound to the User-Agent of the page request (another one: HTTP 403)
+					videoUrl = self._pickByHeight(self._mediaCandidates(data))
+					return urlparser.decorateUrl(videoUrl, {'Referer': origin + '/', 'User-Agent': header['User-Agent'], 'iptv_proto': 'm3u8'}) if videoUrl else ''
 				landingParser = self.getParser(landing)
 				printDBG('RUNPORN: %s -> %s (%s)' % (url, landing, landingParser))
 				if landingParser.startswith('http') and landingParser != 'https://run.porn':
@@ -4547,17 +4578,25 @@ class XXXParser:
 			if 'watch' in url:
 				sts, data2 = self.getPageWithCFBypass(url)
 				EmbedUrl = self.cm.ph.getSearchGroups(data2, 'loadSource.["](https:[^"]+)["]', 1, True)[0]
+				if not EmbedUrl:
+					# since 12.2026: const a="<reversed base64>",b=atob([...a].reverse().join(""))+"<rest>"
+					code, rest = self.cm.ph.getSearchGroups(data2, r'="([^"]+)",\w+=atob\(\[\.\.\.\w+\]\.reverse\(\)\.join\(""\)\)\+"([^"]*)"', 2)
+					try:
+						EmbedUrl = ensure_str(base64.b64decode(code[::-1])) + rest if code else ''
+					except Exception:
+						printExc()
 				printDBG('EMBEDURL: ' + str(EmbedUrl))
-				sts, data2 = self.getPageWithCFBypass(EmbedUrl)
+				# a removed video keeps its page, without the player
+				sts, data2 = self.getPageWithCFBypass(EmbedUrl) if EmbedUrl else (False, None)
 				if not sts or data2 is None or 'code":"2200' in data2:
 					SetIPTVPlayerLastHostError(_('THIS VIDEO IS UNAVAILABLE.\nTRY AGAIN LATER!'))
 					return []
-				data2 = data2 + '#'
 				videoUrls = data2.split('X-STREAM-INF')[1:]
-				printDBG('Video links: ' + str(videoUrls))
 				# variants are listed low to high; reversed, so the last one wins among equal (unknown) heights
-				candidates = [(int(self.cm.ph.getSearchGroups(item, r'RESOLUTION=[0-9]+x([0-9]+)', 1, True)[0] or 0), self.cm.ph.getSearchGroups(item, '["]([^"]+?)[#]', 1, True)[0].strip()) for item in reversed(videoUrls)]
-				videoUrl = self._pickByHeight([c for c in candidates if c[1]])
+				candidates = [(int(self.cm.ph.getSearchGroups(item, r'RESOLUTION=[0-9]+x([0-9]+)', 1, True)[0] or 0), self.cm.ph.getSearchGroups(item, r'\n([^#\s]\S*)', 1, True)[0]) for item in reversed(videoUrls)]
+				videoUrl = self._pickByHeight([(height, urljoin(EmbedUrl, link)) for height, link in candidates if link])  # (relative since 12.2026)
+				if not videoUrl:
+					return ''
 				printDBG('Selected URL: ' + str(videoUrl))
 				# playlist and segments without extension (.../playlist/<id>/5, .../media-0): exteplayer3 answers "Invalid
 				# data found", hlsdl plays them -> buffered playback also with a player "without buffering" (not with
@@ -4867,6 +4906,9 @@ class XXXParser:
 			sts, data = self.getPage(url, 'fapnfuck.cookie', 'fapnfuck.com', self.defaultParams)
 			if not sts:
 				return ''
+			videoUrl = self._pickByHeight(self._mediaCandidates(data))
+			if videoUrl:
+				return videoUrl
 			patterns = [
 				r'<source[^>]+src=["\']([^"\']+)',
 				r'(?:videoUrl|video_url|contentUrl|file)["\'\s:]+["\'](https?://[^"\']+)',
@@ -4874,7 +4916,7 @@ class XXXParser:
 			for pattern in patterns:
 				m = re.search(pattern, data, re.I | re.S)
 				if m and m.group(1).strip():
-					videoUrl = m.group(1).strip()
+					videoUrl = m.group(1).strip().replace('\\u0026', '&')
 					printDBG('FAPNFUCK VIDEOURL: ' + videoUrl)
 					return videoUrl
 			return ''
@@ -5383,8 +5425,9 @@ class XXXParser:
 			sts, data = self.getPage(url, 'pimpbunny.cookie', 'pimpbunny.com', self.defaultParams)
 			if not sts:
 				return ''
-			# KVS flashvars (decrypted): the best quality, above 1080p only when UHD playback is on
-			videoUrl = self._pickByHeight(self._mediaCandidates(data)) if sts else ''
+			# (12.2026) the player's qualities as escaped JSON: "name":[0,"720p"],"quality":[0,null],"src":[0,"https://../get_video/.."]
+			sources = re.findall(r'"name":\[0,"([^"]*)"\],"quality":\[[^\]]*\],"src":\[0,"(https://[^"]+/get_video/[^"]+)"', data.replace('&quot;', '"'))
+			videoUrl = self._pickByHeight([(self._labelHeight(label) or self._linkHeight(link), decodeHtml(link)) for label, link in sources]) or self._pickByHeight(self._mediaCandidates(data))
 			if not videoUrl:
 				return ''
 			HTTP_HEADER = self.cm.getDefaultHeader(browser='chrome')
@@ -5663,7 +5706,9 @@ class XXXParser:
 			sts, data = self.getPageWithCFBypass(url)
 			if not sts:
 				return ''
-			videoUrl = re.findall(r"source.src=[']([^']+?mp4/)[']\stype='video/mp4", data, re.S)[-1]
+			videoUrl = self._pickByHeight(self._mediaCandidates(data))
+			if not videoUrl:
+				return ''
 			printDBG('VIDEOURL: ' + videoUrl)
 			self.USER_AGENT = self.cm.getDefaultHeader(browser='edge')['User-Agent']
 			HTTP_HEADER = self.cm.getDefaultHeader(browser='chrome')
@@ -6388,7 +6433,9 @@ class XXXParser:
 			sts, data = self.get_Page(url, self.defaultParams)
 			if not sts:
 				return ''
-			videoUrl = self.cm.ph.getSearchGroups(data, '''<source src=['"]([^"^']+?)['"]''')[0].replace('&amp;', '&')
+			videoUrl = self.cm.ph.getSearchGroups(data, r'''<source[^>]*?\ssrc=['"]([^"^']+?)['"]''')[0].replace('&amp;', '&')
+			if not videoUrl:
+				return ''
 			videoUrl = checkhttp(videoUrl)
 			return urlparser.decorateUrl(videoUrl, {'Referer': url})
 
@@ -6902,14 +6949,19 @@ class XXXParser:
 			videoUrl = self.cm.ph.getSearchGroups(data, '''contentURL".content=['"]([^"^']+?)['"] /><meta''', 1, True)[0]
 			if not videoUrl:
 				phUrl = self.cm.ph.getSearchGroups(data, '''<iframe.src=['"]([^"^']+?)['"].frame''', 1, True)[0]
-				sts, data = self.get_Page(phUrl)
-				if not sts:
-					return ''
+				if phUrl:
+					sts, data = self.get_Page(phUrl)
+					if not sts:
+						return ''
+				else:
+					data = decodeHtml(self.cm.ph.getSearchGroups(data, r'<iframe[^>]+srcdoc="([^"]+)"', 1, True)[0])  # (12.2026)
 				embedUrl = self.cm.ph.getSearchGroups(data, '''<iframe.src=['"]([^"^']+?)['"].frame''', 1, True)[0]
 				printDBG('Embedded page: ' + embedUrl)
 				viewKey = self.cm.ph.getSearchGroups(embedUrl, r'pornhub\.com/embed/([0-9a-z]+)', 1, True)[0]
 				if viewKey:
 					return self._pornhubEmbed(viewKey)
+				if not embedUrl:
+					return self._pickByHeight(self._mediaCandidates(data)) or ''
 				sts, data = self.get_Page(embedUrl)
 				if not sts:
 					return ''
@@ -6960,7 +7012,9 @@ class XXXParser:
 			sts, data = self.get_Page(url)
 			if not sts:
 				return ''
-			videoUrl = self._pickByHeight([(height, link.rstrip('/')) for height, link in self._mediaCandidates(data)]) or self.cm.ph.getDataBeetwenMarkers(data, "video_url: '", "/',", False)[1]
+			# (12.2026: the files as data-hd / data-sd of the player box, "..._low.mp4" with data-sd-label="360p")
+			files = [(720 if key == 'hd' else 360, decodeHtml(link).rstrip('/')) for key, link in re.findall(r'data-(hd|sd)="(https?://[^"]+/get_file/[^"]+)"', data)]
+			videoUrl = self._pickByHeight(files or [(height, link.rstrip('/')) for height, link in self._mediaCandidates(data)]) or self.cm.ph.getDataBeetwenMarkers(data, "video_url: '", "/',", False)[1]
 			printDBG('VideoLink: ' + videoUrl)
 			return videoUrl
 
@@ -7395,27 +7449,12 @@ class XXXParser:
 			sts, data = self.cm.getPage(url, self.defaultParams)
 			if not sts:
 				return ''
-			playerUrl = decodeHtml(self.cm.ph.getSearchGroups(data, r'''(https://hentaidude\.xxx/wp-content/plugins/player-logic/player\.php\?data=[^"']+)''', 1, True)[0])
-			if not playerUrl:
+			# (12.2026) <iframe src="/player/?series=<slug>&episode=<slug>">, its files from /api/public/v1/player/source
+			query = decodeHtml(self.cm.ph.getSearchGroups(data, r"""<iframe[^>]+src=["'][^"']*/player/\?([^"']+)""", 1, True)[0])
+			if not query:
 				return ''
-			self.HTTP_HEADER['Referer'] = url
-			sts, data = self.cm.getPage(playerUrl, self.defaultParams)
-			if not sts:
-				return ''
-			# x-secure-token = json, three times rot13 + base64
-			token = self.cm.ph.getSearchGroups(data, r'<meta name="x-secure-token" content="([^"]+)"', 1, True)[0].replace('sha512-', '')
-			try:
-				for _i in range(3):
-					token = codecs.decode(token, 'rot_13')
-					token = base64.b64decode(token + '=' * (-len(token) % 4))
-					if not isinstance(token, str):
-						token = token.decode('utf-8')
-				token = json.loads(token)
-			except Exception:
-				printExc()
-				return ''
-			apiUrl = urljoin('https:' + token['uri'] if token.get('uri', '').startswith('//') else token.get('uri', ''), 'api.php')
-			sts, data = self.cm.getPage(apiUrl, self.defaultParams, {'action': 'zarat_get_data_player_ajax', 'a': token.get('en', ''), 'b': token.get('iv', '')})
+			self.HTTP_HEADER['Referer'] = 'https://hentaidude.xxx/player/?' + query
+			sts, data = self.cm.getPage('https://hentaidude.xxx/api/public/v1/player/source?' + query, self.defaultParams)
 			if not sts:
 				return ''
 			try:
@@ -7499,6 +7538,13 @@ class XXXParser:
 			# a plain <source src="/contents/videos/...mp4"> (amateurporn.me since 10.2026) is relative to the page
 			candidates = [(c[0], urljoin(pageUrl, c[1])) for c in self._mediaCandidates(data)]
 			candidates = [c for c in candidates if c[1].startswith('http')]
+			if not candidates:
+				# (tubxporn.com: <div data-c="hash;1080p;bitrate;..;video id;expires;token;server"> per quality)
+				for item in re.findall(r'data-c="([^"]+)"', data):
+					part = item.split(';')
+					if len(part) >= 8 and part[4].isdigit() and re.match(r'[0-9]+p$', part[1]):
+						name = part[4] + ('' if part[1] == '720p' else '_' + part[1])
+						candidates.append((int(part[1][:-1]), 'https://%s.vstor.top/whpvid/%s/%s/%d/%s/%s.mp4' % (part[7], part[5], part[6], int(part[4]) // 1000 * 1000, part[4], name)))
 			if not candidates and 'This is premium video' not in data and '/embed/' not in url:
 				# a duplicate entry only embeds another (free) video of the same site
 				embedId = self.cm.ph.getSearchGroups(data, r'''<iframe[^>]+src=["']%s/embed/([0-9]+)''' % re.escape(parser), 1, True)[0]
@@ -7707,18 +7753,19 @@ class XXXParser:
 			if not sts:
 				return ''
 			if parser == 'https://javtiful.com':
-				# javtiful (11.2026): the page carries a one-time ticket ("playback":{"endpoint":..,"ticket":..}), the
-				# endpoint (POST ticket=) answers {"sources":[{"src":"/media/video/<id>/720p?expires=..&signature=..",
+				# javtiful (12.2026): the page carries a one-time ticket ("playback":{"ticket":..}), /video/<id>/playback
+				# (POST ticket=) answers {"sources":[{"src":"/media/video/<id>/720p?expires=..&signature=..",
 				# "size":720}]}, a signed address that redirects to the MP4 on Cloudflare R2; 409 brings a renewTicket
-				playback = re.search(r'''"playback":\{"endpoint":"([^"]+)","ticket":"([^"]+)"''', data.replace('\\/', '/'))
-				if not playback:
+				ticket = self.cm.ph.getSearchGroups(data, r'"playback":\{[^}]*?"ticket":"([^"]+)"', 1, True)[0]
+				videoId = self.cm.ph.getSearchGroups(pageUrl, r'/video/([0-9]+)', 1, True)[0]
+				if not ticket or not videoId:
 					SetIPTVPlayerLastHostError(_('Video link not found.'))
 					return ''
 				header = dict(self.HTTP_HEADER, Referer=pageUrl, Origin=parser)
 				header['X-Requested-With'] = 'XMLHttpRequest'
-				ticket, sources = playback.group(2), []
+				sources = []
 				for _attempt in range(2):
-					sts, answer = self.cm.getPage(urljoin(pageUrl, playback.group(1)), {'header': header, 'return_data': True}, {'ticket': ticket})
+					sts, answer = self.cm.getPage('%s/video/%s/playback' % (parser, videoId), {'header': header, 'return_data': True}, {'ticket': ticket})
 					try:
 						answer = json.loads(answer) if sts else {}
 					except Exception:
