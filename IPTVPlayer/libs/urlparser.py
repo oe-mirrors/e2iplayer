@@ -21,7 +21,7 @@ from Plugins.Extensions.IPTVPlayer.components.asynccall import MainSessionWrappe
 from Plugins.Extensions.IPTVPlayer.components.captcha_helper import CaptchaHelper
 from Plugins.Extensions.IPTVPlayer.components.iptvplayerinit import GetIPTVNotify, GetIPTVSleep, SetIPTVPlayerLastHostError, TranslateTXT as _
 from Plugins.Extensions.IPTVPlayer.iptvdm.iptvdh import DMHelper
-from Plugins.Extensions.IPTVPlayer.libs import curlimpersonate, ph, pyaes, torrserver  # fix 071026: curlimpersonate (parserVIDZY)
+from Plugins.Extensions.IPTVPlayer.libs import curlimpersonate, hostererrors, ph, pyaes, torrserver  # fix 071026: curlimpersonate (parserVIDZY)
 from Plugins.Extensions.IPTVPlayer.libs.aesgcm import python_aesgcm
 from Plugins.Extensions.IPTVPlayer.libs.e2ijson import loads as json_loads, dumps as json_dumps
 from Plugins.Extensions.IPTVPlayer.libs.ecdsa import NIST256p as ECDSA_NIST256p, SigningKey as ECDSA_SigningKey
@@ -1261,7 +1261,7 @@ class urlparser:
             nUrl = ""
             parser = self.getParser(url)
             if None is not parser:
-                nUrl = parser(url)
+                nUrl = hostererrors.resolve(parser, url)
             else:
                 host = self.getHostName(url)
                 if self.isHostsNotSupported(host):
@@ -2827,7 +2827,6 @@ class pageParser(CaptchaHelper):
         mid = self.cm.ph.getSearchGroups(data, r'"mid"\s*:\s*"([^"]+)"')[0]
         version = self.cm.ph.getSearchGroups(data, r'"version"\s*:\s*"(\d+)"')[0] or "86"
         if not mid:
-            SetIPTVPlayerLastHostError(_("No stream available"))
             return []
         HTTP_HEADER["Referer"] = str(baseUrl)
         sts, data = self.cm.getPage(mainUrl + "frame%s.php?mid=%s" % (version, mid), {"header": HTTP_HEADER})
@@ -2928,7 +2927,6 @@ class pageParser(CaptchaHelper):
         params = self._collapsParams(baseUrl)
         cfg = self._collapsConfig(baseUrl, params)
         if not cfg:
-            SetIPTVPlayerLastHostError(_("No stream available"))
             return []
         if "/serial/" not in baseUrl and str(cfg["file"]).startswith("~"):
             voices = [("", cfg["file"])]
@@ -2963,8 +2961,6 @@ class pageParser(CaptchaHelper):
                 if name and len(voices) > 1:
                     item["name"] = "%s %s" % (name, item.get("name", ""))
                 urlTab.append(item)
-        if not urlTab:
-            SetIPTVPlayerLastHostError(_("No stream available"))
         return urlTab
 
     def _emmmmbedDecryptSalted(self, raw, key):
@@ -3413,8 +3409,6 @@ class pageParser(CaptchaHelper):
             # newer embed pages: <source src="" id="video_source"> filled from var video_source = "..."
             url = self.cm.ph.getSearchGroups(data, r"""var\s+(?:video_)?source\s*=\s*['"](https?://[^'^"]+?)['"]""")[0]
         if not url:
-            if self.cm.meta.get("status_code") == 404:
-                SetIPTVPlayerLastHostError(_("The video has been removed."))
             return []
         url = urlparser.decorateUrl(url.replace("&amp;", "&"), {"User-Agent": HTTP_HEADER["User-Agent"], "Referer": "https://sendvid.com/"})
         return [{"name": "sendvid.com", "url": url}]
@@ -3446,8 +3440,6 @@ class pageParser(CaptchaHelper):
         if not url:
             url = self.cm.ph.getSearchGroups(html, r"""['"]?(?:file|src)['"]?\s*:\s*['"](https?://[^'"]+?\.(?:mp4|m3u8)[^'"]*?)['"]""")[0]
         if not url:
-            if "File was deleted" in data or "File Not Found" in data or self.cm.meta.get("status_code") == 404:
-                SetIPTVPlayerLastHostError(_("The video has been removed."))
             return []
         url = urlparser.decorateUrl(url.replace("&amp;", "&"), {"User-Agent": HTTP_HEADER["User-Agent"], "Referer": "https://upzur.com/"})
         if ".m3u8" in url:
@@ -3483,9 +3475,6 @@ class pageParser(CaptchaHelper):
             sts, data = self.cm.getPage(baseUrl, {"header": header, "ignore_http_code_ranges": [(404, 404)], "ipv4_only": True})
             if not sts:
                 return False
-        if "This video not found" in data:
-            SetIPTVPlayerLastHostError(_("The video has been removed."))
-            return []
         if "<title>Please wait</title>" in data:
             url_id = self.cm.ph.getSearchGroups(data, r"\?g=([a-fA-F0-9]+)")[0]
             url = "{}?g={}".format(baseUrl, url_id)
@@ -3835,8 +3824,7 @@ class pageParser(CaptchaHelper):
         printDBG("parserVOESX baseUrl[%r]" % baseUrl)
         sts, data = self.cm.getPage(baseUrl)
         if sts and "<title>404" in data:
-            # fix 241026: a deleted file answers 404 "404 - Not found" - it ended here silently for voe.sx links (box log)
-            SetIPTVPlayerLastHostError(_("The video has been removed."))
+            # a deleted file answers 404 "404 - Not found" (hostererrors tells it): voe.sx would say the same
             return []
         if not sts or not any(marker in data for marker in ("const currentUrl", "application/json", '";function', "hls")):
             # add 061026: VOE drops its rotation domains quickly (gone, or parked with a "Redirecting..." page);
@@ -4022,8 +4010,7 @@ class pageParser(CaptchaHelper):
                             url = strwithmeta(url, HTTP_HEADER)
                             urltab.append({"name": "MP4", "url": urlparser.decorateUrl(url, {"external_sub_tracks": sub_tracks})})
                     elif jresp and jresp.get("file_status") == "deleted":
-                        # fix 241026: deleted files (most seriale.vip links) said nothing, the embed page looks the same
-                        SetIPTVPlayerLastHostError(_("The video has been removed."))
+                        # most seriale.vip links, the message comes from hostererrors
                         break
         return urltab
 
@@ -4054,7 +4041,6 @@ class pageParser(CaptchaHelper):
         if not sts:
             return []
         if "<title>Video not found" in data:
-            SetIPTVPlayerLastHostError(_("The video has been removed."))
             return []
         host = "https://%s" % urlparser.getDomain(baseUrl, True)
         if "/d/" in baseUrl:
@@ -4078,7 +4064,6 @@ class pageParser(CaptchaHelper):
                 GetIPTVSleep().Sleep(1)
                 sts, data = self.cm.getPage("%s%s" % (host, match.group(1)), urlParams)
             if not sts or not data.strip().startswith("http"):
-                SetIPTVPlayerLastHostError(_("No stream available"))
                 return []
             url = data.strip() if "cloudflarestorage." in data else random_seed(10, data) + token + str(int(time.time() * 1000))
             url = urlparser.decorateUrl(url, {"external_sub_tracks": sub_tracks, "User-Agent": urlParams["header"]["User-Agent"], "Referer": baseUrl, "iptv_format": "mp4"})
@@ -5084,7 +5069,6 @@ class pageParser(CaptchaHelper):
             js = {}
         src = js.get("src", "") if js.get("ok") else ""
         if not self.cm.isValidUrl(src):
-            SetIPTVPlayerLastHostError(_("No stream available"))
             return []
         meta = {"User-Agent": HTTP_HEADER["User-Agent"], "Referer": domain}
         links = getDirectM3U8Playlist(strwithmeta(src, meta), checkExt=False, checkContent=True, sortWithMaxBitrate=99999999)
@@ -5275,9 +5259,6 @@ class pageParser(CaptchaHelper):
         sts, data = self.cm.getPage(baseUrl, {"header": HTTP_HEADER})
         if not sts:
             return []
-        if "<title>404" in data:
-            SetIPTVPlayerLastHostError(_("The video has been removed."))
-            return []
         master = ph.search(data.replace("\\u002F", "/"), r'''"(https?://[^"]+?/master\.m3u8[^"]*)"''')[0]
         if not master:
             return []
@@ -5308,7 +5289,6 @@ class pageParser(CaptchaHelper):
         hosts = (config.get("hostList") or {}).get(str(config.get("videoServer", ""))) or []
         cdn = hosts[0].split(" ")[0].strip() if hosts else ""
         if not path or not cdn:
-            SetIPTVPlayerLastHostError(_("No stream available"))
             return []
         hlsUrl = "https://%s%s" % (cdn, path.replace("/cdn/hls/", "/cdn/down/"))
         meta = {"iptv_proto": "m3u8", "User-Agent": HTTP_HEADER["User-Agent"], "Referer": "https://vidhls.com/", "Origin": "https://vidhls.com"}
@@ -10129,9 +10109,6 @@ class pageParser(CaptchaHelper):
         for _step in range(2):
             sts, data = self.cm.getPage(pageUrl, {"header": HTTP_HEADER})
             if not sts:
-                if self.cm.meta.get("status_code") == 404:
-                    # "File has been deleted"
-                    SetIPTVPlayerLastHostError(_("The video has been removed."))
                 return []
             urltab = []
             for key in ("m4a", "mp3"):
@@ -10154,7 +10131,8 @@ class pageParser(CaptchaHelper):
             if not embed or embed == pageUrl:
                 break
             pageUrl = embed
-        SetIPTVPlayerLastHostError(clean_html(data)[:200] if len(data) < 500 else _("No stream available"))
+        if len(data) < 500:
+            SetIPTVPlayerLastHostError(clean_html(data)[:200])
         return []
 
     def parserSOUNDFILES(self, baseUrl):  # add 131126 - soundfiles.eu <id>/file page (sfaudio = mp3 url)
@@ -10165,12 +10143,11 @@ class pageParser(CaptchaHelper):
             HTTP_HEADER["Referer"] = baseUrl.meta["Referer"]
         sts, data = self.cm.getPage(baseUrl, {"header": HTTP_HEADER})
         if not sts:
-            if self.cm.meta.get("status_code") == 404:
-                SetIPTVPlayerLastHostError(_("The video has been removed."))
             return []
         url = self.cm.ph.getSearchGroups(data, r"""sfaudio\s*=\s*['"]([^'^"]+?)['"]""")[0].replace("\\/", "/")
         if not self.cm.isValidUrl(url):
-            SetIPTVPlayerLastHostError(clean_html(data)[:200] if len(data) < 500 else _("No stream available"))
+            if len(data) < 500 and self.cm.meta.get("status_code") != 404:
+                SetIPTVPlayerLastHostError(clean_html(data)[:200])
             return []
         return [{"name": "mp3", "url": strwithmeta(url, {"User-Agent": HTTP_HEADER["User-Agent"], "Referer": baseUrl})}]
 

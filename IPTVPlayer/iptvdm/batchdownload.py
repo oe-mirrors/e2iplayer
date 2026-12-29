@@ -244,7 +244,7 @@ def resolveBatchSource(source, notices=None, blockWmv=None):
     # Raises BatchError with the reason. Downloader objects are not created here (some create enigma2
     # objects in their constructor): the download manager checks IsUrlDownloadable in the main thread.
     from Plugins.Extensions.IPTVPlayer.components.ihost import CFavItem
-    from Plugins.Extensions.IPTVPlayer.components.iptvplayerinit import GetIPTVPlayerLastHostError
+    from Plugins.Extensions.IPTVPlayer.components.iptvplayerinit import GetIPTVPlayerLastHostError, lastHostErrorText
     from Plugins.Extensions.IPTVPlayer.libs.urlparser import urlparser
 
     hostName = source['host']
@@ -289,7 +289,7 @@ def resolveBatchSource(source, notices=None, blockWmv=None):
     if not reason:
         lastError = GetIPTVPlayerLastHostError(False)
         if lastError and lastError != previousError:
-            reason = _('Last error: "%s"') % lastError
+            reason = lastHostErrorText(lastError).replace("\n", ", ")  # one row of the download list
         else:
             reason = _("No valid links available.")
     raise BatchError(reason)

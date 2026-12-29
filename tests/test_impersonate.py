@@ -433,7 +433,15 @@ def pc(tmp_path, monkeypatch):
     _module(PKG + ".iptvdm.iptvdh", DMHelper=types.SimpleNamespace(HANDLED_HTTP_HEADER_PARAMS=["Host", "User-Agent", "Referer", "Cookie", "Accept", "Range"]))
     _module(PKG + ".components.asynccall", iptv_execute=None, IsMainThread=lambda: False, IsThreadTerminated=lambda: False,
             SetThreadKillable=lambda v: None)
-    _module(PKG + ".components.iptvplayerinit", GetIPTVNotify=None, TranslateTXT=lambda t: t)
+    hostError = [""]  # the last host error, read and cleared like the real one
+
+    def getHostError(clear=True):
+        value = hostError[0]
+        if clear:
+            hostError[0] = ""
+        return value
+    _module(PKG + ".components.iptvplayerinit", GetIPTVNotify=None, TranslateTXT=lambda t: t, GetIPTVPlayerLastHostError=getHostError,
+            SetIPTVPlayerLastHostError=lambda value="": hostError.__setitem__(0, value))
     _module(PKG + ".tools.iptvtools", AtomicWriteBytes=lambda p, d: open(p, 'wb').write(d), AtomicWriteText=lambda p, t, e='utf-8', er='replace': open(p, 'wb').write(t.encode(e, er)), GetDefaultLang=lambda: "en", GetTmpDir=lambda f="": os.path.join(str(tmp_path), f),
             iptv_system=None, IsExecutable=lambda p: False, IsHttpsCertValidationEnabled=lambda: True,
             printDBG=lambda *a: logs.append(" ".join(str(x) for x in a)), printExc=lambda *a: logs.append("EXC"), rm=os.remove,

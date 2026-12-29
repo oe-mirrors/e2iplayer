@@ -158,7 +158,8 @@ def env(tmp_path):
     def getLastHostError(clear=True):
         return state['lastHostError']
 
-    _stubModule(PKG + ".components.iptvplayerinit", TranslateTXT=lambda t: t, GetIPTVPlayerLastHostError=getLastHostError)
+    _stubModule(PKG + ".components.iptvplayerinit", TranslateTXT=lambda t: t, GetIPTVPlayerLastHostError=getLastHostError,
+                lastHostErrorText=lambda error: 'Last error: "%s"' % error)
     _stubModule(PKG + ".components.ihost", RetHost=RetHost, CUrlItem=CUrlItem, CFavItem=CFavItem, IHost=IHost)
     _stubModule(PKG + ".libs.pCommon", maskSecrets=lambda value: value, common=types.SimpleNamespace(HOST='UA'))
 

@@ -24,7 +24,7 @@ from Components.config import config, configfile, ConfigText
 
 from Plugins.Extensions.IPTVPlayer.components.asynccall import iptv_execute, IsMainThread, IsThreadTerminated, SetThreadKillable
 from Plugins.Extensions.IPTVPlayer.components.iptvplayerinit import GetIPTVNotify, TranslateTXT as _
-from Plugins.Extensions.IPTVPlayer.libs import curlimpersonate, ph
+from Plugins.Extensions.IPTVPlayer.libs import curlimpersonate, hostererrors, ph
 from Plugins.Extensions.IPTVPlayer.libs.e2ijson import loads as json_loads
 from Plugins.Extensions.IPTVPlayer.p2p3.manipulateStrings import ensure_binary, ensure_str, strDecode
 from Plugins.Extensions.IPTVPlayer.tools.iptvtools import GetDefaultLang, GetTmpDir, iptv_system, IsExecutable, IsHttpsCertValidationEnabled, printDBG, printExc, registerLogSecret, rm, UsePyCurl
@@ -1816,6 +1816,13 @@ class common:
         return result['data']
 
     def getPage(self, url, addParams={}, post_data=None):
+        metaBefore = self.meta
+        sts, data = self._getPage(url, addParams, post_data)
+        # libs/hostererrors.py: why a hoster gave no link (a request that never started left the old metadata)
+        hostererrors.noteAnswer(url, addParams, sts, data, self.meta if self.meta is not metaBefore else None)
+        return sts, data
+
+    def _getPage(self, url, addParams={}, post_data=None):
         ''' wraps getURLRequestData '''
 
         # own copy: 'url' and 'return_data' are written below, the default {} is one object for every thread
@@ -1843,6 +1850,7 @@ class common:
             if addParams.get('CFProtection', False) and addParams['return_data'] and addParams.get('timeout'):
                 response = self._getURLRequestDataDeadline(addParams, post_data)
                 if response is None:
+                    self.meta = {'request_error': 'timeout'}
                     return (False, None)  # no complete answer in time - like a timeout
             else:
                 response = self.getURLRequestData(addParams, post_data)
@@ -1904,11 +1912,13 @@ class common:
             elif 'SSL' in errorMsg or 'unknown url type: https' in errorMsg:  # GET_SERVER_HELLO
                 self.reportHttpsError('other', url, errorMsg)
 
+            self.meta['request_error'] = hostererrors.requestErrorKind(e)
             response = None
             status = False
 
-        except Exception:
+        except Exception as e:
             printExc()
+            self.meta['request_error'] = hostererrors.requestErrorKind(e)
             response = None
             status = False
 
