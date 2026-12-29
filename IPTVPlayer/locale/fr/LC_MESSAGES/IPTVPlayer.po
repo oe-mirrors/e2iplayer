@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: E2iPlayer\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-28 08:42+0000\n"
+"POT-Creation-Date: 2026-12-29 20:41+0000\n"
 "PO-Revision-Date: 2026-09-27 08:11+0200\n"
 "Last-Translator: \n"
 "Language-Team: IPTVPlayer\n"
@@ -84,6 +84,10 @@ msgstr "%d entrée en double supprimée."
 #, python-format
 msgid "%d items added to the download queue, %d skipped."
 msgstr "%d éléments ajoutés à la file de téléchargement, %d ignoré(s)."
+
+#, python-format
+msgid "%d need MyE2i"
+msgstr ""
 
 #, python-format
 msgid "%d of %d downloaded"
@@ -2650,6 +2654,10 @@ msgstr "Formations"
 msgid "Fotka.pl stream :"
 msgstr "Flux Fotka.pl :"
 
+#, python-format
+msgid "Found by E2iPlayer: %s"
+msgstr ""
+
 msgid "Frame rate"
 msgstr ""
 
@@ -3947,7 +3955,7 @@ msgstr ""
 msgid "MyE2i script finished."
 msgstr "Script MyE2i terminé."
 
-msgid "MyE2i sent the result of an older job - start the job again."
+msgid "MyE2i sent the result of an older job - reload the start page in the browser and press the button again."
 msgstr ""
 
 msgid "MyE2i: close the start page when done"
@@ -4312,6 +4320,9 @@ msgstr "A l’antenne"
 msgid "One link mode"
 msgstr "Mode lien unique"
 
+msgid "One site after the other; you answer the browser checks with the MyE2i extension. The other runs open no MyE2i window."
+msgstr ""
+
 #, python-format
 msgid "Only available in %s"
 msgstr "Disponible uniquement en %s"
@@ -4350,6 +4361,9 @@ msgstr ""
 
 msgid "Only the sites that failed in the last run, same checks."
 msgstr "Uniquement les sites en échec lors de la dernière exécution, mêmes vérifications."
+
+msgid "Only the sites that need MyE2i"
+msgstr ""
 
 #, python-format
 msgid "Only unsupported hosters available: %s"
@@ -5149,6 +5163,10 @@ msgid "Report file"
 msgstr "Fichier de rapport"
 
 #, python-format
+msgid "Reported by the host: %s"
+msgstr ""
+
+#, python-format
 msgid "Reset the settings of \"%s\" to their default values?"
 msgstr "Réinitialiser les paramètres de « %s » à leurs valeurs par défaut ?"
 
@@ -5180,6 +5198,9 @@ msgid ""
 msgstr ""
 "Résoudre reCaptcha avec %s a échoué !\n"
 "\n"
+
+msgid "Restart"
+msgstr ""
 
 msgid "Restart GUI"
 msgstr "Redémarrer l'interface"
@@ -6468,6 +6489,9 @@ msgid ""
 "Leave this OFF if you do not want that. The other resolvers (VidEasy, VidLink, Peachify, vidrock, VidNest, ...) decrypt their links on the receiver and are not affected."
 msgstr ""
 
+msgid "The result did not reach the box: no open MyE2i start page took it. Reload the start page (F5) or open the address shown on the receiver screen again, then press the button once more."
+msgstr ""
+
 #, python-format
 msgid "The results of %d of %d sites are from the last search for \"%s\" - this asks all sites again"
 msgstr "Les résultats de %d sites sur %d proviennent de la dernière recherche de « %s » - ceci interroge à nouveau tous les sites"
@@ -6670,6 +6694,9 @@ msgstr "Ce n'est qu'une publicité pour un clip payant (clips4sale), il n'y a pa
 msgid "This is paid content of PZPN+, it needs a purchase on the website."
 msgstr "Il s'agit d'un contenu payant de PZPN+, il doit être acheté sur le site web."
 
+msgid "This job has ended. The page reloads by itself as soon as the box asks again."
+msgstr ""
+
 msgid "This link is no longer in the list."
 msgstr ""
 
@@ -6687,6 +6714,9 @@ msgstr "Cette page ne contient pas de vidéo (article de blog)."
 
 msgid "This player is not available any more - reload the links."
 msgstr "Ce lecteur n'est plus disponible - rechargez les liens."
+
+msgid "This result belongs to an earlier job - the box did not take it. Reload this page (F5) and press the button again."
+msgstr ""
 
 msgid "This room is currently offline or unavailable."
 msgstr "Ce salon est actuellement hors ligne ou indisponible."
@@ -7660,6 +7690,10 @@ msgstr "bleu"
 
 msgid "bottom"
 msgstr "bas"
+
+#, python-format
+msgid "browser check: %s"
+msgstr ""
 
 msgid "buffering location"
 msgstr "emplacement du tampon"

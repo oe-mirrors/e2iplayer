@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: \n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-28 08:42+0000\n"
+"POT-Creation-Date: 2026-12-29 20:41+0000\n"
 "PO-Revision-Date: 2026-07-27 16:49+0200\n"
 "Last-Translator: Warder <ciksa@seznam.cz>\n"
 "Language-Team: \n"
@@ -85,6 +85,10 @@ msgstr "%d ismétlődő bejegyzés eltávolítva."
 #, python-format
 msgid "%d items added to the download queue, %d skipped."
 msgstr "%d elem hozzáadva a letöltési sorhoz, %d kihagyva."
+
+#, python-format
+msgid "%d need MyE2i"
+msgstr ""
 
 #, python-format
 msgid "%d of %d downloaded"
@@ -2654,6 +2658,10 @@ msgstr "Felállások"
 msgid "Fotka.pl stream :"
 msgstr "Fotka.pl stream :"
 
+#, python-format
+msgid "Found by E2iPlayer: %s"
+msgstr ""
+
 msgid "Frame rate"
 msgstr ""
 
@@ -3951,7 +3959,7 @@ msgstr ""
 msgid "MyE2i script finished."
 msgstr "A MyE2i szkript elkészült."
 
-msgid "MyE2i sent the result of an older job - start the job again."
+msgid "MyE2i sent the result of an older job - reload the start page in the browser and press the button again."
 msgstr ""
 
 msgid "MyE2i: close the start page when done"
@@ -4316,6 +4324,9 @@ msgstr "Adásban"
 msgid "One link mode"
 msgstr "Egylinkes mód"
 
+msgid "One site after the other; you answer the browser checks with the MyE2i extension. The other runs open no MyE2i window."
+msgstr ""
+
 #, python-format
 msgid "Only available in %s"
 msgstr "Csak itt érhető el: %s"
@@ -4354,6 +4365,9 @@ msgstr ""
 
 msgid "Only the sites that failed in the last run, same checks."
 msgstr "Csak a legutóbbi futtatáskor hibás oldalak, ugyanazokkal az ellenőrzésekkel."
+
+msgid "Only the sites that need MyE2i"
+msgstr ""
 
 #, python-format
 msgid "Only unsupported hosters available: %s"
@@ -5153,6 +5167,10 @@ msgid "Report file"
 msgstr "Jelentésfájl"
 
 #, python-format
+msgid "Reported by the host: %s"
+msgstr ""
+
+#, python-format
 msgid "Reset the settings of \"%s\" to their default values?"
 msgstr "Visszaállítja \"%s\" beállításait az alapértékekre?"
 
@@ -5184,6 +5202,9 @@ msgid ""
 msgstr ""
 "A reCaptcha feloldása a(z) %s segítségével sikertelen!\n"
 "\n"
+
+msgid "Restart"
+msgstr ""
 
 msgid "Restart GUI"
 msgstr "GUI újraindítása"
@@ -6473,6 +6494,9 @@ msgid ""
 "Leave this OFF if you do not want that. The other resolvers (VidEasy, VidLink, Peachify, vidrock, VidNest, ...) decrypt their links on the receiver and are not affected."
 msgstr ""
 
+msgid "The result did not reach the box: no open MyE2i start page took it. Reload the start page (F5) or open the address shown on the receiver screen again, then press the button once more."
+msgstr ""
+
 #, python-format
 msgid "The results of %d of %d sites are from the last search for \"%s\" - this asks all sites again"
 msgstr "%d / %d oldal eredményei a(z) \"%s\" utolsó kereséséből származnak - ez minden oldalt újra lekérdez"
@@ -6675,6 +6699,9 @@ msgstr "Ez csak egy fizetős klip (clips4sale) reklámja, nincs ingyenes videó.
 msgid "This is paid content of PZPN+, it needs a purchase on the website."
 msgstr "Ez a PZPN+ fizetős tartalma, meg kell vásárolni a weboldalon."
 
+msgid "This job has ended. The page reloads by itself as soon as the box asks again."
+msgstr ""
+
 msgid "This link is no longer in the list."
 msgstr ""
 
@@ -6692,6 +6719,9 @@ msgstr "Ezen az oldalon nincs videó (blogcikk)."
 
 msgid "This player is not available any more - reload the links."
 msgstr "Ez a lejátszó már nem érhető el - töltse be újra a linkeket."
+
+msgid "This result belongs to an earlier job - the box did not take it. Reload this page (F5) and press the button again."
+msgstr ""
 
 msgid "This room is currently offline or unavailable."
 msgstr "Ez a szoba jelenleg offline vagy nem érhető el."
@@ -7665,6 +7695,10 @@ msgstr "kék"
 
 msgid "bottom"
 msgstr "alsó"
+
+#, python-format
+msgid "browser check: %s"
+msgstr ""
 
 msgid "buffering location"
 msgstr "pufferelési hely"

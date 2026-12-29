@@ -3,7 +3,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: IPTVPlayer\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-28 08:42+0000\n"
+"POT-Creation-Date: 2026-12-29 20:41+0000\n"
 "PO-Revision-Date: 2026-10-24 23:30+0000\n"
 "Last-Translator: Automatically generated\n"
 "Language-Team: Finnish\n"
@@ -80,6 +80,10 @@ msgstr "%d päällekkäinen kohde poistettu."
 #, python-format
 msgid "%d items added to the download queue, %d skipped."
 msgstr "%d kohdetta lisätty latausjonoon, %d ohitettu."
+
+#, python-format
+msgid "%d need MyE2i"
+msgstr ""
 
 #, python-format
 msgid "%d of %d downloaded"
@@ -2646,6 +2650,10 @@ msgstr "Kokoonpanot"
 msgid "Fotka.pl stream :"
 msgstr "Fotka.pl-suoratoisto :"
 
+#, python-format
+msgid "Found by E2iPlayer: %s"
+msgstr ""
+
 msgid "Frame rate"
 msgstr ""
 
@@ -3943,7 +3951,7 @@ msgstr ""
 msgid "MyE2i script finished."
 msgstr "MyE2i-skripti valmis."
 
-msgid "MyE2i sent the result of an older job - start the job again."
+msgid "MyE2i sent the result of an older job - reload the start page in the browser and press the button again."
 msgstr ""
 
 msgid "MyE2i: close the start page when done"
@@ -4308,6 +4316,9 @@ msgstr "Lähetyksessä"
 msgid "One link mode"
 msgstr "Yhden linkin tila"
 
+msgid "One site after the other; you answer the browser checks with the MyE2i extension. The other runs open no MyE2i window."
+msgstr ""
+
 #, python-format
 msgid "Only available in %s"
 msgstr "Saatavilla vain kohteessa %s"
@@ -4346,6 +4357,9 @@ msgstr ""
 
 msgid "Only the sites that failed in the last run, same checks."
 msgstr "Vain viime ajossa epäonnistuneet sivustot, samat tarkistukset."
+
+msgid "Only the sites that need MyE2i"
+msgstr ""
 
 #, python-format
 msgid "Only unsupported hosters available: %s"
@@ -5145,6 +5159,10 @@ msgid "Report file"
 msgstr "Raporttitiedosto"
 
 #, python-format
+msgid "Reported by the host: %s"
+msgstr ""
+
+#, python-format
 msgid "Reset the settings of \"%s\" to their default values?"
 msgstr "Palautetaanko kohteen \"%s\" asetukset oletusarvoihin?"
 
@@ -5176,6 +5194,9 @@ msgid ""
 msgstr ""
 "reCaptchan ratkaiseminen palvelulla %s epäonnistui!\n"
 "\n"
+
+msgid "Restart"
+msgstr ""
 
 msgid "Restart GUI"
 msgstr "Käynnistä GUI uudelleen"
@@ -6464,6 +6485,9 @@ msgid ""
 "Leave this OFF if you do not want that. The other resolvers (VidEasy, VidLink, Peachify, vidrock, VidNest, ...) decrypt their links on the receiver and are not affected."
 msgstr ""
 
+msgid "The result did not reach the box: no open MyE2i start page took it. Reload the start page (F5) or open the address shown on the receiver screen again, then press the button once more."
+msgstr ""
+
 #, python-format
 msgid "The results of %d of %d sites are from the last search for \"%s\" - this asks all sites again"
 msgstr "%d / %d sivuston tulokset ovat viimeisimmästä hausta \"%s\" - tämä hakee kaikilta sivustoilta uudelleen"
@@ -6666,6 +6690,9 @@ msgstr "Tämä on vain mainos maksulliselle leikkeelle (clips4sale), ilmaista vi
 msgid "This is paid content of PZPN+, it needs a purchase on the website."
 msgstr "Tämä on PZPN+:n maksullista sisältöä, se on ostettava sivustolta."
 
+msgid "This job has ended. The page reloads by itself as soon as the box asks again."
+msgstr ""
+
 msgid "This link is no longer in the list."
 msgstr ""
 
@@ -6683,6 +6710,9 @@ msgstr "Tällä sivulla ei ole videota (blogiartikkeli)."
 
 msgid "This player is not available any more - reload the links."
 msgstr "Tämä soitin ei ole enää saatavilla - lataa linkit uudelleen."
+
+msgid "This result belongs to an earlier job - the box did not take it. Reload this page (F5) and press the button again."
+msgstr ""
 
 msgid "This room is currently offline or unavailable."
 msgstr "Tämä huone on tällä hetkellä offline-tilassa tai ei käytettävissä."
@@ -7656,6 +7686,10 @@ msgstr "sininen"
 
 msgid "bottom"
 msgstr "alhaalla"
+
+#, python-format
+msgid "browser check: %s"
+msgstr ""
 
 msgid "buffering location"
 msgstr "puskurointisijainti"
