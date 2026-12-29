@@ -90,11 +90,8 @@ function E2iHandleMessage(msg, cb)
             }
         };
             
-        E2iSendMsgToBackground(response, (resp) => {
-            E2iSendMsgToBackground({'action':'CLOSE_ME'}, (resp2) => {
-                cb('OK');
-            });
-        });
+        e2iSendResult(response);
+        cb('OK');
     }
     if (msg.action == 'HTTP_STATUS')
     {
@@ -420,26 +417,10 @@ if (document.location.hash.startsWith("#e2itco")) {
 
 } else if (document.location.hash.startsWith("#e2itnv")) {
     // NAV job (v1.21): follow this tab across the site's own redirects (they drop this fragment) until a link
-    // matching the pattern shows up - the background script keeps the job and injects
-    // contentscripts/navProbe.js into every page of the tab. Selector and pattern come base64 encoded
-    // (s=, r=), the attribute plain (a=, default href). v1.23: l=1 lets the tab load the found link and
-    // x= (base64 regex) names a request of that page whose answer comes back with it (navProbe.js).
-    let params = new ParamsExt(document.location.hash);
-    let b64 = function (value) {
-        try {
-            return value ? atob(decodeURIComponent(value)) : '';
-        } catch (e) {
-            return '';
-        }
-    };
-    E2iSendMsgToBackground({action: 'NAV_REGISTER', job: {
-        captchaId: decodeURIComponent(params.get("c") || ""),
-        selector: b64(params.get("s")),
-        attr: decodeURIComponent(params.get("a") || "href"),
-        pattern: b64(params.get("r")),
-        load: params.get("l") === "1",
-        fetch: b64(params.get("x"))
-    }}, function () {});
+    // matching the pattern shows up - the background script reads the job from the fragment (navJobFromFragment),
+    // keeps it and injects contentscripts/navProbe.js into every page of the tab. Firefox does not get here for
+    // these jobs, its background script takes the fragment from the navigation itself.
+    E2iSendMsgToBackground({action: 'NAV_REGISTER', fragment: document.location.hash}, function () {});
 
 } else if (document.location.hash.startsWith("#e2i")) {
     E2iClearDocument();
@@ -618,9 +599,20 @@ function e2i_checkCookies(cookie, siteError) {
         }
     };
 
+    e2iSendResult(response);
+}
+
+// The result goes to the box and this tab closes. Without a start page that takes it the tab stays and says so.
+function e2iSendResult(response) {
     E2iSendMsgToBackground(response, (resp) => {
-        E2iSendMsgToBackground({'action':'CLOSE_ME'}, (resp2) => {
-            cb('OK');
+        if (resp === 'NO_START_PAGE') {
+            e2iShowNote('mye2i-no-start-page', e2iText('x_no_start_page', 'The result did not reach the box: no open MyE2i start page took it. Reload the start page (F5) or open the address shown on the receiver screen again, then press the button once more.'));
+            return;
+        }
+        E2iSendMsgToBackground({'action':'CLOSE_ME'}, () => {
+            if (chrome.runtime.lastError) {
+                // the tab is closing
+            }
         });
     });
 }
@@ -793,14 +785,18 @@ function e2iCloudflareCheckStarted() {
     return false;
 }
 
-function e2iShowCheckStalledNote() {
-    if (document.getElementById('mye2i-check-stalled')) return;
+function e2iShowNote(id, text) {
+    if (document.getElementById(id)) return;
     var note = document.createElement('div');
-    note.id = 'mye2i-check-stalled';
+    note.id = id;
     note.setAttribute('style', 'position:fixed;top:0;left:0;right:0;z-index:2147483647;padding:12px 16px;background:#ffd54f;' +
         'color:#000;font:16px/1.4 sans-serif;text-align:center;box-shadow:0 2px 6px rgba(0,0,0,.4)');
-    note.textContent = 'MyE2i: ' + e2iText('x_check_stalled', 'No check visible after 15 seconds? An ad blocker or privacy filter in this browser probably blocks Cloudflare (challenges.cloudflare.com) - switch it off for this site and reload the page.');
+    note.textContent = 'MyE2i: ' + text;
     (document.body || document.documentElement).appendChild(note);
+}
+
+function e2iShowCheckStalledNote() {
+    e2iShowNote('mye2i-check-stalled', e2iText('x_check_stalled', 'No check visible after 15 seconds? An ad blocker or privacy filter in this browser probably blocks Cloudflare (challenges.cloudflare.com) - switch it off for this site and reload the page.'));
 }
 
 // isDone(): the job of this tab ended (result sent) - no note any more
@@ -855,7 +851,8 @@ function main_e2itcf(){
         try {
             for (const link of document.getElementsByTagName("link")) {
                 const href = link.getAttribute("href");
-                if (href?.includes('/challenges') || href?.includes('/cdn-cgi/styles/cf.errors')) return true;
+                // (not <link rel="preconnect" href="https://challenges.cloudflare.com"> of a normal page with a login captcha)
+                if (href?.includes('/cdn-cgi/') && (href.includes('/challenges') || href.includes('/styles/cf.errors'))) return true;
             }
         } catch (e) {
             // not readable: this check finds nothing

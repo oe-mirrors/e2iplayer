@@ -138,6 +138,10 @@ class CaptchaScriptWidgetBase(Screen):
     def _parseJsonLine(self, line):
         raise NotImplementedError
 
+    # A note of the script on the screen; a subclass can keep more than the note there
+    def _statusText(self, text):
+        return text
+
     def _scriptStderrAvail(self, data):
         data = ensure_str(data)
         self.workconsole['stderr'] += data
@@ -166,7 +170,7 @@ class CaptchaScriptWidgetBase(Screen):
                     if self.result:  # (empty: skipped in the app, its status line says so)
                         self["console"].setText(_('Captcha solved.\nWaiting for notification.'))
                 elif line['type'] == 'status':
-                    self["console"].setText(_(str(line['data'])))
+                    self["console"].setText(self._statusText(_(str(line['data']))))
                 elif line['type'] == 'popup':
                     # a note that must not be missed but does not replace the console text
                     self.session.open(MessageBox, _(str(line['data'])), type=MessageBox.TYPE_INFO, timeout=10)

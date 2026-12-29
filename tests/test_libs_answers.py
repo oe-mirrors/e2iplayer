@@ -7,6 +7,7 @@ import importlib.machinery
 import importlib.util
 import json
 import os
+import re
 import sys
 import threading
 import time
@@ -291,6 +292,46 @@ def test_hosters_are_not_resolved_without_an_end(parsers, monkeypatch):
         return len(pp.parserMEINECLOUD("https://m.example/movie/tt1")), len(asked)
     assert run(True) == (3, 3)
     assert run(False) == (0, 5)
+
+
+def test_filehost_plays_what_the_browser_sends_back(parsers, monkeypatch, tmp_path):
+    module, pp = parsers()
+    playlist = '#EXTM3U\n#EXT-X-KEY:METHOD=AES-128,URI="blob:https://filehost.net/1-2",IV=0x01\n#EXTINF:6,\n%s\n#EXT-X-ENDLIST\n'
+    segment, answers, jobs = "https://a.example/v/1.js", [], []
+
+    def answer(line, key="000102030405060708090a0b0c0d0eff"):
+        return base64.b64encode(json.dumps({"url": "u", "user_agent": "UA", "media": {"playlist": playlist % line, "key": key}}).encode()).decode()
+
+    def processCaptcha(self, sitekey, referer, **kwargs):
+        jobs.append((referer, kwargs["captchaType"], json.loads(kwargs["captchaData"])["media"]["playlist"]))
+        return answers.pop(0)
+    monkeypatch.setitem(sys.modules, PKG + ".libs.recaptcha_mye2i", types.SimpleNamespace(UnCaptchaReCaptcha=type("UnCaptchaReCaptcha", (), {"processCaptcha": processCaptcha})))
+    monkeypatch.setattr(module, "GetTmpDir", lambda name="": str(tmp_path / name))
+    # closed without a result, a key that is none, a segment only the browser can read, only the first segments with an
+    # address: no link, nothing is kept
+    answers[:] = ["", answer(segment, "00"), answer("blob:https://filehost.net/3"), answer(segment + "\n#EXTINF:6,\nhttps://segment.invalid/0/11")]
+    for _i in range(4):
+        assert pp.parserFILEHOST("https://filehost.net/e/abc-1") == []
+    assert list(tmp_path.iterdir()) == []
+    answers[:] = [answer(segment)]
+    links = pp.parserFILEHOST("https://filehost.net/e/abc-1")
+    text = (tmp_path / "filehost_abc-1.m3u8").read_text()
+    assert len(links) == 1 and links[0]["url"].meta["User-Agent"] == "UA"
+    assert segment in text and "blob:" not in text and str(tmp_path / "filehost_abc-1.key") in text
+    assert (tmp_path / "filehost_abc-1.key").read_bytes() == bytes(list(range(15)) + [255])
+    # the players get playlist and key over the local server, the key as raw bytes
+    url = links[0]["url"]
+    assert url.startswith("http://127.0.0.1:") and url.endswith(".m3u8") and url.meta["iptv_buffering_reason"] == "hlsseg1"
+    served = urllib.request.urlopen(str(url), timeout=5).read().decode()
+    keyUrl = re.search(r'URI="(http://127[^"]+[.]key)"', served).group(1)
+    assert segment in served and urllib.request.urlopen(keyUrl, timeout=5).read() == bytes(list(range(15)) + [255])
+    # started again: without the browser, until the files are 45 minutes old
+    assert pp.parserFILEHOST("https://filehost.net/e/abc-1") and len(jobs) == 5
+    old = time.time() - 46 * 60
+    os.utime(str(tmp_path / "filehost_abc-1.ua"), (old, old))
+    answers[:] = [""]
+    assert pp.parserFILEHOST("https://filehost.net/e/abc-1") == [] and len(jobs) == 6
+    assert jobs[0] == ("https://filehost.net/e/abc-1", "NAV", "preparedManifestUrl")
 
 
 def test_old_local_playlists_are_removed(parsers, tmp_path):

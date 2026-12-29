@@ -14,17 +14,23 @@ function e2iBoxLog(msg) {
     e2ilog(msg);
     chrome.tabs.query({url: [E2IT_TAB_URL]}, function (tabs) {
         if (tabs !== undefined && tabs.length > 0) {
-            chrome.tabs.sendMessage(tabs[0].id, {action: "DEBUG_LOG", msg: '[bg] ' + msg}, function () {
-                if (chrome.runtime.lastError) {
-                    // reading it is what keeps Chrome from logging "Unchecked runtime.lastError"
-                }
-            });
+            e2iSendToTab(tabs[0].id, {action: "DEBUG_LOG", msg: '[bg] ' + msg});
         }
     });
 }
 
+// A message to the content script of a tab; cb(answer), undefined when nobody took it: a start page that was open while
+// the extension was reloaded has lost its script, a tab may be loading or closing.
+function e2iSendToTab(tabId, message, cb) {
+    chrome.tabs.sendMessage(tabId, message, function (resp) {
+        // reading lastError is what keeps Chrome from listing "Unchecked runtime.lastError" as an error of the extension
+        const failed = !!chrome.runtime.lastError;
+        cb?.(failed ? undefined : resp);
+    });
+}
+
 function E2iSendMsgTo(to, tabId, payload, cb) {
-    chrome.tabs.sendMessage(tabId, {
+    e2iSendToTab(tabId, {
         __MYE2I: true,
         to,
         from: 'FROM_BACKGROUND',
@@ -146,20 +152,28 @@ async function refererOpenSolver(url, openerTab) {
 
 // A result for the receiver goes to the open local e2it.html tab, which passes it on to mye2iserver.py
 // (/response). The token is sent as it is - e2it.js percent-encodes it.
+// cb('DONE'), or cb('NO_START_PAGE') when no start page took it - the result is lost then and the user has to know.
 function e2iRelayResponse(captchaId, token, cb) {
     chrome.tabs.query({
         url: [E2IT_TAB_URL]
     }, function (tabs) {
-        if (tabs !== undefined && tabs.length > 0) {
-            for (const tab of tabs) {
-                chrome.tabs.sendMessage(tab.id, {
-                    action: "SEND_RESPONSE",
-                    data: {captchaId: captchaId, token: token}
-                });
-            }
+        let open = tabs?.length || 0;
+        let taken = false;
+        if (!open) {
+            cb?.('NO_START_PAGE');
+            return;
         }
-        if (cb) {
-            cb('DONE');
+        for (const tab of tabs) {
+            e2iSendToTab(tab.id, {
+                action: "SEND_RESPONSE",
+                data: {captchaId: captchaId, token: token}
+            }, (resp) => {
+                taken = taken || resp === 'OK'; // ('ERR': refused by the box or not reached, undefined: no script there)
+                open -= 1;
+                if (!open) {
+                    cb?.(taken ? 'DONE' : 'NO_START_PAGE');
+                }
+            });
         }
     });
 }
@@ -207,6 +221,46 @@ function navUnblockLinks(tabId) {
     }
 }
 
+// The job as the server put it into the address: "#e2itnv_sep_c=..&s=..". Selector and pattern come base64 encoded
+// (s=, r=), the attribute plain (a=, default href). v1.23: l=1 lets the tab load the found link and x= (base64
+// regex) names a request of that page whose answer comes back with it (navProbe.js). v1.26: m= (base64 JSON) names
+// where the page's own player keeps its playlist and key (navReadPlayer).
+function navJobFromFragment(fragment) {
+    const params = {};
+    for (const part of ((fragment || '').split('_sep_')[1] || '').split('&')) {
+        const [name, value] = part.split('=');
+        params[name] = value || '';
+    }
+    const decoded = (read) => {
+        try {
+            return read();
+        } catch (e) {
+            return '';
+        }
+    };
+    const b64 = (value) => decoded(() => atob(decodeURIComponent(value || '')));
+    return {
+        captchaId: decoded(() => decodeURIComponent(params.c || '')),
+        selector: b64(params.s),
+        attr: decoded(() => decodeURIComponent(params.a || '')) || 'href',
+        pattern: b64(params.r),
+        load: params.l === '1',
+        fetch: b64(params.x),
+        media: decoded(() => JSON.parse(b64(params.m) || 'null')) || null
+    };
+}
+
+async function navRegister(tabId, fragment) {
+    const job = navJobFromFragment(fragment);
+    await navSetJob(tabId, job);
+    // the page may already be loaded - its probe finds nothing and waits
+    chrome.tabs.get(tabId, (tab) => {
+        if (!chrome.runtime.lastError && tab?.status === 'complete') {
+            navInjectProbe(tabId, job);
+        }
+    });
+}
+
 async function navGetJobs() {
     const stored = await chrome.storage.session.get('navJobs');
     return stored.navJobs || {};
@@ -239,7 +293,7 @@ function navInjectProbe(tabId, job) {
     chrome.scripting.executeScript({
         target: {tabId},
         func: (j) => { window.__e2iNavJob = j; },
-        args: [{selector: job.selector || '', attr: job.attr || 'href', pattern: job.pattern || '', load: !!job.load, fetch: job.fetch || ''}]
+        args: [{selector: job.selector || '', attr: job.attr || 'href', pattern: job.pattern || '', load: !!job.load, fetch: job.fetch || '', media: !!job.media}]
     }).then(() => chrome.scripting.executeScript({
         target: {tabId},
         files: ['contentscripts/navProbe.js']
@@ -254,7 +308,73 @@ function navMatches(job, url) {
     }
 }
 
-async function navFinish(tabId, url, data) {
+// v1.26 ("navmedia"): runs in the page. The job names the page's own object that holds the blob: addresses of the
+// playlist and the AES key its player uses once the user started it. Only read, nothing of the page is changed;
+// null as long as the player does not run, 'PART' while segments of the playlist have no address yet.
+async function navReadPlayer(media, partial) {
+    const player = window[media.object];
+    const blobUrl = (name) => {
+        const value = player && name ? player[name] : '';
+        return typeof value === 'string' && value.startsWith('blob:') ? value : '';
+    };
+    const playlistUrl = blobUrl(media.playlist);
+    const keyUrl = blobUrl(media.key);
+    if (!playlistUrl || !keyUrl) {
+        return null;
+    }
+    let playlist = await (await fetch(playlistUrl)).text();
+    const key = new Uint8Array(await (await fetch(keyUrl)).arrayBuffer());
+    // a segment the player loaded ahead: its web address instead of the blob:
+    const partUrl = blobUrl(media.part);
+    if (partUrl && player[media.partUrl]) {
+        playlist = playlist.split(partUrl).join(new URL(player[media.partUrl], location.href).href);
+    }
+    if (!playlist.includes('#EXTINF') || key.length !== 16) {
+        return null;
+    }
+    // filehost.net: only the first segments have their address in the playlist, the others a placeholder
+    // (https://segment.invalid/0/11) - the player's own list {placeholder: address} is complete a moment later
+    const addresses = (media.addresses && player[media.addresses]) || {};
+    playlist = playlist.split('\n').map((line) => {
+        const address = Object.hasOwn(addresses, line.trim()) ? addresses[line.trim()] : '';
+        return typeof address === 'string' && /^https?:\/\//.test(address) ? address : line;
+    }).join('\n');
+    if (!partial && /^https?:\/\/[^/\s]+\.invalid\//m.test(playlist)) {
+        return 'PART';
+    }
+    return {playlist, key: Array.from(key, (b) => b.toString(16).padStart(2, '0')).join('')};
+}
+
+async function navTakeMedia(tabId, url, partial) {
+    const job = (await navGetJobs())[tabId];
+    if (!job?.media) {
+        return 'DONE';
+    }
+    const results = await chrome.scripting.executeScript({target: {tabId}, world: 'MAIN', func: navReadPlayer, args: [job.media, !!partial]});
+    const found = results?.[0]?.result;
+    if (!found) {
+        return 'WAIT';
+    }
+    if (found === 'PART') {
+        return found;
+    }
+    await navFinish(tabId, url, undefined, found);
+    return 'DONE';
+}
+
+// runs in the page of a NAV job whose result nobody took
+function navShowNote(text) {
+    const note = document.createElement('div');
+    note.id = 'mye2i-no-start-page';
+    note.setAttribute('style', 'position:fixed;top:0;left:0;right:0;z-index:2147483647;padding:12px 16px;background:#ffd54f;' +
+        'color:#000;font:16px/1.4 sans-serif;text-align:center;box-shadow:0 2px 6px rgba(0,0,0,.4)');
+    note.textContent = text;
+    (document.body || document.documentElement).appendChild(note);
+}
+
+const NO_START_PAGE_TEXT = 'The result did not reach the box: no open MyE2i start page took it. Reload the start page (F5) or open the address shown on the receiver screen again, then press the button once more.';
+
+async function navFinish(tabId, url, data, media) {
     const job = await navTakeJob(tabId);
     if (!job) {
         return;
@@ -265,10 +385,18 @@ async function navFinish(tabId, url, data) {
         // l=1 + x=: the answer of the request the loaded page made (navProbe.js asked once more)
         result.data = data;
     }
+    if (media) {
+        result.media = media;
+    }
     // UTF-8 first: btoa() throws on anything outside Latin-1
     const token = btoa(unescape(encodeURIComponent(JSON.stringify(result))));
-    e2iRelayResponse(job.captchaId, token, () => {
-        chrome.tabs.remove(tabId).catch(() => {});
+    e2iRelayResponse(job.captchaId, token, (sent) => {
+        if (sent !== 'NO_START_PAGE') {
+            chrome.tabs.remove(tabId).catch(() => {});
+            return;
+        }
+        chrome.scripting.executeScript({target: {tabId}, func: navShowNote, args: ['MyE2i: ' + NO_START_PAGE_TEXT]})
+            .catch((e) => e2ilog('note not shown: ' + e));
     });
 }
 
@@ -299,6 +427,11 @@ if (IS_FIREFOX) {
         }
         const target = {tabId: details.tabId};
         try {
+            if (details.url.includes('#e2itnv')) {
+                // without a script in the page: one that redirects at once is gone before the script ran
+                await navRegister(details.tabId, new URL(details.url).hash);
+                return;
+            }
             if (details.url.includes('#e2itdbg')) {
                 await chrome.scripting.executeScript({
                     target,
@@ -524,7 +657,7 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
         }, function (tabs) {
             if (tabs !== undefined && tabs.length > 0) {
                 for (const tab of tabs) {
-                    chrome.tabs.sendMessage(tab.id, {
+                    e2iSendToTab(tab.id, {
                         action: "DEBUG_LOG",
                         msg: msg.msg
                     });
@@ -552,15 +685,7 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
     }
 
     if (msg.action === "NAV_REGISTER") {
-        navSetJob(tabId, msg.job || {}).then(() => {
-            sendResponse('OK');
-            // the start page may already be loaded (same as DBG_REGISTER) - its probe finds nothing and waits
-            chrome.tabs.get(tabId, (tab) => {
-                if (tab?.status === 'complete') {
-                    navInjectProbe(tabId, msg.job || {});
-                }
-            });
-        });
+        navRegister(tabId, msg.fragment).then(() => sendResponse('OK'));
         return true;
     }
 
@@ -568,6 +693,15 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
         navFinish(tabId, msg.url, msg.data).then(() => sendResponse('OK')).catch((e) => {
             e2iBoxLog('nav job finish failed: ' + e);
             sendResponse('ERROR');
+        });
+        return true;
+    }
+
+    if (msg.action === "NAV_MEDIA") {
+        navTakeMedia(tabId, sender.tab.url, msg.partial).then(sendResponse).catch((e) => {
+            // the page is just being replaced or its blob is gone: asked again in a second
+            e2ilog('player not readable: ' + e);
+            sendResponse('WAIT');
         });
         return true;
     }
@@ -587,7 +721,7 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
                 sendResponse('NO_E2IT_TAB');
                 return;
             }
-            chrome.tabs.sendMessage(tabs[0].id, {
+            e2iSendToTab(tabs[0].id, {
                 action: "DEBUG_DUMP",
                 name: msg.name,
                 data: msg.data

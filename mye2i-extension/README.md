@@ -1,4 +1,4 @@
-# MyE2iV3 - browser extension for E2iPlayer (v1.25)
+# MyE2iV3 - browser extension for E2iPlayer (v1.26)
 
 MyE2iV3 lets a real browser solve what the receiver cannot: Cloudflare challenges, other
 browser checks (DDoS-Guard, Anubis, ...) and captchas (reCAPTCHA, hCaptcha, Turnstile). The
@@ -107,6 +107,19 @@ MyE2i path knows action and cdata):
 | `COOKIES`      | -      | any browser check, all cookies come back |
 | `NAV`          | -      | follow the page's redirects to a link (v1.21, see below) |
 
+### Start pages of earlier jobs
+
+The start page (`/e2it.html`) of an earlier job often stays open in the browser; its button still carries the old
+job id, so the box refuses every result it brings.
+
+- The page asks `/job` every 3 s for the id of the running server and reloads itself when another one answers (403:
+  a new session, the reload asks for its code). Without an answer it says that the job has ended.
+- `/response` answers `OLD_JOB` instead of `OK` for a result of another job. The window on the box then shows its
+  address and a hint; its green button starts the job again (new job id, new server, same address).
+- Since v1.26 the start page only says "Done" when the box took the result. When no start page delivers it (none
+  open, or opened before the extension was reloaded and so without its script), the tab of the check stays open and
+  says so instead of closing.
+
 ### Links behind redirects: the `NAV` mode (v1.21)
 
 Some sites build the link a host needs only in the browser: an ad gateway sends the visitor through a
@@ -137,6 +150,17 @@ captchaData=json {"selector", "attr", "pattern"})` opens the start URL with the 
   as `data`. CimaNow's watching page (since 07.11.2026) answers its key exchange
   (`core.php?action=kx`) with a decoy to anything but a browser; the box uses the browser's answer.
   The server asks for `navload` on such jobs (`MIN_NAV_LOAD_EXTENSION_VERSION`).
+- Since v1.26 (feature `navmedia`) a job can ask for the stream of the page's player instead of a
+  link: `"media": {"object", "playlist", "key", "part", "partUrl"}` (fragment `&m=`, base64 JSON).
+  `object` is a global object of the page, `playlist` and `key` its properties with the `blob:`
+  addresses of the HLS playlist and the 16 byte AES key; `part` / `partUrl` name a segment the player
+  loaded ahead and its web address, `addresses` (optional) an object of the player with the addresses of
+  the segments that only have a placeholder (`https://segment.invalid/...`) in the playlist. Once the user started the video, `background.js` reads both from
+  the page (nothing of the page is changed or simulated, the site's checks run in the user's browser as
+  usual) and the result carries `media: {"playlist", "key"}`, the key in hex. The receiver then loads the
+  segments itself, with the browser's User-Agent; the tab can be closed. Such a result is too long for
+  an address, `e2it.js` sends it as the body of a POST to `/response`. Used by `parserFILEHOST`
+  (filehost.net) in `libs/urlparser.py`. The server asks for `navmedia` on such jobs.
 - Browser tests: `nav-link-after-redirects` (two script redirects, a decoy link, the button gets
   its link after 2 s), `nav-link-not-loaded` (the page navigates to the link itself, the test site
   must not see that request), `nav-load-sends-answer` (l=1/x=: the loaded page's request is answered
@@ -235,7 +259,8 @@ Differences and limits in Firefox:
 - Firefox 128 or newer (`world: "MAIN"`).
 - Firefox evaluates `include_globs` without the `#` part of the URL. The scripts triggered by the
   fragment (`rc2ContentscriptProxy.js`, `dbgHook.js`) are therefore not in the Firefox manifest;
-  `background.js` injects them when navigating (`IS_FIREFOX`, `webNavigation.onCommitted`).
+  `background.js` injects them when navigating (`IS_FIREFOX`, `webNavigation.onCommitted`). NAV jobs need
+  no script there: `background.js` reads them from the address, so a page that redirects at once does not lose the job.
 - The fetch/XHR recording of the debug snapshot starts a moment after the page begins - calls in the
   very first parse moment may be missing (later ones are complete).
 - `document.open()` breaks the extension context in Firefox, so the DOM is cleared directly

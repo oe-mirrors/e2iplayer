@@ -427,6 +427,7 @@ class urlparser:
             "filemoon.link": self.pp.parserBYSE,
             "filemoon.nl": self.pp.parserBYSE,
             "filemoon.org": self.pp.parserFILEMOONORG,  # add 181026 (not byse: /<x>/<id>/embed with data-hls-url)
+            "filehost.net": self.pp.parserFILEHOST,  # add 281226
             "filemoon.sx": self.pp.parserBYSE,
             "filemoon.to": self.pp.parserBYSE,
             "filemoon.wf": self.pp.parserBYSE,
@@ -6157,6 +6158,81 @@ class pageParser(CaptchaHelper):
         # iptv_buffering_reason)
         meta = {"User-Agent": HTTP_HEADER["User-Agent"], "Referer": "https://upload18.org/", "iptv_proto": "m3u8", "iptv_buffering": "required", "iptv_buffering_reason": "hlsseg1"}
         return [{"name": "HLS", "url": urlparser.decorateUrl(playlist, meta)}]
+
+    def parserFILEHOST(self, baseUrl):  # add 281226
+        # pornbusy.com. The player only hands out the video key in a real browser, so the page opens in the user's own
+        # one (MyE2i NAV job with "media", extension 1.26): the user starts the video there, the playlist and key of the
+        # running player come back and the box plays them itself. The segments (*.overhost.lol, no cookies) are bound to
+        # that browser's User-Agent and were still valid 50 minutes after the tab was closed
+        printDBG("parserFILEHOST baseUrl[%s]" % baseUrl)
+        mediaId = ph.search(baseUrl, r"/(?:e|v|d)/([0-9A-Za-z_-]+)")[0]
+        if not mediaId:
+            return []
+        playlistPath = GetTmpDir("filehost_%s.m3u8" % mediaId)
+        keyPath = GetTmpDir("filehost_%s.key" % mediaId)
+        agentPath = GetTmpDir("filehost_%s.ua" % mediaId)
+
+        def link():
+            with open(agentPath, "rb") as f:
+                userAgent = ensure_str(f.read())
+            meta = {"User-Agent": userAgent, "Referer": "https://filehost.net/", "Origin": "https://filehost.net", "iptv_proto": "m3u8", "iptv_buffering": "required"}
+            url = localUrl()
+            if url:
+                # segments with foreign extensions (.png, .json): exteplayer3 188 plays them without the buffer
+                meta["iptv_buffering_reason"] = "hlsseg1"
+            return [{"name": "FileHost HLS", "url": urlparser.decorateUrl(url or playlistPath, meta)}]
+
+        def localUrl():
+            # playlist and key over the local server (Python 3 only): players do not open http segments of a playlist
+            # that is a file. The time in the names: a new browser answer is a new address
+            try:
+                from Plugins.Extensions.IPTVPlayer.libs.dashmpd import localTextUrl
+                with open(playlistPath, "rb") as f:
+                    playlist = ensure_str(f.read())
+                with open(keyPath, "rb") as f:
+                    key = f.read()
+                name = "filehost/%s/%s" % (mediaId, os.path.getmtime(agentPath))
+                keyUrl = localTextUrl(name + "/key", lambda: key, "key", "application/octet-stream")
+                if keyUrl:
+                    playlist = playlist.replace('URI="%s"' % keyPath, 'URI="%s"' % keyUrl)
+                    return localTextUrl(name, lambda: playlist, "m3u8", "application/vnd.apple.mpegurl")
+            except Exception:
+                printExc()
+            return None
+
+        try:
+            _removeOldPlaylists("filehost_")
+            # started again within 45 minutes: without the browser
+            if all(os.path.isfile(path) for path in (playlistPath, keyPath, agentPath)) and 0 <= time.time() - os.path.getmtime(agentPath) < 45 * 60:
+                return link()
+            from Plugins.Extensions.IPTVPlayer.libs.recaptcha_mye2i import UnCaptchaReCaptcha
+            job = {"media": {"object": "__VE_SECURE_PLAYER_DEBUG", "playlist": "preparedManifestUrl", "key": "preparedKeyUrl",
+                             "part": "preparedStartupSegmentUrl", "partUrl": "startupSegmentUrl", "addresses": "segmentAddresses"}}
+            answer = UnCaptchaReCaptcha().processCaptcha(int(time.time()), "https://filehost.net/e/%s" % mediaId, captchaType="NAV",
+                                                         captchaData=json_dumps(job), hint=_("Open the page and click the video player there"))
+            result = json_loads(ensure_str(base64.b64decode(answer))) if answer else {}
+            media = result.get("media") or {}
+            key = unhexlify(ensure_binary(media.get("key") or ""))
+            playlist = ensure_str(media.get("playlist") or "")
+            if len(key) != 16 or "#EXTINF" not in playlist or "blob:" in re.sub(r'URI="blob:[^"]*"', "", playlist):
+                printDBG("parserFILEHOST no playlist and key from the browser")
+                return []
+            # since 29.12.2026 only the first 10 segments are in the playlist, the others are placeholders
+            # (https://segment.invalid/0/11): the extension fills in their addresses from "segmentAddresses". Some left
+            # (an older extension, the page changed): the box would stop after a minute
+            missing = len(re.findall(r"(?m)^https?://[^/\s]+\.invalid/", playlist))
+            if missing:
+                printDBG("parserFILEHOST %d of %d segments are placeholders" % (missing, playlist.count("#EXTINF")))
+                SetIPTVPlayerLastHostError(_("It looks like some kind of protection. Try again later."))
+                return []
+            playlist = re.sub(r'(#EXT-X-KEY:[^\r\n]*URI=")[^"]*"', lambda m: m.group(1) + keyPath + '"', playlist)
+            for path, content in ((keyPath, key), (playlistPath, playlist), (agentPath, result.get("user_agent") or "")):
+                with open(path, "wb") as f:
+                    f.write(ensure_binary(content))
+            return link()
+        except Exception:
+            printExc()
+        return []
 
     def parserJWPLAYER(self, baseUrl):  # update 170126
         def jw_hidden(html, url):
