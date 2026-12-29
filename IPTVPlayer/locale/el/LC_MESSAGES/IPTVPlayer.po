@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: IPTVPlayer\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-28 08:42+0000\n"
+"POT-Creation-Date: 2026-12-29 20:41+0000\n"
 "PO-Revision-Date: 2026-12-26 13:49+0200\n"
 "Last-Translator: \n"
 "Language-Team: giorbak\n"
@@ -86,6 +86,10 @@ msgstr "Αφαιρέθηκε %d διπλότυπη καταχώρηση."
 #, python-format
 msgid "%d items added to the download queue, %d skipped."
 msgstr "Προστέθηκαν %d στοιχεία στην ουρά λήψεων, παραλείφθηκαν %d."
+
+#, python-format
+msgid "%d need MyE2i"
+msgstr ""
 
 #, python-format
 msgid "%d of %d downloaded"
@@ -2652,6 +2656,10 @@ msgstr "Σχηματισμοί"
 msgid "Fotka.pl stream :"
 msgstr "Ροή Fotka.pl:"
 
+#, python-format
+msgid "Found by E2iPlayer: %s"
+msgstr ""
+
 msgid "Frame rate"
 msgstr "Ρυθμός καρέ"
 
@@ -3953,8 +3961,8 @@ msgstr ""
 msgid "MyE2i script finished."
 msgstr "Το script MyE2i ολοκληρώθηκε."
 
-msgid "MyE2i sent the result of an older job - start the job again."
-msgstr "Το MyE2i έστειλε το αποτέλεσμα μιας παλαιότερης εργασίας - Ξεκινήστε ξανά την εργασία."
+msgid "MyE2i sent the result of an older job - reload the start page in the browser and press the button again."
+msgstr ""
 
 msgid "MyE2i: close the start page when done"
 msgstr "MyE2i: Κλείσιμο της αρχικής σελίδας όταν ολοκληρωθεί"
@@ -4318,6 +4326,9 @@ msgstr "Στον αέρα"
 msgid "One link mode"
 msgstr "Λειτουργία μονού συνδέσμου"
 
+msgid "One site after the other; you answer the browser checks with the MyE2i extension. The other runs open no MyE2i window."
+msgstr ""
+
 #, python-format
 msgid "Only available in %s"
 msgstr "Διαθέσιμο μόνο σε %s"
@@ -4356,6 +4367,9 @@ msgstr "Μόνο ο προεπιλεγμένος ήχος των ροών HLS"
 
 msgid "Only the sites that failed in the last run, same checks."
 msgstr "Μόνο οι ιστότοποι που απέτυχαν στην τελευταία εκτέλεση, με τους ίδιους ελέγχους."
+
+msgid "Only the sites that need MyE2i"
+msgstr ""
 
 #, python-format
 msgid "Only unsupported hosters available: %s"
@@ -5155,6 +5169,10 @@ msgid "Report file"
 msgstr "Αναφορά αρχείου"
 
 #, python-format
+msgid "Reported by the host: %s"
+msgstr ""
+
+#, python-format
 msgid "Reset the settings of \"%s\" to their default values?"
 msgstr "Να επαναφερθούν οι ρυθμίσεις του \"%s\" στις προεπιλεγμένες τιμές τους;"
 
@@ -5186,6 +5204,9 @@ msgid ""
 msgstr ""
 "Αποτυχία επίλυσης reCaptcha με %s!\n"
 "\n"
+
+msgid "Restart"
+msgstr ""
 
 msgid "Restart GUI"
 msgstr "Επανεκκίνηση διεπαφής χρήστη"
@@ -6479,6 +6500,9 @@ msgstr ""
 "\n"
 "Αφήστε αυτή την επιλογή απενεργοποιημένη αν δεν το επιθυμείτε. Οι υπόλοιποι επιλυτές (VidEasy, VidLink, Peachify, vidrock, VidNest, ...) αποκρυπτογραφούν τους συνδέσμους τους στον δέκτη και δεν επηρεάζονται."
 
+msgid "The result did not reach the box: no open MyE2i start page took it. Reload the start page (F5) or open the address shown on the receiver screen again, then press the button once more."
+msgstr ""
+
 #, python-format
 msgid "The results of %d of %d sites are from the last search for \"%s\" - this asks all sites again"
 msgstr "Τα αποτελέσματα των %d από %d ιστότοπους προέρχονται από την τελευταία αναζήτηση για \"%s\" - Αυτό αναζητά ξανά σε όλους τους ιστότοπους"
@@ -6679,6 +6703,9 @@ msgstr "Αυτό είναι μόνο μια διαφήμιση για ένα ε�
 msgid "This is paid content of PZPN+, it needs a purchase on the website."
 msgstr "Αυτό είναι περιεχόμενο επί πληρωμή του PZPN+, απαιτείται αγορά από τον ιστότοπο."
 
+msgid "This job has ended. The page reloads by itself as soon as the box asks again."
+msgstr ""
+
 msgid "This link is no longer in the list."
 msgstr "Αυτός ο σύνδεσμος δεν βρίσκεται πλέον στη λίστα."
 
@@ -6696,6 +6723,9 @@ msgstr "Αυτή η σελίδα δεν περιέχει βίντεο (άρθρ�
 
 msgid "This player is not available any more - reload the links."
 msgstr "Αυτό το πρόγραμμα αναπαραγωγής δεν είναι πλέον διαθέσιμο - Φορτώστε ξανά τους συνδέσμους."
+
+msgid "This result belongs to an earlier job - the box did not take it. Reload this page (F5) and press the button again."
+msgstr ""
 
 msgid "This room is currently offline or unavailable."
 msgstr "Αυτός ο χώρος είναι αυτή τη στιγμή εκτός σύνδεσης ή μη διαθέσιμος."
@@ -7669,6 +7699,10 @@ msgstr "μπλε"
 
 msgid "bottom"
 msgstr "κάτω"
+
+#, python-format
+msgid "browser check: %s"
+msgstr ""
 
 msgid "buffering location"
 msgstr "τοποθεσία προσωρινής αποθήκευσης"

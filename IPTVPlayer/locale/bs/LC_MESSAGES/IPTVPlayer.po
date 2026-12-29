@@ -3,7 +3,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: IPTVPlayer\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-28 08:42+0000\n"
+"POT-Creation-Date: 2026-12-29 20:41+0000\n"
 "PO-Revision-Date: 2026-10-24 23:30+0000\n"
 "Last-Translator: Automatically generated\n"
 "Language-Team: Bosnian\n"
@@ -80,6 +80,10 @@ msgstr "Uklonjena je %d dupla stavka."
 #, python-format
 msgid "%d items added to the download queue, %d skipped."
 msgstr "U red za preuzimanje dodano je %d stavki, preskočeno %d."
+
+#, python-format
+msgid "%d need MyE2i"
+msgstr ""
 
 #, python-format
 msgid "%d of %d downloaded"
@@ -2646,6 +2650,10 @@ msgstr "Formacije"
 msgid "Fotka.pl stream :"
 msgstr "Fotka.pl strim :"
 
+#, python-format
+msgid "Found by E2iPlayer: %s"
+msgstr ""
+
 msgid "Frame rate"
 msgstr ""
 
@@ -3943,7 +3951,7 @@ msgstr ""
 msgid "MyE2i script finished."
 msgstr "MyE2i skripta je završena."
 
-msgid "MyE2i sent the result of an older job - start the job again."
+msgid "MyE2i sent the result of an older job - reload the start page in the browser and press the button again."
 msgstr ""
 
 msgid "MyE2i: close the start page when done"
@@ -4308,6 +4316,9 @@ msgstr "U eteru"
 msgid "One link mode"
 msgstr "Režim jednog linka"
 
+msgid "One site after the other; you answer the browser checks with the MyE2i extension. The other runs open no MyE2i window."
+msgstr ""
+
 #, python-format
 msgid "Only available in %s"
 msgstr "Dostupno samo u %s"
@@ -4346,6 +4357,9 @@ msgstr ""
 
 msgid "Only the sites that failed in the last run, same checks."
 msgstr "Samo sajtovi koji nisu prošli u posljednjem pokretanju, s istim provjerama."
+
+msgid "Only the sites that need MyE2i"
+msgstr ""
 
 #, python-format
 msgid "Only unsupported hosters available: %s"
@@ -5145,6 +5159,10 @@ msgid "Report file"
 msgstr "Datoteka izvještaja"
 
 #, python-format
+msgid "Reported by the host: %s"
+msgstr ""
+
+#, python-format
 msgid "Reset the settings of \"%s\" to their default values?"
 msgstr "Vratiti postavke za \"%s\" na zadane vrijednosti?"
 
@@ -5176,6 +5194,9 @@ msgid ""
 msgstr ""
 "Rješavanje reCaptcha pomoću %s nije uspjelo!\n"
 "\n"
+
+msgid "Restart"
+msgstr ""
 
 msgid "Restart GUI"
 msgstr "Ponovo pokreni GUI"
@@ -6464,6 +6485,9 @@ msgid ""
 "Leave this OFF if you do not want that. The other resolvers (VidEasy, VidLink, Peachify, vidrock, VidNest, ...) decrypt their links on the receiver and are not affected."
 msgstr ""
 
+msgid "The result did not reach the box: no open MyE2i start page took it. Reload the start page (F5) or open the address shown on the receiver screen again, then press the button once more."
+msgstr ""
+
 #, python-format
 msgid "The results of %d of %d sites are from the last search for \"%s\" - this asks all sites again"
 msgstr "Rezultati %d od %d sajtova potiču iz posljednje pretrage za \"%s\" - ovim se svi sajtovi ponovo pretražuju"
@@ -6666,6 +6690,9 @@ msgstr "Ovo je samo reklama za plaćeni klip (clips4sale), nema besplatnog video
 msgid "This is paid content of PZPN+, it needs a purchase on the website."
 msgstr "Ovo je plaćeni sadržaj servisa PZPN+, potrebno ga je kupiti na web sajtu."
 
+msgid "This job has ended. The page reloads by itself as soon as the box asks again."
+msgstr ""
+
 msgid "This link is no longer in the list."
 msgstr ""
 
@@ -6683,6 +6710,9 @@ msgstr "Ova stranica nema video snimak (blog članak)."
 
 msgid "This player is not available any more - reload the links."
 msgstr "Ovaj plejer više nije dostupan - ponovo učitajte linkove."
+
+msgid "This result belongs to an earlier job - the box did not take it. Reload this page (F5) and press the button again."
+msgstr ""
 
 msgid "This room is currently offline or unavailable."
 msgstr "Ova soba je trenutno offline ili nedostupna."
@@ -7656,6 +7686,10 @@ msgstr "plava"
 
 msgid "bottom"
 msgstr "dolje"
+
+#, python-format
+msgid "browser check: %s"
+msgstr ""
 
 msgid "buffering location"
 msgstr "lokacija baferovanja"

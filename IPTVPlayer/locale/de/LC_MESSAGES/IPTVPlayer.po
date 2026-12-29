@@ -3,7 +3,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: IPTVPlayer\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-28 08:42+0000\n"
+"POT-Creation-Date: 2026-12-29 20:41+0000\n"
 "PO-Revision-Date: 2026-12-28 09:45+0100\n"
 "Last-Translator: Masta2002\n"
 "Language-Team: oATV Team\n"
@@ -83,6 +83,10 @@ msgstr "%d doppelter Eintrag entfernt."
 #, python-format
 msgid "%d items added to the download queue, %d skipped."
 msgstr "%d Einträge zur Download-Warteschlange hinzugefügt, %d übersprungen."
+
+#, python-format
+msgid "%d need MyE2i"
+msgstr ""
 
 #, python-format
 msgid "%d of %d downloaded"
@@ -2649,6 +2653,10 @@ msgstr "Formationen"
 msgid "Fotka.pl stream :"
 msgstr "Fotka.pl stream :"
 
+#, python-format
+msgid "Found by E2iPlayer: %s"
+msgstr ""
+
 msgid "Frame rate"
 msgstr "Bildrate"
 
@@ -3950,8 +3958,8 @@ msgstr ""
 msgid "MyE2i script finished."
 msgstr "MyE2i Script beendet."
 
-msgid "MyE2i sent the result of an older job - start the job again."
-msgstr "MyE2i hat das Ergebnis eines älteren Auftrags geschickt - bitte den Auftrag neu starten."
+msgid "MyE2i sent the result of an older job - reload the start page in the browser and press the button again."
+msgstr ""
 
 msgid "MyE2i: close the start page when done"
 msgstr "MyE2i: Startseite nach Abschluss schließen"
@@ -4315,6 +4323,9 @@ msgstr "Auf Sendung"
 msgid "One link mode"
 msgstr "Einzellinkmodus"
 
+msgid "One site after the other; you answer the browser checks with the MyE2i extension. The other runs open no MyE2i window."
+msgstr ""
+
 #, python-format
 msgid "Only available in %s"
 msgstr "Nur verfügbar in %s"
@@ -4353,6 +4364,9 @@ msgstr "Nur die Standard-Tonspur von HLS-Streams"
 
 msgid "Only the sites that failed in the last run, same checks."
 msgstr "Nur die Seiten, die im letzten Durchlauf fehlgeschlagen sind, mit denselben Prüfungen."
+
+msgid "Only the sites that need MyE2i"
+msgstr ""
 
 #, python-format
 msgid "Only unsupported hosters available: %s"
@@ -5152,6 +5166,10 @@ msgid "Report file"
 msgstr "Berichtsdatei"
 
 #, python-format
+msgid "Reported by the host: %s"
+msgstr ""
+
+#, python-format
 msgid "Reset the settings of \"%s\" to their default values?"
 msgstr "Die Einstellungen von \"%s\" auf die Standardwerte zurücksetzen?"
 
@@ -5183,6 +5201,9 @@ msgid ""
 msgstr ""
 "Das Auflösen von reCaptcha mit %s ist fehlgeschlagen!\n"
 "\n"
+
+msgid "Restart"
+msgstr ""
 
 msgid "Restart GUI"
 msgstr "GUI neu starten"
@@ -6476,6 +6497,9 @@ msgstr ""
 "\n"
 "Lassen Sie diese Option AUS, wenn Sie das nicht möchten. Die anderen Resolver (VidEasy, VidLink, Peachify, vidrock, VidNest, ...) entschlüsseln ihre Links auf dem Receiver und sind nicht betroffen."
 
+msgid "The result did not reach the box: no open MyE2i start page took it. Reload the start page (F5) or open the address shown on the receiver screen again, then press the button once more."
+msgstr ""
+
 #, python-format
 msgid "The results of %d of %d sites are from the last search for \"%s\" - this asks all sites again"
 msgstr "Die Ergebnisse von %d der %d Seiten stammen aus der letzten Suche nach \"%s\" - hiermit werden alle Seiten neu abgefragt"
@@ -6678,6 +6702,9 @@ msgstr "Das ist nur Werbung für einen kostenpflichtigen Clip (clips4sale), es g
 msgid "This is paid content of PZPN+, it needs a purchase on the website."
 msgstr "Dies ist ein kostenpflichtiger Inhalt von PZPN+, er muss auf der Webseite gekauft werden."
 
+msgid "This job has ended. The page reloads by itself as soon as the box asks again."
+msgstr ""
+
 msgid "This link is no longer in the list."
 msgstr "Dieser Link ist nicht mehr in der Liste."
 
@@ -6695,6 +6722,9 @@ msgstr "Diese Seite enthält kein Video (Blogartikel)."
 
 msgid "This player is not available any more - reload the links."
 msgstr "Dieser Player ist nicht mehr verfügbar - laden Sie die Links neu."
+
+msgid "This result belongs to an earlier job - the box did not take it. Reload this page (F5) and press the button again."
+msgstr ""
 
 msgid "This room is currently offline or unavailable."
 msgstr "Dieser Raum ist derzeit offline oder nicht verfügbar."
@@ -7668,6 +7698,10 @@ msgstr "blau"
 
 msgid "bottom"
 msgstr "unten"
+
+#, python-format
+msgid "browser check: %s"
+msgstr ""
 
 msgid "buffering location"
 msgstr "Puffer-Verzeichnis"
