@@ -1,5 +1,6 @@
 # -*- coding: utf-8 -*-
-LAST_MODIFIED = "25.12.2026"
+LAST_MODIFIED = "28.12.2026"
+# 28.12.2026 - new source: livespotting.tv (webcams)
 # 12.12.2026 - meteo.pl: the UM forecast maps (the meteograms per locality were switched off)
 # 17.11.2026 - feeds: plain text files open as text, a note when the address is no feed
 # 16.11.2026 - RSS / Atom feeds from the user's own feedlist.txt
@@ -122,6 +123,7 @@ class WebStreamHost(CBaseHostClass):
                          'icon': 'https://www.szczyrkowski.pl/typo3temp/assets/_processed_/f/3/csm_favicon-192x192_1c23e19e1c.png'},
                         {'alias_id': '40mediagroup.com', 'name': 'media40_list', 'title': 'https://www.40mediagroup.com/', 'url': '', 'icon': 'https://www.40mediagroup.com/images/logo/40media-logo-color.png'},
                         {'alias_id': 'hdontap.com', 'name': 'hdontap_root', 'title': 'https://hdontap.com/', 'url': '', 'icon': 'https://hdontap.com/static/mainsite/hdontap_skewed.aa3a641e7837.png'},
+                        {'alias_id': 'livespotting.tv', 'name': 'livespotting_root', 'title': 'https://livespotting.tv/', 'url': '', 'icon': 'https://livespotting.tv/apple-touch-icon.png'},
                         {'alias_id': 'megawypas.com', 'name': 'megawypas_root', 'title': 'https://megawypas.com/', 'url': '', 'icon': 'https://megawypas.com/images/favicons/apple-touch-icon.png'},
                         {'alias_id': 'windy.com', 'name': 'windy_root', 'title': 'https://www.windy.com/webcams/', 'url': '', 'icon': 'https://img.windy.com/albums/icons/logo-full.png?w=180'},
                         {'alias_id': 'iptv-org', 'name': 'iptvorg_root', 'title': 'https://github.com/iptv-org/iptv', 'url': '', 'icon': 'https://avatars.githubusercontent.com/u/64318809'},
@@ -1306,6 +1308,55 @@ class WebStreamHost(CBaseHostClass):
             return self.up.getVideoLinkExt('https://www.youtube.com/watch?v=' + m.group(1))
         return []
 
+    # livespotting.tv - webcams, mostly in Germany (coast, mountains, cities). The video sitemap lists
+    # them all; the player API gives the HLS url with a token for one hour. API and stream want the site's Referer.
+    LIVESPOTTING_URL = 'https://livespotting.tv/'
+    LIVESPOTTING_API = 'https://api.livespotting.com/players/v3/%s/playlist?camera_ids=%s'
+
+    def _livespottingCams(self):
+        sts, data = self._camGetPage(self.LIVESPOTTING_URL + 'sitemap-videos.xml', self.LIVESPOTTING_URL)
+        cams = []
+        for block in re.findall(r'<url>(.*?)</url>', data, re.S) if sts else []:
+            player, cam = self.cm.ph.getSearchGroups(block, r'/players/v3/([0-9a-f-]{36})[^<]*?camera_ids=([0-9a-f-]{36})', 2)
+            title = self.cleanHtmlStr(self.cm.ph.getSearchGroups(block, r'<video:title>(.*?)</video:title>')[0])
+            if not cam or not title:
+                continue
+            desc = self.cleanHtmlStr(self.cm.ph.getSearchGroups(block, r'<video:description>(.*?)</video:description>')[0])
+            category = self.cleanHtmlStr(self.cm.ph.getSearchGroups(block, r'<video:category>(.*?)</video:category>')[0])
+            icon = self.cm.ph.getSearchGroups(block, r'<video:thumbnail_loc>([^<]+)<')[0]
+            cams.append((category, {'name': 'livespotting_video', 'title': title, 'url': self.LIVESPOTTING_API % (player, cam), 'icon': icon, 'desc': desc}))
+        return cams
+
+    def getLivespottingRoot(self):
+        printDBG("getLivespottingRoot start")
+        categories = [cam[0] for cam in self._livespottingCams()]
+        if not categories:
+            return
+        self.addDir({'name': 'livespotting_list', 'title': '%s (%d)' % (_('All'), len(categories)), 'url': ''})
+        for category in sorted(set(categories)):
+            if category:
+                self.addDir({'name': 'livespotting_list', 'title': '%s (%d)' % (category, categories.count(category)), 'url': category})
+
+    def getLivespottingList(self, cItem):
+        printDBG("getLivespottingList [%s]" % cItem.get('url', ''))
+        for category, params in sorted(self._livespottingCams(), key=lambda cam: cam[1]['title'].lower()):
+            if not cItem.get('url') or category == cItem['url']:
+                self.addVideo(params)
+
+    def getLivespottingLink(self, cItem):
+        printDBG("getLivespottingLink [%s]" % cItem.get('url', ''))
+        sts, data = self._camGetPage(cItem['url'], self.LIVESPOTTING_URL)
+        if not sts:
+            return []
+        try:
+            for item in json_loads(data).get('data') or []:
+                for source in item.get('sources') or []:
+                    if '.m3u8' in source.get('source_url', ''):
+                        return self._camHlsLinks('livespotting.tv', source['source_url'], self.LIVESPOTTING_URL)
+        except Exception:
+            printExc()
+        return []
+
     # megawypas.com - Polish portal with ~190 free TV channels and radio stations,
     # grouped in the side-bar blocks of the start page; every article_id page holds
     # the player: a <source> (HLS / audio stream), or an <iframe> (YouTube live
@@ -1487,6 +1538,8 @@ class WebStreamHost(CBaseHostClass):
             urlList = self.getSzczyrkLink(cItem)
         elif name == 'hdontap_video':
             urlList = self.getHdontapLink(cItem)
+        elif name == 'livespotting_video':
+            urlList = self.getLivespottingLink(cItem)
         elif name in ('megawypas_video', 'megawypas_audio'):
             urlList = self.getMegawypasLink(cItem)
         elif name == 'feed_entry' and cItem.get('need_resolve'):
@@ -1618,6 +1671,10 @@ class WebStreamHost(CBaseHostClass):
             self.getHdontapRoot()
         elif name == 'hdontap_list':
             self.getHdontapList(self.currItem)
+        elif name == 'livespotting_root':
+            self.getLivespottingRoot()
+        elif name == 'livespotting_list':
+            self.getLivespottingList(self.currItem)
         elif name == 'megawypas_root':
             self.getMegawypasRoot()
         elif name == 'megawypas_list':

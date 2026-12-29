@@ -744,6 +744,7 @@ class urlparser:
             "player.pelisserieshoy.com": self.pp.parserEMBED69,  # add 241026 (embed69.org mirror, sololatino)
             "player.sorozatok.me": self.pp.parserHQQ,  # add 061026
             "player.zilla-networks.com": self.pp.parserZILLA,  # add 241026 (animeav1 "HLS" server)
+            "players.brightcove.net": self.pp.parserBRIGHTCOVE,  # add 281226 (nhlrecaps)
             "playerwish.com": self.pp.parserJWPLAYER,
             "playhydrax.com": self.pp.parserABYSS,  # add 101226
             "playmate.to": self.pp.parserPLAYMATE,
@@ -2536,6 +2537,52 @@ class pageParser(CaptchaHelper):
             return []
         url = strwithmeta("https://pixeldrain.com/api/file/%s" % fileId, {"User-Agent": HTTP_HEADER["User-Agent"], "Referer": "https://pixeldrain.com/u/%s" % fileId})
         return [{"name": ("pixeldrain %s" % info.get("name", "")).strip(), "url": url}]
+
+    def parserBRIGHTCOVE(self, baseUrl):  # add 281226 - players.brightcove.net/<account>/<player>_<embed>/index.html?videoId=<id>
+        # the player's script holds the policy key for the playback API; only unencrypted sources are taken
+        printDBG("parserBRIGHTCOVE baseUrl[%s]" % baseUrl)
+        match = re.search(r"brightcove\.net/(\d+)/([^/?#]+)/.*?[?&]videoId=((?:ref:)?[^&#]+)", baseUrl)
+        if not match:
+            return []
+        account, player, videoId = match.groups()
+        HTTP_HEADER = self.cm.getDefaultHeader()
+        sts, data = self.cm.getPage("https://players.brightcove.net/%s/%s/index.min.js" % (account, player), {"header": HTTP_HEADER})
+        if not sts:
+            return []
+        key = self.cm.ph.getSearchGroups(data, r'''policyKey["']?\s*:\s*["']([^"']+)["']''')[0]
+        if not key:
+            return []
+        header = dict(HTTP_HEADER, Accept="application/json;pk=%s" % key, Referer="https://players.brightcove.net/", Origin="https://players.brightcove.net")
+        sts, data = self.cm.getPage("https://edge.api.brightcove.com/playback/v1/accounts/%s/videos/%s" % (account, videoId), {"header": header, "ignore_http_code_ranges": [(400, 499)]})
+        try:
+            data = json_loads(data) if sts else {}
+        except Exception:
+            printExc()
+            data = {}
+        if not isinstance(data, dict) or not data.get("sources"):
+            # an error answer is a list: [{"error_code": "VIDEO_NOT_FOUND", ...}] / ACCESS_DENIED with CLIENT_GEO
+            SetIPTVPlayerLastHostError(_("Content not available"))
+            return []
+        hlsUrls, mp4 = [], []
+        for item in data["sources"]:
+            url = item.get("src", "")
+            if not url.startswith("http") or item.get("key_systems"):
+                continue
+            url = url.replace("http://", "https://")
+            if "mpegurl" in item.get("type", "").lower() or ".m3u8" in url:
+                if url not in hlsUrls:
+                    hlsUrls.append(url)
+            elif item.get("container") == "MP4" and url not in [x[1] for x in mp4]:
+                mp4.append((item.get("height") or 0, url))
+        meta = {"User-Agent": HTTP_HEADER["User-Agent"]}
+        urltab = []
+        for url in hlsUrls:
+            urltab = getDirectM3U8Playlist(strwithmeta(url, meta), checkExt=False, checkContent=True, sortWithMaxBitrate=99999999)
+            if urltab:
+                break
+        for height, url in sorted(mp4, reverse=True):
+            urltab.append({"name": "MP4 %sp" % height if height else "MP4", "url": strwithmeta(url, meta)})
+        return urltab
 
     def parserHUBCLOUD(self, baseUrl):  # add 131126 - HubCloud /drive/<id> and HubDrive /file/<id> (4khdhub)
         # HubDrive only wraps the HubCloud file ([HubCloud Server] button); the HubCloud page links a gamerxyt
