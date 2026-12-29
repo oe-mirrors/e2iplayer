@@ -13,7 +13,7 @@ from Plugins.Extensions.IPTVPlayer.libs.e2ijson import loads as json_loads, dump
 from Plugins.Extensions.IPTVPlayer.libs import ph
 from Plugins.Extensions.IPTVPlayer.libs import ytchannelfeed
 from Plugins.Extensions.IPTVPlayer.p2p3.manipulateStrings import ensure_str
-from Plugins.Extensions.IPTVPlayer.p2p3.UrlLib import urllib_urlencode
+from Plugins.Extensions.IPTVPlayer.p2p3.UrlLib import urllib_quote_plus, urllib_urlencode
 from Plugins.Extensions.IPTVPlayer.p2p3.UrlParse import urlparse, urlunparse, parse_qsl
 
 # FOREIGN import
@@ -1147,7 +1147,8 @@ class YouTubeParser:
         try:
             tabs = response.get("contents", {}).get("twoColumnBrowseResultsRenderer", {}).get("tabs", [])
             for tab in tabs:
-                content = tab.get("tabRenderer", {}).get("content", {})
+                # the search tab (/search?query=) is an expandableTabRenderer
+                content = (tab.get("tabRenderer") or tab.get("expandableTabRenderer") or {}).get("content", {})
                 if not content:
                     continue
                 rg = content.get("richGridRenderer", {})
@@ -1159,6 +1160,9 @@ class YouTubeParser:
                         ir = c.get("itemSectionRenderer", {})
                         if ir:
                             entries.extend(ir.get("contents", []))
+                        elif "continuationItemRenderer" in c and "expandableTabRenderer" in tab:
+                            # the next page of a channel search (elsewhere it leads to recommendations)
+                            entries.append(c)
         except Exception:
             printExc()
         return entries
@@ -1230,6 +1234,9 @@ class YouTubeParser:
             elif "gridRenderer" in entry:
                 # the channel's Playlists tab
                 nextPage = self._parseListEntries(entry["gridRenderer"].get("items", []), currList) or nextPage
+            elif "itemSectionRenderer" in entry:
+                # the next pages of a channel search
+                nextPage = self._parseListEntries(entry["itemSectionRenderer"].get("contents", []), currList) or nextPage
             else:
                 params = self._getListItemData(entry.get("richItemRenderer", {}).get("content", entry))
                 if params:
@@ -1290,7 +1297,7 @@ class YouTubeParser:
     def getChannelTabs(self, url):
         # the tabs this channel really has (a missing tab redirects to Home) + its name, avatar and description;
         # the tabs stay on the url that worked: the handle the page names can answer 404 while the channel id works
-        ret = {"title": "", "icon": "", "desc": "", "tabs": []}
+        ret = {"title": "", "icon": "", "desc": "", "tabs": [], "search": False}
         try:
             response = self._fetchBrowseResponse(url)
             if response is None:
@@ -1300,6 +1307,8 @@ class YouTubeParser:
             ret["desc"] = self._normalizeText(meta.get("description", ""))
             ret["icon"] = self.getThumbnailUrl({"thumbnail": meta.get("avatar", {})})
             for tab in response.get("contents", {}).get("twoColumnBrowseResultsRenderer", {}).get("tabs", []):
+                if "expandableTabRenderer" in tab:
+                    ret["search"] = True
                 tab = tab.get("tabRenderer", {})
                 tabUrl = tab.get("endpoint", {}).get("commandMetadata", {}).get("webCommandMetadata", {}).get("url", "")
                 tabName = tabUrl.rsplit("/", 1)[-1]
@@ -1308,6 +1317,10 @@ class YouTubeParser:
         except Exception:
             printExc()
         return ret
+
+    def getChannelSearchResult(self, channelUrl, pattern, cItem):
+        # the magnifier on the channel page; next pages come as those of a channel tab
+        return self.getVideosFromChannelList("%s/search?query=%s" % (channelUrl.rstrip("/"), urllib_quote_plus(pattern)), "channel_tab", 1, cItem)
 
     def getChannelAvatar(self, url):
         # the channel picture (og:image of the channel page): "" for a channel that does not exist, None when the

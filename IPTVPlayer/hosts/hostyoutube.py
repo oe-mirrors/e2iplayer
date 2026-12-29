@@ -1,5 +1,6 @@
 # -*- coding: utf-8 -*-
-LAST_MODIFIED = "25.12.2026"
+LAST_MODIFIED = "28.12.2026"
+# 28.12.2026 - search inside a channel ("Search" below the channel's tabs)
 # 23.12.2026 - short info from the list page itself, one request per video only for Shorts (bot wall)
 # 16.12.2026 - download cover in 16:9 (maxresdefault / hq720, else mqdefault) instead of hqdefault with black bars
 # 08.12.2026 - option "Audio Opus (WebM)": stereo as Opus 251 instead of AAC 140 for DASH (default off)
@@ -17,6 +18,7 @@ LAST_MODIFIED = "25.12.2026"
 ###################################################
 # LOCAL import
 ###################################################
+from Plugins.Extensions.IPTVPlayer.components.iptvplayerinit import SetIPTVPlayerLastHostError
 from Plugins.Extensions.IPTVPlayer.components.iptvplayerinit import TranslateTXT as _
 from Plugins.Extensions.IPTVPlayer.components.ihost import CHostBase, CBaseHostClass, CDisplayListItem, ArticleContent, RetHost
 from Plugins.Extensions.IPTVPlayer.tools.iptvtools import printDBG, IsExecutable, printExc, byteify, E2ColoR, GetCacheSubDir
@@ -824,6 +826,13 @@ class Youtube(CBaseHostClass):
             # a channel link that does not exist (any more); a row, the host error would be cleared by the next
             # background call (icon thread) before the empty list shows it
             self.addMarker({"title": _("Content not available"), "desc": url})
+        elif channel["search"]:
+            self.addDir({"name": "category", "good_for_fav": False, "category": "search", "search_item": True, "title": _("Search"), "channel_search": channelUrl, "icon": icon, "desc": desc, "channel_title": channelName})
+
+    def listChannelSearch(self, cItem, pattern):
+        self.currList = self._prepareListItems(self.ytp.getChannelSearchResult(cItem["channel_search"], pattern, cItem), cItem.get("channel_title", ""))
+        if not self.currList:
+            SetIPTVPlayerLastHostError(_("No matching entries found."))
 
     def listChannelHome(self, cItem, url):
         channelName = cItem.get("channel_title", "")
@@ -1154,7 +1163,10 @@ class Youtube(CBaseHostClass):
         elif category in ["search", "search_next_page"]:
             cItem = dict(self.currItem)
             cItem.update({"search_item": False, "name": "category"})
-            self.listSearchResult(cItem, searchPattern, searchType)
+            if cItem.get("channel_search"):
+                self.listChannelSearch(cItem, searchPattern)
+            else:
+                self.listSearchResult(cItem, searchPattern, searchType)
         elif category == "search_history":
             self.listsHistory({"name": "history", "category": "search"}, "desc")
         else:
@@ -1179,6 +1191,17 @@ class IPTVHost(WatchedFlagHostMixin, CHostBase):
 
     def getSearchTypes(self):
         return self.host.SEARCH_TYPES
+
+    def converItem(self, cItem, needUrlResolve=1, needUrlSeparateRequest=1):
+        hostItem = CHostBase.converItem(self, cItem, needUrlResolve, needUrlSeparateRequest)
+        if cItem.get("channel_search"):
+            # a channel's own search lists everything it has, no "Search type" question
+            hostItem.possibleTypesOfSearch = None
+        return hostItem
+
+    def getSearchResults(self, searchpattern, searchType=None):
+        # no type = channel search: the search history repeats it as a normal video search
+        return CHostBase.getSearchResults(self, searchpattern, searchType or "video")
 
     def canAddToUserLinks(self, Index=0):
         try:
