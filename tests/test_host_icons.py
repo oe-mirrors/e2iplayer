@@ -49,7 +49,8 @@ def test_grid_mode_of_every_size():
         for label in mode.findall("text"):
             assert int(label.get("font")) < len(fonts)
             x, y, w, h = [int(v) for v in (label.get("position") + "," + label.get("size")).split(",")]
-            assert x + w <= 22 + size and y + h <= 24 + size
+            assert x + w <= 22 + size
+            assert y + h <= 24 + size
 
 
 @pytest.mark.parametrize("size", SIZES)

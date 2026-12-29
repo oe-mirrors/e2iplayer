@@ -228,6 +228,33 @@ def _clock():
     return text
 
 
+def gstreamerVersion(names):
+    # libgstreamer-1.0.so.0.1402.0 -> "1.14.2": the library is named after the release (minor * 100 + micro)
+    for name in names:
+        found = re.search(r"libgstreamer-1\.0\.so\.0\.([0-9]+)\.[0-9]+$", name)
+        if found:
+            return "1.%d.%d" % divmod(int(found.group(1)), 100)
+    return "0.10" if any("libgstreamer-0.10.so" in name for name in names) else ""
+
+
+def _gstreamer():
+    names = []
+    for folder in ("/usr/lib", "/usr/lib64"):
+        try:
+            names.extend(sorted(x for x in os.listdir(folder) if x.startswith("libgstreamer-")))
+        except Exception:
+            pass
+    return gstreamerVersion(names)
+
+
+def _glibc():
+    try:
+        # 2 = _CS_GNU_LIBC_VERSION, some Python 2.7 builds do not know the name (VTi)
+        return os.confstr(2).split()[-1]
+    except Exception:
+        return "?"
+
+
 def _ipv6():
     # in use when the box has a global IPv6 address and a default route that is not on lo
     try:
@@ -571,6 +598,7 @@ class _SystemInfo(object):
         out.append(row("duktape", first("duktape", jsMissing)))
         out.append(row("quickjs", first("quickjs", jsMissing)))
         out.append(row("exteplayer3", ver_line("exteplayer3", playerMissing)))
+        out.append(row("GStreamer", _gstreamer() or notInstalled))
         out.append(row("gstplayer", ver_line("gstplayer", playerMissing)))
         out.append(row("gstplayer2", ver_line("gstplayer2", playerMissing)))
         out.append(row("gst-ifdsrc", self._ifdsrcState(sections.get("ifdsrc") or [])))
@@ -606,6 +634,7 @@ class _SystemInfo(object):
         uname = os.uname()
         row("CPU", uname[4])
         row("Kernel", uname[2])
+        row("glibc", _glibc())
         row(_("RAM"), _ram())
         row(_("Time"), _clock())
         row("IPv6", _ipv6())

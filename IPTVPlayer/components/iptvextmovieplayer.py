@@ -599,6 +599,11 @@ class IPTVExtMoviePlayer(Screen):
                 return found
         return path + '.png'
 
+    @staticmethod
+    def _imageSize(path):
+        with Image.open(path) as img:
+            return img.size
+
     def _prescaledPixmap(self, widgetName, path):
         # Enigma2 draws a pixmap at its native size, so on FHD/WQHD the
         # images of the 1280x720 reference skin stayed small inside their
@@ -628,12 +633,8 @@ class IPTVExtMoviePlayer(Screen):
             w, h = size.width(), size.height()
             if w <= 0 or h <= 0:
                 return None
-            if path == native:
-                if Image is None:
-                    return LoadPixmap(path)
-                with Image.open(path) as img:
-                    if img.size == (w, h):
-                        return LoadPixmap(path)
+            if path == native and (Image is None or self._imageSize(path) == (w, h)):
+                return LoadPixmap(path)
             theme = os_path.basename(os_path.dirname(path))
             name = os_path.splitext(os_path.basename(path))[0]
             outPath = GetTmpDir('e2i_playerskin_%s_%s_%dx%d_%d.png' % (theme, name, w, h, int(os_path.getmtime(path))))

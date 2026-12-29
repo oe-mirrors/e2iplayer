@@ -981,7 +981,11 @@ class E2iVirtualKeyBoard(Screen):
         for key in ['b', 'vkey_left', 'vkey_right', 'vkey_delete']:
             self.graphics[key] = LoadPixmap('%s/%s.svg' % (keyArtDir, key))
         # the key plates get their size: a key is 50/70/93 px, not in step with the 1/1.5/2 of the other symbols
-        keySize = 93 if self.isWQHD else (70 if self.fullHD else 50)
+        keySize = 50
+        if self.isWQHD:
+            keySize = 93
+        elif self.fullHD:
+            keySize = 70
         for key, columns in (('k', 1), ('k_m', 1), ('k_s', 1), ('k2_m', 2), ('k2_s', 2), ('k3', 8), ('k3_m', 8), ('e', 15), ('e_m', 15)):
             self.graphics[key] = LoadPixmap('%s/%s.svg' % (keyArtDir, key), width=keySize * columns, height=keySize)
         # footer hints (MENU/INFO) + bottom-bar color keys: shared chrome

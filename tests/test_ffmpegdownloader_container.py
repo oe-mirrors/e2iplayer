@@ -2,6 +2,7 @@
 # download gets (host meta, DASH setting, default Matroska) and the ffmpeg command it writes.
 # The enigma2 / E2iPlayer imports are stubbed; strwithmeta is the real one.
 import importlib.util
+import io
 import os
 import sys
 import types
@@ -88,7 +89,7 @@ def ff():
     started = []
     _stubModule("Plugins.Extensions.IPTVPlayer.components.asynccall", AsyncMethod=lambda fnc: (lambda *a: started.append(fnc)))
     _stubModule("Plugins.Extensions.IPTVPlayer.p2p3.UrlParse", urljoin=__import__("urllib.parse").parse.urljoin)
-    _stubModule("Plugins.Extensions.IPTVPlayer.p2p3.manipulateStrings", strDecode=lambda t: t)
+    _stubModule("Plugins.Extensions.IPTVPlayer.p2p3.manipulateStrings", strDecode=lambda t: t.decode("utf-8") if isinstance(t, bytes) else t)
     _stubModule("Tools.BoundFunction", boundFunction=lambda *a: None)
     _stubModule("Components.config", config=cfg)
     _stubModule("enigma", eConsoleAppContainer=_Console)
@@ -391,6 +392,18 @@ def test_manifest_live_check(ff):
     # unreadable / an error page: no answer
     assert ff.manifestIsLive("https://c/gone.m3u8", _pages({})) is None
     assert ff.manifestIsLive("https://c/x.m3u8", _pages({"https://c/x.m3u8": "<html>403</html>"})) is None
+
+
+def test_manifest_live_check_reads_a_local_playlist(ff, monkeypatch):
+    # a playlist a resolver wrote to a local file is read from there, never requested like a web address
+    vod = b"#EXTM3U\n#EXTINF:2,\nhttps://c/seg1.ts\n#EXT-X-ENDLIST\n"
+    files = {"/tmp/vod.m3u8": vod, "/tmp/live.m3u8": vod.replace(b"#EXT-X-ENDLIST\n", b""),
+             "/tmp/master.m3u8": b"#EXTM3U\n#EXT-X-STREAM-INF:BANDWIDTH=1\nhttps://c/720.m3u8\n"}
+    monkeypatch.setattr(ff, "open", lambda path, mode: io.BytesIO(files[path]), raising=False)
+    pages = _pages({"https://c/720.m3u8": vod.decode()})
+    assert ff.manifestIsLive("/tmp/vod.m3u8", _pages({})) is False
+    assert ff.manifestIsLive("/tmp/live.m3u8", _pages({})) is True
+    assert ff.manifestIsLive("/tmp/master.m3u8", pages) is False
 
 
 def test_manifest_live_check_reads_no_media_file(ff):

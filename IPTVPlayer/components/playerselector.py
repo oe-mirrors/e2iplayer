@@ -904,9 +904,9 @@ class _PlayerSelectorListMode:
         TextMSG += ", ".join(('stein17', 'and others'))
         self.session.open(MessageBox, TextMSG, type=MessageBox.TYPE_INFO)
 
-    def _loadIcon(self, key):
+    def _load_icon(self, key):
         # Enigma2 keeps 256 pictures: a longer list would push out all others (this screen holds its icons itself)
-        return LoadPixmap(self._itemIcon(key), cached=self.numOfItems <= 200)
+        return LoadPixmap(self._item_icon(key), cached=self.numOfItems <= 200)
 
     def _isLockedItem(self, item):
         # the entries after the groups of the group list, they stay there (numOfLockedItems)
@@ -1120,7 +1120,7 @@ class _PlayerSelectorListMode:
             return 'folder'
         return key
 
-    def _itemIcon(self, key):
+    def _item_icon(self, key):
         return _getPlayerSelectorIcon(self._itemIconKey(key))
 
     def _itemLabel(self, key):
@@ -1292,6 +1292,37 @@ class _PlayerSelectorListMode:
         self.t9Input = NumericalTextInput()
         self["t9Actions"] = ActionMap(["NumberActions"], dict((digit, boundFunction(self.keyT9Jump, digit)) for digit in '123456789'), 0)
 
+    def pageNext(self):
+        # CH+ / CH-: a page on / back, like in the lists of the hosts
+        self._movePage(1)
+
+    def pagePrevious(self):
+        self._movePage(-1)
+
+    def _movePage(self, step):
+        if not self.currList:
+            return
+        instance = self["grid"].instance if self.listMode else getattr(_gridRenderer(self["grid"]), "instance", None)
+        if instance is None:
+            return
+        before = self._t9GetIndex()
+        instance.moveSelection(instance.pageDown if step > 0 else instance.pageUp)
+        if self._t9GetIndex() == before:
+            # moveSelection() does nothing on some OpenViX boxes (see keyUp())
+            self._stepPage(before, step, self._itemsPerPage(instance))
+
+    def _stepPage(self, idx, step, count):
+        target = max(0, min(self.numOfItems - 1, idx + step * max(1, count)))
+        if target != idx:
+            self._t9SetIndex(target)
+
+    def _itemsPerPage(self, instance):
+        size = instance.size()
+        if self.listMode:
+            return size.height() // max(1, self["grid"].l.getItemSize().height())
+        cell = _gridNaturalCell(self.iconSize) + _GRID_SPACING
+        return max(1, size.width() // cell) * max(1, size.height() // cell)
+
     def keyT9Jump(self, digit):
         # not while reordering: the jump would carry a picked-up entry along
         if self.reorderingMode or not self.currList or not config.plugins.iptvplayer.enableT9MainList.value:
@@ -1394,7 +1425,7 @@ class _PlayerSelectorListMode:
             "down": (self.listKeyDown, ""),
         }, prio=0, description="")
         # INFO / EPG / HELP open the info screen straight away (also in the BLUE menu)
-        self["infoActions"] = ActionMap(["IPTVPlayerListActions"], {"info": self.showInfo}, 0)
+        self["infoActions"] = ActionMap(["IPTVPlayerListActions"], {"info": self.showInfo, "pageUp": self.pageNext, "pageDown": self.pagePrevious}, 0)
         self._initT9Jump()
 
         # NOT self.onClose.append(self.__onClose) here - name-mangling
@@ -1469,7 +1500,7 @@ if GRIDSUPPORT:
             self.lastSelection = PlayerSelectorWidget.LAST_SELECTION.get(self.lastSelectionKey, 0)
 
             # load icons
-            self.pixmapList = [self._loadIcon(item[1]) for item in self.currList]
+            self.pixmapList = [self._load_icon(item[1]) for item in self.currList]
 
             # grid content geometry (statustext/categorytext/grid position,
             # <templates> pixel sizes) is deliberately NOT auto-scaled and
@@ -1513,7 +1544,7 @@ if GRIDSUPPORT:
                 "down": (self.keyDown, ""),
             }, prio=0, description="")
             # INFO / EPG / HELP open the info screen straight away (also in the BLUE menu)
-            self["infoActions"] = ActionMap(["IPTVPlayerListActions"], {"info": self.showInfo}, 0)
+            self["infoActions"] = ActionMap(["IPTVPlayerListActions"], {"info": self.showInfo, "pageUp": self.pageNext, "pageDown": self.pagePrevious}, 0)
             self._initT9Jump()
 
             self.onClose.append(self.__onClose)
@@ -2157,6 +2188,8 @@ else:
                 "blue": self.openContextMenu,
                 "menu": self.keySetup,
                 "info": self.showInfo,
+                "pageUp": self.pageNext,
+                "pageDown": self.pagePrevious,
             }, -1)
             self._initT9Jump()
 
@@ -2299,7 +2332,7 @@ else:
 
         def _getPixmap(self, idx):
             if self.pixmapList[idx] is None:
-                self.pixmapList[idx] = self._loadIcon(self.currList[idx][1])
+                self.pixmapList[idx] = self._load_icon(self.currList[idx][1])
             return self.pixmapList[idx]
 
         def updateIconsList(self, rangeList):
@@ -2345,6 +2378,12 @@ else:
             self.calcMarkerPosY()
             self.moveMarker()
             return
+
+        def _movePage(self, step):
+            if self.listMode:
+                _PlayerSelectorListMode._movePage(self, step)
+            elif self.currList and not self.reorderingItemSelected:
+                self._stepPage(self._t9GetIndex(), step, self.numOfRow * self.numOfCol)
 
         def keyRight(self):
             prev_idx = self.currLine * self.numOfCol + self.dispX
