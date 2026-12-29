@@ -4,7 +4,7 @@ msgstr ""
 "Project-Id-Version: IPTVPlayer\n"
 "Report-Msgid-Bugs-To: \n"
 "POT-Creation-Date: 2026-12-29 20:41+0000\n"
-"PO-Revision-Date: 2026-12-28 09:45+0100\n"
+"PO-Revision-Date: 2026-12-29 21:52+0100\n"
 "Last-Translator: Masta2002\n"
 "Language-Team: oATV Team\n"
 "Language: de_DE\n"
@@ -86,7 +86,7 @@ msgstr "%d Einträge zur Download-Warteschlange hinzugefügt, %d übersprungen."
 
 #, python-format
 msgid "%d need MyE2i"
-msgstr ""
+msgstr "%d brauchen MyE2i"
 
 #, python-format
 msgid "%d of %d downloaded"
@@ -2655,7 +2655,7 @@ msgstr "Fotka.pl stream :"
 
 #, python-format
 msgid "Found by E2iPlayer: %s"
-msgstr ""
+msgstr "Von E2iPlayer ermittelt: %s"
 
 msgid "Frame rate"
 msgstr "Bildrate"
@@ -3959,7 +3959,7 @@ msgid "MyE2i script finished."
 msgstr "MyE2i Script beendet."
 
 msgid "MyE2i sent the result of an older job - reload the start page in the browser and press the button again."
-msgstr ""
+msgstr "MyE2i hat das Ergebnis eines älteren Auftrags gesendet - laden Sie die Startseite im Browser neu und klicken Sie erneut auf die Schaltfläche."
 
 msgid "MyE2i: close the start page when done"
 msgstr "MyE2i: Startseite nach Abschluss schließen"
@@ -4324,7 +4324,7 @@ msgid "One link mode"
 msgstr "Einzellinkmodus"
 
 msgid "One site after the other; you answer the browser checks with the MyE2i extension. The other runs open no MyE2i window."
-msgstr ""
+msgstr "Eine Seite nach der anderen; Sie lösen die Browser-Prüfungen mit der MyE2i-Erweiterung. Die anderen Durchläufe öffnen kein MyE2i-Fenster."
 
 #, python-format
 msgid "Only available in %s"
@@ -4366,7 +4366,7 @@ msgid "Only the sites that failed in the last run, same checks."
 msgstr "Nur die Seiten, die im letzten Durchlauf fehlgeschlagen sind, mit denselben Prüfungen."
 
 msgid "Only the sites that need MyE2i"
-msgstr ""
+msgstr "Nur die Seiten, die MyE2i brauchen"
 
 #, python-format
 msgid "Only unsupported hosters available: %s"
@@ -5167,7 +5167,7 @@ msgstr "Berichtsdatei"
 
 #, python-format
 msgid "Reported by the host: %s"
-msgstr ""
+msgstr "Der Host meldet: %s"
 
 #, python-format
 msgid "Reset the settings of \"%s\" to their default values?"
@@ -5203,7 +5203,7 @@ msgstr ""
 "\n"
 
 msgid "Restart"
-msgstr ""
+msgstr "Neu starten"
 
 msgid "Restart GUI"
 msgstr "GUI neu starten"
@@ -6498,7 +6498,7 @@ msgstr ""
 "Lassen Sie diese Option AUS, wenn Sie das nicht möchten. Die anderen Resolver (VidEasy, VidLink, Peachify, vidrock, VidNest, ...) entschlüsseln ihre Links auf dem Receiver und sind nicht betroffen."
 
 msgid "The result did not reach the box: no open MyE2i start page took it. Reload the start page (F5) or open the address shown on the receiver screen again, then press the button once more."
-msgstr ""
+msgstr "Das Ergebnis hat den Receiver nicht erreicht: Keine offene MyE2i-Startseite hat es angenommen. Laden Sie die Startseite neu (F5) oder öffnen Sie die auf dem Receiver-Bildschirm angezeigte Adresse erneut und klicken Sie dann noch einmal auf die Schaltfläche."
 
 #, python-format
 msgid "The results of %d of %d sites are from the last search for \"%s\" - this asks all sites again"
@@ -6703,7 +6703,7 @@ msgid "This is paid content of PZPN+, it needs a purchase on the website."
 msgstr "Dies ist ein kostenpflichtiger Inhalt von PZPN+, er muss auf der Webseite gekauft werden."
 
 msgid "This job has ended. The page reloads by itself as soon as the box asks again."
-msgstr ""
+msgstr "Dieser Auftrag ist beendet. Die Seite lädt sich von selbst neu, sobald der Receiver wieder anfragt."
 
 msgid "This link is no longer in the list."
 msgstr "Dieser Link ist nicht mehr in der Liste."
@@ -6724,7 +6724,7 @@ msgid "This player is not available any more - reload the links."
 msgstr "Dieser Player ist nicht mehr verfügbar - laden Sie die Links neu."
 
 msgid "This result belongs to an earlier job - the box did not take it. Reload this page (F5) and press the button again."
-msgstr ""
+msgstr "Dieses Ergebnis gehört zu einem früheren Auftrag - der Receiver hat es nicht angenommen. Laden Sie diese Seite neu (F5) und klicken Sie erneut auf die Schaltfläche."
 
 msgid "This room is currently offline or unavailable."
 msgstr "Dieser Raum ist derzeit offline oder nicht verfügbar."
@@ -7701,7 +7701,7 @@ msgstr "unten"
 
 #, python-format
 msgid "browser check: %s"
-msgstr ""
+msgstr "Browser-Prüfung: %s"
 
 msgid "buffering location"
 msgstr "Puffer-Verzeichnis"
