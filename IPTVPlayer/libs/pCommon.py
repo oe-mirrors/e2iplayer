@@ -93,6 +93,9 @@ _movedHosts = {}
 # writes within the resolution of the file system's clock would go unnoticed
 _cookieItemsCache = {}
 COOKIE_ITEMS_CACHE_MAX = 32
+# pycurl requests without a timeout of their own: a dead server kept "Loading" on the screen for more than two minutes.
+# Only the connection is limited, a slow answer may still take its time
+DEFAULT_CONNECT_TIMEOUT = 30
 
 
 def _movedUrl(url, browserUrl):
@@ -1180,6 +1183,8 @@ class common:
                 curlSession.setopt(pycurl.LOW_SPEED_LIMIT, 10)  # in bytes
                 # set maximum time the request is allowed to take
                 # curlSession.setopt(pycurl.TIMEOUT, 300) # in seconds
+            else:
+                curlSession.setopt(pycurl.CONNECTTIMEOUT, DEFAULT_CONNECT_TIMEOUT)
 
             if not params.get('no_redirection', False):
                 curlSession.setopt(pycurl.FOLLOWLOCATION, 1)

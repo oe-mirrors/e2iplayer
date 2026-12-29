@@ -334,6 +334,53 @@ def test_filehost_plays_what_the_browser_sends_back(parsers, monkeypatch, tmp_pa
     assert jobs[0] == ("https://filehost.net/e/abc-1", "NAV", "preparedManifestUrl")
 
 
+def test_pixeldrain_folder_links(parsers):
+    file = {"type": "file", "path": "/abc/a b.mp4", "name": "a b.mp4", "file_type": "video/mp4"}
+    folder = {"type": "dir", "path": "/abc", "name": "abc", "file_type": ""}
+    api = "https://pixeldrain.com/api/filesystem"
+    for link, answer in (("abc/a%20b.mp4", {"path": [folder, file], "children": []}),
+                         ("abc", {"path": [folder], "children": [file, dict(file, file_type="image/png")]})):
+        _module, pp = parsers((True, json.dumps(answer)))
+        assert [str(x["url"]) for x in pp.parserPIXELDRAIN("https://pixeldrain.com/d/" + link)] == [api + "/abc/a%20b.mp4"]
+    _module, pp = parsers((True, '{"success":false,"value":"not_found"}'))
+    assert pp.parserPIXELDRAIN("https://pixeldrain.com/d/abc") == []
+
+
+def test_krakenfiles_video_page(parsers):
+    page = '<video><source src="https://hs1.krakencloud.net/play/video/AbC" type="video/mp4" /></video>'
+    module, pp = parsers((True, page), (True, "xx"))
+    links = pp.parserKRAKENFILES("https://krakenfiles.com/view/a/file.html")
+    assert [str(x["url"]) for x in links] == ["https://hs1.krakencloud.net/play/video/AbC"]
+    # the storage server is down: no link the player would wait for
+    module, pp = parsers((True, page), (False, ""))
+    assert pp.parserKRAKENFILES("https://krakenfiles.com/view/a/file.html") == []
+
+
+def test_loadvid_playlist_over_the_local_server(parsers, monkeypatch, tmp_path):
+    page = "videoHash: 'aB1', videoUrl: '', videoToken: 'tok'"
+    module, pp = parsers((True, page), (True, "#EXTM3U\n#EXTINF:6,\nhttps://a.example/1.png\n"))
+    monkeypatch.setattr(module, "GetTmpDir", lambda name="": str(tmp_path / name))
+    url = pp.parserLOADVID(module.strwithmeta("https://cdn.loadvid.com/videos/play/aB1"))[0]["url"]
+    assert url.startswith("http://127.0.0.1:") and url.meta["iptv_buffering_reason"] == "hlsseg1"
+    assert b"https://a.example/1.png" in urllib.request.urlopen(str(url), timeout=5).read()
+
+
+@pytest.mark.parametrize("bits, scheme, reason", [(3, "http://127.0.0.1:", "hlsseg1,hlsseg2"), (0, "", None)])
+def test_fastplay_without_the_buffer_only_with_exteplayer3_188(parsers, monkeypatch, tmp_path, bits, scheme, reason):
+    master = '#EXTM3U\n#EXT-X-MEDIA:TYPE=AUDIO,NAME="tr",DEFAULT=YES,URI="a.txt"\n#EXT-X-STREAM-INF:RESOLUTION=1280x720\nv.txt\n'
+    media = "#EXTM3U\n#EXTINF:6,\nhttps://a.example/%s.jpg\n"
+    module, pp = parsers((True, 'STF_KOPRU = {src: "/m.txt"}'), (True, master), (True, media % "v"), (True, media % "a"))
+    monkeypatch.setattr(module, "GetTmpDir", lambda name="": str(tmp_path / name))
+    monkeypatch.setattr(module, "extePlayer3PlaysAnyHls", lambda: bits == 3)
+    links = pp.parserFASTPLAY(module.strwithmeta("https://fastplay.mom/video/1"))
+    meta = links[0]["url"].meta
+    assert len(links) == 1 and meta.get("iptv_buffering_reason") == reason and meta["iptv_buffering"] == "required"
+    for key, name in (("video_url", "v"), ("audio_url", "a")):
+        assert meta[key].startswith(scheme or str(tmp_path))
+        text = urllib.request.urlopen(str(meta[key]), timeout=5).read().decode() if scheme else open(meta[key]).read()
+        assert media % name == text
+
+
 def test_old_local_playlists_are_removed(parsers, tmp_path):
     module, _pp = parsers()
     old, new, other = tmp_path / "loadvid_a.m3u8", tmp_path / "loadvid_b.m3u8", tmp_path / "peestream_a_key"
