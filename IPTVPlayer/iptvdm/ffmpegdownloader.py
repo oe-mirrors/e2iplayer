@@ -4,7 +4,9 @@
 #
 #  $Id$
 #
-#  Last Modified: 20.12.2026
+#  Last Modified: 28.12.2026
+#   - the live check reads a local playlist from its file (was requested like a web address, traceback in the log)
+#  20.12.2026
 #   - a link's iptv_h264_level rewrites the SPS level (also buffered playback): the box decoders refuse level 6.0
 #  06.12.2026
 #   - progress lines without "frame=" ("size= time=", VTi ffmpeg 7.0.2 with -c copy, audio only) count as progress:
@@ -114,7 +116,12 @@ def manifestIsLive(url, getPage=None):
         try:
             # never more than a playlist: a media file behind the url (a link whose parts became files) was read
             # whole into enigma2's memory, 1.9 GB of ARTE film -> out of memory
-            sts, data = getPage(url, {'header': header, 'return_data': True, 'timeout': 15, 'max_data_size': MANIFEST_MAX_BYTES})
+            if url.startswith('/'):
+                # a playlist a resolver wrote to a local file
+                with open(url, 'rb') as fp:
+                    sts, data = True, fp.read(MANIFEST_MAX_BYTES)
+            else:
+                sts, data = getPage(url, {'header': header, 'return_data': True, 'timeout': 15, 'max_data_size': MANIFEST_MAX_BYTES})
         except Exception:
             printExc()
             return None

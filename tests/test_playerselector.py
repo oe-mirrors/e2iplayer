@@ -259,6 +259,25 @@ def test_icons_of_the_shown_page_only(load):
     assert len(module.loadedIcons) == 16 and len(set(module.loadedIcons)) == 16
 
 
+@pytest.mark.parametrize('native, listMode', [(True, False), (True, True), (False, True), (False, False)])
+@pytest.mark.parametrize('engineMoves', [True, False])
+def test_channel_keys_turn_the_page(load, native, listMode, engineMoves):
+    module = load(native)
+    screen = _screen(module, ['host%02d' % idx for idx in range(20)], listMode, groupName='all')
+    grid = screen.widgets['grid']
+    size = types.SimpleNamespace(width=lambda: 800, height=lambda: 400)
+    grid.l = types.SimpleNamespace(getItemSize=lambda: types.SimpleNamespace(height=lambda: 50))
+    grid.instance = types.SimpleNamespace(
+        pageUp=-8, pageDown=8, size=lambda: size, invalidate=lambda: None,
+        moveSelection=lambda how: engineMoves and grid.setCurrentIndex(max(0, min(19, grid.idx + how))))
+    module._gridRenderer = lambda source: grid
+    seen = []
+    for key in (screen.pageNext, screen.pageNext, screen.pageNext, screen.pagePrevious, screen.pagePrevious, screen.pagePrevious):
+        key()
+        seen.append(screen._t9GetIndex())
+    assert seen == [8, 16, 19, 11, 3, 0]
+
+
 def test_host_info_follows_the_file_and_the_language(load, tmp_path):
     module = load(True)
     path = tmp_path / 'hostabc.py'

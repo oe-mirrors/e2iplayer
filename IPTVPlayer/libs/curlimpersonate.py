@@ -268,7 +268,8 @@ def buildArgs(binary, profile, url, headers=None, cookieIn='', cookieOut='', coo
     # tool only undoes a Content-Encoding with this option (the release's curl_chrome*.bat / .sh wrappers
     # pass it too) - without it the body is zstd / brotli / gzip bytes. It does not change the request
     # (same header, same fingerprint) and only decodes what the server marked with Content-Encoding.
-    args = [binary, '--impersonate', profile, '--compressed', '-s', '-S',
+    # --globoff: the address as it is - curl takes "?f[video.hd]=true" for a range otherwise and exits with 3
+    args = [binary, '--impersonate', profile, '--compressed', '--globoff', '-s', '-S',
             '--connect-timeout', str(timeout), '--speed-time', str(timeout), '--speed-limit', '10',
             '--max-time', str(max(MAX_TIME, timeout)),
             '-D', headerFile, '-o', outFile or '-', '-w', WRITEOUT]

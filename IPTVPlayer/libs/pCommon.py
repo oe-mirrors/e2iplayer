@@ -24,7 +24,7 @@ from Components.config import config, configfile, ConfigText
 
 from Plugins.Extensions.IPTVPlayer.components.asynccall import iptv_execute, IsMainThread, IsThreadTerminated, SetThreadKillable
 from Plugins.Extensions.IPTVPlayer.components.iptvplayerinit import GetIPTVNotify, TranslateTXT as _
-from Plugins.Extensions.IPTVPlayer.libs import curlimpersonate, ph
+from Plugins.Extensions.IPTVPlayer.libs import curlimpersonate, hostererrors, ph
 from Plugins.Extensions.IPTVPlayer.libs.e2ijson import loads as json_loads
 from Plugins.Extensions.IPTVPlayer.p2p3.manipulateStrings import ensure_binary, ensure_str, strDecode
 from Plugins.Extensions.IPTVPlayer.tools.iptvtools import GetDefaultLang, GetTmpDir, iptv_system, IsExecutable, IsHttpsCertValidationEnabled, printDBG, printExc, registerLogSecret, rm, UsePyCurl
@@ -93,6 +93,9 @@ _movedHosts = {}
 # writes within the resolution of the file system's clock would go unnoticed
 _cookieItemsCache = {}
 COOKIE_ITEMS_CACHE_MAX = 32
+# pycurl requests without a timeout of their own: a dead server kept "Loading" on the screen for more than two minutes.
+# Only the connection is limited, a slow answer may still take its time
+DEFAULT_CONNECT_TIMEOUT = 30
 
 
 def _movedUrl(url, browserUrl):
@@ -1180,6 +1183,8 @@ class common:
                 curlSession.setopt(pycurl.LOW_SPEED_LIMIT, 10)  # in bytes
                 # set maximum time the request is allowed to take
                 # curlSession.setopt(pycurl.TIMEOUT, 300) # in seconds
+            else:
+                curlSession.setopt(pycurl.CONNECTTIMEOUT, DEFAULT_CONNECT_TIMEOUT)
 
             if not params.get('no_redirection', False):
                 curlSession.setopt(pycurl.FOLLOWLOCATION, 1)
@@ -1811,6 +1816,13 @@ class common:
         return result['data']
 
     def getPage(self, url, addParams={}, post_data=None):
+        metaBefore = self.meta
+        sts, data = self._getPage(url, addParams, post_data)
+        # libs/hostererrors.py: why a hoster gave no link (a request that never started left the old metadata)
+        hostererrors.noteAnswer(url, addParams, sts, data, self.meta if self.meta is not metaBefore else None)
+        return sts, data
+
+    def _getPage(self, url, addParams={}, post_data=None):
         ''' wraps getURLRequestData '''
 
         # own copy: 'url' and 'return_data' are written below, the default {} is one object for every thread
@@ -1838,6 +1850,7 @@ class common:
             if addParams.get('CFProtection', False) and addParams['return_data'] and addParams.get('timeout'):
                 response = self._getURLRequestDataDeadline(addParams, post_data)
                 if response is None:
+                    self.meta = {'request_error': 'timeout'}
                     return (False, None)  # no complete answer in time - like a timeout
             else:
                 response = self.getURLRequestData(addParams, post_data)
@@ -1899,11 +1912,13 @@ class common:
             elif 'SSL' in errorMsg or 'unknown url type: https' in errorMsg:  # GET_SERVER_HELLO
                 self.reportHttpsError('other', url, errorMsg)
 
+            self.meta['request_error'] = hostererrors.requestErrorKind(e)
             response = None
             status = False
 
-        except Exception:
+        except Exception as e:
             printExc()
+            self.meta['request_error'] = hostererrors.requestErrorKind(e)
             response = None
             status = False
 

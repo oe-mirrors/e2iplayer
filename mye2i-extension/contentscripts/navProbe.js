@@ -8,9 +8,12 @@
 // v1.23, job.load (l=1): a found link is opened in this tab instead of being reported; on the loaded page (its
 // address matches the pattern) the probe waits until the page made the request of job.fetch (a regex), asks
 // that address once more from here - the site sees this browser - and reports the page with that answer.
+// v1.26, job.media (m=): no link is searched, the background script is asked every second whether the page's
+// player runs (NAV_MEDIA) - it reads the playlist and key then and ends the job. A playlist whose segments have
+// no address yet ('PART') is waited for, after 10 seconds it is taken as it is: the receiver tells the user.
 (function () {
     const job = window.__e2iNavJob || {};
-    if (window.__e2iNavProbeRunning || !job.pattern) {
+    if (window.__e2iNavProbeRunning || !(job.pattern || job.media)) {
         return;
     }
     window.__e2iNavProbeRunning = true;
@@ -19,6 +22,24 @@
     const MAX_MS = 180000; // a countdown page plus a slow phone - the background script ends the job anyway
     // anti-scraper decoys some gateways plant (hidden link sinks the page removes again after its own check)
     const DECOY_IDS = ['cs-link-sink', 'cs-payload'];
+    if (job.media) {
+        const mediaStarted = Date.now();
+        let parts = 0;
+        const mediaTimer = setInterval(function () {
+            if (Date.now() - mediaStarted > MAX_MS) {
+                clearInterval(mediaTimer);
+                return;
+            }
+            chrome.runtime.sendMessage({action: 'NAV_MEDIA', partial: parts >= 10}, function (resp) {
+                if (chrome.runtime.lastError || resp === 'DONE') {
+                    clearInterval(mediaTimer);
+                } else if (resp === 'PART') {
+                    parts++;
+                }
+            });
+        }, 1000);
+        return;
+    }
     let pattern;
     try {
         pattern = new RegExp(job.pattern);

@@ -68,7 +68,8 @@ function e2iStatus(text) {
 // sends back the answer of one of that page's requests (x=)
 // 1.24: "siteerror" - Cloudflare's own error page (site down, visitor blocked) ends a CF / COOKIES job with its code
 // 1.25: "stallnote" - a note on a Cloudflare check page whose check never starts (ad blocker), text from "l="
-var E2I_FEATURES = ['nav', 'referer', 'navhold', 'navload', 'siteerror', 'stallnote'];
+// 1.26: "navmedia" - a NAV job with m= sends back the playlist and key the page's running player uses
+var E2I_FEATURES = ['nav', 'referer', 'navhold', 'navload', 'siteerror', 'stallnote', 'navmedia'];
 try {
     document.documentElement.setAttribute('data-mye2i-features', E2I_FEATURES.join(' '));
 } catch (e) {
@@ -134,7 +135,7 @@ chrome.runtime.onMessage.addListener(
                 dbgXhr.onload = function () { sendResponse('OK'); };
                 dbgXhr.onerror = function () { sendResponse('ERR'); };
                 dbgXhr.send();
-                return;
+                return true;
             }
 
             if (request.action === "DEBUG_DUMP") {
@@ -152,16 +153,30 @@ chrome.runtime.onMessage.addListener(
 
             if (request.action === "SEND_RESPONSE" && request.data?.token && request.data.captchaId) {
                 var xhr = new XMLHttpRequest();
-                var responseUrl = e2iUrl("/response", "c=" + encodeURIComponent(request.data.captchaId) + "&token=" + encodeURIComponent(request.data.token));
-                xhr.open("GET", responseUrl);
+                // a playlist (navmedia) is too long for an address: such a result goes as the body of a POST
+                var asBody = request.data.token.length > 30000;
+                var responseUrl = e2iUrl("/response", "c=" + encodeURIComponent(request.data.captchaId) + (asBody ? "" : "&token=" + encodeURIComponent(request.data.token)));
+                xhr.open(asBody ? "POST" : "GET", responseUrl);
                 xhr.responseType = "text";
 
                 xhr.onload = function () {
+                    if (xhr.status !== 200) {
+                        // (403: the box runs a new session, this page belongs to an earlier one)
+                        e2iStatus(e2iText('x_send_failed', 'Sending the result to the box failed.'));
+                        showError('' + xhr.status);
+                        sendResponse('ERR');
+                        return;
+                    }
+                    if (xhr.responseText === 'OLD_JOB') {
+                        // the tab of an earlier job sent it: nothing was solved for the job the box waits for
+                        e2iStatus(e2iText('x_old_job', 'This result belongs to an earlier job - the box did not take it. Reload this page (F5) and press the button again.'));
+                        sendResponse('ERR');
+                        return;
+                    }
                     e2ilog(Date.now() + " | response send OK");
                     e2iStatus(e2iText('x_done', 'Done - the result was sent to the box, you can close this page.'));
-                    tryCloseTabIfElementExists();
-                    
                     sendResponse('OK');
+                    tryCloseTabIfElementExists();
                 };
 
                 xhr.onerror = function () {
@@ -171,8 +186,8 @@ chrome.runtime.onMessage.addListener(
                     sendResponse('ERR');
                 };
 
-                xhr.send();
-
+                xhr.send(asBody ? request.data.token : null);
+                return true; // the answer comes later: background.js waits for it to know that a start page took the result
             }
         } catch (e) {
             showError('' + e);

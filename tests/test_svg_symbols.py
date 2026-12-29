@@ -51,7 +51,8 @@ def test_only_what_nanosvg_draws(path):
     assert text.startswith("<svg ")  # enigma2 finds the type by these bytes
     root = ET.fromstring(text)
     assert {element.tag.split("}")[-1] for element in root.iter()} <= DRAWN
-    assert float(root.get("width")) > 0 and float(root.get("height")) > 0
+    assert float(root.get("width")) > 0
+    assert float(root.get("height")) > 0
 
 
 def test_no_picture_per_resolution_left():

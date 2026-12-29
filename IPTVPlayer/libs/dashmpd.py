@@ -1059,9 +1059,10 @@ class _Handler(BaseHTTPRequestHandler):
             if not text:
                 self.send_error(502)
                 return
-            body = text.encode('utf-8')
+            binary = isinstance(text, bytes)
+            body = text if binary else text.encode('utf-8')
             self.send_response(200)
-            self.send_header('Content-Type', entry.get('mime', 'text/plain') + '; charset=utf-8')
+            self.send_header('Content-Type', entry.get('mime', 'text/plain') + ('' if binary else '; charset=utf-8'))
             self.send_header('Content-Length', str(len(body)))
             self.send_header('Cache-Control', 'no-cache')
             self.end_headers()
@@ -1239,8 +1240,8 @@ def localSubtitleUrl(manifestUrl, periodIdx, track):
 
 def localTextUrl(name, load, ext='srt', mime='text/plain'):
     # http://127.0.0.1:<port>/dash/<token>.<ext>: a text a host builds only when it is asked for (e.g. subtitles it
-    # has to decrypt), load() -> text runs at the first request in the server's thread; None if the local server
-    # cannot be started. The same name registered again replaces the loader and keeps an already loaded text.
+    # has to decrypt), load() -> text (or bytes) runs at the first request in the server's thread; None if the local
+    # server cannot be started. The same name registered again replaces the loader and keeps an already loaded text.
     token = hashlib.md5(('text\n%s' % name).encode('utf-8')).hexdigest()[:20]
     try:
         server = _register(token, {'kind': 'text', 'load': load, 'mime': mime})

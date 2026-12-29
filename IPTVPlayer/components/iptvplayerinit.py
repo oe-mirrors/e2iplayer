@@ -62,6 +62,18 @@ def GetIPTVPlayerLastHostError(clear=True):
     return tmp
 
 
+def lastHostErrorText(error):
+    # the line of a message box about GetIPTVPlayerLastHostError(); two lines that name their source themselves
+    # (libs/hostererrors.py) stay as they are
+    return error if getattr(error, 'twoLines', False) else _('Last error: "%s"') % error
+
+
+def isExceptionForUser(exception, error):
+    # is the last exception worth a line of its own next to the last error? A failed connection (pycurl.error) is not:
+    # the error above it says the same in plain words, or a mirror was asked afterwards. The log has it anyway
+    return exception != '' and not (error and exception.startswith('pycurl.error'))
+
+
 # the host whose request is running (the captcha windows name it): a function of the open player screen, which knows
 # the host of the rows (in a group search the guest host, not "groupsearch")
 gIPTVPlayerActiveHostGetter = None

@@ -603,6 +603,28 @@ def requireDownloaderForDisguisedHls(links):
     return links
 
 
+def localPlaylistUrl(name, playlist, keyPath="", key=b""):
+    # a playlist that has no address of its own, over the local server (None when it cannot be started): players do not open
+    # the http segments of a playlist that is a file. keyPath: the key's URI in the playlist, served as well. The time
+    # in the names: every answer is a new address
+    try:
+        name = "%s/%s" % (name, time.time())
+        if keyPath:
+            keyUrl = dashmpd.localTextUrl(name + "/key", lambda: key, "key", "application/octet-stream")
+            if not keyUrl:
+                return None
+            playlist = playlist.replace('URI="%s"' % keyPath, 'URI="%s"' % keyUrl)
+        return dashmpd.localTextUrl(name, lambda: playlist, "m3u8", "application/vnd.apple.mpegurl")
+    except Exception:
+        printExc()
+    return None
+
+
+def extePlayer3PlaysAnyHls():
+    # exteplayer3 188 and newer: HLS segments with any name or an image in front of the data
+    return 3 == _extePlayer3HlsSeg() & 3
+
+
 def _extePlayer3Cap(name):
     # a capability of the installed exteplayer3 (EPLAYER3_EXTENDED), 0 without one. Imported here, not at the top: a
     # tools module without it (the zadmario port, the offline tests' stub) leaves this helper working

@@ -156,6 +156,7 @@ def test_build_args(ci):
     # the profile asks for gzip/br/zstd - without --compressed curl hands over the encoded bytes (box test:
     # mlblive.net zstd, pinkbike.com gzip -> the host parsed nothing)
     assert "--compressed" in args
+    assert "--globoff" in args  # freeones.com: "?f[video.hd]=true" is no range
     assert args[-2:] == ["--", "https://a.example/x?q='\""]
     assert "-L" in args and args[args.index("--max-redirs") + 1] == "10"
     assert args[args.index("--connect-timeout") + 1] == "7"
@@ -432,7 +433,15 @@ def pc(tmp_path, monkeypatch):
     _module(PKG + ".iptvdm.iptvdh", DMHelper=types.SimpleNamespace(HANDLED_HTTP_HEADER_PARAMS=["Host", "User-Agent", "Referer", "Cookie", "Accept", "Range"]))
     _module(PKG + ".components.asynccall", iptv_execute=None, IsMainThread=lambda: False, IsThreadTerminated=lambda: False,
             SetThreadKillable=lambda v: None)
-    _module(PKG + ".components.iptvplayerinit", GetIPTVNotify=None, TranslateTXT=lambda t: t)
+    hostError = [""]  # the last host error, read and cleared like the real one
+
+    def getHostError(clear=True):
+        value = hostError[0]
+        if clear:
+            hostError[0] = ""
+        return value
+    _module(PKG + ".components.iptvplayerinit", GetIPTVNotify=None, TranslateTXT=lambda t: t, GetIPTVPlayerLastHostError=getHostError,
+            SetIPTVPlayerLastHostError=lambda value="": hostError.__setitem__(0, value))
     _module(PKG + ".tools.iptvtools", AtomicWriteBytes=lambda p, d: open(p, 'wb').write(d), AtomicWriteText=lambda p, t, e='utf-8', er='replace': open(p, 'wb').write(t.encode(e, er)), GetDefaultLang=lambda: "en", GetTmpDir=lambda f="": os.path.join(str(tmp_path), f),
             iptv_system=None, IsExecutable=lambda p: False, IsHttpsCertValidationEnabled=lambda: True,
             printDBG=lambda *a: logs.append(" ".join(str(x) for x in a)), printExc=lambda *a: logs.append("EXC"), rm=os.remove,
@@ -539,6 +548,18 @@ def test_pycurl_ip_family(pc, monkeypatch):
         sts, _data = cm._getPageWithPyCurl("https://a.example/t", params)
         assert sts is False and opts["IPRESOLVE"] == value
         assert cm.meta["pycurl_error"][0] == 7 and not cm.meta.get("status_code")  # what parserVIDSRC's fallback checks
+
+
+def test_pycurl_connect_timeout(pc, monkeypatch):
+    opts = {}
+    fake = types.ModuleType("pycurl")
+    fake.__getattr__ = lambda name: name
+    fake.error = _FakeCurlError
+    fake.Curl = lambda: _FakePyCurlSession(opts)
+    monkeypatch.setattr(pc, "pycurl", fake, raising=False)
+    for params, connect, low in (({}, pc.DEFAULT_CONNECT_TIMEOUT, None), ({"timeout": 90}, 90, 90)):
+        pc.common()._getPageWithPyCurl("https://a.example/t", dict(params, header={"User-Agent": "u"}, return_data=True))
+        assert opts["CONNECTTIMEOUT"] == connect and opts.get("LOW_SPEED_TIME") == low
 
 
 def test_getpage_impersonate_no_redirection(pc, tmp_path, monkeypatch):

@@ -93,6 +93,26 @@ NAV_GO3_PAGE = "<html><body>go<script>setTimeout(function(){location.href='/movi
 NAV_LOAD_PAGE = "<html><body>watching<script>fetch('/core.php?action=kx&token=go43');</script></body></html>"
 NAV_KX_ANSWER = '{"sh":"ab12","sid":"s0123456789","t":"ticket1","exp":1}'
 NAV_LOAD_FRAGMENT = NAV_FRAGMENT + '&l=1&x=' + urllib.parse.quote(base64.b64encode(rb'core\.php\?action=kx&').decode(), safe='')
+# NAV job with m= (navmedia, 1.26): a player that puts its playlist and key into blobs after 2 s (the user's click), the
+# first segment is a blob, too; long enough for the POST way of the result. The last segments only have a placeholder in
+# the playlist, their addresses follow 3 s later in an object of their own
+NAV_MEDIA_PAGE = '''<html><body>player<script>window.__PLAYER = {list: '', key: '', part: '', partUrl: '/seg0.ts?t=1', map: {}};
+setTimeout(function () { var p = window.__PLAYER;
+p.key = URL.createObjectURL(new Blob([new Uint8Array([0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 255])]));
+p.part = URL.createObjectURL(new Blob(['x']));
+var t = '#EXTM3U\\n#EXT-X-KEY:METHOD=AES-128,URI="' + p.key + '"\\n#EXTINF:6,\\n' + p.part + '\\n';
+for (var i = 1; i < 400; i++) { t += '#EXTINF:6,\\n' + (i < 390 ? 'https://cdn.example/' + 'a'.repeat(200) + i + '.ts' : 'https://segment.invalid/0/' + i) + '\\n'; }
+setTimeout(function () { for (var i = 390; i < 400; i++) { p.map['https://segment.invalid/0/' + i] = 'https://cdn.example/late' + i + '.ts'; } }, 3000);
+p.list = URL.createObjectURL(new Blob([t + '#EXT-X-ENDLIST'])); }, 2000);</script></body></html>'''
+NAV_MEDIA_FRAGMENT = '#e2itnv_sep_c=1&s=&a=href&r=&m=' + urllib.parse.quote(base64.b64encode(json.dumps({'object': '__PLAYER', 'playlist': 'list', 'key': 'key', 'part': 'part', 'partUrl': 'partUrl', 'addresses': 'map'}).encode()).decode(), safe='')
+
+
+def media_ok(result):
+    media = result.get('media') if isinstance(result, dict) else None
+    return bool(media) and media['key'] == '000102030405060708090a0b0c0d0eff' and media['playlist'].count('#EXTINF') == 400 and SITE + '/seg0.ts?t=1' in media['playlist'] \
+        and '.invalid/' not in media['playlist'] and media['playlist'].count('https://cdn.example/late') == 10
+
+
 # Referer the referer checks ask for (an embed page's parent) and what /ref.html received ('' = no Referer header)
 EMBED_REFERER = 'https://embedder.example/watch/42?x=1'
 SEEN_REFERERS = []
@@ -129,6 +149,8 @@ class Site(BaseHTTPRequestHandler):
             self._send(200, NORMAL_PAGE if 'techaro.lol-anubis-auth=' in cookies else ANUBIS_CHALLENGE)
         elif path == '/cf.html':
             self._send(200, CF_PAGE)
+        elif path == '/cf-preconnect.html':
+            self._send(200, CF_PAGE.replace('<body', '<link rel="preconnect" href="https://challenges.cloudflare.com"><body', 1))
         elif path == '/cf-error.html':
             self._send(403, CF_ERROR_PAGE)
         elif path == '/cf-504.html':
@@ -156,6 +178,8 @@ class Site(BaseHTTPRequestHandler):
             self._send(200, NAV_GO_PAGE)
         elif path == '/nav-go3':
             self._send(200, NAV_GO3_PAGE)
+        elif path == '/nav-media':
+            self._send(200, NAV_MEDIA_PAGE)
         elif path == '/movie3/watching/':
             self._send(200, NAV_LOAD_PAGE)
         elif path == '/core.php':
@@ -338,7 +362,10 @@ class Run(object):
         """Close the tab of the case that just ran (it may already have closed itself)."""
         try:
             if self.marionette:
-                self.marionette.cmd('WebDriver:CloseWindow', {})
+                # (the current window may be the relay page: relay_eval() switches to it)
+                if self.case_tab in self.marionette.cmd('WebDriver:GetWindowHandles', {}):
+                    self.marionette.cmd('WebDriver:SwitchToWindow', {'handle': self.case_tab})
+                    self.marionette.cmd('WebDriver:CloseWindow', {})
                 self.marionette.cmd('WebDriver:SwitchToWindow', {'handle': self.marionette.cmd('WebDriver:GetWindowHandles', {})[0]})
             elif self.case_tab:
                 urllib.request.urlopen('http://127.0.0.1:%d/json/close/%s' % (PORT_DEBUG, self.case_tab)).read()
@@ -350,7 +377,8 @@ class Run(object):
             handles = self.marionette.cmd('WebDriver:GetWindowHandles', {})
             self.marionette.cmd('WebDriver:SwitchToWindow', {'handle': handles[0]})
             handle = self.marionette.cmd('WebDriver:NewWindow', {'type': 'tab'})
-            self.marionette.cmd('WebDriver:SwitchToWindow', {'handle': handle['handle']})
+            self.case_tab = handle['handle']
+            self.marionette.cmd('WebDriver:SwitchToWindow', {'handle': self.case_tab})
             self.marionette.cmd('WebDriver:Navigate', {'url': url})
         else:
             self.case_tab = self._new_tab(url)
@@ -401,6 +429,11 @@ class Run(object):
         else:
             self.relay_eval("document.getElementById('mye2i-solve').click()")
 
+    def note_tab(self):
+        """The "no start page" note of the case tab, whatever address it ended on (a NAV job loses its fragment)."""
+        tabs = [t for t in json.load(urllib.request.urlopen('http://127.0.0.1:%d/json/list' % PORT_DEBUG)) if t['id'] == self.case_tab]
+        return self.page_eval_tab(tabs[0], NO_START_PAGE) if tabs else '(tab gone)'
+
     def page_eval(self, url, expr):
         """Evaluate JS in the case tab; '(tab gone)' if it closed itself (the normal end of a solved job)."""
         if self.marionette:
@@ -412,7 +445,10 @@ class Run(object):
         tabs = [t for t in json.load(urllib.request.urlopen('http://127.0.0.1:%d/json/list' % PORT_DEBUG)) if t['type'] == 'page' and part in t['url']]
         if not tabs:
             return '(tab gone)'
-        ws = ws_connect(tabs[-1]['webSocketDebuggerUrl'])
+        return self.page_eval_tab(tabs[-1], expr)
+
+    def page_eval_tab(self, tab, expr):
+        ws = ws_connect(tab['webSocketDebuggerUrl'])
         ws_send(ws, {'id': 1, 'method': 'Runtime.evaluate', 'params': {'expression': expr, 'returnByValue': True}})
         while True:
             m = json.loads(ws_recv(ws))
@@ -477,11 +513,14 @@ GERMAN = {  # what the plugin sends for the language "de" (some keys left out on
     'status_waiting': 'Warte auf das Ergebnis ...',
     'extension_outdated': 'Erweiterung veraltet (ab v%s)',
     'x_done': 'Fertig – Seite kann geschlossen werden.',
+    'x_old_job': 'Ergebnis eines älteren Auftrags – Seite neu laden.',
+    'status_ended': 'Auftrag beendet.',
     'header_please_solve': 'Bitte lösen, um fortzufahren mit:',
     'help_whats_happening_header': 'Was passiert hier?',
     'button_i_am_no_robot': 'Ich bin kein Roboter',
     'x_check_stalled': 'Keine Prüfung zu sehen? Werbeblocker für diese Seite ausschalten.',
 }
+NO_START_PAGE = "(document.getElementById('mye2i-no-start-page') || {textContent: 'none'}).textContent"
 STALL_NOTE = "(document.getElementById('mye2i-check-stalled') || {textContent: 'none'}).textContent"
 
 
@@ -491,6 +530,8 @@ SOLVER_TEXTS = ("[document.getElementById('header_please_solve').textContent, do
 CASES = [
     ('cf-cookie', SITE + '/cf.html#e2itcf_sep_c=1', {},
      lambda out, err, page: '' if any('cf_clearance' in cookie_names(r) for r in token_results(err)) else 'no cf_clearance token'),
+    ('cf-page-with-preconnect-is-no-check', SITE + '/cf-preconnect.html#e2itcf_sep_c=1', {},
+     lambda out, err, page: '' if any('cf_clearance' in cookie_names(r) for r in token_results(err)) else 'a normal page that preconnects to challenges.cloudflare.com was taken for a check'),
     ('cf-cookie-with-plus-in-token', SITE + '/cf-plus.html#e2itcf_sep_c=1', {},
      lambda out, err, page: '' if any(c.get('value') == 'a~~~~~~b' for r in token_results(err) if isinstance(r, dict) for c in r.get('cookie', [])) else 'result with "+" in its base64 did not arrive intact'),
     ('cf-error-page-not-solved', SITE + '/cf-error.html#e2itcf_sep_c=1', {'wait': 8},
@@ -519,6 +560,8 @@ CASES = [
     ('nav-load-sends-answer', SITE + '/nav-go3' + NAV_LOAD_FRAGMENT, {'wait': 12},
      lambda out, err, page: '' if any(isinstance(r, dict) and r.get('url', '').endswith('/movie3/watching/?token=go43') and r.get('data') == NAV_KX_ANSWER for r in token_results(err))
      else 'loaded page or its kx answer not sent back, got %s' % token_results(err)),
+    ('nav-media-playlist-and-key', SITE + '/nav-media' + NAV_MEDIA_FRAGMENT, {'wait': 12},
+     lambda out, err, page: '' if any(media_ok(r) for r in token_results(err)) else 'playlist and key not sent back'),
     ('debug-snapshot', SITE + '/late.html#e2itdbg_sep_c=1', {'wait': 14},
      lambda out, err, page: '' if all(('BEGIN ' + s) in out for s in ('meta', 'dom', 'resources', 'netlog', 'cookies')) and '"url":"/api/late"' in out and '"method":"POST"' in out and '"type": "popup"' in err else 'snapshot sections or POST netlog entry missing'),
     ('turnstile-ok [net]', SITE + '/#e2it?k=%s&st=cf_re' % TURNSTILE_OK, {},
@@ -531,7 +574,9 @@ CASES = [
      lambda out, err, page: '' if 'reported an error' in out and 'Captcha error' in str(page) else 'rejected execute() not reported'),
     ('enterprise-score-fake-key [net]', SITE + '/#e2it?k=%s&st=ENTERPRISE&a=login' % FAKE_KEY, {'expr': "JSON.stringify([...document.scripts].map(s=>s.src).filter(x=>/enterprise/.test(x)))"},
      lambda out, err, page: '' if 'enterprise.js' in str(page) and 'reported an error' in out else 'enterprise.js not loaded / error not reported'),
-    ('relay-status-translated', SITE + '/cf.html#e2itcf_sep_c=2', {'relay_expr': "document.getElementById('mye2i-status-text').textContent"},
+    ('relay-status-old-job', SITE + '/cf.html#e2itcf_sep_c=2', {'relay_expr': "document.getElementById('mye2i-status-text').textContent"},
+     lambda out, err, page: '' if page == GERMAN['x_old_job'] and not token_results(err) and 'older job ignored' in out else 'the result of another job: status is %r, results %r' % (page, token_results(err))),
+    ('relay-status-translated', SITE + '/cf.html#e2itcf_sep_c=1', {'relay_expr': "document.getElementById('mye2i-status-text').textContent"},
      lambda out, err, page: '' if page == GERMAN['x_done'] else 'relay page status is %r, not the German text' % (page,)),
     ('solver-texts-english', SITE + '/#e2it?k=%s&st=INVISIBLE' % FAKE_KEY, {'expr': SOLVER_TEXTS},
      lambda out, err, page: '' if page == "Please solve to continue downloads with:|What's happening?|I am no robot" else 'built-in English texts wrong: %r' % (page,)),
@@ -594,6 +639,7 @@ def token_enforcement():
             ('stranger: /response', http_status(base + '/response?c=1&token=x'), 403),
             ('stranger: /response wrong token', http_status(base + '/response?c=1&token=x&t=nope'), 403),
             ('stranger: /debug', http_status(base + '/debug?msg=x'), 403),
+            ('stranger: /response as POST', http_status(base + '/response?c=1', 'POST', b'x'), 403),
             ('stranger: /debugdump', http_status(base + '/debugdump?name=a', 'POST', b'x'), 403),
             ('/version needs no token', http_status(base + '/version?v=1.18'), 200),
         ]
@@ -607,6 +653,7 @@ def token_enforcement():
         checks += [
             ('after the code: /response without token (older extensions)', http_status(base + '/response?c=1&token=x'), 200),
             ('after the code: /debug', http_status(base + '/debug?msg=x'), 200),
+            ('after the code: /response as POST', http_status(base + '/response?c=1', 'POST', b'x' * 300000), 200),
             ('after the code: /debugdump', http_status(base + '/debugdump?name=a', 'POST', b'x'), 200),
         ]
     finally:
@@ -801,6 +848,16 @@ def referer_server_checks():
         proc.kill()
         time.sleep(1)
 
+    proc = start_server(captcha_type='NAV', extra={'captchaData': json.dumps({'media': {'object': 'P', 'playlist': 'l', 'key': 'k'}})})
+    try:
+        request(base + '/?t=' + TOKEN)
+        status, body, _loc = request(base + '/e2it.html')
+        checks.append(('NAV job with media: m= in the fragment, banner asks for 1.26 and "navmedia"',
+                       ('&m=' in solve_url(body), 'id="mye2i_1.26" data-mye2i-needs="navmedia"' in body), (True, True)))
+    finally:
+        proc.kill()
+        time.sleep(1)
+
     for bad in ('javascript:alert(1)', 'https://user:pw@embedder.example/', 'https://embedder.example/\r\nX-Evil: 1', 'embedder.example/page'):
         proc = start_server(extra={'pageReferer': bad})
         try:
@@ -835,10 +892,56 @@ def referer_checks(run):
             problem = 'site saw Referer %r, expected %r' % (SEEN_REFERERS, want)
         elif not any('cf_clearance' in cookie_names(r) for r in token_results(err)):
             problem = 'no cf_clearance token'
-        elif want and 'v1.25 OK' not in out:
+        elif want and 'v1.26 OK' not in out:
             problem = 'server did not accept the version/features: %s' % ' | '.join(line for line in out.splitlines() if 'version check' in line)
         results.append((name, problem))
     return results
+
+
+def start_page_checks(run):
+    """The start page of an ended job says so and reloads itself once the next job runs on the same address."""
+    status = "document.getElementById('mye2i-status-text').textContent"
+    button = "document.getElementById('mye2i-solve').getAttribute('data-url')"
+
+    def new_server(site_key, token):
+        data = {'siteKey': site_key, 'siteUrl': SITE + '/', 'captchaType': 'CF', 'token': token, 'pin': PIN, 'i18n': GERMAN}
+        payload = base64.b64encode(json.dumps(data).encode()).decode()
+        run.procs[0] = subprocess.Popen([sys.executable, SERVER, payload, '127.0.0.1', str(PORT_SERVER)], stdout=open(run.out_path, 'ab'), stderr=open(run.err_path, 'ab'))
+
+    def stop_server():
+        run.procs[0].kill()
+        run.procs[0].wait()
+
+    run.restart_server({'siteKey': '71'})
+    time.sleep(4)
+    before = run.relay_eval(button) or ''
+    waiting = run.relay_eval(status)
+    yield 'start-page-waits', '' if '_sep_c=71' in before and waiting == GERMAN['status_waiting'] else 'button %r, status %r' % (before, waiting)
+    stop_server()
+    time.sleep(16)
+    ended = run.relay_eval(status)
+    yield 'start-page-job-ended', '' if ended == GERMAN['status_ended'] else 'status %r' % (ended,)
+    new_server('72', TOKEN)
+    time.sleep(9)
+    after = run.relay_eval(button) or ''
+    yield 'start-page-reloads-for-new-job', '' if '_sep_c=72' in after else 'button %r' % (after,)
+    stop_server()
+    new_server('73', 'another-session')
+    time.sleep(9)
+    code = run.relay_eval("document.querySelector('input[name=pin]') ? 'code asked' : 'no code page'")
+    yield 'start-page-new-session-asks-for-code', '' if code == 'code asked' else code
+    # no start page takes the result (the code page of a new session, then none at all): the tab of the check stays and says so
+    for name, url in (('nav', '/nav-start' + NAV_FRAGMENT), ('cf', '/cf.html#e2itcf_sep_c=73')):
+        if name == 'cf':
+            run.relay_eval("location.href = 'about:blank'")
+            time.sleep(2)
+        run.open_case(SITE + url, 14)
+        if name == 'cf' or run.marionette:
+            note = run.page_eval(SITE + url, NO_START_PAGE)
+        else:
+            note = run.note_tab()
+        run.close_case()
+        yield 'no-start-page-note-' + name, '' if str(note).startswith('MyE2i: The result did not reach the box') else 'no note: %r' % (note,)
 
 
 def find_browser(name):
@@ -927,6 +1030,10 @@ def main():
                     failures += 1 if problem else 0
                 if not args.only or 'referer' in args.only:
                     for name, problem in referer_checks(run):
+                        print('  %s %s%s' % ('FAIL' if problem else 'PASS', name, (' - ' + problem) if problem else ''))
+                        failures += 1 if problem else 0
+                if not args.only or 'start-page' in args.only:
+                    for name, problem in start_page_checks(run):
                         print('  %s %s%s' % ('FAIL' if problem else 'PASS', name, (' - ' + problem) if problem else ''))
                         failures += 1 if problem else 0
             finally:
