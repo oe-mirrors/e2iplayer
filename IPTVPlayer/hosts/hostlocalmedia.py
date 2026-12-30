@@ -62,6 +62,8 @@ config.plugins.iptvplayer.local_maxitems = ConfigInteger(100, (10, 1000000))
 # the poster and description a download saved next to its video ("Film.jpg" / "Film.txt" next to "Film.mkv") only as
 # the video row's icon and description, not as rows of their own
 config.plugins.iptvplayer.local_hidecovers = ConfigYesNo(default=True)
+# watched / started marks of the files: only with the global "Allow watched flag to be set" on, this one switches them off
+config.plugins.iptvplayer.local_watched = ConfigYesNo(default=True)
 
 
 def GetConfigList():
@@ -72,6 +74,8 @@ def GetConfigList():
     optionList.append(getConfigListEntry(_("Show hiddens catalogs"), config.plugins.iptvplayer.local_showhiddensdir))
     optionList.append(getConfigListEntry(_("Max items per page"), config.plugins.iptvplayer.local_maxitems))
     optionList.append(getConfigListEntry(_("Hide the poster and description next to a video (Film.jpg, Film.txt)"), config.plugins.iptvplayer.local_hidecovers))
+    if config.plugins.iptvplayer.favourites_use_watched_flag.value:
+        optionList.append(getConfigListEntry(_("Allow watched flag to be set"), config.plugins.iptvplayer.local_watched))
     return optionList
 ###################################################
 
@@ -118,6 +122,16 @@ def shellPath(path):
     return path
 
 
+class LocalWatchedHelper(IPTVWatchedHelper):
+    # with the host's own switch off: no new marks, no menu entries, the saved marks stay but are not shown
+
+    def isMarkingAllowed(self):
+        return config.plugins.iptvplayer.local_watched.value and IPTVWatchedHelper.isMarkingAllowed(self)
+
+    def getWatchedState(self, watchedKey):
+        return IPTVWatchedHelper.getWatchedState(self, watchedKey) if config.plugins.iptvplayer.local_watched.value else 'none'
+
+
 class LocalMedia(GenericFolderWatchedScraperMixin, CBaseHostClass):
     ISO_MOUNT_POINT_NAME = '.iptvplayer_iso'
     FILE_SYSTEMS = ['ext2', 'ext3', 'ext4', 'vfat', 'msdos', 'iso9660', 'nfs', 'jffs2', 'autofs', 'fuseblk', 'udf', 'cifs', 'ntfs', 'ntfs3', 'nfs4', 'smb3', 'exfat', 'xfs', 'btrfs', 'f2fs', 'hfs', 'hfsplus']
@@ -139,7 +153,7 @@ class LocalMedia(GenericFolderWatchedScraperMixin, CBaseHostClass):
         self.currDir = ''
         self.mountedIso = ''
         self.m3uCache = {}
-        self.watchedHelper = IPTVWatchedHelper('localmedia')
+        self.watchedHelper = LocalWatchedHelper('localmedia')
         self.wfInitFolderCache()
 
     def getCurrDir(self):
@@ -854,7 +868,7 @@ class IPTVHost(GenericFolderWatchedHostMixin, CHostBase):
         CHostBase.__init__(self, LocalMedia(), False, [])
         self.cachedRet = None
         self.refreshAfterWatchedFlagChange = False
-        self.watchedHelper = IPTVWatchedHelper('localmedia')
+        self.watchedHelper = LocalWatchedHelper('localmedia')
         self.cFilePath = ''
         self.cType = ''
         self.needRefresh = ''

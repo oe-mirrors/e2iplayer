@@ -9,6 +9,7 @@ from Plugins.Extensions.IPTVPlayer.components.iptvplayerinit import TranslateTXT
 from Plugins.Extensions.IPTVPlayer.components.iptvconfigmenu import IsSidecarEnabled, IsMediaNamingNormalized
 from Plugins.Extensions.IPTVPlayer.libs.e2ijson import loads as json_loads
 from Plugins.Extensions.IPTVPlayer.libs.urlmetahelper import buildSidecarFromItem, applySidecarToLinks
+from Plugins.Extensions.IPTVPlayer.p2p3.manipulateStrings import ensure_str
 from Plugins.Extensions.IPTVPlayer.p2p3.UrlLib import urllib_quote, urllib_quote_plus
 from Plugins.Extensions.IPTVPlayer.tools.iptvtools import printDBG, printExc, GetCacheSubDir
 from Plugins.Extensions.IPTVPlayer.tools.iptvtypes import strwithmeta
@@ -191,7 +192,9 @@ class SoundCloud(GenericFolderWatchedScraperMixin, CBaseHostClass):
     @staticmethod
     def shortText(text, limit=300):
         text = re.sub(r"\s+", " ", text or "").strip()
-        return text[:limit] + "..." if len(text) > limit else text
+        # Python 2: by characters - a cut inside an umlaut leaves a text that cannot be saved as a favourite
+        chars = text if isinstance(text, type(u"")) else text.decode("utf-8", "ignore")
+        return ensure_str(chars[:limit]) + "..." if len(chars) > limit else text
 
     def addTrack(self, t):
         url = t.get("permalink_url", "")

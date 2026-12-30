@@ -23,6 +23,7 @@ from Plugins.Extensions.IPTVPlayer.components.iptvconfigmenu import IsSidecarEna
 from Plugins.Extensions.IPTVPlayer.libs.e2ijson import loads as json_loads
 from Plugins.Extensions.IPTVPlayer.libs.urlmetahelper import buildSidecarFromItem, applySidecarToLinks, sidecarFromUrlMeta, decorateResolvedLinkItems
 from Plugins.Extensions.IPTVPlayer.libs.urlparserhelper import getDirectM3U8Playlist
+from Plugins.Extensions.IPTVPlayer.p2p3.manipulateStrings import ensure_str
 from Plugins.Extensions.IPTVPlayer.tools.iptvtools import printDBG, printExc
 from Plugins.Extensions.IPTVPlayer.tools.iptvtypes import strwithmeta
 from Plugins.Extensions.IPTVPlayer.tools.iptvwatchedhelper import IPTVWatchedHelper
@@ -137,8 +138,11 @@ class RadioECtWs(GenericFolderWatchedScraperMixin, CBaseHostClass):
         text = re.sub(r"<[^>]+>", " ", text)
         text = text.replace("&amp;", "&").replace("&lt;", "<").replace("&gt;", ">").replace("&nbsp;", " ").replace("&#39;", "'").replace("&quot;", '"')
         text = re.sub(r"\s+", " ", text).strip()
-        if limit and len(text) > limit:
-            text = text[:limit] + "..."
+        if limit:
+            # Python 2: by characters - a cut inside an umlaut leaves a text that cannot be saved as a favourite
+            chars = text if isinstance(text, type(u"")) else text.decode("utf-8", "ignore")
+            if len(chars) > limit:
+                text = ensure_str(chars[:limit]) + "..."
         return text
 
     def _message(self, cItem, msg):
