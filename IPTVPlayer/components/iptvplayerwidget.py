@@ -3840,7 +3840,7 @@ class E2iPlayerWidget(Screen):
                 return True
         if "|" in url:
             # header-pipe urls and the merge:// link of separate video / audio; exteplayer3 plays merge:// with -x,
-            # before version 188 (186) it froze on a live HLS master with an audio switch; gstplayer2 with "xaudio"
+            # before version 188 (186) it froze on a live HLS master with an audio switch; gstplayer2 with "xaudio" / "xlists"
             if not (url.startswith('merge://') and self._playsMergeDirectly(self._directPlayerValue(), url)):
                 return True
 
@@ -3857,13 +3857,19 @@ class E2iPlayerWidget(Screen):
 
     def _playsMergeDirectly(self, playerValue, url):
         # the player ('exteplayer', 'extgstplayer', ...) plays merge:// (separate video / audio) itself with -x.
-        # gstplayer2 ("xaudio", playbin's suburi) only two files (YouTube's video-only + audio-only formats): HLS / DASH
-        # parts stay with the ffmpeg buffering
+        # gstplayer2: "xaudio" two files (YouTube's video-only + audio-only formats, playbin's suburi), "xlists" also two
+        # HLS or two DASH playlists; without it those stay with the ffmpeg buffering, as one playlist + one file does
         if 'exteplayer' == playerValue:
             return ExtePlayer3Version() >= 188
         if 'extgstplayer' == playerValue and GstPlayer2Cap('xaudio'):
             parts = [str(url.meta.get(key, '')).lower().split('?', 1)[0] for key in ('video_url', 'audio_url')]
-            return all(parts) and not any(part.endswith(('.m3u8', '.mpd')) for part in parts)
+            kinds = [next((ext for ext in ('.m3u8', '.mpd') if part.endswith(ext)), '') for part in parts]
+            if not any(kinds):
+                # playlist links without the extension (VixSrc: /playlist/<id>?type=video)
+                kinds = [{'m3u8': '.m3u8', 'em3u8': '.m3u8', 'mpd': '.mpd'}.get(url.meta.get('iptv_proto', ''), '')] * 2
+            if any(kinds) and (kinds[0] != kinds[1] or not GstPlayer2Cap('xlists')):
+                return False
+            return all(parts)
         return False
 
     def _chosenPlayerCannotMerge(self, url):

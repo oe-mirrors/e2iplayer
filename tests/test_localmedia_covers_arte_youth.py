@@ -4,6 +4,7 @@
 # - ARTE: the youth protection slot from the list's ageRating (16 -> 22:00, 18 -> 23:00, 0 / 12 / empty -> none)
 import ast
 import os
+import types
 
 ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "IPTVPlayer")
 
@@ -80,3 +81,28 @@ def test_arte_youth_slot_from_age_rating():
     assert ArteTV._youthSlot({"ageRating": "18"}) == ("23:00", "05:59")
     for item in ({"ageRating": 12}, {"ageRating": 0}, {"ageRating": None}, {}, {"ageRating": "x"}):
         assert ArteTV._youthSlot(item) is None
+
+
+def test_watched_switch_of_localmedia():
+    # the host's own "Allow watched flag to be set": off = no marks shown, none set, the global one off = none set
+    class IPTVWatchedHelper(object):
+        def isMarkingAllowed(self):
+            return cfg.favourites_use_watched_flag.value
+
+        def getWatchedState(self, watchedKey):
+            return "watched"
+
+    cfg = types.SimpleNamespace(local_watched=types.SimpleNamespace(value=True), favourites_use_watched_flag=types.SimpleNamespace(value=True))
+    config = types.SimpleNamespace(plugins=types.SimpleNamespace(iptvplayer=cfg))
+    ns = {"IPTVWatchedHelper": IPTVWatchedHelper, "config": config}
+    src = open(os.path.join(ROOT, "hosts", "hostlocalmedia.py"), encoding="utf-8").read()
+    cls = [n for n in ast.parse(src).body if isinstance(n, ast.ClassDef) and n.name == "LocalWatchedHelper"]
+    exec(compile(ast.Module(body=cls, type_ignores=[]), "hostlocalmedia.py", "exec"), ns)
+    helper = ns["LocalWatchedHelper"]()
+    assert helper.isMarkingAllowed() and helper.getWatchedState("video:a") == "watched"
+    cfg.favourites_use_watched_flag.value = False
+    assert not helper.isMarkingAllowed()
+    cfg.favourites_use_watched_flag.value = True
+    cfg.local_watched.value = False
+    assert not helper.isMarkingAllowed() and helper.getWatchedState("video:a") == "none"
+    assert src.count("LocalWatchedHelper('localmedia')") == 2

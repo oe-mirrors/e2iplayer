@@ -17,11 +17,77 @@ from Plugins.Extensions.IPTVPlayer.components.iptvplayerinit import TranslateTXT
 ###################################################
 # FOREIGN import
 ###################################################
+import os
+import re
 import skin
-from enigma import eLabel, getDesktop
+from enigma import addFont, eLabel, getDesktop
 from Screens.MessageBox import MessageBox
 from Components.config import config, ConfigSelection, getConfigListEntry, configfile
 ###################################################
+
+
+class SubtitleFonts:
+    # The fonts for the subtitles: "Regular", the ones of the skin, the font files of the image and every other font
+    # Enigma2 has loaded. The value of a file is its path; only the chosen one is loaded (faceName), under its own name.
+    FONT_DIR = "/usr/share/fonts"
+    SYMBOLS = re.compile(r"icon|symbol|logo|awesome|glyph|dingbat|weather|meteo|emoji|lcd|tuxtxt|^(fallback|replacement|analog|time)$", re.I)
+    ROLES = re.compile(r"^[a-z0-9]+(_[a-z0-9]+)+$")  # names a skin gives its fonts by use: infobar_text, global_menu
+    loaded = set()  # for images without enigma.getFontFaces
+
+    @staticmethod
+    def getFaces():
+        # names of the fonts Enigma2 has loaded, None when the image cannot tell
+        try:
+            from enigma import getFontFaces  # not in every image
+            return set(getFontFaces())
+        except Exception:
+            return None
+
+    @classmethod
+    def getChoices(cls):
+        fonts = {}  # name in small letters: (value, name)
+        try:
+            for key in skin.fonts:
+                name = skin.fonts[key][0]
+                fonts.setdefault(name.lower(), (name, name))
+        except Exception:
+            printExc()
+        files = []
+        for path, _dirs, names in os.walk(cls.FONT_DIR):
+            for name in names:
+                title, ext = os.path.splitext(name)
+                if ext.lower() in (".ttf", ".otf", ".ttc") and not cls.SYMBOLS.search(title):
+                    files.append((os.path.join(path, name), title))
+        # a file before a font of the same name that a plugin has loaded: that one may be missing after a restart
+        for value, title in sorted(files):
+            fonts.setdefault(title.lower(), (value, title))
+        for name in sorted(cls.getFaces() or ()):
+            if not (name.startswith("E2iSub_") or cls.SYMBOLS.search(name) or cls.ROLES.match(name)):
+                fonts.setdefault(name.lower(), (name, name))
+        fonts.pop("regular", None)
+        choices = [("Regular", "Regular")] + [fonts[key] for key in sorted(fonts)]
+        return choices
+
+    @classmethod
+    def faceName(cls, value):
+        # the name for gFont / font="..."
+        if not value.startswith("/"):
+            return value
+        name = "E2iSub_" + re.sub(r"[^0-9A-Za-z]+", "_", value[len(cls.FONT_DIR) + 1:])
+        faces = cls.getFaces()
+        # never load it twice: Enigma2 frees the first one, which a label may still use
+        if name in (cls.loaded if faces is None else faces):
+            return name
+        try:
+            if os.path.isfile(value):
+                addFont(value, name, 100, 0)
+                cls.loaded.add(name)
+                faces = cls.getFaces()
+                if faces is None or name in faces:
+                    return name
+        except Exception:
+            printExc()
+        return "Regular"
 
 
 class ConfigExtMoviePlayerBase():
@@ -97,17 +163,7 @@ class ConfigExtMoviePlayerBase():
         config.plugins.iptvplayer.extplayer_policy2 = ConfigSelection(default=None, choices=options)
 
         # fill fonts option
-        options = [("Regular", "Regular")]
-        fonts = ["Regular"]
-        try:
-            for key in skin.fonts:
-                font = skin.fonts[key][0]
-                if font not in fonts:
-                    fonts.append(font)
-                    options.append((font, font))
-        except Exception:
-            printExc()
-        config.plugins.iptvplayer.extplayer_subtitle_font = ConfigSelection(default="Regular", choices=options)
+        config.plugins.iptvplayer.extplayer_subtitle_font = ConfigSelection(default="Regular", choices=SubtitleFonts.getChoices())
 
         # check if border is avaliable
         self.subtitle_border_avaliable = False
@@ -124,7 +180,7 @@ class ConfigExtMoviePlayerBase():
         settings = {}
         settings['auto_enable'] = config.plugins.iptvplayer.extplayer_subtitle_auto_enable.value
         settings['wrapping_enabled'] = config.plugins.iptvplayer.extplayer_subtitle_wrapping_enabled.value
-        settings['font'] = config.plugins.iptvplayer.extplayer_subtitle_font.value
+        settings['font'] = SubtitleFonts.faceName(config.plugins.iptvplayer.extplayer_subtitle_font.value)
         settings['font_size'] = config.plugins.iptvplayer.extplayer_subtitle_font_size.value
         settings['font_color'] = config.plugins.iptvplayer.extplayer_subtitle_font_color.value
         settings['background'] = config.plugins.iptvplayer.extplayer_subtitle_background.value

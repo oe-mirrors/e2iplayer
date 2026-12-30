@@ -1050,7 +1050,7 @@ def GetGstPlayerPath():
 
 def GetGstPlayer2Info():
     # the GSTPLAYER_EXTENDED line of the installed gstplayer2: "version" (10000 + n) and one key per feature of
-    # oe-mirrors/gstplayer2 ("start", "c_l", "seekms", "playbin3", "drmkey", "gsub", "xaudio"); an older gstplayer2
+    # oe-mirrors/gstplayer2 ("start", "c_l", "seekms", "playbin3", "drmkey", "gsub", "xaudio", "xlists"); an older gstplayer2
     # sends only the version, the 2017 gstplayer nothing. gstplayer2 stops with its usage at an option it does not
     # know: a feature option only when the player reports the key
     return _probePlayerInfo(GSTPLAYER2_PATH, 'GSTPLAYER_EXTENDED', _gstPlayer2Info)
