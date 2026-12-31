@@ -513,6 +513,30 @@ def test_images169_tmdb_season_stills_and_backdrop(mm):
     assert mm.getImage169("movie", "", "") == ""  # nothing to look up
 
 
+def test_images169_artwork_asks_imdb_last(mm, monkeypatch):
+    asked = []
+
+    def service(name, url):
+        def images(*args):
+            asked.append(name)
+            return {"url": url} if url else {}
+        return images
+    cinemeta = {"TMDb": service("TMDb", ""), "IMDb": service("IMDb", "https://imdb/scene.jpg"), "Cinemeta": service("Cinemeta", "https://bg/1.jpg")}
+    monkeypatch.setattr(mm, "_IMAGES169", cinemeta)
+    mm.cp.meta_imdb.value = mm.cp.meta_cinemeta.value = True
+    assert mm.getImage169("movie", imdbId="tt1") == "https://imdb/scene.jpg"
+    assert asked == ["TMDb", "IMDb"]
+    # its own cache entry, and IMDb after the services with real backdrops
+    del asked[:]
+    assert mm.getImage169("movie", imdbId="tt1", artwork=True) == "https://bg/1.jpg"
+    assert asked == ["TMDb", "Cinemeta"]
+    # still IMDb's photo when nobody else has a picture
+    del asked[:]
+    cinemeta["Cinemeta"] = service("Cinemeta", "")
+    assert mm.getImage169("movie", imdbId="tt2", artwork=True) == "https://imdb/scene.jpg"
+    assert asked == ["TMDb", "Cinemeta", "IMDb"]
+
+
 def test_images169_next_service_when_the_first_has_none(mm):
     mm.cp.meta_cinemeta.value = True
     _serve(mm, [

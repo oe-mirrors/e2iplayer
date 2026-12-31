@@ -774,14 +774,19 @@ class E2iPlayerWidget(Screen):
         # main Queue
         self.mainTimer = eTimer()
         self.mainTimer_conn = eConnectCallback(self.mainTimer.timeout, self.processProxyQueue)
-        # every 100ms Proxy Queue will be checked
+        # Proxy Queue: checked at once when a thread added something (wakeProxyQueue), else every 100ms
         self.mainTimer_interval = 100
         self.mainTimer.start(self.mainTimer_interval, True)
+        asynccall.gMainFunctionsQueueTab[0].setWakeFun(self.wakeProxyQueue)
 
         # delayed decode cover timer
         self.decodeCoverTimer = eTimer()
         self.decodeCoverTimer_conn = eConnectCallback(self.decodeCoverTimer.timeout, self.doStartCoverDecode)
-        self.decodeCoverTimer_interval = 100
+        # a held key does not decode the picture of every row it passes
+        self.decodeCoverTimer_interval = 40
+        # the row and direction the pictures of the next rows were last loaded for (_preloadCovers)
+        self.preloadIndex = -1
+        self.preloadStep = 1
         # a local (file://) picture the loader could not show: its red X is not in the IconMenager's failed list,
         # so updateCover() needs to know which item asked for it
         self.localCoverErrorIcon = None
@@ -1176,6 +1181,7 @@ class E2iPlayerWidget(Screen):
             printExc()
 
         try:
+            asynccall.gMainFunctionsQueueTab[0].setWakeFun(None)
             asynccall.gMainFunctionsQueueTab[0].setProcFun(None)
             asynccall.gMainFunctionsQueueTab[0].clearQueue()
         except Exception:
@@ -1213,6 +1219,7 @@ class E2iPlayerWidget(Screen):
 
     def _clearIconQueue(self):
         # a new list: the pictures of the one before are not waited for
+        self.preloadIndex = -1
         if self.iconMenager is not None:
             self.iconMenager.clearDQueue()
             self["list"].forgetPending()
@@ -1374,6 +1381,11 @@ class E2iPlayerWidget(Screen):
         except Exception:
             printExc()
         self.processProxyQueue()
+
+    def wakeProxyQueue(self):
+        # a stopped timer means processProxyQueue() is running or waits for the answer to a message: it goes on by itself
+        if self.mainTimer is not None and self.mainTimer.isActive():
+            self.mainTimer.start(0, True)
 
     def processProxyQueue(self):
         if None is not self.mainTimer:
@@ -2091,12 +2103,29 @@ class E2iPlayerWidget(Screen):
                         self.showCoverFailed(selItem.iconimage, iconPath)
                         return
                 else:
-                    self.decodeCoverTimer.start(self.decodeCoverTimer_interval, True)
+                    # just loaded for the selected row: nothing to wait for
+                    self.decodeCoverTimer.start(self.decodeCoverTimer_interval if ret is None else 0, True)
         self["cover"].hide()
 
     def doStartCoverDecode(self):
         if self.decodeCoverTimer:
             self.displayIcon(None, doDecodeCover=True)
+            self._preloadCovers()
+
+    PRELOAD_COVERS = 3
+
+    def _preloadCovers(self):
+        # the pictures of the next rows in the direction the user moves (the grid loads what it shows itself)
+        index = self.getSelIndex()
+        if self.iconMenager is None or self["list"].gridMode or index < 0:
+            return
+        if self.preloadIndex < 0:
+            self.preloadStep = 1
+        elif index != self.preloadIndex:
+            self.preloadStep = 1 if index > self.preloadIndex else -1
+        self.preloadIndex = index
+        rows = [index + self.preloadStep * num for num in range(1, self.PRELOAD_COVERS + 1)]
+        self.iconMenager.preload([self.currList[row].iconimage for row in rows if 0 <= row < len(self.currList) and self.currList[row].iconimage])
 
     def updateCover(self, retDict):
         # retDict - return dictionary  {Ident, Pixmap, FileName, Changed}
@@ -2119,9 +2148,6 @@ class E2iPlayerWidget(Screen):
                                                            and selItem.iconimage == self.localCoverErrorIcon):
                         # now we are sure that we have right icon
                         updateIcon = True
-                        self.decodeCoverTimer_interval = 100
-                    else:
-                        self.decodeCoverTimer_interval = 1000
             else:
                 updateIcon = True
             if updateIcon:
@@ -4118,7 +4144,7 @@ class E2iPlayerWidget(Screen):
                 # MENU -> "Description" in the player loads the INFO page's picture into the list's cover cache
                 gstAdditionalParams['article_download_dir'] = self.iconMenager.currDownloadDir if self.iconMenager else None
                 # the backdrop found by the item's INFO page or "Select link": the player shows it at once
-                gstAdditionalParams['backdrop_url'] = self.backdropHolder.known.get(self._backdropKey(), '')
+                gstAdditionalParams['backdrop_url'] = self.backdropHolder.knownUrl(self._backdropKey()) or ''
                 # the buffering screen gets the file name's title, it shows and plays this one
                 gstAdditionalParams['player_title'] = playerTitle
                 try:

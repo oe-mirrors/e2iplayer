@@ -102,12 +102,17 @@ class IconMenager:
     FAILED_RETRY = 60
     # seconds: pictures asked for within this time belong to the same paint of the list
     SAME_PAINT = 0.05
+    # pictures loaded at the same time: one slow picture does not hold up the others
+    WORKERS = 3
     HEADER = {'User-Agent': common.HOST, 'Accept': 'text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8', 'Accept-Encoding': 'gzip, deflate'}
 
     def __init__(self, updateFun=None, downloadNew=True):
         printDBG("IconMenager.__init__")
         self.DOWNLOADED_IMAGE_PATH_BASE = config.plugins.iptvplayer.CacheDir.value
-        self.cm = common()
+        # every worker thread has an own common (connection, answer of the last request) and lastError; the commons
+        # are kept for the next threads, so their connections stay open
+        self.local = threading.local()
+        self.freeCMs = []
 
         # download queue
         self.queueDQ = []
@@ -115,7 +120,16 @@ class IconMenager:
         self.insertDQ = 0
         self.lastAddDQ = 0
         self.lockDQ = threading.Lock()
-        self.workThread = None
+        self.numWorkers = 0
+        # being loaded right now
+        self.loadingDQ = set()
+        # pictures of the rows next to the selected one (preload): only when nothing on screen waits, and one thread
+        # stays free for the row selected next
+        self.queuePre = []
+        self.loadingPre = set()
+        # pictures that share a cookie file or ask the site first are loaded one after the other
+        self.lockShared = threading.Lock()
+        self.lockDir = threading.Lock()
 
         # already available
         self.queueAA = {}
@@ -128,9 +142,6 @@ class IconMenager:
         # url -> time.monotonic() of the failure (the box clock jumps at the NTP sync); the list shows a red X
         # for them, a new try after FAILED_RETRY seconds
         self.queueFailed = {}
-        # why the last download_img() failed; None when it was not the picture's fault (no space, no cache dir)
-        self.lastError = None
-
         # new icons dir for each run
         self.currDownloadDir = self.DOWNLOADED_IMAGE_PATH_BASE + '/' + GetNewIconsDirName()
         if not os_path.exists(self.currDownloadDir):
@@ -158,16 +169,36 @@ class IconMenager:
             AsyncMethod(RemoveAllDirsIconsFromPath)(self.DOWNLOADED_IMAGE_PATH_BASE)
         printDBG("IconMenager.__del__ end")
 
+    @property
+    def cm(self):
+        if getattr(self.local, 'cm', None) is None:
+            self.local.cm = common()
+        return self.local.cm
+
+    @property
+    def lastError(self):
+        # why the last download_img() of this thread failed; None when it was not the picture's fault (no space, no
+        # cache dir)
+        return getattr(self.local, 'lastError', None)
+
+    @lastError.setter
+    def lastError(self, reason):
+        self.local.lastError = reason
+
     def setUpdateCallBack(self, updateFun):
         self.updateFun = updateFun
 
-    def runWorkThread(self):
-        if self.workThread is None or not self.workThread.Thread.is_alive():
-            self.workThread = AsyncMethod(self.processDQ)()
+    def runWorkThreads(self):
+        # with lockDQ taken
+        preload = min(len(self.queuePre), max(0, self.WORKERS - 1 - len(self.loadingPre)))
+        while self.numWorkers < min(self.WORKERS, len(self.loadingDQ) + len(self.queueDQ) + preload):
+            AsyncMethod(self.processDQ)()
+            self.numWorkers += 1
 
     def clearDQueue(self):
         self.lockDQ.acquire()
         self.queueDQ = []
+        self.queuePre = []
         self.insertDQ = 0
         self.lockDQ.release()
 
@@ -178,6 +209,11 @@ class IconMenager:
                 self.insertDQ = 0
             self.lastAddDQ = now
             for url in addQueue:
+                if url in self.loadingDQ:
+                    # its answer (updateFun) is still to come
+                    continue
+                if url in self.queuePre:
+                    self.queuePre.remove(url)
                 if url in self.queueDQ:
                     pos = self.queueDQ.index(url)
                     if pos < self.insertDQ:
@@ -185,18 +221,27 @@ class IconMenager:
                     del self.queueDQ[pos]
                 self.queueDQ.insert(self.insertDQ, url)
                 self.insertDQ += 1
-            self.runWorkThread()
+            self.runWorkThreads()
+
+    def preload(self, urls):
+        # the pictures that will probably be asked for next, they replace the ones waiting from the last call. Not those
+        # that are loaded one after the other: the selected row would have to wait for them
+        with self.lockDQ:
+            self.queuePre = [url for url in urls if url.startswith('http') and not self._isSharedIcon(url) and url not in self.loadingDQ
+                             and url not in self.queueDQ and not self.isIconFailed(url) and not self.isItemInAAueue(url)]
+            self.runWorkThreads()
 
     def _ensureIconDir(self):
         # the folder of this run can be gone while it is used (cache cleaned, drive mounted again): made again, and
         # the pictures that were in it count as not loaded
-        if os_path.isdir(self.currDownloadDir):
-            return
-        printDBG('IconMenager: icon folder is gone, made again [%s]' % self.currDownloadDir)
-        self.clearAAueue()
-        mkdirs(self.currDownloadDir)
-        self.checkSpace = 0
-        self.downloadNew = True
+        with self.lockDir:
+            if os_path.isdir(self.currDownloadDir):
+                return
+            printDBG('IconMenager: icon folder is gone, made again [%s]' % self.currDownloadDir)
+            self.clearAAueue()
+            mkdirs(self.currDownloadDir)
+            self.checkSpace = 0
+            self.downloadNew = True
 
     ###############################################################
     #                                AA queue
@@ -321,58 +366,82 @@ class IconMenager:
         printDBG("getIconPathFromAAueue A file_path[%s]" % file_path)
         return file_path
 
+    def _nextFromDQueue(self):
+        # the next picture for this thread, None: nothing left, the thread ends
+        with self.lockDQ:
+            if self.queueDQ:
+                url = self.queueDQ.pop(0)
+                self.insertDQ = max(0, self.insertDQ - 1)
+                self.loadingDQ.add(url)
+                return url
+            if self.queuePre and len(self.loadingPre) < self.WORKERS - 1:
+                url = self.queuePre.pop(0)
+                self.loadingDQ.add(url)
+                self.loadingPre.add(url)
+                return url
+            self.numWorkers -= 1
+            self.freeCMs.append(self.cm)
+            return None
+
     def processDQ(self):
         printDBG("IconMenager.processDQ: Thread started")
         # a failed icon is logged ("icon failed"), it must not become the "Last Exception error" of a host message
         SetBackgroundThreadExc()
+        with self.lockDQ:
+            if self.freeCMs:
+                self.local.cm = self.freeCMs.pop()
 
-        while 1:
-            die = 0
-            url = ''
-
-            # getFirstFromDQueue
-            self.lockDQ.acquire()
-
-            if len(self.queueDQ):
-                url = self.queueDQ.pop(0)
-                self.insertDQ = max(0, self.insertDQ - 1)
-            else:
-                self.workThread = None
-                die = 1
-
-            self.lockDQ.release()
-
-            if die:
+        while True:
+            url = self._nextFromDQueue()
+            if url is None:
                 return
+            answer = False
+            try:
+                answer = self._loadIcon(url)
+            except Exception:
+                printExc()
+            with self.lockDQ:
+                self.loadingDQ.discard(url)
+                self.loadingPre.discard(url)
+            if answer and self.updateFun:
+                self.updateFun(url)
 
-            printDBG("IconMenager.processDQ url: [%s]" % IconLogName(url))
-            if url != '':
-                self._ensureIconDir()
-                isLocal = url.startswith('file://')
-                file = self._localIconFileName(url) if isLocal else md5(ensure_binary(url)).hexdigest() + '.jpg'
-                # check if this image is not already available in cache AA list
-                if self.isItemInAAueue(file, 1):
-                    # e.g. read from the disk after the list had asked for it: the list waits for the answer
-                    if self.updateFun:
-                        self.updateFun(url)
-                    continue
-                # a failed icon is asked for again on every move over its item - not every time a new download
-                if not self._retryFailedIcon(url):
-                    continue
-                if isLocal:
-                    self.prepareLocalIcon(url, file)
-                    continue
+    def _loadIcon(self, url):
+        # True: the picture is there or marked as failed, the list gets its answer
+        printDBG("IconMenager.processDQ url: [%s]" % IconLogName(url))
+        if url == '':
+            return False
+        self._ensureIconDir()
+        isLocal = url.startswith('file://')
+        file = self._localIconFileName(url) if isLocal else md5(ensure_binary(url)).hexdigest() + '.jpg'
+        # check if this image is not already available in cache AA list
+        if self.isItemInAAueue(file, 1):
+            # e.g. read from the disk after the list had asked for it: the list waits for the answer
+            return True
+        # a failed icon is asked for again on every move over its item - not every time a new download
+        if not self._retryFailedIcon(url):
+            return False
+        if isLocal:
+            return self.prepareLocalIcon(url, file)
 
-                self.lastError = None
-                if self.download_img(url, file):
-                    self._clearIconFailed(url)
-                    self.addItemToAAueue(self.currDownloadDir, file)
-                    if self.updateFun:
-                        self.updateFun(url)
-                elif self.lastError is not None:
-                    self.markIconFailed(url, self.lastError)
-                    if self.updateFun:
-                        self.updateFun(url)
+        self.lastError = None
+        if self._isSharedIcon(url):
+            with self.lockShared:
+                loaded = self.download_img(url, file)
+        else:
+            loaded = self.download_img(url, file)
+        if loaded:
+            self._clearIconFailed(url)
+            self.addItemToAAueue(self.currDownloadDir, file)
+        elif self.lastError is not None:
+            self.markIconFailed(url, self.lastError)
+        else:
+            return False
+        return True
+
+    @staticmethod
+    def _isSharedIcon(url):
+        return url.endswith(('|cf', 'need_resolve.jpeg')) or getattr(url, 'meta', {}).get('icon_resolver') is not None
 
     def _localIconFileName(self, url):
         # the converted copy of a local picture: named after path, size and time, a changed file gets a new copy
@@ -388,7 +457,7 @@ class IconMenager:
         # the user's own file is never changed. Anything else is shown straight from the file.
         localPath = url[7:]
         if not ImageFileNeedsPreparing(localPath) or not self.downloadNew or len(self.currDownloadDir) < 4:
-            return
+            return False
         copyPath = os_path.join(self.currDownloadDir, filename)
         PrepareImageFile(copyPath, localPath)
         if os_path.isfile(copyPath) and not ImageFileNeedsPreparing(copyPath):
@@ -401,8 +470,7 @@ class IconMenager:
                 pass
             self.markIconFailed(url, "local picture can not be converted (Pillow/ffmpeg without this format?), %s"
                                 % DescribeImageFile(localPath))
-        if self.updateFun:
-            self.updateFun(url)
+        return True
 
     def download_img(self, img_url, filename):
         # if at start there was NOT enough space on disk

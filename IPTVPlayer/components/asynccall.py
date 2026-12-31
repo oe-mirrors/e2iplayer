@@ -452,6 +452,11 @@ class CFunctionProxyQueue:
         self.QueueLock = threading.Lock()
         self.mainThreadName = threading.current_thread().name
         self.procFun = None
+        # wakes the main thread as soon as an item is added, see setWakeFun()
+        self.wakeFun = None
+        self.wakePump = None
+        self.wakePump_conn = None
+        self.wakeSent = False
 
         # this flag will be checked with mutex taken
         # to less lock check
@@ -469,6 +474,30 @@ class CFunctionProxyQueue:
         # field self.procFun is accessed only from main thread
         self.procFun = fun
         return True
+
+    def setWakeFun(self, fun):
+        # fun is called in the main thread soon after a worker thread added an item, so the owner of the queue does not
+        # have to wait for its next poll (None: nobody waits). Without the message pump the poll alone does the work.
+        # The pump stays for the life of the queue: a worker thread may be sending while a screen closes.
+        if self.mainThreadName != threading.current_thread().name:
+            raise AssertionError("CFunctionProxyQueue.setWakeFun can only be called from the main thread")
+        self.wakeFun = fun
+        if fun is None or self.wakePump is not None:
+            return
+        try:
+            from enigma import ePythonMessagePump
+            from Plugins.Extensions.IPTVPlayer.tools.iptvtools import eConnectCallback
+            pump = ePythonMessagePump()
+            self.wakePump_conn = eConnectCallback(pump.recv_msg, self._wakeReceived)
+            self.wakePump = pump
+        except Exception:
+            printExc()
+
+    def _wakeReceived(self, msg=None):
+        with self.QueueLock:
+            self.wakeSent = False
+        if self.wakeFun is not None:
+            self.wakeFun()
 
     def isQueueEmpty(self):
         try:
@@ -497,7 +526,13 @@ class CFunctionProxyQueue:
         self.QueueLock.acquire()
         self.Queue.append(item)
         self.QueueEmpty = False
+        # one message until it was received: a main thread that is busy does not find a pipe full of them
+        wake = self.wakePump is not None and self.wakeFun is not None and not self.wakeSent
+        if wake:
+            self.wakeSent = True
         self.QueueLock.release()
+        if wake:
+            self.wakePump.send(0)
 
     def addToQueue(self, funName, retValue):
         printDBG("addToQueue")

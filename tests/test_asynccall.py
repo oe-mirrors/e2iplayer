@@ -388,3 +388,60 @@ def test_download_markers_come_from_a_thread(mods):
     screen._updateRowMarkers()
     mods.queue.processQueue()
     assert rows[0].downloadState == '' and drawn == [1]
+
+
+class _Pump(object):
+    # enigma.ePythonMessagePump: send() from any thread, the main loop calls recv_msg later
+    def __init__(self):
+        self.recv_msg = self
+        self.sent = []
+
+    def send(self, msg):
+        self.sent.append(msg)
+
+
+@pytest.fixture
+def pump(mods):
+    enigma = types.ModuleType("enigma")
+    enigma.ePythonMessagePump = _Pump
+    sys.modules["enigma"] = enigma
+    sys.modules[BASE + ".tools.iptvtools"].eConnectCallback = lambda signal, fnc: fnc
+    return mods
+
+
+def test_queue_wakes_the_main_thread_once_per_round(pump):
+    woken = []
+    pump.queue.addToQueue('early', [None, 0])   # nobody waits yet
+    pump.queue.setWakeFun(lambda: woken.append(1))
+    threads = [threading.Thread(target=pump.queue.addToQueue, args=('x', [None, num])) for num in range(20)]
+    for thread in threads:
+        thread.start()
+    for thread in threads:
+        thread.join()
+    assert pump.queue.wakePump.sent == [0] and not woken
+    pump.queue.wakePump_conn(0)
+    assert woken == [1]
+    pump.queue.addToQueue('x', [None, 1])
+    assert pump.queue.wakePump.sent == [0, 0]
+
+
+def test_closed_screen_is_not_woken(pump):
+    woken = []
+    pump.queue.setWakeFun(lambda: woken.append(1))
+    first = pump.queue.wakePump
+    pump.queue.addToQueue('x', [None, 1])
+    pump.queue.setWakeFun(None)
+    pump.queue.wakePump_conn(0)   # sent before the screen closed
+    pump.queue.addToQueue('x', [None, 2])
+    assert not woken and first.sent == [0]
+    # opened again: the same pump
+    pump.queue.setWakeFun(lambda: woken.append(1))
+    pump.queue.addToQueue('x', [None, 3])
+    assert pump.queue.wakePump is first and first.sent == [0, 0]
+
+
+def test_queue_works_without_message_pump(mods):
+    sys.modules["enigma"] = types.ModuleType("enigma")
+    mods.queue.setWakeFun(lambda: None)
+    mods.queue.addToQueue('x', [None, 1])
+    assert mods.queue.wakePump is None and mods.queue.peekClientFunName() == 'x'

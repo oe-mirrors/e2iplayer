@@ -1192,6 +1192,22 @@ def test_panel_picture_does_not_stop_the_gui(panelModule, monkeypatch):
     assert not os.path.exists(panelModule.PANEL_PICTURE % 'info')
 
 
+def test_only_online_leaves_the_hosts_poster_out(panelModule, monkeypatch, tmp_path):
+    owner = _BackdropOwner()
+    panel = _techPanel(panelModule, owner)
+    panel.coverPath = 'poster.jpg'
+    monkeypatch.setattr(panel, '_hasCover', lambda: True)
+    setting = types.SimpleNamespace(value='online')
+    monkeypatch.setattr(panelModule.config.plugins.iptvplayer, 'backdrop', setting, raising=False)
+    owner.backdrop = ''
+    assert panel._panelSources() == ('', 'poster.jpg')
+    setting.value = 'only_online'
+    assert panel._panelSources() == ('', '')
+    # the picture found online is still used
+    owner.backdrop = str(tmp_path / 'backdrop.jpg')
+    assert panel._panelSources() == (owner.backdrop, '')
+
+
 @needsPil
 def test_dark_setting_and_no_pil(panelModule, monkeypatch, tmp_path):
     monkeypatch.setattr(panelModule, 'LoadPixmap', lambda path, cached=True: 'pixmap')
