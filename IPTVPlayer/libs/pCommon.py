@@ -288,6 +288,10 @@ def UngzipFile(file_path):
     return True
 
 
+# one ffmpeg at a time for the pictures: several threads load the covers (IconMenager)
+_ffmpegPictureLock = threading.Lock()
+
+
 def PrepareImageFile(file_path, source_path=None):
     # in place: undo the gzip encoding, then WebP/AVIF -> JPEG like the list icons (IconMenager).
     # source_path: work on file_path as a copy of it - for the user's own pictures, which must stay untouched.
@@ -1423,7 +1427,8 @@ class common:
                     self.cmd = iptv_system(command)
                 else:
                     # download thread (icons): wait, so the picture is converted before it is shown
-                    iptv_execute()(command)
+                    with _ffmpegPictureLock:
+                        iptv_execute()(command)
         else:
             printDBG("PCommon.convertWebp file not exists %s" % file_path)
 

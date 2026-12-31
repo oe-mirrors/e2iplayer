@@ -74,14 +74,14 @@ def test_online_only_by_the_imdb_id_of_the_info_pages_title(backdrop):
     backdrop.moviemeta.queries['a'] = {'type': 'movie', 'title': 'Forgotten Island', 'year': '2026'}
     backdrop.moviemeta.found[('movie', 'Forgotten Island', '2026')] = {'info': {'year': '2026'}, 'imdb_id': 'tt36583977'}
     assert backdrop.backdropUrl({'url': 'a'}, []) == 'https://img/backdrop.jpg'
-    assert backdrop.calls[-1] == ('movie', '', '', '', '', 'tt36583977', 1280)
+    assert backdrop.calls[-1] == ('movie', '', '', '', '', 'tt36583977', 1280, True)
     # the INFO page asked by IMDb id
     backdrop.moviemeta.queries['b'] = {'type': 'tv', 'title': '', 'year': '', 'imdb': 'tt123'}
     backdrop.backdropUrl({'url': 'b'}, [])
-    assert backdrop.calls[-1] == ('tv', '', '', '', '', 'tt123', 1280)
+    assert backdrop.calls[-1] == ('tv', '', '', '', '', 'tt123', 1280, True)
     # the host's own IMDb id of the item
     backdrop.backdropUrl({'url': 'c', 'meta_type': 'movie', 'meta_imdb': 'tt0113277'}, [])
-    assert backdrop.calls[-1] == ('movie', '', '', '', '', 'tt0113277', 1280)
+    assert backdrop.calls[-1] == ('movie', '', '', '', '', 'tt0113277', 1280, True)
 
 
 @pytest.mark.parametrize("query,found", [
@@ -169,3 +169,34 @@ def test_only_online_looks_up_an_item_without_an_info_query(backdrop):
     # the other settings ask nothing on their own
     backdrop.setting.value = 'online'
     assert backdrop.backdropUrl(dict(item, backdrop=''), []) == ''
+
+
+def test_a_remembered_picture_belongs_to_the_setting(backdrop):
+    holder = backdrop.BackdropHolder(None)
+    assert holder.knownUrl('item') is None
+    holder.remember('item', 'https://host/item.jpg')
+    assert holder.knownUrl('item') == 'https://host/item.jpg'
+    # changed in the settings while E2iPlayer is open: asked again, not the host's picture
+    backdrop.setting.value = 'only_online'
+    assert holder.knownUrl('item') is None
+    holder.remember('item', '')
+    assert holder.knownUrl('item') == ''
+    backdrop.setting.value = 'online'
+    assert holder.knownUrl('item') == 'https://host/item.jpg'
+
+
+def test_the_lcd_picture_follows_only_online(backdrop):
+    iptv = backdrop.config.plugins.iptvplayer
+    iptv.meta_images_169, iptv.lcd_cover = types.SimpleNamespace(value=True), types.SimpleNamespace(value=True)
+    item = {'url': 'a', 'backdrop': 'https://host/item.jpg', 'meta_type': 'movie', 'meta_title': 'Gladiator', 'meta_year': '2000'}
+    backdrop.moviemeta.found[('movie', 'Gladiator', '2000')] = {'imdb_id': 'tt0172495', 'info': {'year': '2000'}}
+    for mode in ('off', 'host', 'online'):
+        backdrop.setting.value = mode
+        assert backdrop.image169Url(item, []) == 'https://host/item.jpg'
+    backdrop.setting.value = 'only_online'
+    assert backdrop.image169Url(item, [{'backdrop': 'https://host/info.jpg'}]) == 'https://img/backdrop.jpg'
+    assert backdrop.calls[-1] == ('movie', '', '', '', '', 'tt0172495', 1280, True)
+    # nothing sure online: the poster stays
+    assert backdrop.image169Url(dict(item, meta_year=''), []) == ''
+    iptv.meta_images_169.value = False
+    assert backdrop.image169Url(item, []) == ''

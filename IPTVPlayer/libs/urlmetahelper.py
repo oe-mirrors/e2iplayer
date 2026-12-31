@@ -276,9 +276,10 @@ def lookupSidecarMeta(query, siteTxt="", siteImg=""):
             meta["info"] = info
         img = meta.get("poster") or siteImg
         if isImages169() and not query.get("keep_img"):
-            # a 16:9 picture where a service has one (else the poster as before); keep_img: the host's own picture stays
+            # a 16:9 picture where a service has one (else the poster as before), the same as on the player's LCD
+            # (iptvbackdrop.image169Url); keep_img: the host's own picture stays
             img169 = getImage169(query.get("type", ""), query.get("title", ""), query.get("year", ""), query.get("season", ""),
-                                 query.get("episode", ""), query.get("imdb", ""))
+                                 query.get("episode", ""), query.get("imdb", ""), artwork=True)
             img = img169 or img
         elif query.get("keep_img") and siteImg:
             img = siteImg

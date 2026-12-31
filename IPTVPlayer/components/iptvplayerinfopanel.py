@@ -918,6 +918,14 @@ def infoPanelBackground():
         return 'picture'
 
 
+def isHostPictureAllowed():
+    # False with the backdrop setting "Only online": the host's poster is no background then either
+    try:
+        return config.plugins.iptvplayer.backdrop.value != 'only_online'
+    except Exception:
+        return True
+
+
 def roundedMask(width, height, radius):
     # 'L' mask, 255 inside, its four corners cut round with a smooth edge (drawn four times larger, then scaled down)
     from PIL import Image, ImageDraw
@@ -1261,7 +1269,8 @@ class PlayerInfoPanel(object):
         except Exception:
             printExc()
             backdrop = ''
-        return backdrop or '', '' if backdrop or not self._hasCover() else self.coverPath
+        poster = self.coverPath if not backdrop and self._hasCover() and isHostPictureAllowed() else ''
+        return backdrop or '', poster
 
     def _paintFrame(self, kind, x, y, width, height):
         # the rounded picture of panel kind ('info', 'tech') in real pixels: made in a worker thread (slow on a

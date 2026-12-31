@@ -71,7 +71,7 @@ def backdropUrl(cItem, hostItems=None):
             return ''
         from Plugins.Extensions.IPTVPlayer.libs.moviemeta import getImage169
         # the title's backdrop by its IMDb id only (no search by title), not the still of an episode
-        return getImage169(mediaType, '', '', '', '', imdbId, 1280) or ''
+        return getImage169(mediaType, '', '', '', '', imdbId, 1280, True) or ''
     except Exception:
         printExc()
         return ''
@@ -89,21 +89,23 @@ def lcdImage169Wanted():
 def image169Url(cItem, hostItems=None):
     # blocking (network, like backdropUrl): the url of the title's 16:9 picture for the player's LCD, '' for none.
     # The host's own backdrop, else the picture of the metadata services for the IMDb id the INFO page found - only
-    # with lcdImage169Wanted(), independent of the backdrop setting
+    # with lcdImage169Wanted(), also when the backdrop setting is off; its "Only online" leaves out the host's here too
     if not lcdImage169Wanted():
         return ''
-    for item in list(hostItems or []) + [cItem]:
-        url = _hostBackdrop(item)
-        if url:
-            return url
+    onlyOnline = backdropMode() == 'only_online'
+    if not onlyOnline:
+        for item in list(hostItems or []) + [cItem]:
+            url = _hostBackdrop(item)
+            if url:
+                return url
     if not isinstance(cItem, dict):
         return ''
     try:
-        mediaType, imdbId = matchedTitle(cItem)
+        mediaType, imdbId = matchedTitle(cItem, onlyOnline)
         if mediaType not in ('movie', 'tv') or not imdbId:
             return ''
         from Plugins.Extensions.IPTVPlayer.libs.moviemeta import getImage169
-        return getImage169(mediaType, '', '', '', '', imdbId, 1280) or ''
+        return getImage169(mediaType, '', '', '', '', imdbId, 1280, True) or ''
     except Exception:
         printExc()
         return ''
@@ -377,7 +379,8 @@ class BackdropHolder(object):
         self.article = None
         self.timer = None
         self.timer_conn = None
-        # the url found for a list item by its INFO page: {item key: url}
+        # the url found for a list item by its INFO page: {(backdrop setting, item key): url} - another setting
+        # may give another picture
         self.known = {}
 
     def open(self):
@@ -398,17 +401,22 @@ class BackdropHolder(object):
     def remember(self, key, url):
         # url '' = the INFO page has no backdrop: the host is not asked again for this item
         if key:
-            self.known[key] = url
+            self.known[(backdropMode(), key)] = url
             while len(self.known) > 200:
                 del self.known[next(iter(self.known))]
+
+    def knownUrl(self, key):
+        # the url remembered for the item with the present setting, '' = no backdrop, None = not asked yet
+        return self.known.get((backdropMode(), key))
 
     def loadFromArticle(self, key, startRequest):
         # the url of the item's INFO page: known already, else startRequest(callback) asks the host for it in a
         # worker thread (callback(RetHost) comes from that thread, a timer takes it over)
         if self.dialog is None:
             return
-        if key in self.known:
-            self.load(self.known[key])
+        url = self.knownUrl(key)
+        if url is not None:
+            self.load(url)
             return
         from enigma import eTimer
         from Plugins.Extensions.IPTVPlayer.tools.iptvtools import eConnectCallback

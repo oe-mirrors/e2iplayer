@@ -93,6 +93,7 @@ def icons(tmp_path):
 @pytest.fixture
 def manager(icons):
     manager = icons.IconMenager()
+    manager.WORKERS = 1   # the order of the queue; the tests of several threads set it themselves
     manager.loaded = []
     manager.answers = []
     manager.gate = threading.Event()
@@ -179,7 +180,7 @@ def test_removed_icon_of_an_older_run_is_loaded_again(manager, icons, tmp_path):
 ###################################################
 # the main screen
 ###################################################
-METHODS = ("displayIcon", "getCoverPath", "getCoverPathOfUrl", "_setupIconMenager", "_dropIconMenager", "_clearIconQueue")
+METHODS = ("displayIcon", "getCoverPath", "getCoverPathOfUrl", "_setupIconMenager", "_dropIconMenager", "_clearIconQueue", "_preloadCovers")
 
 
 class _List(object):
@@ -347,3 +348,114 @@ def test_waiting_picture_that_can_not_be_decoded(cover):
     assert cover.decodeCover(cover.path('a.jpg'), results.append, 'cover') is True
     cover.decodeCallBack()
     assert results[-1]['Pixmap'] == 'pixmap of a.jpg'
+
+
+def test_slow_picture_does_not_hold_up_the_others(manager):
+    manager.WORKERS = 3
+    slow = threading.Event()
+    load = manager.download_img
+
+    def download_img(url, filename):
+        if url == 'slow':
+            slow.wait(5)
+        return load(url, filename)
+    manager.download_img = download_img
+    _ask(manager, ['slow', 'a1', 'a2', 'a3', 'broken'])
+    assert _waitFor(lambda: sorted(manager.answers) == ['a1', 'a2', 'a3', 'broken'])
+    # asked for again while it is loaded: no second download, one answer
+    _ask(manager, ['slow'])
+    slow.set()
+    assert _waitFor(lambda: 'slow' in manager.answers and manager.numWorkers == 0)
+    assert manager.loaded.count('slow') == 1 and manager.answers.count('slow') == 1
+    assert manager.isIconFailed('broken') and not manager.isIconFailed('a1')
+    assert not manager.loadingDQ and not manager.queueDQ
+
+
+def test_threads_never_exceed_the_limit_and_keep_their_connections(manager):
+    manager.WORKERS = 3
+    lock, now, most, commons = threading.Lock(), [0], [0], set()
+
+    def download_img(url, filename):
+        with lock:
+            now[0] += 1
+            most[0] = max(most[0], now[0])
+            commons.add(manager.cm)
+        time.sleep(0.01)
+        with lock:
+            now[0] -= 1
+        return True
+    manager.download_img = download_img
+    for part in range(3):
+        _ask(manager, ['%d-%d' % (part, num) for num in range(12)])
+        assert _waitFor(lambda: len(manager.answers) == 12 * (part + 1) and manager.numWorkers == 0)
+    assert most[0] == 3 and len(commons) == 3 and len(manager.freeCMs) == 3
+
+
+def test_pictures_with_a_shared_cookie_file_one_after_the_other(manager):
+    manager.WORKERS = 3
+    lock, now, most = threading.Lock(), [0], [0]
+
+    def download_img(url, filename):
+        with lock:
+            now[0] += 1
+            most[0] = max(most[0], now[0])
+        time.sleep(0.01)
+        with lock:
+            now[0] -= 1
+        return True
+    manager.download_img = download_img
+    _ask(manager, ['http://x/%d.jpg|cf' % num for num in range(6)])
+    assert _waitFor(lambda: len(manager.answers) == 6)
+    assert most[0] == 1
+
+
+def test_preload_keeps_a_thread_free_for_the_selected_row(manager):
+    manager.WORKERS = 3
+    manager.gate.clear()
+    manager.preload(['http://x/%d' % num for num in range(1, 5)])
+    assert _waitFor(lambda: len(manager.loaded) == 2)
+    # the user moves on: the picture being preloaded is not loaded twice, the others make room
+    _ask(manager, ['http://x/1'])
+    _ask(manager, ['http://x/4'])
+    assert _waitFor(lambda: len(manager.loaded) == 3) and manager.loaded[2] == 'http://x/4'
+    manager.preload(['http://x/5', 'http://x/4', 'http://x/1'])
+    assert manager.queuePre == ['http://x/5']
+    manager.gate.set()
+    assert _waitFor(lambda: len(manager.answers) == 4 and manager.numWorkers == 0)
+    assert sorted(manager.loaded) == ['http://x/1', 'http://x/2', 'http://x/4', 'http://x/5']
+    assert not manager.loadingPre and not manager.loadingDQ
+    # there already, failed, loaded one after the other or local: nothing to do
+    manager.markIconFailed('http://x/6', 'HTTP 404')
+    manager.preload(['http://x/1', 'http://x/6', 'http://x/7|cf', 'file:///x.jpg'])
+    assert manager.queuePre == []
+
+
+def test_new_list_drops_the_preload(manager):
+    manager.WORKERS = 3
+    manager.gate.clear()
+    manager.preload(['http://x/%d' % num for num in range(5)])
+    assert _waitFor(lambda: len(manager.loaded) == 2)
+    manager.clearDQueue()
+    manager.gate.set()
+    assert _waitFor(lambda: manager.numWorkers == 0)
+    assert len(manager.loaded) == 2
+
+
+def test_preload_follows_the_direction(icons, manager):
+    screen = _screen(icons, manager)
+    screen.preloadStep, screen.preloadIndex, screen.PRELOAD_COVERS = 1, -1, 3
+    screen.currList = [types.SimpleNamespace(iconimage='' if num == 2 else 'http://x/%d' % num) for num in range(12)]
+    asked = []
+    manager.preload = lambda urls: asked.append([url.rsplit('/', 1)[1] for url in urls])
+    for screen.index in (0, 6, 6, 5, 11):
+        screen.getSelIndex = lambda: screen.index
+        screen._preloadCovers()
+    assert asked == [['1', '3'], ['7', '8', '9'], ['7', '8', '9'], ['4', '3'], []]
+    # another list: forwards again
+    screen._clearIconQueue()
+    screen.index = 4
+    screen._preloadCovers()
+    assert asked[-1] == ['5', '6', '7']
+    screen["list"].gridMode = True
+    screen._preloadCovers()
+    assert len(asked) == 6

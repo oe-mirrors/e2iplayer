@@ -68,7 +68,7 @@ def env():
     _stubModule("Plugins.Extensions.IPTVPlayer.libs.moviemeta", getMeta=getMeta, getMetaByImdbId=getMetaByImdbId,
                 LATIN_ONLY=("IMDb", "Cinemeta", "OMDb"), isLatinTitle=isLatinTitle,
                 getInfoQuery=lambda cItem: infoQueries.get(cItem.get("url")),
-                isImages169=lambda: images169["on"], getImage169=lambda *a, **k: images169["calls"].append(a) or images169["url"])
+                isImages169=lambda: images169["on"], getImage169=lambda *a, **k: images169["calls"].append(a + (k.get("artwork"),)) or images169["url"])
     labels = {"imdb_rating": "IMDb Rating:", "genres": "Genres:", "duration": "Duration:", "directors": "Directors:", "cast": "Cast:"}
     _stubModule("Plugins.Extensions.IPTVPlayer.components.ihost", ArticleContent=types.SimpleNamespace(RICH_DESC_LABELS=labels))
     _stubModule("Plugins.Extensions.IPTVPlayer.components.iptvplayerinit", TranslateTXT=lambda text: text)
@@ -197,7 +197,7 @@ def test_16_9_picture_replaces_the_poster_when_switched_on(env):
     assert env.umh.lookupSidecarMeta(query, "s", "https://img/site.jpg")[1] == "https://img/poster.jpg"  # off: as before
     env.images169["on"] = True
     assert env.umh.lookupSidecarMeta(query, "s", "https://img/site.jpg")[1] == "https://img/still.jpg"
-    assert env.images169["calls"][-1] == ("tv", "The Wolf and the Lamb", "2026", "1", "3", "tt1234567")
+    assert env.images169["calls"][-1] == ("tv", "The Wolf and the Lamb", "2026", "1", "3", "tt1234567", True)
     # keep_img: the host's own picture stays; no 16:9 picture from any service: the poster
     assert env.umh.lookupSidecarMeta(dict(query, keep_img=True), "s", "https://img/site.jpg")[1] == "https://img/site.jpg"
     env.images169["url"] = ""

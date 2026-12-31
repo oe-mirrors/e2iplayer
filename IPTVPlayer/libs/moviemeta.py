@@ -898,7 +898,7 @@ def _cinemetaImages169(provider, mediaType, title, year, imdbId, season, width):
 _IMAGES169 = {"TMDb": _tmdbImages169, "IMDb": _imdbImages169, "TVmaze": _tvmazeImages169, "Cinemeta": _cinemetaImages169}
 
 
-def _images169(mediaType, title, year, imdbId, season, width, episodes=None):
+def _images169(mediaType, title, year, imdbId, season, width, episodes=None, artwork=False):
     # {"url": picture} (the title's) or {"episodes": {"number": picture}} of a season ("" = the title's); {} when
     # no service has one. Cached like the details
     title = (title or "").strip()
@@ -911,6 +911,9 @@ def _images169(mediaType, title, year, imdbId, season, width, episodes=None):
     if season != "" and mediaType != "tv":
         return {}
     providers = [p for p in _getProviders(mediaType) if p.NAME in _IMAGES169]
+    if artwork:
+        # IMDb only has photos of scenes and events: asked after the services with a real backdrop (stable sort)
+        providers.sort(key=lambda p: p.NAME == "IMDb")
     if not providers:
         return {}
     what = "|".join(("169", mediaType, _cleanTitle(title), year, imdbId, season, str(width)))
@@ -944,12 +947,13 @@ def getSeasonImages169(title, year="", season="", imdbId="", width=300, episodes
     return {int(k): v for k, v in (result.get("episodes") or {}).items()}
 
 
-def getImage169(mediaType, title="", year="", season="", episode="", imdbId="", width=1280):
+def getImage169(mediaType, title="", year="", season="", episode="", imdbId="", width=1280, artwork=False):
     # one 16:9 picture: the still of season / episode when both are given, else the title's backdrop. "" when no
-    # service has one - the caller keeps its own picture then.
+    # service has one - the caller keeps its own picture then. artwork: a drawn backdrop rather than a photo of IMDb
+    # (Cinemeta's is 1920 wide and may be a WebP: only for callers that convert the picture)
     if mediaType == "tv" and str(season or "").strip().isdigit() and str(episode or "").strip().isdigit():
         return getSeasonImages169(title, year, season, imdbId, width, [episode]).get(int(episode), "")
-    return _images169(mediaType, title, year, imdbId, "", width).get("url", "")
+    return _images169(mediaType, title, year, imdbId, "", width, artwork=artwork).get("url", "")
 
 
 # The lookup that answered on an item's INFO screen: CHostBase.getArticleContent (components/ihost.py) names the
