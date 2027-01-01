@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-LAST_MODIFIED = "29.12.2026"
+LAST_MODIFIED = "01.01.2027"
 ###################################################
 from Plugins.Extensions.IPTVPlayer.components.ihost import IHost, CDisplayListItem, RetHost, CUrlItem, CBaseHostClass, ArticleContent
 from Plugins.Extensions.IPTVPlayer.libs import ph
@@ -11,14 +11,18 @@ from Plugins.Extensions.IPTVPlayer.components.iptvconfigmenu import IsSidecarEna
 from Plugins.Extensions.IPTVPlayer.libs.pCommon import common
 from Plugins.Extensions.IPTVPlayer.tools.iptvfilehost import IPTVFileHost
 from Plugins.Extensions.IPTVPlayer.tools.iptvwatchedhelper import IPTVWatchedHelper
-from Plugins.Extensions.IPTVPlayer.components.iptvplayerinit import TranslateTXT as _, GetIPTVNotify, SetIPTVPlayerLastHostError
+from Plugins.Extensions.IPTVPlayer.components.iptvplayerinit import TranslateTXT as _, GetIPTVNotify, GetIPTVPlayerLastHostError, SetIPTVPlayerLastHostError
 from Plugins.Extensions.IPTVPlayer.components.configsecret import ConfigSecret
 from Plugins.Extensions.IPTVPlayer.components.iptvchoicebox import IPTVChoiceBoxItem, IPTVChoiceBoxWidget
 from Plugins.Extensions.IPTVPlayer.libs.youtube_dl.utils import clean_html
 from Plugins.Extensions.IPTVPlayer.p2p3.UrlParse import urljoin
-from Plugins.Extensions.IPTVPlayer.p2p3.manipulateStrings import ensure_str, ensure_str_deep
+from Plugins.Extensions.IPTVPlayer.p2p3.manipulateStrings import ensure_binary, ensure_str, ensure_str_deep
 from Plugins.Extensions.IPTVPlayer.libs.xxxparser import XXXParser, decodeHtml, decodeUrl, startQualityOffers, stopQualityOffers, qualityChoices, browserHeader
 from Plugins.Extensions.IPTVPlayer.libs import xxxparser as xxxparserModule
+try:
+	from Plugins.Extensions.IPTVPlayer.libs import hostererrors
+except ImportError:  # E2iPlayer builds without it: only the status of the last request is named
+	hostererrors = None
 from Plugins.Extensions.IPTVPlayer.components.e2ivkselector import GetVirtualKeyboard
 try:
 	from Plugins.Extensions.IPTVPlayer.components.e2ivkselector import GetNumericKeyboard
@@ -998,8 +1002,8 @@ MOVIE_NETWORK = {
 	'PORNDISH': {'url': 'https://www.porndish.com', 'region': ('id="primary"', 'g1-prefooter'),
 		'sorts': (('Latest', '/'), ('Hot', '/hot/'), ('Popular', '/popular/'), ('Trending', '/trending/')),
 		'categories': ('/', r'''<li[^>]+menu-item-object-category[^>]*><a href="(https://www\.porndish\.com/(?![^"]*(?:leaks|innocenthigh))[^"]+)">([^<]+)</a>''')},
-	# XtremeStream player, see _playMirror
-	'PERVERZIJA': {'url': 'https://tube.perverzija.com', 'region': ('<section class="video-listing">', 'class="nextpostslink"'), 'item': r'<div id="post-[0-9]+" class="(?:blog-item )?video-item',
+	# XtremeStream player, see _playMirror (01.2027: HTTP 403 for everything but a browser's TLS fingerprint)
+	'PERVERZIJA': {'url': 'https://tube.perverzija.com', 'impersonate': True, 'region': ('<section class="video-listing">', 'class="nextpostslink"'), 'item': r'<div id="post-[0-9]+" class="(?:blog-item )?video-item',
 		'sorts': (('Latest', '/'), ('Most viewed', '/?orderby=view'), ('Most liked', '/?orderby=like')),
 		'categories': ('/', r'''<li[^>]*menu-item[^>]*><a[^>]*href="(https://tube\.perverzija\.com/(?:studio|tag)/[^"]+)"[^>]*>([^<]+)''')},
 	# own file from admin-ajax.php, see _pageMirrors
@@ -1429,7 +1433,8 @@ SEARCH_URL = {
 	'PORNOKLINGE': ('https://www.pornoklinge.com/suche/?k={q}', '+'),
 	'PORNOLEON': ('https://www.pornoleon.com/suche/?k={q}', '+'),
 	'pornone': ('https://pornone.com/search?q={q}', '+'),
-	'PORNOREINO': ('https://en.pornoreino.com/search-porn/{q}/', '-'),
+	# (without the slash at the end: with it Cloudflare asks for a browser check, 01.2027)
+	'PORNOREINO': ('https://en.pornoreino.com/search-porn/{q}', '-'),
 	'PORNORUSSIA': ('https://pornorussia.mobi/s.php?poisk={q}', '+'),
 	'pornoxo': ('https://www.pornoxo.com/search/?q={q}', '+'),  # the site's search since 09.2026 (/search/<q>/ is a 404)
 	'PORNPAPA': ('https://www.pornpapa.com/search/{q}/', '-'),
@@ -1676,6 +1681,7 @@ SEARCH_WORKERS = 8
 # seconds a request of a searched site may wait for a connection / stall: without a timeout of its own pCommon leaves
 # curl's 300 s connect timeout, and one dead site held the whole search
 SEARCH_TIMEOUT = 15
+PAGE_TIMEOUT = 30  # seconds without data, for a page of one site
 # seconds the site self-test gives one site: a site that does not answer (no list in time) held the whole run for minutes,
 # its requests then fail at once and the site is reported as "Time limit" (the requests of the self-test have
 # SEARCH_TIMEOUT when they set none)
@@ -3400,6 +3406,7 @@ class IPTVHost(IHost):
 		self.prevIndex = []
 		self.currList = []
 		self.prevList = []
+		self.lastCall = None  # the call that made the current list, for getCurrentList()
 		self.watchedHelper = IPTVWatchedHelper('xxx')
 		printDBG("init end")
 
@@ -3625,12 +3632,16 @@ class IPTVHost(IHost):
 				printExc()
 			printDBG("getListForItem end (search history editor)")
 			return RetHost(RetHost.OK, value=self.currList)
+		self.lastCall = (self.getListForItem, (Index, refresh, selItem), self.host.SEARCH_proc, self.host.MAIN_URL)
 		self.prevIndex.append(Index)
 		self.prevList.append(self.currList)
 		self.host.searchPartial = None  # a search that ended with an error before shows nothing on a later EXIT
 		self.currList = self.markWatchedRows(self.host.getListForItem(Index, refresh, selItem), rebuild=False)
 		printDBG("getListForItem end")
-		return RetHost(RetHost.OK, value=self.currList)
+		return self.listResult()
+
+	def listResult(self):
+		return RetHost(RetHost.OK, value=self.currList, message='' if self.currList else self.host.listMessage)
 
 	def getPrevList(self, refresh=0):
 		printDBG("getPrevList begin")
@@ -3644,6 +3655,14 @@ class IPTVHost(IHost):
 		return RetHost(RetHost.ERROR, value=[])
 
 	def getCurrentList(self, refresh=0):
+		if refresh == 1 and not self.currList and self.prevList and self.lastCall:
+			# OK on an empty list: one level back and the same row / search again
+			call, args, searchProc, mainUrl = self.lastCall
+			self.prevIndex.pop()
+			self.currList = self.prevList.pop()
+			self.host.setCurrList(self.currList, root=len(self.prevIndex) == 0)
+			self.host.SEARCH_proc, self.host.MAIN_URL = searchProc, mainUrl
+			return call(*args)
 		return RetHost(RetHost.OK, value=self.markWatchedRows(self.currList))
 
 	def getCustomActions(self, Index=0):
@@ -3766,7 +3785,7 @@ class IPTVHost(IHost):
 			choices = qualityChoices(ret, offers) if ret and offers else []
 			if choices:
 				printDBG("getResolvedURL qualities: %d" % len(choices))
-				return RetHost(RetHost.OK, value=[CUrlItem(label, self.downloadMeta(url, link), 0) for label, link in choices])
+				return RetHost(RetHost.OK, value=[CUrlItem(label, self.downloadMeta(url, self.host.mye2iMedia(link)), 0) for label, link in choices])
 			# many parser branches return [] (not '') on failure - that is no link either
 			if ret:
 				printDBG("getResolvedURL ret: " + str(ret))
@@ -3782,12 +3801,13 @@ class IPTVHost(IHost):
 	def getSearchResults(self, pattern, searchType=None):
 		printDBG("getSearchResults begin")
 		printDBG("getSearchResults pattern: " + pattern)
+		self.lastCall = (self.getSearchResults, (pattern, searchType), self.host.SEARCH_proc, self.host.MAIN_URL)
 		self.prevIndex.append(0)
 		self.prevList.append(self.currList)
 		self.host.searchPartial = None
 		self.currList = self.markWatchedRows(self.host.getSearchResults(pattern, searchType))
 		printDBG("getSearchResults end")
-		return RetHost(RetHost.OK, value=self.currList)
+		return self.listResult()
 
 	def getAbortedList(self):
 		# EXIT cut the list call off (components/iptvplayerwidget.py): a global / favorites search lists the results of
@@ -3838,7 +3858,9 @@ def pageUrlTemplate(curUrl, nextUrl, curPage):
 
 # self-test search term of the sites where the default "milf" finds nothing although the search works (handler
 # name -> term); a term set in the settings is used as it is
-SELFTEST_TERMS = {'HENTAIOCEAN': 'anal', 'HSTREAM': 'school', 'ZIPORN': 'teen', 'RUSPORN': 'русское', 'MIXPORN': 'русское', 'RUPORNO': 'русское', 'TEREBON': 'анал', 'SHOWCAMRIPS': 'al1ce_fox'}
+SELFTEST_TERMS = {'HENTAIOCEAN': 'anal', 'HSTREAM': 'school', 'ZIPORN': 'teen', 'RUSPORN': 'русское', 'MIXPORN': 'русское', 'RUPORNO': 'русское', 'TEREBON': 'анал', 'EROTICBEAUTIES': 'blonde', 'SHOWCAMRIPS': 'al1ce_fox'}
+# a word no site knows: the self-test checks with it that a search without results ends in an empty list
+SELFTEST_NO_TERM = 'qzxvkwjyp'
 
 # sites whose "Next page" URL looks like page numbering but where a built page URL does not work
 NO_AUTO_JUMP = set()
@@ -3904,10 +3926,35 @@ IPV4_ONLY_SITES = ('wankgalore.com', 'anacams.com', 'fyxxr.to', 'porn7.xxx', 'wa
 # sites whose every page sits behind Cloudflare's browser check: the user's browser passes it (MyE2i), its release goes
 # along with all later pages. A release the site refuses is not asked for again for MYE2I_RETRY_SECONDS: one entry reads
 # several pages and each would open the window
-# (not bondagevalley.cc: the browser gets no check there; not perverzija.com: refuses the box in spite of the release)
-MYE2I_SITES = ('allpornstream.com', 'xtapes.tw')
+MYE2I_SITES = ('allpornstream.com', 'xtapes.tw', 'bondagevalley.cc', 'pornmz.com')
 MYE2I_RETRY_SECONDS = 60
 _mye2iRefused = {}
+
+
+def mye2iSite(url):
+	# the MYE2I_SITES entry an address belongs to (subdomains included), '' for any other
+	host = ('%s' % url).split('/')[2:3]
+	return next((s for s in MYE2I_SITES if host and ('.' + host[0]).endswith('.' + s)), '')
+
+
+def mye2iCookieFile(site):
+	# one file per site: cookies are looked up by name only, two releases in one file would hide each other
+	return 'hostxxx_%s.cookie' % site
+
+
+def scriptCookie(data):
+	# the cookies a short page sets by script before it loads again (terebon.net, HTTP 403 without them): vh_e = the end
+	# of their time, vh_h = base64 of the MD5 over that time, the network of the visitor and a key. '' = no such page
+	data = data if isinstance(data, basestring) else ''
+	if 'vh_h=' not in data:
+		return ''
+	values = [re.search(pattern, data) for pattern in (r'N=Math\.floor\(([0-9]+)', r'\bT=([0-9]+)', r'\bP="([^"]*)"', r'\bS="([^"]+)"')]
+	if None in values:
+		return ''
+	now, seconds, network, key = [value.group(1) for value in values]
+	end = int(now) + int(seconds)
+	digest = hashlib.md5(ensure_binary('%d|%s|%s' % (end, network, key))).digest()
+	return 'vh_h=%s; vh_e=%d' % (ensure_str(base64.urlsafe_b64encode(digest)).rstrip('='), end)
 
 
 _ipv4Lookup = {'calls': 0, 'original': None}
@@ -4378,14 +4425,17 @@ class _SelfTestSession(object):
 
 
 class Host(CBaseHostClass, XXXParser):
-	XXXversion = "2026.12.29.1"
-	# a Host of a helper thread of the global search (newSearchWorker()): no retries, no "not found" menu
+	XXXversion = "2027.01.01.1"
+	# a Host of a helper thread of the global search (newSearchWorker()): no retries
 	searchWorker = False
 	# while the site self-test runs: the time the current site's requests stop (SELFTEST_SITE_SECONDS), 0 otherwise
 	selfTestDeadline = 0
 	currList = []
 	MAIN_URL = ''
 	SEARCH_proc = ''
+	# what the screen says below an empty list (listRows()); searchHint: a site's own reason for a search without results
+	listMessage = ''
+	searchHint = ''
 
 	RE_HREF_SIMPLE = re.compile('href="(.*?)"')
 	RE_HREF_QUOTED = re.compile('href=[\"|\'](.*?)[\"|\']')
@@ -4438,7 +4488,7 @@ class Host(CBaseHostClass, XXXParser):
 			if not value:
 				return addParams
 			header = dict((addParams or {}).get('header') or self.cm.getDefaultHeader(browser='chrome'))
-			header['Cookie'] = '; '.join(c for c in (header.get('Cookie', ''), 'antibot=' + value) if c)
+			header['Cookie'] = '; '.join(c for c in (header.get('Cookie', ''), value) if c)
 			return dict(addParams or {}, header=header)
 
 		def fetchPage(url, addParams, post_data):
@@ -4451,13 +4501,15 @@ class Host(CBaseHostClass, XXXParser):
 					return False, None
 				if not (addParams or {}).get('timeout'):
 					addParams = dict(addParams or {}, timeout=SEARCH_TIMEOUT)
+			elif not (addParams or {}).get('timeout') and not (addParams or {}).get('CFProtection'):
+				# curl alone waits without end for a server that takes the request and never answers (nakedgirls.mobi)
+				addParams = dict(addParams or {}, timeout=PAGE_TIMEOUT)
 			if any(site in ('%s' % url).split('/')[2:3][0] for site in IPV4_ONLY_SITES if ('%s' % url).count('/') >= 2):
 				# curl (the box) resolves names itself: ipv4_only; Python's own requests: IPv4 name lookups
 				return fetchOverIPv4(fetch, url, dict(withAntibot(url, addParams) or {}, ipv4_only=True), post_data)
-			site = ('%s' % url).split('/')[2:3]
-			site = next((s for s in MYE2I_SITES if site and ('.' + site[0]).endswith('.' + s)), '')
+			site = mye2iSite(url)
 			if site and not self.searchWorker and not (addParams or {}).get('CFProtection') and time_time() > _mye2iRefused.get(site, 0):
-				params = dict(addParams or {}, impersonate=False, cookiefile=join(GetCookieDir(), 'hostxxx.cookie'))
+				params = dict(addParams or {}, impersonate=False, cookiefile=join(GetCookieDir(), mye2iCookieFile(site)))
 				sts, data = self.cm.getPageCFProtection(url, params, post_data)
 				run = getattr(threading.current_thread(), 'e2iMyE2iRun', None)
 				if not sts and (run is None or run['open']) and (getattr(data, 'meta', None) or {}).get('status_code') == 403:
@@ -4472,10 +4524,15 @@ class Host(CBaseHostClass, XXXParser):
 				value = re.search(r'''antibot\s*==\s*window\.atob\(["']([A-Za-z0-9+/=]+)["']\)''', data)
 				if value:
 					try:
-						self.antibotCookies[('%s' % url).split('/')[2]] = ensure_str(base64.b64decode(value.group(1)))
+						self.antibotCookies[('%s' % url).split('/')[2]] = 'antibot=' + ensure_str(base64.b64decode(value.group(1)))
 						sts, data = fetchPage(url, addParams, post_data)
 					except Exception:
 						printExc()
+			elif not sts and (getattr(self.cm, 'meta', None) or {}).get('status_code') == 403 and ('%s' % url).count('/') >= 2:
+				value = scriptCookie((getattr(self.cm, 'meta', None) or {}).get('body_head') or data)
+				if value and not (self.selfTestDeadline and time_time() > self.selfTestDeadline):
+					self.antibotCookies[('%s' % url).split('/')[2]] = value
+					sts, data = fetchPage(url, addParams, post_data)
 			if sts and isinstance(data, basestring) and '<a' in data:
 				self.listPages = (self.listPages + [(url, data)])[-3:]
 			self.lastRequest = True if sts else (getattr(self.cm, 'meta', None) or {}).get('status_code') or 0
@@ -4512,18 +4569,15 @@ class Host(CBaseHostClass, XXXParser):
 	@staticmethod
 	def setHostError(reason):
 		# a reason set by the handler, the parser or pCommon (blocked country, unsupported hoster) says more and stays
-		try:
-			from Plugins.Extensions.IPTVPlayer.components.iptvplayerinit import GetIPTVPlayerLastHostError
-			if GetIPTVPlayerLastHostError(clear=False):
-				return
-		except ImportError:
-			pass
+		if GetIPTVPlayerLastHostError(clear=False):
+			return
 		SetIPTVPlayerLastHostError(reason)
 
-	def listRows(self, Index, url, handler, site):
+	def listRows(self, Index, url, handler, site, term=None):
 		# listsItems() for the screen, always a list: a handler stopped by a changed page, or one that gives up without a
-		# list, left the user in a "try again" loop. site '' = several sites at once, no single one to blame
-		self.lastRequest, self.listError = None, ''
+		# list, left the user in a "try again" loop. site '' = several sites at once, no single one to blame;
+		# term = this list is a search for it: without results every site says the same (listMessage)
+		self.lastRequest, self.listError, self.listMessage, self.searchHint = None, '', '', ''
 		failed = False
 		try:
 			valTab = self.listsItems(Index, url, handler)
@@ -4532,13 +4586,28 @@ class Host(CBaseHostClass, XXXParser):
 			valTab, failed = [], True
 		if not isinstance(valTab, list):
 			valTab = []
+		if term is not None and all(getattr(item, 'imageType', '') in PAGER_ORDER for item in valTab):
+			valTab = []  # only the pager rows of a page without videos
 		if site and not valTab:
 			self.listError = self.requestError()
 			if failed and self.lastRequest is True:
 				self.listError = _('The page layout of %s has changed.') % site
+			if term is not None and self.lastRequest in (404, 410):
+				self.listError = ''  # many sites answer a search without results with "not found"
 			if self.listError:
 				self.setHostError(self.listError)
+		if term is not None and not valTab and not self.listError:
+			self.listMessage = self.searchHint or _('No results found for: %s') % term
 		return valTab
+
+	def searchOfRow(self, url, handler):
+		# (handler with the site in front, search term) of a row that is opened - a search history entry, "First Page" of a
+		# search or a site of the search mode "Selection"; the term is None when it is no search
+		proc = '%s' % (self.SEARCH_proc if handler == 'SEARCH' else handler)
+		if proc.startswith('SELECTSEARCH-'):
+			proc = proc.replace('SELECTSEARCH-', '') + '-search'
+		isSearch = handler in ('SEARCH', 'XXXSEARCH-NEW') or proc.endswith('-search')
+		return proc, url if isSearch and '://' not in '%s' % url else None
 
 	def getListForItem(self, Index=0, refresh=0, selItem=None):
 		printDBG('Host getListForItem begin')
@@ -4569,8 +4638,9 @@ class Host(CBaseHostClass, XXXParser):
 			self.MAIN_URL = siteMain
 		multiSearch = (handler == 'SEARCH' and self.SEARCH_proc in ('main-menu', 'FAVORITES-search')) or handler == 'XXXSEARCH-NEW'
 		try:
-			valTab = self.listRows(Index, url, handler, '' if multiSearch else ('%s' % handler).split('-')[0])
-			valTab = addListInfo(fixListImages(valTab), self.listPages)
+			searchProc, term = self.searchOfRow(url, handler)
+			valTab = self.listRows(Index, url, handler, '' if multiSearch else searchProc.split('-')[0], term)
+			valTab = self.mye2iImages(addListInfo(fixListImages(valTab), self.listPages))
 		finally:
 			self.currList[Index] = sel
 		self.addSiteNextPage(valTab, handler)
@@ -4732,8 +4802,7 @@ class Host(CBaseHostClass, XXXParser):
 
 	def searchSites(self, hosts, pattern):
 		# global search over the given sites [(name, search URL, site address)]: the results of each site below each other
-		# the sites' own message boxes ("Nothing found. This site only finds Russian ...", "NO VIDEOS FOUND")
-		# are collected, not shown: each one stopped the whole search until it was closed or timed out
+		# message boxes of a site are collected, not shown: each one stopped the whole search until it was closed or timed out
 		# each site's rows are kept for the term while hostxxx is open (with "Keep global search results" also on the disk,
 		# over a restart), stored as soon as the site found something: the same
 		# search again - also after it was cut off with EXIT - shows them at once and only asks the sites that are missing
@@ -4887,10 +4956,12 @@ class Host(CBaseHostClass, XXXParser):
 			self.MAIN_URL = siteMain
 		try:
 			self.lastRequest = None
-			link = XXXParser.getResolvedURL(self, url)
+			# without a link the reason comes from the answers of the site, as for the hosters of urlparser.py
+			parser = lambda pageUrl: XXXParser.getResolvedURL(self, pageUrl)  # noqa: E731
+			link = hostererrors.resolve(parser, url) if hostererrors else parser(url)
 			if not link and self.requestError():
 				self.setHostError(self.requestError())
-			return link
+			return self.mye2iMedia(link)
 		except Exception:
 			# a page without what the site's parser looks for (CAMHUB: dead embed, Kamikaze24 29.10.2026) is no link,
 			# not a crash of the whole host
@@ -4905,10 +4976,10 @@ class Host(CBaseHostClass, XXXParser):
 		self.listPages = []
 		searchProc = self.SEARCH_proc
 		multiSearch = searchProc in ('main-menu', 'FAVORITES-search')
-		valTab = fixListImages(self.listRows(-1, pattern, 'SEARCH', '' if multiSearch else ('%s' % searchProc).split('-')[0]))
+		valTab = fixListImages(self.listRows(-1, pattern, 'SEARCH', '' if multiSearch else ('%s' % searchProc).split('-')[0], pattern))
 		# one site: its result page is the source of the list info; a global search mixes the pages of many sites, there
 		# only the empty "Views:" / "[] Title" leftovers are cleaned up
-		valTab = addListInfo(valTab, [] if multiSearch else self.listPages)
+		valTab = self.mye2iImages(addListInfo(valTab, [] if multiSearch else self.listPages))
 		self.addSiteNextPage(valTab, self.searchListHandler(searchProc))
 		if not multiSearch:
 			# one site: Jump and "Next page" last; global search over several sites (also the favorites): no Jump / First Page
@@ -5000,6 +5071,8 @@ class Host(CBaseHostClass, XXXParser):
 						extra_retries += 1
 			except Exception:
 				printExc()
+			if self.lastRequest in (404, 410):
+				break  # the page does not exist (a search without results): asked again it is not there either
 			if tries >= max_retries + extra_retries or (self.selfTestDeadline and time_time() > self.selfTestDeadline):
 				break  # no pause after the last try (nor after the site's self-test time is up)
 			delay = random.randint(3, 7)
@@ -5560,6 +5633,25 @@ class Host(CBaseHostClass, XXXParser):
 			sts, data = self.cm.getPage(url, self.defaultParams, post)
 		return sts, data
 
+	def mye2iMedia(self, url):
+		# a picture or stream on a MYE2I_SITES domain: the thumbnail download and the player need the release of the
+		# check and the User-Agent it was given to as well (bondagevalley.cc: 403 for both)
+		site = mye2iSite(url) if isinstance(url, basestring) else ''
+		if not site:
+			return url
+		meta = dict(getattr(url, 'meta', None) or {})
+		release = self.cfImage(url, mye2iCookieFile(site)).meta
+		if release.get('Cookie'):
+			meta.update({'User-Agent': release['User-Agent'], 'Cookie': release['Cookie']})
+			meta.setdefault('Referer', release['Referer'])
+		return strwithmeta(url, meta)
+
+	def mye2iImages(self, valTab):
+		for item in valTab if isinstance(valTab, list) else []:
+			if mye2iSite(item.iconimage):
+				item.iconimage = self.mye2iMedia(item.iconimage)
+		return valTab
+
 	def cfImage(self, image, cookie):
 		# pictures behind the same Cloudflare check as the pages: the thumbnail download needs the site's
 		# cf_clearance cookie and the User-Agent that solved the check, otherwise it gets a 403
@@ -5863,6 +5955,13 @@ class Host(CBaseHostClass, XXXParser):
 						notes.append(_('search next page = page 1'))
 					else:
 						notes.append(_('search next page ok'))
+				if handler not in SELFTEST_TERMS:
+					step, searchNotes = self._selfTestWords(term, searchProc, hits, results, urls)
+					failed.extend(step)
+					notes.extend(searchNotes)
+				step, searchNotes = self._selfTestNoResults(searchProc)
+				failed.extend(step)
+				notes.extend(searchNotes)
 			else:
 				failed.append('search')
 				notes.append(_('search found nothing'))
@@ -5902,6 +6001,37 @@ class Host(CBaseHostClass, XXXParser):
 				notes.extend(problem[1])
 		return not failed, failed, ', '.join(notes)
 
+	def _selfTestWords(self, term, searchProc, hits, results, urls):
+		# does the site use the search term? Another term has to find other videos; (failed steps, notes)
+		other = 'massage' if term != 'massage' else 'teen'
+		hits2 = results(fixListImages(self.listsItems(-1, other, searchProc) or []))
+		fewer = min(len(hits), len(hits2))
+		if fewer >= 5 and len(urls(hits) & urls(hits2)) > fewer * 0.8:
+			if urls(hits[:1]) == urls(hits2[:1]):
+				return ['search-same'], [_('search "%s" = search "%s"') % (other, term)]
+			# a hint only: a few real hits, then the same suggestions of the site
+			return [], [_('hint: every search shows mostly the same videos')]
+		found = [i for words, items in ((term, hits), (other, hits2)) for i in items if words.lower() in ('%s %s %s' % (i.name, i.description, getattr(i.urlItems[0], 'url', i.urlItems[0]))).lower()]
+		if fewer >= 5 and not found:
+			# a hint only: titles in another language, hits by tags
+			return [], [_('hint: no title with the search term')]
+		return [], []
+
+	def _selfTestNoResults(self, searchProc):
+		# a search without results has to end in an empty list (listRows() says why); (failed steps, notes)
+		messages = len(self.sessionEx.messages)
+		rows = self.listRows(-1, SELFTEST_NO_TERM, searchProc, searchProc.split('-')[0], SELFTEST_NO_TERM)
+		if len(self.sessionEx.messages) > messages:
+			return ['search-none'], [_('search without results: message box')]
+		if any(i.type == CDisplayListItem.TYPE_SEARCH for i in rows):
+			return ['search-none'], [_('search without results: menu of the site')]
+		if self.listError and self.lastRequest is True:
+			return ['search-none'], [self.listError]
+		if rows:
+			# a hint only: most of these sites show suggestions of their own
+			return [], [_('hint: a word that does not exist finds %d') % len(rows)]
+		return [], []
+
 	def _selfTestOne(self, key, siteUrl, handler, checks, withMyE2i=False):
 		# one site on this Host (a helper of _selfTest()): its result {'ok', 'stage', 'detail', 'secs'}
 		started = time_time()
@@ -5909,7 +6039,13 @@ class Host(CBaseHostClass, XXXParser):
 		limit = SELFTEST_MYE2I_SECONDS if withMyE2i else SELFTEST_SITE_SECONDS
 		self.selfTestDeadline = started + limit
 		# read by libs/recaptcha_mye2i.py: no MyE2i window, except in the run the user stays with
-		mye2iRun = threading.current_thread().e2iMyE2iRun = {'open': withMyE2i, 'sites': []}
+		thread = threading.current_thread()
+		mye2iRun = thread.e2iMyE2iRun = {'open': withMyE2i, 'sites': []}
+		ownError = not withMyE2i and getattr(thread, 'e2iWebNotices', None) is None
+		if ownError:
+			thread.e2iWebNotices = []  # the last host error of this thread is its own (iptvplayerinit.py)
+		SetIPTVPlayerLastHostError()
+		reason = ''
 		try:
 			ok, failed, detail = self._selfTestSite(siteUrl, handler, checks)
 		except Exception as e:
@@ -5917,7 +6053,10 @@ class Host(CBaseHostClass, XXXParser):
 			ok, failed, detail = False, ['error'], '%s: %s' % (type(e).__name__, ('%s' % e)[:80])
 		finally:
 			self.selfTestDeadline = 0
-			threading.current_thread().e2iMyE2iRun = None
+			thread.e2iMyE2iRun = None
+			reason = GetIPTVPlayerLastHostError() or self.requestError()
+			if ownError:
+				thread.e2iWebNotices = None
 		if not ok and mye2iRun['sites'] and not mye2iRun['open']:
 			# not a fault of the site handler: the page (or its hoster) wants a browser check nobody answered
 			failed = ['mye2i']
@@ -5925,8 +6064,9 @@ class Host(CBaseHostClass, XXXParser):
 		elif not ok and time_time() - started > limit:
 			# the steps after the limit failed without asking the site: the time is the finding
 			failed, detail = ['timeout'], ' - '.join(x for x in (_('no answer within %d s') % limit, detail) if x)
-		if not ok and self.sessionEx.messages:
-			detail += ' - ' + self.sessionEx.messages[-1][:80]
+		reason = self.sessionEx.messages[-1] if self.sessionEx.messages else reason
+		if not ok and reason:
+			detail += ' - ' + re.sub(r'\s+', ' ', '%s' % reason)[:120]
 		printDBG('XXX SELFTEST %s: %s %s' % (key, 'OK' if ok else 'FAIL ' + ','.join(failed), detail))
 		return {'ok': ok, 'stage': ','.join(failed), 'detail': detail, 'secs': round(time_time() - started, 1)}
 
@@ -6138,7 +6278,7 @@ class Host(CBaseHostClass, XXXParser):
 		allSites = dict(SITEDATA)
 		allSites.update(SITEDATA_CAMS)
 		allSites.update(SITEDATA_HENTAI)
-		stages = {'menu': _('Menu'), 'list': _('List'), 'next': _('Next page'), 'search': _('Search'), 'search-next': _('Search next page'), 'thumbs': _('Thumbnails'), 'info': _('INFO window'), 'link': _('Stream link'), 'error': _('Error'), 'timeout': _('Time limit')}
+		stages = {'menu': _('Menu'), 'list': _('List'), 'next': _('Next page'), 'search': _('Search'), 'search-next': _('Search next page'), 'search-same': _('Search term ignored'), 'search-none': _('Search without results'), 'thumbs': _('Thumbnails'), 'info': _('INFO window'), 'link': _('Stream link'), 'error': _('Error'), 'timeout': _('Time limit')}
 		for key, value in sorted(sites.items(), key=lambda kv: (kv[1].get('ok'), kv[1].get('stage') == 'mye2i', kv[0])):
 			if key not in allSites:
 				continue
@@ -6208,13 +6348,6 @@ class Host(CBaseHostClass, XXXParser):
 		if str(last_number).isdigit():
 			item.listPage = int(last_number)
 		return item
-
-	def showNotFoundMessage(self, name):
-		if self.searchWorker:
-			# global search: no result - the site's own menu (one more request, often to a site that just failed) is none
-			return []
-		self.sessionEx.waitForFinishOpen(MessageBox, _("THE PAGE YOU ARE LOOKING FOR IS NOT FOUND."), type=MessageBox.TYPE_INFO)
-		return self.listsItems(-1, self.MAIN_URL, name.split('-')[0])
 
 	def _beegCollectTags(self, data):
 		tags = {}
@@ -6628,6 +6761,12 @@ class Host(CBaseHostClass, XXXParser):
 				phTitle = self.cm.ph.getSearchGroups(item, '''title=['"]([^"^']+?)['"]''', 1, True)[0]
 				# promoted cards carry the page JS template /<id>/THUMBNUM/<slug> - a plain number is served (404 otherwise)
 				phUrl = self.cm.ph.getSearchGroups(item, '''href=['"](/video[^"^']+?)['"]''', 1, True)[0].replace('/THUMBNUM/', '/0/')
+				if not phUrl and phTitle:
+					# the search links /search-video/<long token>: the address of the other lists is made from the id and the title
+					# (the watched mark belongs to the address)
+					phId = self.cm.ph.getSearchGroups(item, '''prepareVideo\\(['"]([0-9a-z]+)['"]''', 1, True)[0]
+					if phId:
+						phUrl = '/video-%s/%s' % (phId, re.sub(r'[^0-9a-z-]+', '_', decodeHtml(phTitle).lower()).strip('_') or '0')
 				if not phUrl or not phTitle:
 					continue
 				# the same template in the picture: xn_THUMBNUM_t.jpg - thumbnail 1 exists, 0 does not
@@ -10008,7 +10147,7 @@ class Host(CBaseHostClass, XXXParser):
 			valTab = self.listsItems(-1, 'https://r18.mixporn.space/search/%s/' % quote(url.lower()), 'RUSPORN-clips')
 			if not valTab:
 				# the site only knows Russian search terms, anything else is a 404 page
-				self.sessionEx.waitForFinishOpen(MessageBox, _('Nothing found. This site only finds Russian (Cyrillic) search terms.'), type=MessageBox.TYPE_INFO, timeout=10)
+				self.searchHint = _('Nothing found. This site only finds Russian (Cyrillic) search terms.')
 			return valTab
 		if 'RUSPORN-clips' == name:
 			self.defaultParams = self.cookieParams('rusporn.cookie', header=self.cm.getDefaultHeader(browser='chrome'))
@@ -13709,7 +13848,7 @@ class Host(CBaseHostClass, XXXParser):
 			self.defaultParams = self.cookieParams('xgroovy.cookie', load=False)
 			sts, data = self.getPageWithCFBypass(url)
 			if not sts:
-				return self.showNotFoundMessage(name)
+				return []
 			root = re.sub(r'/\d+/?$', '/', url)
 			next_number = None
 			max_number = None
@@ -16510,7 +16649,7 @@ class Host(CBaseHostClass, XXXParser):
 			catUrl = self.currList[Index].possibleTypesOfSearch
 			sts, data = self.getPageWithCFBypass(url)
 			if not sts or data is None or data == '':
-				return self.showNotFoundMessage(name)
+				return []
 			if 'search' in url:
 				root = url.split('?')[0].rstrip('/')
 			else:
@@ -16590,7 +16729,7 @@ class Host(CBaseHostClass, XXXParser):
 			catUrl = self.currList[Index].possibleTypesOfSearch
 			sts, data = self.getPageWithCFBypass(url)
 			if not sts or not data:
-				return self.showNotFoundMessage(name)
+				return []
 			root = re.sub(r'/\d+/?$', '/', url)
 			current = self.cm.ph.getSearchGroups(data, r'current="page"[>]([^"]+?)[<]', 1, True)[0]
 			if not current.isdigit():
@@ -16675,7 +16814,7 @@ class Host(CBaseHostClass, XXXParser):
 			self.MAIN_URL = 'https://wanktube.tv' if name == 'WANKTUBE-clips' else 'https://lesbify.com'
 			sts, data = self.getPageWithCFBypass(url)
 			if not sts or not data:
-				return self.showNotFoundMessage(name)
+				return []
 			next = self.cm.ph.getSearchGroups(data, r'<link rel="next" href=["]([^"]+?)["]', 1, True)[0]
 			data = data.split('data-card-feed-id')
 			if len(data):
@@ -16725,7 +16864,7 @@ class Host(CBaseHostClass, XXXParser):
 			self.MAIN_URL = 'https://analpornvids.com'
 			sts, data = self.analpornvidsPage(url)
 			if not sts or not data or '<div id="post-' not in data:
-				return self.showNotFoundMessage(name)
+				return []
 			next = self.cm.ph.getSearchGroups(data, r'href=["]([^"]+?)["]\s+class="next"', 1, True)[0]
 			for item in data.split('<div id="post-')[1:]:
 				phUrl = self.cm.ph.getSearchGroups(item, r'href=["]([^"]+?)["]\s+class="clip-link', 1, True)[0]
@@ -16762,7 +16901,7 @@ class Host(CBaseHostClass, XXXParser):
 			catUrl = self.currList[Index].possibleTypesOfSearch
 			sts, data = self.getPageWithCFBypass(url)
 			if not sts:
-				return self.showNotFoundMessage(name)
+				return []
 			root = re.sub(r'/\d+/?$', '/', url.split('?asgtbnd')[0])
 			current = self.cm.ph.getSearchGroups(data, 'page-current"><span[>]([0-9]+?)[<]', 1, True)[0]
 			if not current:
@@ -16813,7 +16952,7 @@ class Host(CBaseHostClass, XXXParser):
 			catUrl = self.currList[Index].possibleTypesOfSearch
 			sts, data = self.getPageWithCFBypass(url)
 			if not sts:
-				return self.showNotFoundMessage(name)
+				return []
 			root = re.sub(r'/page/\d+/?$', '/', url)
 			current = self.cm.ph.getSearchGroups(data, 'current"[>]([0-9]+?)[<]', 1, True)[0]
 			if not current:
@@ -16885,7 +17024,7 @@ class Host(CBaseHostClass, XXXParser):
 			catUrl = self.currList[Index].possibleTypesOfSearch
 			sts, data = self.getPageWithCFBypass(url)
 			if not sts:
-				return self.showNotFoundMessage(name)
+				return []
 			root = re.sub(r'/\d+$', '', url.split('?sort=')[0])
 			current = self.cm.ph.getSearchGroups(data, r'active.{,80}data-number=["]([0-9]+?)["]', 1, True)[0]
 			if not current:
@@ -16952,7 +17091,7 @@ class Host(CBaseHostClass, XXXParser):
 			catUrl = self.currList[Index].possibleTypesOfSearch
 			sts, data = self.getPageWithCFBypass(url)
 			if not sts:
-				return self.showNotFoundMessage(name)
+				return []
 			root = re.sub(r'/\d+/?$', '/', url)
 			next_number = None
 			max_number = None
@@ -17008,7 +17147,7 @@ class Host(CBaseHostClass, XXXParser):
 			self.defaultParams = self.cookieParams('avexxx.cookie', return_data=True)
 			sts, data = self.cm.getPage(url, self.defaultParams)
 			if not sts:
-				return self.showNotFoundMessage(name)
+				return []
 			for item in data.split('<article class="tube-card')[1:]:
 				phUrl, phTitle = self.cm.ph.getSearchGroups(item, r'<h2><a href="([^"]+)" title="([^"]+)"', 2, True)
 				phTitle = decodeHtml(phTitle).strip()
@@ -17047,7 +17186,7 @@ class Host(CBaseHostClass, XXXParser):
 			catUrl = self.currList[Index].possibleTypesOfSearch
 			sts, data = self.getPageWithCFBypass(url)
 			if not sts:
-				return self.showNotFoundMessage(name)
+				return []
 			if 'search' in url:
 				root = url.split('?mode')[0]
 			else:
@@ -17142,7 +17281,7 @@ class Host(CBaseHostClass, XXXParser):
 			self.defaultParams = self.cookieParams('hornyfap.cookie', return_data=True, timeout=10)
 			sts, data = self.getPage(url, 'hornyfap.cookie', 'hornyfap.tv', self.defaultParams)
 			if not sts:
-				return self.showNotFoundMessage(name)
+				return []
 			if 'search' in url:
 				root = url.split('?mode=')[0]
 			else:
@@ -17200,7 +17339,7 @@ class Host(CBaseHostClass, XXXParser):
 			catUrl = self.currList[Index].possibleTypesOfSearch
 			sts, data = self.getPageWithCFBypass(url)
 			if not sts:
-				return self.showNotFoundMessage(name)
+				return []
 			if 'search' in url:
 				root = url.split('?mode')[0]
 			else:
@@ -17256,7 +17395,7 @@ class Host(CBaseHostClass, XXXParser):
 			catUrl = self.currList[Index].possibleTypesOfSearch
 			sts, data = self.getPageWithCFBypass(url)
 			if not sts:
-				return self.showNotFoundMessage(name)
+				return []
 			root = re.sub(r'/\d+/?$', '/', url.split('?asgtbnd')[0])
 			current = self.cm.ph.getSearchGroups(data, 'page-current"><span[>]([0-9]+?)[<]', 1, True)[0]
 			if not current:
@@ -17319,7 +17458,7 @@ class Host(CBaseHostClass, XXXParser):
 			last_number = self.currList[Index].possibleTypesOfSearch if Index >= 0 else None
 			sts, data = self.getPageWithCFBypass(url)
 			if not sts:
-				return self.showNotFoundMessage(name)
+				return []
 			root = self.cm.ph.getSearchGroups(data, r'rel="canonical"\shref=["]([^"]+?)["]\s', 1, True)[0]
 			current = self.cm.ph.getSearchGroups(data, 'data-page=["]([0-9]+?)["]', 1, True)[0]
 			if not current:
@@ -17381,7 +17520,7 @@ class Host(CBaseHostClass, XXXParser):
 			catUrl = self.currList[Index].possibleTypesOfSearch
 			sts, data = self.getPageWithCFBypass(url)
 			if not sts:
-				return self.showNotFoundMessage(name)
+				return []
 			if 'search' in url:
 				root = url.split('?mode')[0]
 			else:
@@ -17461,7 +17600,7 @@ class Host(CBaseHostClass, XXXParser):
 			catUrl = self.currList[Index].possibleTypesOfSearch
 			sts, data = self.getPageWithCFBypass(url)
 			if not sts:
-				return self.showNotFoundMessage(name)
+				return []
 			root = re.sub(r'/\d+/?$', '/', url)
 			current = self.cm.ph.getSearchGroups(data, 'pagination__link_disabled"[>]([0-9]+?)[<]', 1, True)[0]
 			current = int(current) if current else 1
@@ -17521,7 +17660,7 @@ class Host(CBaseHostClass, XXXParser):
 			catUrl = self.currList[Index].possibleTypesOfSearch
 			sts, data = self.getPageWithCFBypass(url)
 			if not sts:
-				return self.showNotFoundMessage(name)
+				return []
 			root = re.sub(r'/\d+/?$', '/', url)
 			current = self.cm.ph.getSearchGroups(data, r'pages_active.{,35}[>]([0-9]+?)[<]/a', 1, True)[0]
 			next_number = None
@@ -17594,7 +17733,7 @@ class Host(CBaseHostClass, XXXParser):
 			catUrl = self.currList[Index].possibleTypesOfSearch
 			sts, data = self.getPageWithCFBypass(url)
 			if not sts:
-				return self.showNotFoundMessage(name)
+				return []
 			root = re.sub(r'/\d+/?$', '/', url)
 			data2 = self.cm.ph.getDataBeetwenMarkers(data, 'ul class="b-pagi', 'clearfix">', False)[1]
 			current = self.cm.ph.getSearchGroups(data2, r'selected">\n.+[>]([0-9]+?)[<]', 1, True)[0]
@@ -17666,7 +17805,7 @@ class Host(CBaseHostClass, XXXParser):
 			catUrl = self.currList[Index].possibleTypesOfSearch
 			sts, data = self.getPageWithCFBypass(url)
 			if not sts:
-				return self.showNotFoundMessage(name)
+				return []
 			last_number = self.currList[Index].possibleTypesOfSearch if Index >= 0 else None
 			root = url
 			while root and root[-6].isdigit():
@@ -17728,7 +17867,7 @@ class Host(CBaseHostClass, XXXParser):
 			catUrl = self.currList[Index].possibleTypesOfSearch
 			sts, data = self.getPageWithCFBypass(url)
 			if not sts:
-				return self.showNotFoundMessage(name)
+				return []
 			root = re.sub(r'/\d+/?$', '/', url)
 			data2 = self.cm.ph.getDataBeetwenMarkers(data, 'pagination-lg', 'secondary', False)[1]
 			current = self.cm.ph.getSearchGroups(data2, 'current"[>]([0-9]+?)[<]', 1, True)[0]
@@ -17802,7 +17941,7 @@ class Host(CBaseHostClass, XXXParser):
 			catUrl = self.currList[Index].possibleTypesOfSearch
 			sts, data = self.getPageWithCFBypass(url)
 			if not sts:
-				return self.showNotFoundMessage(name)
+				return []
 			next = self.cm.ph.getSearchGroups(data, '''<link rel="next" href=["']([^"^']+?)["']''', 1, True)[0]
 			data = data.split('<article ')
 			if len(data):
@@ -17858,8 +17997,7 @@ class Host(CBaseHostClass, XXXParser):
 			self.defaultParams = self.cookieParams('sexplex.cookie', return_data=True)
 			sts, data = self.cm.getPage(url, self.defaultParams)
 			if not sts or not data:
-				# (a search, Index -1, gets no list instead of the site menu)
-				return valTab if name != 'SEXPLEX-clips' or Index == -1 else self.showNotFoundMessage(name)
+				return valTab
 			data = re.sub(r' data-v-[0-9a-f]+', '', data)
 			kind = {'SEXPLEX': 'categories', 'SEXPLEX-cards': 'models|channels', 'SEXPLEX-clips': 'video'}[name]
 			seen = set()
@@ -17909,8 +18047,7 @@ class Host(CBaseHostClass, XXXParser):
 			self.defaultParams = self.cookieParams(site.lower() + '.cookie', return_data=True)
 			sts, data = self.cm.getPage(url, self.defaultParams)
 			if not sts or not data:
-				# (a search, Index -1, gets no list instead of the site menu)
-				return valTab if not name.endswith('-clips') or Index == -1 else self.showNotFoundMessage(name)
+				return valTab
 			seen = set()
 			if name.endswith('-clips'):
 				# (11.2026: PORNOHANS / PORNOJENNY call the block "videos video-grid cf")
@@ -17957,8 +18094,7 @@ class Host(CBaseHostClass, XXXParser):
 			self.defaultParams = self.cookieParams('deutschepornos.cookie', return_data=True)
 			sts, data = self.cm.getPage(url, self.defaultParams)
 			if not sts or not data:
-				# (a search, Index -1, gets no list instead of the site menu)
-				return valTab if name != 'DEUTSCHEPORNOS-clips' or Index == -1 else self.showNotFoundMessage(name)
+				return valTab
 			seen = set()
 			if name == 'DEUTSCHEPORNOS':
 				lastCat = sorted([int(x) for x in re.findall(r'/porno-kategorien/page/([0-9]+)/', data)] or [1])[-1]
@@ -18016,8 +18152,7 @@ class Host(CBaseHostClass, XXXParser):
 			self.defaultParams = self.cookieParams(site.lower() + '.cookie', return_data=True)
 			sts, data = self.cm.getPage(url, self.defaultParams)
 			if not sts or not data:
-				# (a search, Index -1, gets no list instead of the site menu)
-				return valTab if name != site + '-clips' or Index == -1 else self.showNotFoundMessage(name)
+				return valTab
 			seen = set()
 			if name == site + '-clips':
 				grid = data[data.find('<div class="vid-grid'):].split('<div class="h2">')[0]  # (without the "best of" / friends grids below)
@@ -18067,8 +18202,7 @@ class Host(CBaseHostClass, XXXParser):
 			self.defaultParams = self.cookieParams('hobbyporn.cookie', return_data=True)
 			sts, data = self.cm.getPage(url, self.defaultParams)
 			if not sts or not data:
-				# (a search, Index -1, gets no list instead of the site menu)
-				return valTab if name != 'HOBBYPORN-clips' or Index == -1 else self.showNotFoundMessage(name)
+				return valTab
 			data = data.split('id="list_videos_most_recent_videos_items"', 1)[-1]  # (the start page's model / top rows first)
 			kind, path = {'HOBBYPORN': ('item item-cat', 'category'), 'HOBBYPORN-cards': ('item item-model', 'model'), 'HOBBYPORN-clips': ('item item-video', 'video')}[name]
 			seen = set()
@@ -18112,8 +18246,7 @@ class Host(CBaseHostClass, XXXParser):
 			self.defaultParams = self.cookieParams('porntop.cookie', return_data=True)
 			sts, data = self.cm.getPage(url, self.defaultParams)
 			if not sts or not data:
-				# (a search, Index -1, gets no list instead of the site menu)
-				return valTab if name != 'PORNTOP-clips' or Index == -1 else self.showNotFoundMessage(name)
+				return valTab
 			if name == 'PORNTOP':
 				seen = set()
 				for phUrl, phTitle in re.findall(r'<a class="item" href="(https://porntop\.com/category/[^"]+)"[^>]*>\s*([^<]+?)\s*</a>', data):
@@ -19255,6 +19388,8 @@ class Host(CBaseHostClass, XXXParser):
 			self.HTTP_HEADER = self.cm.getDefaultHeader(browser='Firefox')
 			self.defaultParams = {'header': self.HTTP_HEADER, 'use_cookie': True, 'load_cookie': True, 'save_cookie': True, 'cookiefile': COOKIEFILE}
 			sts, data = self.get_Page(url, self.defaultParams)
+			if not sts:
+				return valTab
 			next = self.cm.ph.getSearchGroups(data, '''next.+href=["]([^#]+?)["]>Next''', 1, True)[0]
 			if next:
 				printDBG('NEXT CATEGORY: ' + next)
@@ -19923,7 +20058,7 @@ class Host(CBaseHostClass, XXXParser):
 			else:
 				root = re.sub(r'/page/\d+/?$', '/', url)
 			if not root:
-				return self.showNotFoundMessage(name)
+				return []
 			next_number = None
 			max_number = None
 			current = self.cm.ph.getSearchGroups(data, "current'[>]([0-9]+?)[<]", 1, True)[0]
@@ -20697,9 +20832,8 @@ class Host(CBaseHostClass, XXXParser):
 		if 'cumlouder-search' == name:
 			# the site's own search (/search/...) is behind a Cloudflare challenge - only its tag pages can be searched
 			valTab = self.listsItems(-1, 'https://www.cumlouder.com/porn-videos/%s/' % url.lower().replace(' ', '-'), 'cumlouder-clips')
-			if not valTab and not self.searchWorker:
-				msg = _("CUMLOUDER can only search its tags (e.g. milf, step sister, big tits) - there is no tag \"%s\".") % url
-				self.sessionEx.open(MessageBox, msg, type=MessageBox.TYPE_INFO, timeout=10)
+			if not valTab:
+				self.searchHint = _("CUMLOUDER can only search its tags (e.g. milf, step sister, big tits) - there is no tag \"%s\".") % url
 			return valTab
 		if 'cumlouder-clips' == name:
 			self.defaultParams = self.cookieParams('cumlouder.cookie')
@@ -21735,7 +21869,7 @@ class Host(CBaseHostClass, XXXParser):
 			self.defaultParams = self.cookieParams('8kporner.cookie', return_data=True, timeout=10)
 			sts, data = self.getPage(url, '8kporner.cookie', '8kporner.com', self.defaultParams)
 			if not sts or data is None or data == '':
-				return self.showNotFoundMessage(name)
+				return []
 			if 'search' in url:
 				root = url.split('&page')[0]
 			else:
@@ -21748,11 +21882,7 @@ class Host(CBaseHostClass, XXXParser):
 			checker = self.cm.ph.getSearchGroups(data, r'text-center[\s]([^"]+?)[-]found', 1, True)[0]
 			printDBG('CHECKER: ' + str(checker))
 			if checker:
-				if self.searchWorker:
-					return []
-				msg = _("NO VIDEOS FOUND FOR NOW! \nCHECK BELOW ADVANCE SEARCH RESULTS!")
-				self.sessionEx.open(MessageBox, msg, type=MessageBox.TYPE_INFO, timeout=10)
-				return self.listsItems(-1, self.MAIN_URL, '8KPORNER')
+				return []
 			# Next/Jump only with a page number: int('') and getNextItem(None) crashed on the last page
 			if 'search' in url:
 				next_number = self.cm.ph.getSearchGroups(data, r'GoToPage[(]([0-9]+?)[)].{,30}Next\sPage', 1, True)[0]
@@ -21833,7 +21963,7 @@ class Host(CBaseHostClass, XXXParser):
 				root = re.search(r'canonical"\shref=["]([^"]+?)["]', data).group(1)
 				printDBG('ROOT: ' + root)
 			except Exception:
-				return self.showNotFoundMessage(name)
+				return []
 			next = self.cm.ph.getSearchGroups(data, r'href=["]([^"]+)["]\sclass="next"', 1, True)[0]
 			if next:
 				# (the search pager repeats the term with its spaces: /page/2/?s=big ass)
@@ -22931,7 +23061,7 @@ class Host(CBaseHostClass, XXXParser):
 			try:
 				sts, data = self.getPage(url, 'porngem.cookie', 'porngem.com', self.defaultParams)
 			except Exception:
-				return self.showNotFoundMessage(name)
+				return []
 			if 'search' in url:
 				root = url.split('?mode')[0]
 			else:
@@ -23004,13 +23134,13 @@ class Host(CBaseHostClass, XXXParser):
 			self.defaultParams = self.cookieParams('lustysextube.cookie', load=False)
 			sts, data = self.getPage(url, 'lustysextube.cookie', 'lustysextube.com', self.defaultParams)
 			if sts and getattr(data, 'meta', {}).get('status_code', 0) in [410, 404]:
-				return self.showNotFoundMessage(name)
+				return []
 			try:
 				root = re.search(r'canonical"\shref=["]([^"]+?)["]', data).group(1)
 				if root:
 					printDBG('ROOT: ' + root)
 			except Exception:
-				return self.showNotFoundMessage(name)
+				return []
 			next = self.cm.ph.getSearchGroups(data, r'next"\shref=["]([^<@]+?)["]>Next</a', 1, True)[0]
 			if next:
 				printDBG('NEXT FULL: ' + next)
@@ -23502,7 +23632,7 @@ class Host(CBaseHostClass, XXXParser):
 			self.defaultParams = {'header': self.HTTP_HEADER, 'return_data': True, 'timeout': 15}
 			sts, data = self.cfListPage(url, self.defaultParams)
 			if not sts:
-				return self.showNotFoundMessage(name)
+				return []
 			seen = set()
 			for item in re.findall(r'(?s)<article class="card"[^>]*>(.*?)</article>', data):
 				phUrl = urljoin(self.MAIN_URL + '/', self.cm.ph.getSearchGroups(item, r'href="([^"#]+)"', 1, True)[0])
@@ -23911,7 +24041,8 @@ class Host(CBaseHostClass, XXXParser):
 			self.MAIN_URL = 'https://en.luxuretv.com'
 			self.HTTP_HEADER = self.browserHeader()
 			self.defaultParams = self.browserParams('luxuretv.cookie', self.HTTP_HEADER)
-			sts, data = self.cm.getPage(url, self.defaultParams)
+			# only the search is behind Cloudflare's browser check (01.2027)
+			sts, data = self.cfListPage(url, self.defaultParams) if '/searchgate/' in url else self.cm.getPage(url, self.defaultParams)
 			if not sts:
 				return valTab
 			# one block per card, each field a flat search: a card without a field cannot make one regex run through the page
@@ -24796,7 +24927,7 @@ class Host(CBaseHostClass, XXXParser):
 			catUrl = self.currList[Index].possibleTypesOfSearch
 			sts, data = self.getPageWithCFBypass(url)
 			if not sts or data is None or data == '':
-				return self.showNotFoundMessage(name)
+				return []
 			root = url.split('?mode')[0]
 			printDBG('ROOT URL: ' + root)
 			max_number = self.cm.ph.getSearchGroups(data, 'max-queries=["]([0-9]+?)["]')[0]
@@ -25076,7 +25207,7 @@ class Host(CBaseHostClass, XXXParser):
 			catUrl = self.currList[Index].possibleTypesOfSearch
 			sts, data = self.getPageWithCFBypass(url)
 			if not sts or data is None or data == '':
-				return self.showNotFoundMessage(name)
+				return []
 			next = self.cm.ph.getSearchGroups(data, '''<link rel="next" href=["']([^"']+?)["']''', 1, True)[0]
 			# the video cards are <article class="u-card card" data-card-feed-id=...> now (the class first)
 			for item in data.split('data-card-feed-id')[1:]:
@@ -25118,7 +25249,7 @@ class Host(CBaseHostClass, XXXParser):
 			catUrl = self.currList[Index].possibleTypesOfSearch
 			sts, data = self.getPageWithCFBypass(url)
 			if not sts or data is None or data == '':
-				return self.showNotFoundMessage(name)
+				return []
 			root = re.sub(r'/\d+/?$', '/', url).replace('page/', '')
 			printDBG('ROOT URL: ' + root)
 			next = self.cm.ph.getSearchGroups(data, 'href=["]([^"]+?)["]>Next', 1, True)[0]
@@ -25181,7 +25312,7 @@ class Host(CBaseHostClass, XXXParser):
 			catUrl = self.currList[Index].possibleTypesOfSearch
 			sts, data = self.getPageWithCFBypass(url)
 			if not sts or data is None or data == '':
-				return self.showNotFoundMessage(name)
+				return []
 			root = re.sub(r'/\d+/?$', '/', url.split('?')[0]).replace('page/', '')
 			if root:
 				printDBG('ROOT: ' + root)
@@ -25267,7 +25398,7 @@ class Host(CBaseHostClass, XXXParser):
 			catUrl = self.currList[Index].possibleTypesOfSearch
 			sts, data = self.getPageWithCFBypass(url)
 			if not sts or data is None or data == '':
-				return self.showNotFoundMessage(name)
+				return []
 			root = self.cm.ph.getSearchGroups(data, 'canonical.{,40}href=["]([^"]+?)(?:/[0-9]+)?/?"', 1, True)[0]
 			printDBG('ROOT: ' + root)
 			current = self.cm.ph.getSearchGroups(data, r'cur_page[\s]([0-9]+?)[\s]--', 1, True)[0]
@@ -25348,7 +25479,7 @@ class Host(CBaseHostClass, XXXParser):
 			max_number = self.currList[Index].possibleTypesOfSearch if Index >= 0 else None
 			sts, data = self.getPageWithCFBypass(url)
 			if not sts or data is None or data == '':
-				return self.showNotFoundMessage(name)
+				return []
 			root = self.cm.ph.getSearchGroups(data, r'canonical"\shref=["]([^"]+?)["]', 1, True)[0]
 			root = root.split('page=')[0]
 			printDBG('ROOT: ' + root)
@@ -25432,7 +25563,7 @@ class Host(CBaseHostClass, XXXParser):
 			printDBG('APPROX. NUMBER: ' + str(approx_number))
 			sts, data = self.getPageWithCFBypass(url)
 			if not sts or data is None or data == '':
-				return self.showNotFoundMessage(name)
+				return []
 			root = self.cm.ph.getSearchGroups(data, r'href=["]([^"]+?)["]\srel="canonical', 1, True)[0]
 			printDBG('ROOT: ' + root)
 			current = self.cm.ph.getSearchGroups(data, r'num\sselected"><span[>]([0-9]+?)[<]', 1, True)[0]
@@ -25506,7 +25637,7 @@ class Host(CBaseHostClass, XXXParser):
 			catUrl = self.currList[Index].possibleTypesOfSearch
 			sts, data = self.getPageWithCFBypass(url)
 			if not sts or data is None or data == '':
-				return self.showNotFoundMessage(name)
+				return []
 			root = self.cm.ph.getSearchGroups(data, 'rel="canonical.{,25}href=["]([^"]+?)["]', 1, True)[0]
 			while root and root[-1].isdigit():
 				root = root[:-1]
@@ -25606,7 +25737,7 @@ class Host(CBaseHostClass, XXXParser):
 			catUrl = self.currList[Index].possibleTypesOfSearch
 			sts, data = self.getPageWithCFBypass(url)
 			if not sts or data is None or data == '':
-				return self.showNotFoundMessage(name)
+				return []
 			if 'search' in url:
 				root = url.split('?mode')[0]
 			else:
@@ -25678,7 +25809,7 @@ class Host(CBaseHostClass, XXXParser):
 			catUrl = self.currList[Index].possibleTypesOfSearch
 			sts, data = self.getPageWithCFBypass(url)
 			if not sts or data is None or data == '':
-				return self.showNotFoundMessage(name)
+				return []
 			if 'search' in url:
 				root = url.split('?')[0]
 			else:
@@ -25751,7 +25882,7 @@ class Host(CBaseHostClass, XXXParser):
 			catUrl = self.currList[Index].possibleTypesOfSearch
 			sts, data = self.getPageWithCFBypass(url)
 			if not sts or data is None or data == '':
-				return self.showNotFoundMessage(name)
+				return []
 			if 'search' in url:
 				root = url.split('?')[0]
 			else:
@@ -25830,7 +25961,7 @@ class Host(CBaseHostClass, XXXParser):
 			catUrl = self.currList[Index].possibleTypesOfSearch
 			sts, data = self.getPageWithCFBypass(url)
 			if not sts or data is None or data == '':
-				return self.showNotFoundMessage(name)
+				return []
 			root = self.cm.ph.getSearchGroups(data, r'canonical"\shref=["]([^"]+?)["]', 1, True)[0]
 			if root.endswith('com'):
 				root = root + '/'
@@ -25895,7 +26026,7 @@ class Host(CBaseHostClass, XXXParser):
 			catUrl = self.currList[Index].possibleTypesOfSearch
 			sts, data = self.getPageWithCFBypass(url)
 			if not sts or data is None or data == '':
-				return self.showNotFoundMessage(name)
+				return []
 			root = self.cm.ph.getSearchGroups(data, r'canonical"\shref=["]([^"]+?)["]', 1, True)[0]
 			root = re.sub(r'page[0-9]+\.html$', '', root)
 			printDBG('ROOT: ' + root)
@@ -25965,7 +26096,7 @@ class Host(CBaseHostClass, XXXParser):
 			catUrl = self.currList[Index].possibleTypesOfSearch
 			sts, data = self.getPageWithCFBypass(url)
 			if not sts or data is None or data == '':
-				return self.showNotFoundMessage(name)
+				return []
 			root = url.split('?page=')[0]
 			printDBG('ROOT: ' + root)
 			current = self.cm.ph.getSearchGroups(data, 'active.{,50}[>]([0-9]+?)[<]', 1, True)[0]
@@ -26033,7 +26164,7 @@ class Host(CBaseHostClass, XXXParser):
 				pageUrl = '%s%smode=async&function=get_block&block_id=%s' % (url, '&' if '?' in url else '?', blockId)
 			sts, data = self.getPageWithCFBypass(pageUrl)
 			if not sts or data is None or data == '':
-				return self.showNotFoundMessage(name)
+				return []
 			root = re.sub(r'/[0-9]+/$', '/', url.split('?')[0])
 			if 'search' in url:
 				root = url.split('?mode=')[0]
@@ -26093,7 +26224,7 @@ class Host(CBaseHostClass, XXXParser):
 			self.defaultParams = {'header': self.HTTP_HEADER, 'use_cookie': True, 'load_cookie': True, 'save_cookie': True, 'return_data': True, 'timeout': 10, 'impersonate': True}
 			sts, data = self.getPageWithCFBypass(url.split('?mode=')[0])  # (?mode=async: favourites of the old search)
 			if not sts or data is None or data == '':
-				return self.showNotFoundMessage(name)
+				return []
 			for item in re.split(r'<a class="[^"]*\bb6m-video"', data)[1:]:
 				phUrl = self.cm.ph.getSearchGroups(item, r'^[^>]*href="([^"#]+)"', 1, True)[0]
 				phTitle = decodeHtml(self.cm.ph.getSearchGroups(item, r'<img[^>]+alt="([^"]+)"', 1, True)[0]).strip()
@@ -26152,7 +26283,7 @@ class Host(CBaseHostClass, XXXParser):
 			self.defaultParams = {'header': self.HTTP_HEADER, 'use_cookie': True, 'load_cookie': True, 'save_cookie': True, 'return_data': True, 'timeout': 40}
 			sts, data = self.getPageWithCFBypass(url)
 			if not sts or data is None or data == '':
-				return self.showNotFoundMessage(name)
+				return []
 			root = self.cm.ph.getSearchGroups(data, r'href=["]([^"]+?)["]\srel="canonical', 1, True)[0]
 			nextLink = ''
 			if 'search' in url:
@@ -26253,7 +26384,7 @@ class Host(CBaseHostClass, XXXParser):
 			catUrl = self.currList[Index].possibleTypesOfSearch
 			sts, data = self.getPageWithCFBypass(url)
 			if not sts or data is None or data == '':
-				return self.showNotFoundMessage(name)
+				return []
 			if 'series' in url:
 				allVideos = self.cm.ph.getSearchGroups(data, r'detail--data.{,35}span[>]([0-9,]+?)\s[v]', 1, True)[0]
 			else:
@@ -26415,7 +26546,7 @@ class Host(CBaseHostClass, XXXParser):
 			catImage = siteLogo
 			sts, data = self.getPageWithCFBypass(url)
 			if not sts or data is None or data == '':
-				return self.showNotFoundMessage(name)
+				return []
 			root = url.split('&p=')[0]
 			root = root.replace('&amp;', '&')
 			printDBG('ROOT: ' + root)
@@ -26491,7 +26622,7 @@ class Host(CBaseHostClass, XXXParser):
 			catImage = siteLogo
 			sts, data = self.getPageWithCFBypass(url)
 			if not sts or data is None or data == '':
-				return self.showNotFoundMessage(name)
+				return []
 			root = self.cm.ph.getSearchGroups(data, r'href=["]([^"]+?)["]\srel="canonical', 1, True)[0]
 			if not root:
 				root = url.split('?mode')[0]
@@ -26573,7 +26704,7 @@ class Host(CBaseHostClass, XXXParser):
 			catImage = siteLogo
 			sts, data = self.getPageWithCFBypass(url)
 			if not sts or data is None or data == '':
-				return self.showNotFoundMessage(name)
+				return []
 			root = url
 			root = url.split('?mode')[0]
 			printDBG('ROOT: ' + root)
@@ -26781,7 +26912,7 @@ class Host(CBaseHostClass, XXXParser):
 				url = self.MAIN_URL + url
 			sts, data = self.getPageWithCFBypass(url)
 			if not sts or not data:
-				return self.showNotFoundMessage(name)
+				return []
 
 			actorData = data
 			printDBG('EROTICMV V11 PAGE: ' + url)
@@ -26882,7 +27013,7 @@ class Host(CBaseHostClass, XXXParser):
 			catImage = siteLogo
 			sts, data = self.getPageWithCFBypass(url)
 			if not sts or data is None or data == '':
-				return self.showNotFoundMessage(name)
+				return []
 			folder = self.cm.ph.getSearchGroups(data, r'meta property="og:url"\scontent=["]([^"]+?)["]>', 1, True)[0]
 			url1 = folder.partition('page')[0]
 			quiery = folder.split('/?s=')[-1]
@@ -27328,7 +27459,7 @@ class Host(CBaseHostClass, XXXParser):
 				result = byteify(json.loads(data))
 			except Exception:
 				printExc()
-				return self.showNotFoundMessage(name)
+				return []
 			if result:
 				try:
 					for item in result["models"]:
@@ -28626,7 +28757,7 @@ class Host(CBaseHostClass, XXXParser):
 			catImage = siteLogo
 			sts, data = self.getPageWithCFBypass(url)
 			if not sts or data is None or data == '':
-				return self.showNotFoundMessage(name)
+				return []
 			root = self.cm.ph.getSearchGroups(data, r'href=["]([^"]+?)["]\srel="canonical', 1, True)[0]
 			root = re.sub(r'/\d+/?$', '/', root)
 			printDBG('ROOT: ' + root)
@@ -28718,7 +28849,7 @@ class Host(CBaseHostClass, XXXParser):
 			self.defaultParams = self.cookieParams('hqfap.cookie', return_data=True, timeout=10)
 			sts, data = self.getPage(url, 'hqfap.cookie', 'hqfap.com', self.defaultParams)
 			if not sts or data is None or data == '':
-				return self.showNotFoundMessage(name)
+				return []
 			if 'search' in url:
 				root = url.split('&page')[0]
 			else:
@@ -28731,11 +28862,7 @@ class Host(CBaseHostClass, XXXParser):
 			checker = self.cm.ph.getSearchGroups(data, r'text-center[\s]([^"]+?)[-]found', 1, True)[0]
 			printDBG('CHECKER: ' + str(checker))
 			if checker:
-				if self.searchWorker:
-					return []
-				msg = _("NO VIDEOS FOUND FOR NOW! \nCHECK BELOW ADVANCE SEARCH RESULTS!")
-				self.sessionEx.open(MessageBox, msg, type=MessageBox.TYPE_INFO, timeout=10)
-				return self.listsItems(-1, self.MAIN_URL, 'HQFAP')
+				return []
 			# Next/Jump only with a page number: int('') and getNextItem(None) crashed on the last page
 			if 'search' in url:
 				next_number = self.cm.ph.getSearchGroups(data, r'GoToPage[(]([0-9]+?)[)].{,30}Next\sPage', 1, True)[0]
@@ -28789,33 +28916,26 @@ class Host(CBaseHostClass, XXXParser):
 			sts, data = self.getPageWithCFBypass(url)
 			if not sts:
 				return valTab
-			next = self.cm.ph.getSearchGroups(data, 'pagination.{,50}href=["]([^"#]+?)["]', 1, True)[0]
-			printDBG('Next category: ' + str(next))
-			data = data.split('article id="post')
-			if len(data):
-				del data[0]
-			for item in data:
+			# <a class="uti-category-card" href=".../category/<slug>/" aria-label="<name>, 5 videos">, all on one page
+			for item in data.split('class="uti-category-card"')[1:]:
 				phUrl = self.cm.ph.getSearchGroups(item, 'href=["]([^"#]+?)["]', 1, True)[0]
-				phUrl = phUrl + 'page/1/'
-				phTitle = self.cm.ph.getSearchGroups(item, 'title=["]([^"]+?)["]', 1, True)[0].upper()
+				phTitle = decodeHtml(self.cm.ph.getSearchGroups(item, '<h2>([^<]+)</h2>', 1, True)[0]).strip().upper()
 				phImage = self.cm.ph.getSearchGroups(item, 'src=["]([^"#]+?)["]', 1, True)[0]
-				if phTitle:
-					valTab.append(CDisplayListItem(phTitle, phTitle, CDisplayListItem.TYPE_CATEGORY, [phUrl], 'NAIJAPORNSITE-clips', phImage, None))
+				Videos = self.cm.ph.getSearchGroups(item, r'category-count"[>]\s*([0-9,]+)', 1, True)[0]
+				if phUrl and phTitle:
+					valTab.append(CDisplayListItem(phTitle, phTitle + ('\n' + Videos + ' videos' if Videos else ''), CDisplayListItem.TYPE_CATEGORY, [phUrl.rstrip('/') + '/page/1/'], 'NAIJAPORNSITE-clips', phImage, None))
 			valTab.insert(0, CDisplayListItem(menuHeader(_('New')), _('New'), CDisplayListItem.TYPE_CATEGORY, [self.MAIN_URL + '/page/1/?filter=latest'], 'NAIJAPORNSITE-clips', catImage, None))
 			valTab.insert(0, CDisplayListItem(menuHeader(_('Best')), _('Best'), CDisplayListItem.TYPE_CATEGORY, [self.MAIN_URL + '/page/1/?filter=popular'], 'NAIJAPORNSITE-clips', catImage, None))
 			valTab.insert(0, CDisplayListItem(menuHeader(_('Most viewed')), _('Most viewed'), CDisplayListItem.TYPE_CATEGORY, [self.MAIN_URL + '/page/1/?filter=most-viewed'], 'NAIJAPORNSITE-clips', catImage, None))
 			valTab.insert(0, CDisplayListItem(menuHeader(_('Longest')), _('Longest'), CDisplayListItem.TYPE_CATEGORY, [self.MAIN_URL + '/page/1/?filter=longest'], 'NAIJAPORNSITE-clips', catImage, None))
-			valTab = searchItems(valTab, True)
-			if next:
-				valTab.append(self.getMoreCatsItem(next.split('/')[-2], next, name))
-			return valTab
+			return searchItems(valTab, True)
 
 		if 'NAIJAPORNSITE-clips' == name:
 			catUrl = self.currList[Index].possibleTypesOfSearch
 			catImage = siteLogo
 			sts, data = self.getPageWithCFBypass(url)
 			if not sts or data is None or data == '':
-				return self.showNotFoundMessage(name)
+				return []
 			curl = url.split('/page')[0]
 			printDBG('CURL: ' + curl)
 			if '/?' in url:
@@ -28829,41 +28949,29 @@ class Host(CBaseHostClass, XXXParser):
 			if not current:
 				current = 1
 			printDBG('CURRENT: ' + str(current))
-			next = self.cm.ph.getSearchGroups(data, 'href=["]([^"]+?)["]>Next', 1, True)[0]
-			if not next:
-				next = self.cm.ph.getSearchGroups(data, r'rel="next"\shref=["]([^"]+?)["]', 1, True)[0]
-			if next:
-				next_number = self.cm.ph.getSearchGroups(next, 'page[/]([0-9]+?)[/]', 1, True)[0]
-				printDBG('NEXT NUMBER: ' + str(next_number))
-			last = self.cm.ph.getSearchGroups(data, "href=[']([^']+?)[']>Last", 1, True)[0]
-			if last:
-				last_number = self.cm.ph.getSearchGroups(last, 'page[/]([0-9]+?)[/]', 1, True)[0]
-			else:
-				last_number = None
+			# <a class="next page-numbers" href=".../page/2/?s=...">, the page numbers as 1,527
+			next = decodeHtml(self.cm.ph.getSearchGroups(data, 'class="next page-numbers"[^>]*?href="([^"]+)"', 1, True)[0])
+			next_number = self.cm.ph.getSearchGroups(next, 'page/([0-9]+)', 1, True)[0]
+			last_number = 0
+			for number in re.findall(r'class="page-numbers"[^>]*>\s*([0-9,]+)\s*<', data):
+				if int(number.replace(',', '') or 0) > last_number:
+					last_number = int(number.replace(',', ''))
 			printDBG('LAST NUMBER: ' + str(last_number))
-			data = data.split('<article id="post')
-			if len(data):
-				del data[0]
-			for item in data:
-				phUrl = self.cm.ph.getSearchGroups(item, 'href=["]([^"]+?)["]', 1, True)[0]
-				phTitle = self.cm.ph.getSearchGroups(item, 'title=["]([^"]+?)["]', 1, True)[0]
-				phImage = self.cm.ph.getSearchGroups(item, 'data-src=["]([^"#]+?)["]', 1, True)[0]
-				if not phImage:
-					# the card is a <video class="wpst-trailer" poster="..."> now
-					phImage = self.cm.ph.getSearchGroups(item, 'poster=["]([^"#]+?)["]', 1, True)[0]
-				Time = self.cm.ph.getSearchGroups(item, 'tion"[>]([0-9:]+?)[<]', 1, True)[0]
-				Views = self.cm.ph.getSearchGroups(item, r'eye"></i[>]([\s0-9KHM]+?)[<]/', 1, True)[0]
-				Rate = self.cm.ph.getSearchGroups(item, r'[\s]([0-9]+?%)[<]', 1, True)[0]
-				if not Rate:
-					Rate = 'Unknown'
-				if Time:
-					valTab.append(CDisplayListItem(decodeHtml(phTitle), '[' + Time + '] ' + decodeHtml(phTitle) + '\nViews: ' + Views + '\nRating Positive: ' + Rate, CDisplayListItem.TYPE_VIDEO, [CUrlItem('', phUrl, 1)], '', phImage, None))
-				else:
-					valTab.append(CDisplayListItem(decodeHtml(phTitle), decodeHtml(phTitle) + '\nViews: ' + Views + '\nRating Positive: ' + Rate, CDisplayListItem.TYPE_VIDEO, [CUrlItem('', phUrl, 1)], '', phImage, None))
+			# (the adverts between the videos: class="video-card loop-ad-card")
+			for item in data.split('<article class="video-card">')[1:]:
+				item = item.split('</article>')[0]
+				phUrl = self.cm.ph.getSearchGroups(item, 'href="([^"]+)"', 1, True)[0]
+				phTitle = decodeHtml(self.cm.ph.getSearchGroups(item, 'aria-label="([^"]+)"', 1, True)[0]).strip()
+				phImage = self.cm.ph.getSearchGroups(item, '<img[^>]+?src="([^"]+)"', 1, True)[0]
+				Time = self.cm.ph.getSearchGroups(item, r'class="duration">\s*([0-9:]+)', 1, True)[0]
+				Views = self.cm.ph.getSearchGroups(item, r'<span>\s*([0-9.,KkMm]+) views', 1, True)[0]
+				if phUrl and phTitle:
+					desc = ('[' + Time + '] ' if Time else '') + phTitle + ('\nViews: ' + Views if Views else '')
+					valTab.append(CDisplayListItem(phTitle, desc, CDisplayListItem.TYPE_VIDEO, [CUrlItem('', phUrl, 1)], '', phImage, None))
 			if next:
 				valTab.append(self.getNextItem(str(next_number), next, name, catUrl))
-			if last:
-				valTab.append(self.getJumpItem(last_number, root, name))
+			if next and last_number > 1:
+				valTab.append(self.getJumpItem(str(last_number), root, name))
 			if current and int(current) >= 3:
 				valTab.append(self.getFirstItem('', root, name))
 			return valTab
@@ -28893,7 +29001,7 @@ class Host(CBaseHostClass, XXXParser):
 			catUrl = self.currList[Index].possibleTypesOfSearch
 			sts, data = self.getPageWithCFBypass(url)
 			if not sts or data is None or data == '':
-				return self.showNotFoundMessage(name)
+				return []
 			if 'search' in url:
 				root = url
 				while root and root[-1].isdigit():
@@ -28979,7 +29087,7 @@ class Host(CBaseHostClass, XXXParser):
 			catImage = siteLogo
 			sts, data = self.getPageWithCFBypass(url)
 			if not sts or data is None or data == '':
-				return self.showNotFoundMessage(name)
+				return []
 			root = self.cm.ph.getSearchGroups(data, r'href=["]([^"]+?)["]\srel="canonical', 1, True)[0]
 			if not root:
 				root = url.split('?mode')[0]
@@ -29030,21 +29138,25 @@ class Host(CBaseHostClass, XXXParser):
 			sts, data = self.getPageWithCFBypass(self.MAIN_URL + '/kategorien')
 			if not sts:
 				return valTab
-			for phUrl, phTitle, Videos in re.findall(r'<a href="(/kategorie/[^"]+)">([^<]+)<b>(\d+)</b>', data):
-				valTab.append(CDisplayListItem(decodeHtml(phTitle), decodeHtml(phTitle) + '\n' + Videos + ' videos', CDisplayListItem.TYPE_CATEGORY, [self.MAIN_URL + phUrl], 'LAPIPPA-clips', catImage, None))
+			for phUrl, phTitle in re.findall(r'<a href="(/kategorie/[^"]+)">([^<]+)<', data):
+				valTab.append(CDisplayListItem(decodeHtml(phTitle), decodeHtml(phTitle), CDisplayListItem.TYPE_CATEGORY, [self.MAIN_URL + phUrl], 'LAPIPPA-clips', catImage, None))
 			valTab.sort(key=lambda poz: poz.name)
 			valTab.insert(0, CDisplayListItem(menuHeader(_('Home')), _('Home'), CDisplayListItem.TYPE_CATEGORY, [self.MAIN_URL + '/'], 'LAPIPPA-clips', catImage, None))
 			return searchItems(valTab, True)
 
 		if 'LAPIPPA-search' == name:
-			return self.listsItems(-1, 'https://www.lapippa.com/tag/%s' % url.strip().lower().replace(' ', '-'), 'LAPIPPA-clips')
+			# (01.2027: no search and no tag pages any more): the category whose name has the words, the shortest name first
+			sts, data = self.getPageWithCFBypass('https://www.lapippa.com/kategorien')
+			words = url.lower().split()
+			found = [(len(title), link) for link, title in re.findall(r'<a href="(/kategorie/[^"]+)">([^<]+)<', data if sts else '') if all(word in decodeHtml(title).lower() for word in words)]
+			return self.listsItems(-1, 'https://www.lapippa.com' + min(found)[1], 'LAPIPPA-clips') if found else []
 
 		if 'LAPIPPA-clips' == name:
 			self.MAIN_URL = 'https://www.lapippa.com'
 			catUrl = self.currList[Index].possibleTypesOfSearch
 			sts, data = self.getPageWithCFBypass(url)
 			if not sts or data is None or data == '':
-				return self.showNotFoundMessage(name)
+				return []
 			next = self.cm.ph.getSearchGroups(data, '''href=["']([^"']+?)["'] rel="next"''', 1, True)[0]
 			data = data.split('class="kachel"')
 			if len(data):
@@ -29083,7 +29195,7 @@ class Host(CBaseHostClass, XXXParser):
 			self.defaultParams = {'header': self.HTTP_HEADER, 'use_cookie': True, 'load_cookie': True, 'save_cookie': True, 'cookiefile': join(GetCookieDir(), 'faplane.cookie'), 'timeout': 15}
 			sts, data = self.getPageWithCFBypass(url)
 			if not sts or not data:
-				return self.showNotFoundMessage(name)
+				return []
 			seen = set()
 			for m in re.finditer(r'<a[^>]+href=["\\\']([^"\\\']+)["\\\'][^>]*>(.*?)</a>', data, re.S | re.I):
 				href, body = m.group(1), m.group(2)
@@ -29119,7 +29231,7 @@ class Host(CBaseHostClass, XXXParser):
 			self.defaultParams = {'header': self.HTTP_HEADER, 'use_cookie': True, 'load_cookie': True, 'save_cookie': True, 'cookiefile': join(GetCookieDir(), 'faplane.cookie'), 'timeout': 15}
 			sts, data = self.getPageWithCFBypass(url)
 			if not sts or not data:
-				return self.showNotFoundMessage(name)
+				return []
 			if '/api/v1/' in url:
 				# the HTML sort lists and the search ignore ?page=, the site loads further pages from its JSON API
 				try:
@@ -29260,7 +29372,7 @@ class Host(CBaseHostClass, XXXParser):
 			catImage = siteLogo
 			sts, data = self.getPageWithCFBypass(url)
 			if not sts or data is None or data == '':
-				return self.showNotFoundMessage(name)
+				return []
 			root = self.cm.ph.getSearchGroups(data, r'href=["]([^"]+?)["]\srel="canonical', 1, True)[0]
 			if not root:
 				root = url.split('?mode')[0]
@@ -29346,7 +29458,7 @@ class Host(CBaseHostClass, XXXParser):
 				root = re.search(r'href=["]([^"]+?)["]\srel="canonical', data).group(1)
 				printDBG('ROOT: ' + root)
 			except Exception:
-				return self.showNotFoundMessage(name)
+				return []
 			next_number = self.cm.ph.getSearchGroups(data, '[/]([0-9]+?)[/]" title="Next Page">', 1, True)[0]
 			max_page = self.cm.ph.getSearchGroups(data, r'Last.+[/]([0-9]+?)[/]"\stitle', 1, True)[0]
 			if max_page:
@@ -29575,7 +29687,7 @@ class Host(CBaseHostClass, XXXParser):
 				root = root.replace('https://m.', 'https://')
 				printDBG('ROOT: ' + root)
 			except Exception:
-				return self.showNotFoundMessage(name)
+				return []
 			next = self.cm.ph.getSearchGroups(data, r'href=["]([^"]+?)["]\srel="next', 1, True)[0]
 			if next:
 				printDBG('FULL NEXT: ' + next)
@@ -29698,7 +29810,7 @@ class Host(CBaseHostClass, XXXParser):
 			catImage = siteLogo
 			sts, data = self.getPageWithCFBypass(url)
 			if not sts or data is None or data == '':
-				return self.showNotFoundMessage(name)
+				return []
 			mainUrl = self.cm.ph.getSearchGroups(data, r'href=["]([^"]+?)["]\sclass="btn\sactive', 1, True)[0].replace('&amp;', '&')
 			root, current = url, 1  # a page without the sort buttons (a search without results)
 			if mainUrl:
@@ -29790,7 +29902,7 @@ class Host(CBaseHostClass, XXXParser):
 			catImage = siteLogo
 			sts, data = self.getPageWithCFBypass(url)
 			if not sts or data is None or data == '':
-				return self.showNotFoundMessage(name)
+				return []
 			root = self.cm.ph.getSearchGroups(data, r'rel="canonical"\shref=["]([^"]+?)["]', 1, True)[0]
 			while root and root[-1].isdigit():
 				root = root[:-1]
@@ -29868,7 +29980,7 @@ class Host(CBaseHostClass, XXXParser):
 			catImage = siteLogo
 			sts, data = self.getPageWithCFBypass(url)
 			if not sts or data is None or data == '':
-				return self.showNotFoundMessage(name)
+				return []
 			root = self.cm.ph.getSearchGroups(data, r'rel="canonical"\shref=["]([^"]+?)["]', 1, True)[0]
 			printDBG('ROOT: ' + root)
 			if '/?s=' in url:
@@ -29932,7 +30044,7 @@ class Host(CBaseHostClass, XXXParser):
 			catImage = siteLogo
 			sts, data = self.getPageWithCFBypass(url)
 			if not sts or data is None or data == '':
-				return self.showNotFoundMessage(name)
+				return []
 			if 'search' in url:
 				root = url.split('?mode')[0]
 			else:
@@ -30010,7 +30122,7 @@ class Host(CBaseHostClass, XXXParser):
 			self.MAIN_URL = 'https://faapy.com'
 			sts, data = self.getPageWithCFBypass(url)
 			if not sts or not data:
-				return self.showNotFoundMessage(name)
+				return []
 			# all three index pages use the same cards: <a class="channel|album" href title> image, video count, photo count
 			for m in re.finditer(r'''(?s)<a class="(?:channel|album)" href="([^"]+)" title="([^"]+)">(.+?)</a>''', data):
 				phTitle = decodeHtml(m.group(2)).strip()
@@ -30034,7 +30146,7 @@ class Host(CBaseHostClass, XXXParser):
 			catUrl = self.currList[Index].possibleTypesOfSearch if Index >= 0 else ''
 			sts, data = self.getPageWithCFBypass(url)
 			if not sts or not data:
-				return self.showNotFoundMessage(name)
+				return []
 			seen = set()
 			# FAAPY's real video cards are: <div class="item thumb ..."> ... <a class="th" href="/videos/..." title="...">
 			for card in re.findall(r'<div[^>]+class=[\"\'][^\"\']*\bitem\b[^\"\']*\bthumb\b[^\"\']*[\"\'][^>]*>(.*?)</div>\s*</div>', data, re.S | re.I):

@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PACKAGE VERSION\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-29 20:41+0000\n"
+"POT-Creation-Date: 2027-01-01 14:04+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -2775,9 +2775,6 @@ msgstr ""
 msgid "Groups"
 msgstr ""
 
-msgid "HIDDEN CAM SHOW IN PROGRESS. TRY AGAIN LATER!"
-msgstr ""
-
 msgid "HLS with subtitles"
 msgstr ""
 
@@ -3912,11 +3909,6 @@ msgid "MyE2i: open the page in the browser"
 msgstr ""
 
 msgid "Mystery"
-msgstr ""
-
-msgid ""
-"NO VIDEOS FOUND FOR NOW! \n"
-"CHECK BELOW ADVANCE SEARCH RESULTS!"
 msgstr ""
 
 msgid "Name cannot be empty."
@@ -5307,10 +5299,16 @@ msgstr ""
 msgid "Search term :"
 msgstr ""
 
+msgid "Search term ignored"
+msgstr ""
+
 msgid "Search text"
 msgstr ""
 
 msgid "Search type"
+msgstr ""
+
+msgid "Search without results"
 msgstr ""
 
 msgid "Search: "
@@ -6060,9 +6058,6 @@ msgstr ""
 msgid "TEXT"
 msgstr ""
 
-msgid "THE PAGE YOU ARE LOOKING FOR IS NOT FOUND."
-msgstr ""
-
 msgid ""
 "THIS IS A PREMIUM VIDEO.\n"
 "LOGIN OR PREMIUM REQUIRED."
@@ -6602,9 +6597,6 @@ msgstr ""
 msgid "This mix is only available with a Mixcloud Select subscription."
 msgstr ""
 
-msgid "This model is offline."
-msgstr ""
-
 msgid "This option cannot be changed from the web interface."
 msgstr ""
 
@@ -6615,12 +6607,6 @@ msgid "This player is not available any more - reload the links."
 msgstr ""
 
 msgid "This result belongs to an earlier job - the box did not take it. Reload this page (F5) and press the button again."
-msgstr ""
-
-msgid "This room is currently offline or unavailable."
-msgstr ""
-
-msgid "This room is offline. Try again later!"
 msgstr ""
 
 msgid "This section is no longer on the main page."
@@ -7711,6 +7697,16 @@ msgstr ""
 msgid "high"
 msgstr ""
 
+#, python-format
+msgid "hint: a word that does not exist finds %d"
+msgstr ""
+
+msgid "hint: every search shows mostly the same videos"
+msgstr ""
+
+msgid "hint: no title with the search term"
+msgstr ""
+
 msgid "hint: the site shows a next page link"
 msgstr ""
 
@@ -8025,6 +8021,10 @@ msgid "search"
 msgstr ""
 
 #, python-format
+msgid "search \"%s\" = search \"%s\""
+msgstr ""
+
+#, python-format
 msgid "search %d"
 msgstr ""
 
@@ -8041,6 +8041,12 @@ msgid "search next page empty"
 msgstr ""
 
 msgid "search next page ok"
+msgstr ""
+
+msgid "search without results: menu of the site"
+msgstr ""
+
+msgid "search without results: message box"
 msgstr ""
 
 msgid "season pack"

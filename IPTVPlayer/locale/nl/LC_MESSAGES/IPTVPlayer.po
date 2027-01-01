@@ -3,7 +3,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: IPTVPlayer\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-29 20:41+0000\n"
+"POT-Creation-Date: 2027-01-01 14:04+0100\n"
 "PO-Revision-Date: 2026-02-02 21:43+0100\n"
 "Last-Translator: Snoete\n"
 "Language-Team: Dutch\n"
@@ -68,7 +68,7 @@ msgstr "%d toegevoegd, %d overgeslagen."
 
 #, python-format
 msgid "%d commits behind %s"
-msgstr ""
+msgstr "%d commits achter op %s"
 
 #, python-format
 msgid "%d duplicate entries removed."
@@ -84,7 +84,7 @@ msgstr "%d items aan de downloadwachtrij toegevoegd, %d overgeslagen."
 
 #, python-format
 msgid "%d need MyE2i"
-msgstr ""
+msgstr "%d hebben MyE2i nodig"
 
 #, python-format
 msgid "%d of %d downloaded"
@@ -92,11 +92,11 @@ msgstr "%d van %d gedownload"
 
 #, python-format
 msgid "%d of %d hosts"
-msgstr ""
+msgstr "%d van %d hosts"
 
 #, python-format
 msgid "%d of %d hosts asked, %d with results"
-msgstr ""
+msgstr "%d van %d hosts bevraagd, %d met resultaten"
 
 #, python-format
 msgid "%d parts"
@@ -168,11 +168,11 @@ msgstr "%s volgers"
 
 #, python-format
 msgid "%s is not installed on the receiver - please install it from the feed."
-msgstr ""
+msgstr "%s is niet geïnstalleerd op de receiver - installeer het vanuit de feed."
 
 #, python-format
 msgid "%s is not installed. It comes with the package e2iplayer-deps - please install it from the feed."
-msgstr ""
+msgstr "%s is niet geïnstalleerd. Het zit in het pakket e2iplayer-deps - installeer dit vanuit de feed."
 
 #, python-format
 msgid "%s needs a free account. Enter login and password in the host configuration."
@@ -180,11 +180,11 @@ msgstr "%s vereist een gratis account. Vul gebruikersnaam en wachtwoord in de ho
 
 #, python-format
 msgid "%s needs an account (a 3-day free trial, then a paid plan). Enter e-mail and password in the host configuration."
-msgstr ""
+msgstr "%s vereist een account (3 dagen gratis proberen, daarna een betaald abonnement). Voer e-mailadres en wachtwoord in bij de hostconfiguratie."
 
 #, python-format
 msgid "%s not found in %s"
-msgstr ""
+msgstr "%s niet gevonden in %s"
 
 #, python-format
 msgid "%s password"
@@ -264,7 +264,7 @@ msgid "(reading...)"
 msgstr "(bezig met lezen...)"
 
 msgid "(unchanged - type a new one to change it)"
-msgstr ""
+msgstr "(ongewijzigd - typ een nieuwe waarde om te wijzigen)"
 
 msgid "++"
 msgstr "++"
@@ -400,13 +400,13 @@ msgid "30 seconds"
 msgstr "30 seconden"
 
 msgid "4. The page stays white or at \"Just a moment\"? An ad blocker or privacy filter in the browser blocks Cloudflare - switch it off for that site and reload the page."
-msgstr ""
+msgstr "4. Blijft de pagina wit of bij \"Just a moment\" hangen? Een adblocker of privacyfilter in de browser blokkeert Cloudflare - schakel deze voor die site uit en laad de pagina opnieuw."
 
 msgid "5 seconds"
 msgstr "5 seconden"
 
 msgid "A GStreamer plugin for this format is missing."
-msgstr ""
+msgstr "Er ontbreekt een GStreamer-plugin voor dit formaat."
 
 #, python-format
 msgid "A folder \"%s\" exists already."
@@ -500,7 +500,7 @@ msgstr "Acteurs:"
 
 #, python-format
 msgid "Add \"%s\" to the favourites"
-msgstr ""
+msgstr "\"%s\" aan de favorieten toevoegen"
 
 #, python-format
 msgid "Add %d items to the download queue?"
@@ -520,7 +520,7 @@ msgid "Add item to group"
 msgstr "Aan groep toevoegen"
 
 msgid "Add link"
-msgstr ""
+msgstr "Link toevoegen"
 
 #, python-format
 msgid "Add marked items to favourites (%d)"
@@ -545,7 +545,7 @@ msgid "Add to Watchlist folder..."
 msgstr "Aan kijklijstmap toevoegen..."
 
 msgid "Add to downloader"
-msgstr ""
+msgstr "Aan downloads toevoegen"
 
 msgid "Added"
 msgstr "Toegevoegd"
@@ -558,7 +558,7 @@ msgid "Adhan"
 msgstr "Adhan"
 
 msgid "Adult"
-msgstr ""
+msgstr "Volwassenen"
 
 msgid "Adventure"
 msgstr "Avontuur"
@@ -579,7 +579,7 @@ msgid "Airing now"
 msgstr "Nu te zien"
 
 msgid "Albanian"
-msgstr ""
+msgstr "Albanees"
 
 msgid "All"
 msgstr "Alles"
@@ -588,7 +588,7 @@ msgid "All Sports"
 msgstr "Alle sporten"
 
 msgid "All audio tracks of an HLS stream into the file"
-msgstr ""
+msgstr "Alle audiosporen van een HLS-stream in het bestand"
 
 msgid "All audiobooks"
 msgstr "Alle luisterboeken"
@@ -655,7 +655,7 @@ msgstr "Alfabetisch"
 
 #, python-format
 msgid "Also use the accounts of GT IPTV Player Pro (%s)"
-msgstr ""
+msgstr "Ook de accounts van GT IPTV Player Pro gebruiken (%s)"
 
 #, python-format
 msgid "Also use the accounts of X-Streamity (%s)"
@@ -667,7 +667,7 @@ msgstr "Ook de portals van EStalker gebruiken (%s)"
 
 #, python-format
 msgid "Also use the portals of GT IPTV Player Pro (%s)"
-msgstr ""
+msgstr "Ook de portals van GT IPTV Player Pro gebruiken (%s)"
 
 msgid "AltGr"
 msgstr "AltGr"
@@ -802,7 +802,7 @@ msgid "Are you sure you want to reset all settings to their default values?"
 msgstr "Weet u zeker dat u alle instellingen naar de standaardwaarden wilt terugzetten?"
 
 msgid "Armenian"
-msgstr ""
+msgstr "Armeens"
 
 msgid "Art"
 msgstr "Kunst"
@@ -833,13 +833,13 @@ msgid "Asian series (dubbed)"
 msgstr "Aziatische series (nagesynchroniseerd)"
 
 msgid "Ask"
-msgstr ""
+msgstr "Vragen"
 
 msgid "Aspect"
 msgstr "Aspect"
 
 msgid "Aspect ratio"
-msgstr ""
+msgstr "Beeldverhouding"
 
 msgid "At least one of plugin browser, extension list and main menu has to stay on, otherwise E2iPlayer could no longer be started."
 msgstr "Ten minste één van pluginbrowser, extensielijst en hoofdmenu moet ingeschakeld blijven, anders kan E2iPlayer niet meer worden gestart."
@@ -857,7 +857,7 @@ msgid "Audio buffer size [KB]"
 msgstr "Audiobuffergrootte [KB]"
 
 msgid "Audio codec"
-msgstr ""
+msgstr "Audiocodec"
 
 msgid "Audio description"
 msgstr "Audiodescriptie"
@@ -898,7 +898,7 @@ msgid "Automatic"
 msgstr "Automatisch"
 
 msgid "Automatic (crop or blurred background)"
-msgstr ""
+msgstr "Automatisch (bijsnijden of onscherpe achtergrond)"
 
 msgid "Automatically turn on external subtitles"
 msgstr "Schakel automatisch externe ondertitels in"
@@ -907,7 +907,7 @@ msgid "Automotive"
 msgstr "Auto & motor"
 
 msgid "Autoplay picture duration (seconds)"
-msgstr ""
+msgstr "Weergaveduur van afbeeldingen bij automatisch afspelen (seconden)"
 
 msgid "Autoplay start delay"
 msgstr "Startvertraging automatisch afspelen"
@@ -925,19 +925,19 @@ msgid "BLUE"
 msgstr "BLAUW"
 
 msgid "Back"
-msgstr ""
+msgstr "Terug"
 
 msgid "Backdrop (fanart)"
-msgstr ""
+msgstr "Achtergrondafbeelding (fanart)"
 
 msgid "Backdrop when the film is paused"
-msgstr ""
+msgstr "Achtergrondafbeelding als de film is gepauzeerd"
 
 msgid "Background color"
 msgstr "Achtergrondkleur"
 
 msgid "Background of the INFO panels"
-msgstr ""
+msgstr "Achtergrond van de INFO-panelen"
 
 msgid "Backspace"
 msgstr "Backspace"
@@ -956,16 +956,16 @@ msgid "Basketball"
 msgstr "Basketbal"
 
 msgid "Basque"
-msgstr ""
+msgstr "Baskisch"
 
 msgid "Being watched"
 msgstr "Wordt nu bekeken"
 
 msgid "Below the picture"
-msgstr ""
+msgstr "Onder de afbeelding"
 
 msgid "Bengali"
-msgstr ""
+msgstr "Bengaals"
 
 msgid "Best"
 msgstr "Beste"
@@ -989,10 +989,10 @@ msgid "Biography"
 msgstr "Biografie"
 
 msgid "Bit depth"
-msgstr ""
+msgstr "Bitdiepte"
 
 msgid "Bitrate"
-msgstr ""
+msgstr "Bitrate"
 
 #, python-format
 msgid "Bitrate: %s"
@@ -1011,7 +1011,7 @@ msgid "Block wmv files"
 msgstr "Wmv-bestanden blokkeren"
 
 msgid "Blue"
-msgstr ""
+msgstr "Blauw"
 
 msgid "Board Review"
 msgstr "Board-examenvoorbereiding"
@@ -1020,7 +1020,7 @@ msgid "Books"
 msgstr "Boeken"
 
 msgid "Bosnian"
-msgstr ""
+msgstr "Bosnisch"
 
 msgid "Box"
 msgstr "Box"
@@ -1029,7 +1029,7 @@ msgid "Boxing"
 msgstr "Boksen"
 
 msgid "Brazilian Portuguese"
-msgstr ""
+msgstr "Braziliaans-Portugees"
 
 msgid "Broadcast:"
 msgstr "Uitzending:"
@@ -1047,7 +1047,7 @@ msgid "Buffering location"
 msgstr "Bufferlocatie"
 
 msgid "Bulgarian"
-msgstr ""
+msgstr "Bulgaars"
 
 msgid "Business"
 msgstr "Zakelijk"
@@ -1099,7 +1099,7 @@ msgid "Cancelled."
 msgstr "Geannuleerd."
 
 msgid "Cancelling - waiting for the host to finish its current request"
-msgstr ""
+msgstr "Annuleren - wachten tot de host het lopende verzoek heeft voltooid"
 
 msgid "Captcha"
 msgstr "Captcha"
@@ -1108,10 +1108,10 @@ msgid "Captcha error:"
 msgstr "Captchafout:"
 
 msgid "Captcha skipped"
-msgstr ""
+msgstr "Captcha overgeslagen"
 
 msgid "Captcha solved"
-msgstr ""
+msgstr "Captcha opgelost"
 
 msgid ""
 "Captcha solved.\n"
@@ -1152,7 +1152,7 @@ msgid "Cast:"
 msgstr "Cast:"
 
 msgid "Catalan"
-msgstr ""
+msgstr "Catalaans"
 
 msgid "Catch-up"
 msgstr "Terugkijken"
@@ -1169,10 +1169,10 @@ msgid "Catch-up: %d days"
 msgstr "Terugkijken: %d dagen"
 
 msgid "Catch-up: minutes after the end:"
-msgstr ""
+msgstr "Terugkijken: minuten na het einde:"
 
 msgid "Catch-up: minutes before the start:"
-msgstr ""
+msgstr "Terugkijken: minuten vóór het begin:"
 
 msgid "Categories"
 msgstr "Categorieën"
@@ -1187,7 +1187,7 @@ msgid "Category:"
 msgstr "Categorie:"
 
 msgid "Centered"
-msgstr ""
+msgstr "Gecentreerd"
 
 msgid "Change active movie player"
 msgstr "Actieve mediaspeler wisselen"
@@ -1209,10 +1209,10 @@ msgid "Channels"
 msgstr "Zenders"
 
 msgid "Chapter"
-msgstr ""
+msgstr "Hoofdstuk"
 
 msgid "Chapters"
-msgstr ""
+msgstr "Hoofdstukken"
 
 msgid "Checking for updates"
 msgstr "Controleren op updates"
@@ -1262,10 +1262,10 @@ msgid "Clear the log file at plugin start"
 msgstr "Logbestand wissen bij het starten van de plugin"
 
 msgid "Clear view"
-msgstr ""
+msgstr "Weergave leegmaken"
 
 msgid "Client connected"
-msgstr ""
+msgstr "Client verbonden"
 
 #, python-format
 msgid "Clipped by: %s"
@@ -1288,7 +1288,7 @@ msgstr "Afsluiten. Even geduld..."
 
 #, python-format
 msgid "Cloudflare blocks access to the website (error %s)."
-msgstr ""
+msgstr "Cloudflare blokkeert de toegang tot de website (fout %s)."
 
 msgid "Clubs and athletes"
 msgstr "Clubs en sporters"
@@ -1297,7 +1297,7 @@ msgid "Code"
 msgstr "Code"
 
 msgid "Codec"
-msgstr ""
+msgstr "Codec"
 
 msgid "Collected streams only"
 msgstr "Alleen verzamelde streams"
@@ -1309,7 +1309,7 @@ msgid "Colored text in titles and descriptions"
 msgstr "Gekleurde tekst in titels en beschrijvingen"
 
 msgid "Colour space"
-msgstr ""
+msgstr "Kleurruimte"
 
 msgid "Combine pull request merges with their commit"
 msgstr "Pull-request-merges samenvoegen met hun commit"
@@ -1375,7 +1375,7 @@ msgid "Confirmation error."
 msgstr "Fout bij het bevestigen."
 
 msgid "Connecting to server"
-msgstr ""
+msgstr "Verbinding maken met de server"
 
 msgid "Connection to the weeb.tv server failed."
 msgstr "Verbinding met de weeb.tv-server is mislukt."
@@ -1398,11 +1398,11 @@ msgstr "Downloaden voortzetten"
 
 #, python-format
 msgid "Convert %s to"
-msgstr ""
+msgstr "%s omzetten naar"
 
 #, python-format
 msgid "Convert %s to %s"
-msgstr ""
+msgstr "%s omzetten naar %s"
 
 msgid "Cooking"
 msgstr "Koken"
@@ -1414,11 +1414,11 @@ msgid "Copy it to /usr/bin/TorrServer (or a folder on HDD/USB) and make it execu
 msgstr "Kopieer het naar /usr/bin/TorrServer (of naar een map op HDD/USB) en maak het uitvoerbaar (chmod 755)."
 
 msgid "Copy link"
-msgstr ""
+msgstr "Link kopiëren"
 
 #, python-format
 msgid "Copying file from \"%s\" to \"%s\" failed.\n"
-msgstr ""
+msgstr "Kopiëren van bestand van \"%s\" naar \"%s\" mislukt.\n"
 
 msgid "Could not add the user link."
 msgstr "De gebruikerslink kon niet worden toegevoegd."
@@ -1427,7 +1427,7 @@ msgid "Could not load the wiki page."
 msgstr "De wikipagina kon niet worden geladen."
 
 msgid "Could not read the server list of the page."
-msgstr ""
+msgstr "De serverlijst van de pagina kon niet worden gelezen."
 
 msgid "Could not resolve host."
 msgstr "Host kon niet worden omgezet."
@@ -1460,13 +1460,13 @@ msgid "Couples"
 msgstr "Koppels"
 
 msgid "Cover on the LCD"
-msgstr ""
+msgstr "Cover op het LCD"
 
 msgid "Cover picture on the LCD"
-msgstr ""
+msgstr "Coverafbeelding op het LCD"
 
 msgid "Cover size"
-msgstr ""
+msgstr "Covergrootte"
 
 msgid "Create Enigma2 .cuts chapter marks"
 msgstr "Enigma2 .cuts-hoofdstukmarkeringen aanmaken"
@@ -1506,7 +1506,7 @@ msgid "Critical Error – Content-Encoding gzip cannot be handled!"
 msgstr "Kritieke fout - Content-Encoding gzip kan niet worden verwerkt!"
 
 msgid "Croatian"
-msgstr ""
+msgstr "Kroatisch"
 
 msgid "Culture"
 msgstr "Cultuur"
@@ -1521,13 +1521,13 @@ msgid "Current item is not a channel."
 msgstr "Het huidige item is geen kanaal."
 
 msgid "Current song"
-msgstr ""
+msgstr "Huidig nummer"
 
 msgid "Cut"
 msgstr "Knippen"
 
 msgid "Cyan"
-msgstr ""
+msgstr "Cyaan"
 
 msgid "Czech"
 msgstr "Tsjechisch"
@@ -1539,7 +1539,7 @@ msgid "DLNA server of TorrServer"
 msgstr "DLNA-server van TorrServer"
 
 msgid "DONE"
-msgstr ""
+msgstr "BEKEKEN"
 
 msgid "DOWNLOAD ERROR"
 msgstr "DOWNLOADFOUT"
@@ -1557,10 +1557,10 @@ msgid "Daily download limit reached - type the code"
 msgstr "Dagelijkse downloadlimiet bereikt - voer de code in"
 
 msgid "Danish"
-msgstr ""
+msgstr "Deens"
 
 msgid "Dark"
-msgstr ""
+msgstr "Donker"
 
 msgid "Darkgray"
 msgstr "Donkergrijs"
@@ -1575,10 +1575,10 @@ msgid "Debug file does not exist - nothing to delete"
 msgstr "Debugbestand bestaat niet - niets om te verwijderen"
 
 msgid "Debug file does not exist yet, waiting for it"
-msgstr ""
+msgstr "Debugbestand bestaat nog niet, er wordt op gewacht"
 
 msgid "Debug file has been deleted"
-msgstr ""
+msgstr "Debugbestand is verwijderd"
 
 msgid "Debug log"
 msgstr "Debuglog"
@@ -1590,7 +1590,7 @@ msgid "Debug option is disabled - nothing to display"
 msgstr "Debugoptie is uitgeschakeld - niets om te tonen"
 
 msgid "Debug option set to console - nothing to display"
-msgstr ""
+msgstr "Debugoptie staat op console - niets om weer te geven"
 
 msgid "Debug snapshot"
 msgstr "Debugsnapshot"
@@ -1686,7 +1686,7 @@ msgid "Delete host order and groups now"
 msgstr "Hostvolgorde en groepen nu verwijderen"
 
 msgid "Delete log file"
-msgstr ""
+msgstr "Logbestand verwijderen"
 
 msgid "Delete movie metadata cache after (days, 0 = never)"
 msgstr "Cache voor filmmetadata verwijderen na (dagen, 0 = nooit)"
@@ -1716,11 +1716,11 @@ msgid "Delete the cache when the torrent is closed"
 msgstr "Cache verwijderen wanneer de torrent wordt gesloten"
 
 msgid "Delete the debug log file?"
-msgstr ""
+msgstr "Debuglogbestand verwijderen?"
 
 #, python-format
 msgid "Delete the file %s?"
-msgstr ""
+msgstr "Het bestand %s verwijderen?"
 
 #, python-format
 msgid "Delete the folder \"%s\"? Its hosts go back to the group."
@@ -1728,7 +1728,7 @@ msgstr "Map \"%s\" verwijderen? De hosts erin gaan terug naar de groep."
 
 #, python-format
 msgid "Delete the folder \"%s\"? Its videos and subfolders move up one level."
-msgstr ""
+msgstr "De map \"%s\" verwijderen? De video's en submappen erin gaan één niveau omhoog."
 
 #, python-format
 msgid "Delete the folder \"%s\"? Its videos go back to the Watchlist."
@@ -1741,7 +1741,7 @@ msgid "Denmark"
 msgstr "Denemarken"
 
 msgid "Description"
-msgstr ""
+msgstr "Beschrijving"
 
 msgid "Description:"
 msgstr "Beschrijving:"
@@ -1894,7 +1894,7 @@ msgstr ""
 "Status[%s]"
 
 msgid "Download log file"
-msgstr ""
+msgstr "Logbestand downloaden"
 
 msgid "Download manager"
 msgstr "Downloadmanager"
@@ -1916,7 +1916,7 @@ msgid "Download speed limit"
 msgstr "Downloadsnelheidslimiet"
 
 msgid "Download subtitles failed."
-msgstr ""
+msgstr "Downloaden van ondertitels mislukt."
 
 msgid "Download suggested"
 msgstr "Download voorgesteld"
@@ -2002,7 +2002,7 @@ msgid "Dramas (Asian)"
 msgstr "Drama's (Aziatisch)"
 
 msgid "Dual mono"
-msgstr ""
+msgstr "Dual mono"
 
 msgid "Dubbed"
 msgstr "Nagesynchroniseerd"
@@ -2054,7 +2054,7 @@ msgid "E2iPlayer enable/disabled groups"
 msgstr "In-/uitgeschakelde groepen van E2iPlayer"
 
 msgid "E2iPlayer is already playing on the TV, please stop that first."
-msgstr ""
+msgstr "E2iPlayer speelt al af op de tv, stop dat eerst."
 
 msgid "E2iPlayer is only a specialized web browser. It does not host any materials."
 msgstr "E2iPlayer is slechts een gespecialiseerde webbrowser. Het host zelf geen materiaal."
@@ -2063,7 +2063,7 @@ msgid "E2iPlayer virtual keyboard"
 msgstr "Virtueel toetsenbord van E2iPlayer"
 
 msgid "ENDS"
-msgstr ""
+msgstr "EINDE"
 
 msgid ""
 "ERROR: pipeline could not be constructed: no element \"playbin2\" \n"
@@ -2130,7 +2130,7 @@ msgid "Enable reordering mode"
 msgstr "Herschikmodus inschakelen"
 
 msgid "Enabled"
-msgstr ""
+msgstr "Ingeschakeld"
 
 msgid "Enabled hosts"
 msgstr "Ingeschakelde hosts"
@@ -2142,10 +2142,10 @@ msgid "Encrypted stream list - not supported"
 msgstr "Versleutelde streamlijst - niet ondersteund"
 
 msgid "End time"
-msgstr ""
+msgstr "Eindtijd"
 
 msgid "Endless"
-msgstr ""
+msgstr "Eindeloos"
 
 msgid "English"
 msgstr "Engels"
@@ -2297,7 +2297,7 @@ msgid "Error writing file \"%s\".\n"
 msgstr "Fout bij het schrijven van bestand \"%s\".\n"
 
 msgid "Estonian"
-msgstr ""
+msgstr "Ests"
 
 msgid "Ethical & Legal"
 msgstr "Ethisch & juridisch"
@@ -2334,7 +2334,7 @@ msgid "External movie player config"
 msgstr "Configuratie externe mediaspeler"
 
 msgid "Extra large"
-msgstr ""
+msgstr "Extra groot"
 
 msgid "Extracted subtitle file is empty or missing."
 msgstr "Het uitgepakte ondertitelbestand is leeg of ontbreekt."
@@ -2448,7 +2448,7 @@ msgid "Female"
 msgstr "Vrouwen"
 
 msgid "File"
-msgstr ""
+msgstr "Bestand"
 
 #, python-format
 msgid "File \"%s\" already exists"
@@ -2503,7 +2503,7 @@ msgid "File might be corrupted (size: %d bytes)."
 msgstr "Het bestand is mogelijk beschadigd (grootte: %d bytes)."
 
 msgid "File name (optional)"
-msgstr ""
+msgstr "Bestandsnaam (optioneel)"
 
 msgid "File name cannot be empty!"
 msgstr "Bestandsnaam mag niet leeg zijn!"
@@ -2518,7 +2518,7 @@ msgid "Fill cache before playback"
 msgstr "Cache vullen vóór het afspelen"
 
 msgid "Fill the field (crop)"
-msgstr ""
+msgstr "Veld vullen (bijsnijden)"
 
 msgid "Filler"
 msgstr "Filler"
@@ -2548,7 +2548,7 @@ msgid "Finished matches with a full replay, highlights or match cuts, newest fir
 msgstr "Afgelopen wedstrijden met volledige herhaling, hoogtepunten of wedstrijdfragmenten, nieuwste eerst (meestal enkele dagen na de wedstrijd)."
 
 msgid "Finnish"
-msgstr ""
+msgstr "Fins"
 
 msgid "First Page"
 msgstr "Eerste pagina"
@@ -2589,10 +2589,10 @@ msgid "Folder on HDD / USB"
 msgstr "Map op HDD / USB"
 
 msgid "Folders"
-msgstr ""
+msgstr "Mappen"
 
 msgid "Follow"
-msgstr ""
+msgstr "Volgen"
 
 msgid "Followers"
 msgstr "Volgers"
@@ -2631,7 +2631,7 @@ msgid "Force legacy grid"
 msgstr "Oud pictogramraster forceren"
 
 msgid "Forced"
-msgstr ""
+msgstr "Geforceerd"
 
 msgid "Foreign movies"
 msgstr "Buitenlandse films"
@@ -2653,10 +2653,10 @@ msgstr "Fotka.pl-stream :"
 
 #, python-format
 msgid "Found by E2iPlayer: %s"
-msgstr ""
+msgstr "Gevonden door E2iPlayer: %s"
 
 msgid "Frame rate"
-msgstr ""
+msgstr "Beeldsnelheid"
 
 msgid "Free"
 msgstr "Gratis"
@@ -2671,10 +2671,10 @@ msgid "From E2 settings"
 msgstr "Uit E2-instellingen"
 
 msgid "From the host, else online"
-msgstr ""
+msgstr "Van de host, anders online"
 
 msgid "Full screen"
-msgstr ""
+msgstr "Volledig scherm"
 
 msgid "Full test"
 msgstr "Volledige test"
@@ -2701,7 +2701,7 @@ msgid "GREEN"
 msgstr "GROEN"
 
 msgid "Galician"
-msgstr ""
+msgstr "Galicisch"
 
 #, python-format
 msgid "Game: %s"
@@ -2736,7 +2736,7 @@ msgid "Genres:"
 msgstr "Genres:"
 
 msgid "Georgian"
-msgstr ""
+msgstr "Georgisch"
 
 msgid "German"
 msgstr "Duits"
@@ -2760,7 +2760,7 @@ msgid "GitHub API error"
 msgstr "GitHub-API-fout"
 
 msgid "GitHub did not answer - please try again later."
-msgstr ""
+msgstr "GitHub heeft niet geantwoord - probeer het later opnieuw."
 
 msgid "Global"
 msgstr "Globaal"
@@ -2778,7 +2778,7 @@ msgid "Google account"
 msgstr "Google-account"
 
 msgid "Gradient: green, yellow, red"
-msgstr ""
+msgstr "Verloop: groen, geel, rood"
 
 msgid "Graphic services selector"
 msgstr "Grafische dienstenkeuze"
@@ -2787,10 +2787,10 @@ msgid "Greek"
 msgstr "Grieks"
 
 msgid "Green"
-msgstr ""
+msgstr "Groen"
 
 msgid "Grey"
-msgstr ""
+msgstr "Grijs"
 
 #, python-format
 msgid "Group \"%s\" already exists."
@@ -2804,7 +2804,7 @@ msgid "Group links into categories:"
 msgstr "Links in categorieën groeperen:"
 
 msgid "Group search"
-msgstr ""
+msgstr "Zoeken in groep"
 
 #, python-format
 msgid "Group with id[%s] not found."
@@ -2813,14 +2813,11 @@ msgstr "Groep met id[%s] niet gevonden."
 msgid "Groups"
 msgstr "Groepen"
 
-msgid "HIDDEN CAM SHOW IN PROGRESS. TRY AGAIN LATER!"
-msgstr "VERBORGEN CAMSHOW BEZIG. PROBEER HET LATER OPNIEUW!"
-
 msgid "HLS with subtitles"
 msgstr "HLS met ondertitels"
 
 msgid "HLS/DASH quality chosen by the player"
-msgstr ""
+msgstr "HLS/DASH-kwaliteit gekozen door de speler"
 
 msgid "HLS/m3u8"
 msgstr "HLS/m3u8"
@@ -2848,7 +2845,7 @@ msgid "Hearing impaired"
 msgstr "Voor slechthorenden"
 
 msgid "Hebrew"
-msgstr ""
+msgstr "Hebreeuws"
 
 msgid "Help"
 msgstr "Help"
@@ -2858,23 +2855,25 @@ msgid "Hide \"%s\" group"
 msgstr "Groep \"%s\" verbergen"
 
 msgid "Hide categories containing (comma separated):"
-msgstr ""
+msgstr "Categorieën verbergen die het volgende bevatten (gescheiden door komma's):"
 
 #, python-format
 msgid "Hide site \"%s\""
-msgstr ""
+msgstr "Site \"%s\" verbergen"
 
 #, python-format
 msgid ""
 "Hide site \"%s\"?\n"
 "It can be switched on again in the hostxxx settings."
 msgstr ""
+"Site \"%s\" verbergen?\n"
+"Deze kan in de hostxxx-instellingen weer worden ingeschakeld."
 
 msgid "Hide the menu (live TV visible)"
 msgstr "Menu verbergen (live-tv zichtbaar)"
 
 msgid "Hide the poster and description next to a video (Film.jpg, Film.txt)"
-msgstr ""
+msgstr "Poster en beschrijving naast een video verbergen (Film.jpg, Film.txt)"
 
 msgid "Hide titles only available in Sweden"
 msgstr "Titels die alleen in Zweden beschikbaar zijn verbergen"
@@ -2889,7 +2888,7 @@ msgid "Highlights"
 msgstr "Hoogtepunten"
 
 msgid "Hindi"
-msgstr ""
+msgstr "Hindi"
 
 msgid "History"
 msgstr "Geschiedenis"
@@ -2916,7 +2915,7 @@ msgid "Host"
 msgstr "Host"
 
 msgid "Host selection"
-msgstr ""
+msgstr "Hostselectie"
 
 msgid "Host titles in lists"
 msgstr "Hosttitels in lijsten"
@@ -2941,7 +2940,7 @@ msgid "Hosts"
 msgstr "Hosts"
 
 msgid "Hosts list"
-msgstr ""
+msgstr "Hostlijst"
 
 msgid "Hosts list type"
 msgstr "Type hostlijst"
@@ -2978,7 +2977,7 @@ msgid "INFO %d rows"
 msgstr "INFO %d regels"
 
 msgid "INFO key in the player"
-msgstr ""
+msgstr "INFO-toets in de speler"
 
 msgid "INFO list text"
 msgstr "INFO-lijsttekst"
@@ -2993,7 +2992,7 @@ msgid "IPTV Portals"
 msgstr "IPTV-portalen"
 
 msgid "Icelandic"
-msgstr ""
+msgstr "IJslands"
 
 msgid "Icon type"
 msgstr "Pictogramtype"
@@ -3023,7 +3022,7 @@ msgid "Indian series (dubbed)"
 msgstr "Indiase series (nagesynchroniseerd)"
 
 msgid "Indonesian"
-msgstr ""
+msgstr "Indonesisch"
 
 msgid "Industry"
 msgstr "Industrie"
@@ -3032,10 +3031,10 @@ msgid "Info"
 msgstr "Informatie"
 
 msgid "Info bar and INFO window"
-msgstr ""
+msgstr "Infobalk en INFO-venster"
 
 msgid "Info bar first, INFO window on the second press"
-msgstr ""
+msgstr "Eerst infobalk, INFO-venster bij de tweede druk"
 
 msgid "Info bar timeout"
 msgstr "Time-out infobalk"
@@ -3047,10 +3046,10 @@ msgid "Information about audio tracks not available."
 msgstr "Informatie over audiosporen niet beschikbaar."
 
 msgid "Initial list"
-msgstr ""
+msgstr "Beginlijst"
 
 msgid "Initialize Download Manager"
-msgstr ""
+msgstr "Downloadmanager initialiseren"
 
 msgid "Initialize web interface"
 msgstr "Webinterface initialiseren"
@@ -3206,7 +3205,7 @@ msgid "Keep FFmpeg command files (.iptv.cmd)"
 msgstr "FFmpeg-opdrachtbestanden bewaren (.iptv.cmd)"
 
 msgid "Keep global search results :"
-msgstr ""
+msgstr "Globale zoekresultaten bewaren :"
 
 msgid "Keep temporary JS scripts"
 msgstr "Tijdelijke JS-scripts bewaren"
@@ -3245,22 +3244,22 @@ msgid "Korean movies"
 msgstr "Koreaanse films"
 
 msgid "Kurdish"
-msgstr ""
+msgstr "Koerdisch"
 
 msgid "LCD font size"
-msgstr ""
+msgstr "Lettergrootte op het LCD"
 
 msgid "LEFT/RIGHT at start/end of text - alternative way to switch panels"
 msgstr "LINKS/RECHTS aan begin/einde van de tekst - alternatieve manier om tussen panelen te wisselen"
 
 msgid "LENGTH"
-msgstr ""
+msgstr "LENGTE"
 
 msgid "Language"
 msgstr "Taal"
 
 msgid "Language of the details"
-msgstr ""
+msgstr "Taal van de details"
 
 msgid "Language of the details (TMDb, IMDb)"
 msgstr "Taal van de details (TMDb, IMDb)"
@@ -3269,43 +3268,43 @@ msgid "Language:"
 msgstr "Taal:"
 
 msgid "Large"
-msgstr ""
+msgstr "Groot"
 
 msgid "Large (info on the right)"
-msgstr ""
+msgstr "Groot (info rechts)"
 
 msgid "Large (title below)"
-msgstr ""
+msgstr "Groot (titel eronder)"
 
 msgid "Large cover, info on the right: alignment"
-msgstr ""
+msgstr "Grote cover, info rechts: uitlijning"
 
 msgid "Large cover, info on the right: labels"
-msgstr ""
+msgstr "Grote cover, info rechts: labels"
 
 msgid "Large cover, info on the right: lines"
-msgstr ""
+msgstr "Grote cover, info rechts: scheidingslijnen"
 
 msgid "Large cover, info on the right: row 1"
-msgstr ""
+msgstr "Grote cover, info rechts: rij 1"
 
 msgid "Large cover, info on the right: row 2"
-msgstr ""
+msgstr "Grote cover, info rechts: rij 2"
 
 msgid "Large cover, info on the right: row 3"
-msgstr ""
+msgstr "Grote cover, info rechts: rij 3"
 
 msgid "Large cover, info on the right: row 4"
-msgstr ""
+msgstr "Grote cover, info rechts: rij 4"
 
 msgid "Large cover, info on the right: title"
-msgstr ""
+msgstr "Grote cover, info rechts: titel"
 
 msgid "Large cover: size of the times below the bar"
-msgstr ""
+msgstr "Grote cover: grootte van de tijden onder de balk"
 
 msgid "Large cover: size of the title line"
-msgstr ""
+msgstr "Grote cover: grootte van de titelregel"
 
 msgid "Last"
 msgstr "Laatste"
@@ -3353,7 +3352,7 @@ msgid "Last result"
 msgstr "Laatste resultaat"
 
 msgid "Last used host"
-msgstr ""
+msgstr "Laatst gebruikte host"
 
 msgid "Last week"
 msgstr "Afgelopen week"
@@ -3427,7 +3426,7 @@ msgid "Latino"
 msgstr "Latijns-Amerikaans"
 
 msgid "Latvian"
-msgstr ""
+msgstr "Lets"
 
 #, python-brace-format
 msgid "Launcher URI ({url} or {address} = address of the box)"
@@ -3452,7 +3451,7 @@ msgid "Left"
 msgstr "Links"
 
 msgid "Length"
-msgstr ""
+msgstr "Lengte"
 
 msgid "Library"
 msgstr "Bibliotheek"
@@ -3477,19 +3476,19 @@ msgstr "Regelafstand"
 
 #, python-format
 msgid "Lines that could not be read: %d (first: line %d of %s)"
-msgstr ""
+msgstr "Regels die niet konden worden gelezen: %d (eerste: regel %d van %s)"
 
 msgid "Link"
 msgstr "Link"
 
 msgid "Link (http:// or https://)"
-msgstr ""
+msgstr "Link (http:// of https://)"
 
 msgid "Link copied"
-msgstr ""
+msgstr "Link gekopieerd"
 
 msgid "Link is not supported by the gstplayer. Please use the exteplayer3 if available."
-msgstr ""
+msgstr "Link wordt niet ondersteund door gstplayer. Gebruik exteplayer3 indien beschikbaar."
 
 msgid "Link protected with Google ReCaptcha v2"
 msgstr "Link beveiligd met Google ReCaptcha v2"
@@ -3498,7 +3497,7 @@ msgid "Link protected with google recaptcha v2."
 msgstr "Link beveiligd met google recaptcha v2."
 
 msgid "Links for"
-msgstr ""
+msgstr "Links voor"
 
 msgid "Links from all files without categories"
 msgstr "Links van alle bestanden zonder categorieën"
@@ -3514,7 +3513,7 @@ msgid "List by day"
 msgstr "Lijst per dag"
 
 msgid "List font size"
-msgstr ""
+msgstr "Lettergrootte van lijsten"
 
 msgid "List view"
 msgstr "Lijstweergave"
@@ -3524,10 +3523,10 @@ msgid "Listeners: %s"
 msgstr "Luisteraars: %s"
 
 msgid "Lists"
-msgstr ""
+msgstr "Lijsten"
 
 msgid "Lithuanian"
-msgstr ""
+msgstr "Litouws"
 
 msgid "Live"
 msgstr "Live"
@@ -3573,7 +3572,7 @@ msgid "Loading %s failed due to following error:"
 msgstr "Laden van %s mislukt door de volgende fout:"
 
 msgid "Loading data, please wait"
-msgstr ""
+msgstr "Gegevens worden geladen, even geduld"
 
 msgid "Loading failed."
 msgstr "Laden mislukt."
@@ -3635,13 +3634,13 @@ msgid "Long list"
 msgstr "Lange lijst"
 
 msgid "Long titles on the LCD"
-msgstr ""
+msgstr "Lange titels op het LCD"
 
 msgid "Longest"
 msgstr "Langste"
 
 msgid "Looking for trailers..."
-msgstr ""
+msgstr "Trailers zoeken..."
 
 msgid "Loved tracks"
 msgstr "Favoriete nummers"
@@ -3650,7 +3649,7 @@ msgid "Low"
 msgstr "Laag"
 
 msgid "Lowest"
-msgstr ""
+msgstr "Laagste"
 
 msgid "MENU"
 msgstr "MENU"
@@ -3684,10 +3683,10 @@ msgid "MP3Quran live radio"
 msgstr "MP3Quran liveradio"
 
 msgid "Macedonian"
-msgstr ""
+msgstr "Macedonisch"
 
 msgid "Magenta"
-msgstr ""
+msgstr "Magenta"
 
 msgid "Main"
 msgstr "Hoofdpagina"
@@ -3696,7 +3695,7 @@ msgid "Main menu"
 msgstr "Hoofdmenu"
 
 msgid "Malay"
-msgstr ""
+msgstr "Maleis"
 
 msgid "Male"
 msgstr "Mannen"
@@ -3741,7 +3740,7 @@ msgid "MediaFusion manifest URL (your own):"
 msgstr "MediaFusion-manifest-URL (uw eigen):"
 
 msgid "Medium (beside the title)"
-msgstr ""
+msgstr "Middelgroot (naast de titel)"
 
 msgid "Medtryx Marketing"
 msgstr "Medtryx Marketing"
@@ -3762,7 +3761,7 @@ msgid "Mini series"
 msgstr "Miniseries"
 
 msgid "Minutes"
-msgstr ""
+msgstr "Minuten"
 
 msgid "Missed the show?"
 msgstr "Uitzending gemist?"
@@ -3775,6 +3774,8 @@ msgid ""
 "Missing parts of the package e2iplayer-deps: %s.\n"
 "Some streams, downloads or the folder browser will not work - please install e2iplayer-deps from the feed (details: INFO - System)."
 msgstr ""
+"Ontbrekende onderdelen van het pakket e2iplayer-deps: %s.\n"
+"Sommige streams, downloads of de mapbrowser werken niet - installeer e2iplayer-deps vanuit de feed (details: INFO - Systeem)."
 
 msgid "Mix"
 msgstr "Mix"
@@ -3953,7 +3954,7 @@ msgid "MyE2i script finished."
 msgstr "MyE2i-script gereed."
 
 msgid "MyE2i sent the result of an older job - reload the start page in the browser and press the button again."
-msgstr ""
+msgstr "MyE2i heeft het resultaat van een oudere taak verzonden - laad de startpagina in de browser opnieuw en klik nogmaals op de knop."
 
 msgid "MyE2i: close the start page when done"
 msgstr "MyE2i: startpagina sluiten na afloop"
@@ -3967,13 +3968,6 @@ msgstr "MyE2i: pagina in de browser openen"
 msgid "Mystery"
 msgstr "Mysterie"
 
-msgid ""
-"NO VIDEOS FOUND FOR NOW! \n"
-"CHECK BELOW ADVANCE SEARCH RESULTS!"
-msgstr ""
-"VOORLOPIG GEEN VIDEO'S GEVONDEN! \n"
-"BEKIJK HIERONDER DE RESULTATEN VAN DE UITGEBREIDE ZOEKOPDRACHT!"
-
 msgid "Name cannot be empty."
 msgstr "Naam mag niet leeg zijn."
 
@@ -3985,7 +3979,7 @@ msgstr ""
 "Verwijder a.u.b. speciale tekens."
 
 msgid "Name of the new group"
-msgstr ""
+msgstr "Naam van de nieuwe groep"
 
 msgid "Name:"
 msgstr "Naam:"
@@ -4055,10 +4049,10 @@ msgid "Newest videos of a YouTube channel in a group"
 msgstr "Nieuwste video's van een YouTube-kanaal in een groep"
 
 msgid "Newest videos: hide Shorts"
-msgstr ""
+msgstr "Nieuwste video's: Shorts verbergen"
 
 msgid "Newest videos: show Shorts"
-msgstr ""
+msgstr "Nieuwste video's: Shorts tonen"
 
 msgid "News"
 msgstr "Nieuws"
@@ -4079,7 +4073,7 @@ msgid "No"
 msgstr "Nee"
 
 msgid "No RSS / Atom feed at this address."
-msgstr ""
+msgstr "Geen RSS-/Atom-feed op dit adres."
 
 msgid "No YouTube video found for this track."
 msgstr "Geen YouTube-video gevonden voor dit nummer."
@@ -4088,14 +4082,14 @@ msgid "No channels with an archive on this portal."
 msgstr "Geen kanalen met een archief op dit portaal."
 
 msgid "No check visible after 15 seconds? An ad blocker or privacy filter in this browser probably blocks Cloudflare (challenges.cloudflare.com) - switch it off for this site and reload the page."
-msgstr ""
+msgstr "Na 15 seconden geen controle zichtbaar? Waarschijnlijk blokkeert een adblocker of privacyfilter in deze browser Cloudflare (challenges.cloudflare.com) - schakel deze voor deze site uit en laad de pagina opnieuw."
 
 msgid "No description available."
 msgstr "Geen beschrijving beschikbaar."
 
 #, python-format
 msgid "No effect while \"%s\" is on"
-msgstr ""
+msgstr "Geen effect zolang \"%s\" aan staat"
 
 msgid "No episodes available yet."
 msgstr "Nog geen afleveringen beschikbaar."
@@ -4104,10 +4098,10 @@ msgid "No episodes found."
 msgstr "Geen afleveringen gevonden."
 
 msgid "No favorite site with a search"
-msgstr ""
+msgstr "Geen favoriete site met zoekfunctie"
 
 msgid "No frame"
-msgstr ""
+msgstr "Geen kader"
 
 msgid "No free player available for this title."
 msgstr "Geen gratis speler beschikbaar voor deze titel."
@@ -4119,7 +4113,7 @@ msgid "No host is open."
 msgstr "Er is geen host geopend."
 
 msgid "No hosts are enabled."
-msgstr ""
+msgstr "Er zijn geen hosts ingeschakeld."
 
 msgid ""
 "No item to display. \n"
@@ -4135,7 +4129,7 @@ msgid "No matching entries found."
 msgstr "Geen overeenkomende items gevonden."
 
 msgid "No materials waiting in the downloader queue"
-msgstr ""
+msgstr "Geen items in de downloadwachtrij"
 
 msgid "No player found for this title."
 msgstr "Geen speler gevonden voor deze titel."
@@ -4157,7 +4151,7 @@ msgid "No results found for: %s"
 msgstr "Geen resultaten gevonden voor: %s"
 
 msgid "No results."
-msgstr ""
+msgstr "Geen resultaten."
 
 msgid "No self-test result yet."
 msgstr "Nog geen zelftestresultaat."
@@ -4192,7 +4186,7 @@ msgstr "Geen titel om naar te zoeken."
 
 #, python-format
 msgid "No trailer found for \"%s\"."
-msgstr ""
+msgstr "Geen trailer gevonden voor \"%s\"."
 
 msgid "No valid entitlement found for asset."
 msgstr "Geen geldige rechten gevonden voor dit medium."
@@ -4204,16 +4198,16 @@ msgid "None"
 msgstr "Geen"
 
 msgid "Nordic"
-msgstr ""
+msgstr "Noords"
 
 msgid "Normal"
-msgstr ""
+msgstr "Normaal"
 
 msgid "Normalize item / file names (Show - SxxExx - Title)"
 msgstr "Item-/bestandsnamen normaliseren (Serie - SxxExx - Titel)"
 
 msgid "Norwegian"
-msgstr ""
+msgstr "Noors"
 
 msgid "Not available in your country (geo-blocking)."
 msgstr "Niet beschikbaar in uw land (geoblokkering)."
@@ -4238,13 +4232,13 @@ msgid "Nothing found on subdl.com."
 msgstr "Niets gevonden op subdl.com."
 
 msgid "Nothing found."
-msgstr ""
+msgstr "Niets gevonden."
 
 msgid "Nothing found. This site only finds Russian (Cyrillic) search terms."
 msgstr "Niets gevonden. Deze site vindt alleen Russische (cyrillische) zoektermen."
 
 msgid "Nothing has been downloaded yet."
-msgstr ""
+msgstr "Er is nog niets gedownload."
 
 msgid "Nothing open"
 msgstr "Niets geopend"
@@ -4306,7 +4300,7 @@ msgid "Older days"
 msgstr "Oudere dagen"
 
 msgid "Older log files"
-msgstr ""
+msgstr "Oudere logbestanden"
 
 msgid "Older replays"
 msgstr "Oudere herhalingen"
@@ -4318,62 +4312,62 @@ msgid "One link mode"
 msgstr "Eén-linkmodus"
 
 msgid "One site after the other; you answer the browser checks with the MyE2i extension. The other runs open no MyE2i window."
-msgstr ""
+msgstr "De ene site na de andere; u beantwoordt de browsercontroles met de MyE2i-extensie. De andere testrondes openen geen MyE2i-venster."
 
 #, python-format
 msgid "Only available in %s"
 msgstr "Alleen beschikbaar in %s"
 
 msgid "Only errors and warnings"
-msgstr ""
+msgstr "Alleen fouten en waarschuwingen"
 
 msgid "Only exact matches"
-msgstr ""
+msgstr "Alleen exacte overeenkomsten"
 
 msgid "Only files in the downloads folder can be deleted."
 msgstr "Alleen bestanden in de downloadmap kunnen worden verwijderd."
 
 msgid "Only forced subtitles"
-msgstr ""
+msgstr "Alleen geforceerde ondertitels"
 
 msgid "Only from the host"
-msgstr ""
+msgstr "Alleen van de host"
 
 msgid "Only links can be moved to a group."
 msgstr "Alleen links kunnen naar een groep worden verplaatst."
 
 #, python-format
 msgid "Only loaded up to %s"
-msgstr ""
+msgstr "Pas geladen tot %s"
 
 msgid "Only online"
-msgstr ""
+msgstr "Alleen online"
 
 #, python-format
 msgid "Only the %d oldest new commits are shown"
 msgstr "Alleen de %d oudste nieuwe commits worden getoond"
 
 msgid "Only the default audio of HLS streams"
-msgstr ""
+msgstr "Alleen de standaardaudio van HLS-streams"
 
 msgid "Only the sites that failed in the last run, same checks."
 msgstr "Alleen de sites die in de laatste run zijn mislukt, met dezelfde controles."
 
 msgid "Only the sites that need MyE2i"
-msgstr ""
+msgstr "Alleen de sites die MyE2i nodig hebben"
 
 #, python-format
 msgid "Only unsupported hosters available: %s"
 msgstr "Alleen niet-ondersteunde hosters beschikbaar: %s"
 
 msgid "Open a host from the host list."
-msgstr ""
+msgstr "Open een host uit de hostlijst."
 
 msgid "Open at plugin start"
-msgstr ""
+msgstr "Openen bij het starten van de plugin"
 
 msgid "Open in host"
-msgstr ""
+msgstr "Openen in host"
 
 msgid "Open issues"
 msgstr "Open issues"
@@ -4382,7 +4376,7 @@ msgid "Open pull requests"
 msgstr "Open pull requests"
 
 msgid "Open the page and click the video player there"
-msgstr ""
+msgstr "Open de pagina en klik daar op de videospeler"
 
 msgid "Open the page and get the link"
 msgstr "Pagina openen en link ophalen"
@@ -4424,7 +4418,7 @@ msgid "Options (select language, clear search history, settings)"
 msgstr "Opties (taal kiezen, zoekgeschiedenis wissen, instellingen)"
 
 msgid "Orange"
-msgstr ""
+msgstr "Oranje"
 
 msgid "Order of user links:"
 msgstr "Volgorde van gebruikerslinks:"
@@ -4433,7 +4427,7 @@ msgid "Order stays fixed - useful for T9 browsing."
 msgstr "De volgorde blijft vast - handig bij bladeren met T9."
 
 msgid "Original"
-msgstr ""
+msgstr "Origineel"
 
 msgid "Original Title:"
 msgstr "Originele titel:"
@@ -4485,10 +4479,10 @@ msgid "PLAY"
 msgstr "PLAY"
 
 msgid "PLAYED"
-msgstr ""
+msgstr "AFGESPEELD"
 
 msgid "POSTPROCESSING"
-msgstr ""
+msgstr "NABEWERKING"
 
 msgid "PREVIOUS/NEXT"
 msgstr "PREVIOUS/NEXT"
@@ -4501,7 +4495,7 @@ msgid "PRIVATE - wait a few seconds"
 msgstr "PRIVÉ - wacht enkele seconden"
 
 msgid "Page by page"
-msgstr ""
+msgstr "Pagina voor pagina"
 
 msgid "Page not found - please check the address."
 msgstr "Pagina niet gevonden - controleer a.u.b. het adres."
@@ -4547,7 +4541,7 @@ msgid "Patriotism"
 msgstr "Patriottisme"
 
 msgid "Pause"
-msgstr ""
+msgstr "Pauze"
 
 msgid "Pause between the batch lookups of one host [s]"
 msgstr "Pauze tussen de batchopvragingen van één host [s]"
@@ -4563,10 +4557,10 @@ msgid "People"
 msgstr "Personen"
 
 msgid "Percent"
-msgstr ""
+msgstr "Percentage"
 
 msgid "Persian"
-msgstr ""
+msgstr "Perzisch"
 
 msgid "Persons"
 msgstr "Personen"
@@ -4578,7 +4572,7 @@ msgid "Physical Exam"
 msgstr "Lichamelijk onderzoek"
 
 msgid "Picture of the title, blurred"
-msgstr ""
+msgstr "Afbeelding van de titel, onscherp"
 
 msgid "Pin has been changed."
 msgstr "De pincode is gewijzigd."
@@ -4596,7 +4590,7 @@ msgid "Pin protection for this host"
 msgstr "Pincodebeveiliging voor deze host"
 
 msgid "Pixel format"
-msgstr ""
+msgstr "Pixelformaat"
 
 msgid "Play all from here"
 msgstr "Alles vanaf hier afspelen"
@@ -4606,10 +4600,10 @@ msgid "Play marked items (%d)"
 msgstr "Gemarkeerde items afspelen (%d)"
 
 msgid "Play on TV"
-msgstr ""
+msgstr "Afspelen op tv"
 
 msgid "Play the first trailer at once"
-msgstr ""
+msgstr "De eerste trailer meteen afspelen"
 
 msgid "Play torrents with TorrServer"
 msgstr "Torrents afspelen met TorrServer"
@@ -4622,10 +4616,10 @@ msgid "Playback UHD :"
 msgstr "Afspelen UHD :"
 
 msgid "Played"
-msgstr ""
+msgstr "Afgespeeld"
 
 msgid "Player & INFO pages"
-msgstr ""
+msgstr "Speler en INFO-pagina's"
 
 msgid "Player Skin"
 msgstr "Spelerskin"
@@ -4793,19 +4787,19 @@ msgid "Portuguese"
 msgstr "Portugees"
 
 msgid "Poster during audio playback"
-msgstr ""
+msgstr "Poster tijdens audioweergave"
 
 msgid "Poster grid for lists with pictures"
-msgstr ""
+msgstr "Posterraster voor lijsten met afbeeldingen"
 
 msgid "Poster grid off"
-msgstr ""
+msgstr "Posterraster uit"
 
 msgid "Poster grid on"
-msgstr ""
+msgstr "Posterraster aan"
 
 msgid "Poster while the video starts"
-msgstr ""
+msgstr "Poster terwijl de video start"
 
 msgid "Powerpoint Presentation"
 msgstr "PowerPoint-presentatie"
@@ -4859,7 +4853,7 @@ msgid "Professionals"
 msgstr "Professionals"
 
 msgid "Profile"
-msgstr ""
+msgstr "Profiel"
 
 msgid "Program"
 msgstr "Programma"
@@ -4883,16 +4877,16 @@ msgid "Programmes of the last days of the channels with an archive"
 msgstr "Programma's van de afgelopen dagen van zenders met een archief"
 
 msgid "Progress bar color on the LCD"
-msgstr ""
+msgstr "Kleur van de voortgangsbalk op het LCD"
 
 msgid "Progress bar frame on the LCD"
-msgstr ""
+msgstr "Kader van de voortgangsbalk op het LCD"
 
 msgid "Promote item"
 msgstr "Item voorrang geven"
 
 msgid "Protected by PIN"
-msgstr ""
+msgstr "Beveiligd met pincode"
 
 msgid "Protocol errors."
 msgstr "Protocolfouten."
@@ -4928,7 +4922,7 @@ msgid "RED"
 msgstr "ROOD"
 
 msgid "REMAINING"
-msgstr ""
+msgstr "RESTEREND"
 
 msgid "REWIND"
 msgstr "REWIND"
@@ -5002,13 +4996,13 @@ msgid "Reading..."
 msgstr "Bezig met lezen..."
 
 msgid "Rebuffer"
-msgstr ""
+msgstr "Opnieuw bufferen"
 
 msgid "Recent"
 msgstr "Recent"
 
 msgid "Recent searches"
-msgstr ""
+msgstr "Recente zoekopdrachten"
 
 msgid "Recently added"
 msgstr "Recent toegevoegd"
@@ -5023,7 +5017,7 @@ msgid "Recon"
 msgstr "Reconstructie"
 
 msgid "Red"
-msgstr ""
+msgstr "Rood"
 
 msgid "Referee"
 msgstr "Scheidsrechter"
@@ -5067,10 +5061,10 @@ msgid "Religion"
 msgstr "Religie"
 
 msgid "Reload list"
-msgstr ""
+msgstr "Lijst opnieuw laden"
 
 msgid "Remaining"
-msgstr ""
+msgstr "Resterend"
 
 msgid "Remaining:"
 msgstr "Resterend:"
@@ -5161,7 +5155,7 @@ msgstr "Rapportbestand"
 
 #, python-format
 msgid "Reported by the host: %s"
-msgstr ""
+msgstr "Gemeld door de host: %s"
 
 #, python-format
 msgid "Reset the settings of \"%s\" to their default values?"
@@ -5183,10 +5177,10 @@ msgid "Reset web interface"
 msgstr "Webinterface resetten"
 
 msgid "Resolution"
-msgstr ""
+msgstr "Resolutie"
 
 msgid "Resolution limit for H.264"
-msgstr ""
+msgstr "Resolutielimiet voor H.264"
 
 #, python-format
 msgid ""
@@ -5197,19 +5191,19 @@ msgstr ""
 "\n"
 
 msgid "Restart"
-msgstr ""
+msgstr "Opnieuw starten"
 
 msgid "Restart GUI"
 msgstr "GUI herstarten"
 
 msgid "Restart the enigma2 GUI now? Running recordings, playbacks and downloads are stopped."
-msgstr ""
+msgstr "De enigma2-GUI nu herstarten? Lopende opnamen, weergaven en downloads worden gestopt."
 
 msgid "Resume"
-msgstr ""
+msgstr "Hervatten"
 
 msgid "Return to hosts list"
-msgstr ""
+msgstr "Terug naar de hostlijst"
 
 msgid "Reused entries move back to the top again."
 msgstr "Hergebruikte items gaan weer naar boven."
@@ -5227,13 +5221,13 @@ msgid "Romance"
 msgstr "Romantiek"
 
 msgid "Romanian"
-msgstr ""
+msgstr "Roemeens"
 
 msgid "Round"
 msgstr "Ronde"
 
 msgid "Rows per page of long seasons and lists"
-msgstr ""
+msgstr "Rijen per pagina bij lange seizoenen en lijsten"
 
 msgid "Runtime"
 msgstr "Speelduur"
@@ -5263,10 +5257,10 @@ msgid "Safe search (restricted mode):"
 msgstr "Veilig zoeken (beperkte modus):"
 
 msgid "Same as the bar"
-msgstr ""
+msgstr "Zelfde als de balk"
 
 msgid "Sample rate"
-msgstr ""
+msgstr "Bemonsteringsfrequentie"
 
 msgid "Save"
 msgstr "Opslaan"
@@ -5279,7 +5273,7 @@ msgid "Save subtitles (%s)"
 msgstr "Ondertitels opslaan (%s)"
 
 msgid "Saved"
-msgstr ""
+msgstr "Opgeslagen"
 
 #, python-format
 msgid ""
@@ -5316,10 +5310,10 @@ msgid "Script finished."
 msgstr "Script gereed."
 
 msgid "Scroll"
-msgstr ""
+msgstr "Scrollen"
 
 msgid "Scrolling title runs (then it stands still)"
-msgstr ""
+msgstr "Aantal keren dat de titel scrolt (daarna staat deze stil)"
 
 msgid "Search"
 msgstr "Zoeken"
@@ -5377,11 +5371,17 @@ msgstr "De zoekterm moet minimaal 4 tekens bevatten."
 msgid "Search term :"
 msgstr "Zoekterm :"
 
+msgid "Search term ignored"
+msgstr "Zoekterm genegeerd"
+
 msgid "Search text"
 msgstr "Zoektekst"
 
 msgid "Search type"
 msgstr "Zoekmodus"
+
+msgid "Search without results"
+msgstr "Zoekopdracht zonder resultaten"
 
 msgid "Search: "
 msgstr "Zoeken: "
@@ -5392,14 +5392,14 @@ msgstr "Zoeken: %d van %d - nu %s (tot nu toe %d gevonden)"
 
 #, python-format
 msgid "Searching in %s"
-msgstr ""
+msgstr "Zoeken in %s"
 
 #, python-format
 msgid "Searching subtitles for \"%s\""
 msgstr "Ondertitels zoeken voor \"%s\""
 
 msgid "Searching, please wait"
-msgstr ""
+msgstr "Bezig met zoeken, even geduld"
 
 msgid "Season"
 msgstr "Seizoen"
@@ -5479,7 +5479,7 @@ msgid "Select link"
 msgstr "Kies een link"
 
 msgid "Select link automatically"
-msgstr ""
+msgstr "Link automatisch selecteren"
 
 msgid "Select movie player"
 msgstr "Kies een mediaspeler"
@@ -5530,7 +5530,7 @@ msgid "Sending the result to the box failed."
 msgstr "Het verzenden van het resultaat naar de box is mislukt."
 
 msgid "Serbian"
-msgstr ""
+msgstr "Servisch"
 
 msgid "Series"
 msgstr "Series"
@@ -5652,7 +5652,7 @@ msgid "Show & Comedy"
 msgstr "Show & comedy"
 
 msgid "Show E2iPlayer on the display"
-msgstr ""
+msgstr "E2iPlayer op het display tonen"
 
 msgid "Show E2iPlayer settings in system menu"
 msgstr "E2iPlayer-instellingen in het systeemmenu tonen"
@@ -5766,11 +5766,11 @@ msgid "Simplify the title and try again."
 msgstr "Vereenvoudig de titel en probeer het opnieuw."
 
 msgid "Sinhala"
-msgstr ""
+msgstr "Singalees"
 
 #, python-format
 msgid "Site \"%s\" could not be switched off."
-msgstr ""
+msgstr "Site \"%s\" kon niet worden uitgeschakeld."
 
 msgid "Site self-test"
 msgstr "Zelftest van sites"
@@ -5783,7 +5783,7 @@ msgid "Site self-test: %d of %d - now %s (%d failed so far)"
 msgstr "Zelftest van sites: %d van %d - nu %s (tot nu toe %d mislukt)"
 
 msgid "Size"
-msgstr ""
+msgstr "Grootte"
 
 msgid "Size:"
 msgstr "Grootte:"
@@ -5798,22 +5798,22 @@ msgid "Skip video shorter than [min]"
 msgstr "Video korter dan [min] overslaan"
 
 msgid "Slovak"
-msgstr ""
+msgstr "Slowaaks"
 
 msgid "Slovenian"
-msgstr ""
+msgstr "Sloveens"
 
 msgid "Small"
-msgstr ""
+msgstr "Klein"
 
 msgid "Small (16:9)"
-msgstr ""
+msgstr "Klein (16:9)"
 
 msgid "Small, in the middle"
-msgstr ""
+msgstr "Klein, in het midden"
 
 msgid "Smaller text"
-msgstr ""
+msgstr "Kleinere tekst"
 
 msgid "Snooker"
 msgstr "Snooker"
@@ -5837,7 +5837,7 @@ msgid "Some changes will be applied only after movie player restart."
 msgstr "Sommige wijzigingen worden pas actief na het herstarten van de mediaspeler."
 
 msgid "Some settings will be applied only after E2iPlayer has been closed and opened again."
-msgstr ""
+msgstr "Sommige instellingen worden pas actief nadat E2iPlayer is gesloten en opnieuw is geopend."
 
 msgid "Some settings will be applied only after GUI restart."
 msgstr "Sommige instellingen worden pas actief na het herstarten van de GUI."
@@ -5879,7 +5879,7 @@ msgid "Sorted most viewed channels now [live]"
 msgstr "Gesorteerde meest bekeken kanalen nu [live]"
 
 msgid "Source"
-msgstr ""
+msgstr "Bron"
 
 msgid "Source:"
 msgstr "Bron:"
@@ -5934,13 +5934,13 @@ msgid "Status: %s"
 msgstr "Status: %s"
 
 msgid "Stereo"
-msgstr ""
+msgstr "Stereo"
 
 msgid "Stereo downmix mode for software decoder"
 msgstr "Stereo-downmixmodus voor softwaredecoder"
 
 msgid "Still running:"
-msgstr ""
+msgstr "Nog actief:"
 
 msgid "Stop"
 msgstr "Stop"
@@ -5964,7 +5964,7 @@ msgid "Story"
 msgstr "Verhaal"
 
 msgid "Stream"
-msgstr ""
+msgstr "Stream"
 
 #, python-format
 msgid "Stream formats: %s"
@@ -6134,10 +6134,7 @@ msgstr ""
 "Registreer u op https://tbngo.pl/ en voer het e-mailadres en wachtwoord in bij de hostinstellingen."
 
 msgid "TEXT"
-msgstr ""
-
-msgid "THE PAGE YOU ARE LOOKING FOR IS NOT FOUND."
-msgstr "DE GEZOCHTE PAGINA IS NIET GEVONDEN."
+msgstr "TEXT"
 
 msgid ""
 "THIS IS A PREMIUM VIDEO.\n"
@@ -6202,7 +6199,7 @@ msgid "TV channels"
 msgstr "Tv-zenders"
 
 msgid "TV picture in the menus (MiniTV)"
-msgstr ""
+msgstr "Tv-beeld in de menu's (MiniTV)"
 
 msgid "TV series"
 msgstr "Tv-series"
@@ -6223,7 +6220,7 @@ msgid "Talk shows"
 msgstr "Talkshows"
 
 msgid "Tamil"
-msgstr ""
+msgstr "Tamil"
 
 #, python-format
 msgid "Tariff: %s"
@@ -6257,7 +6254,7 @@ msgid "Text files ytlist and urllist are in:"
 msgstr "Tekstbestanden ytlist en urllist staan in:"
 
 msgid "Text files ytlist, urllist and feedlist are in:"
-msgstr ""
+msgstr "De tekstbestanden ytlist, urllist en feedlist staan in:"
 
 msgid "Thai"
 msgstr "Thais"
@@ -6270,7 +6267,7 @@ msgid "The 100 tags with the most videos"
 msgstr "De 100 tags met de meeste video's"
 
 msgid "The GUI is restarting ..."
-msgstr ""
+msgstr "De GUI wordt herstart ..."
 
 msgid "The OpenSubtitles v3 server did not answer. Please try again later."
 msgstr "De OpenSubtitles v3-server heeft niet geantwoord. Probeer het later opnieuw."
@@ -6327,7 +6324,7 @@ msgid "The connection limit for your weeb.tv account has been reached."
 msgstr "De verbindingslimiet voor uw weeb.tv-account is bereikt."
 
 msgid "The connection to the server was interrupted."
-msgstr ""
+msgstr "De verbinding met de server is verbroken."
 
 msgid "The daily download limit is reached."
 msgstr "De dagelijkse downloadlimiet is bereikt."
@@ -6369,13 +6366,13 @@ msgid "The element already exists in User Links."
 msgstr "Het element bestaat al in Gebruikerslinks."
 
 msgid "The favourites, watched status, search history, movie player preferences and host order are not moved to the new folder. To keep them, copy the content of the old folder there yourself."
-msgstr ""
+msgstr "De favorieten, bekeken-status, zoekgeschiedenis, voorkeuren van de mediaspeler en hostvolgorde worden niet naar de nieuwe map verplaatst. Kopieer de inhoud van de oude map daar zelf naartoe om ze te behouden."
 
 msgid "The feed of these channels could not be read - press OK to try again."
 msgstr "De feed van deze kanalen kon niet worden gelezen - druk op OK om het opnieuw te proberen."
 
 msgid "The file could not be deleted."
-msgstr ""
+msgstr "Het bestand kon niet worden verwijderd."
 
 msgid "The helper process ended unexpectedly."
 msgstr "Het hulpproces is onverwacht beëindigd."
@@ -6407,7 +6404,7 @@ msgid "The host wanted to open a window on the TV (%s) - that only works on the 
 msgstr "De host wilde een venster op de tv openen (%s) - dat werkt alleen op de receiver."
 
 msgid "The hoster is still processing this video. Please try again later."
-msgstr ""
+msgstr "De hoster is deze video nog aan het verwerken. Probeer het later opnieuw."
 
 msgid "The hoster sends an advert redirect instead of the video at the moment. Try another hoster."
 msgstr "De hoster stuurt momenteel een advertentie-omleiding in plaats van de video. Probeer een andere hoster."
@@ -6428,20 +6425,20 @@ msgid "The live stream is not available at the moment."
 msgstr "De livestream is momenteel niet beschikbaar."
 
 msgid "The log file was started again."
-msgstr ""
+msgstr "Het logbestand is opnieuw begonnen."
 
 msgid "The model is offline or in a private show."
 msgstr "Het model is offline of in een privéshow."
 
 #, python-format
 msgid "The name \"%s\" is reserved, please choose another one."
-msgstr ""
+msgstr "De naam \"%s\" is gereserveerd, kies een andere."
 
 msgid "The number of items in the search history"
 msgstr "Het aantal items in de zoekgeschiedenis"
 
 msgid "The older (rotated) log files are deleted too."
-msgstr ""
+msgstr "De oudere (geroteerde) logbestanden worden ook verwijderd."
 
 #, python-format
 msgid "The page layout of %s has changed."
@@ -6458,19 +6455,19 @@ msgstr ""
 "\"%s\""
 
 msgid "The player cannot play this format."
-msgstr ""
+msgstr "De speler kan dit formaat niet afspelen."
 
 msgid "The portal denied access to this entry."
-msgstr ""
+msgstr "Het portaal heeft de toegang tot dit item geweigerd."
 
 msgid "The portal did not hand out a link for this entry."
 msgstr "Het portaal heeft geen link voor dit item verstrekt."
 
 msgid "The portal has blocked this MAC address."
-msgstr ""
+msgstr "Het portaal heeft dit MAC-adres geblokkeerd."
 
 msgid "The portal refused the stream: the maximum number of connections is reached."
-msgstr ""
+msgstr "Het portaal heeft de stream geweigerd: het maximale aantal verbindingen is bereikt."
 
 msgid "The recordings of this page were on the site's old media server, which is offline."
 msgstr "De opnamen van deze pagina stonden op de oude mediaserver van de site, die offline is."
@@ -6485,9 +6482,14 @@ msgid ""
 "\n"
 "Leave this OFF if you do not want that. The other resolvers (VidEasy, VidLink, Peachify, vidrock, VidNest, ...) decrypt their links on the receiver and are not affected."
 msgstr ""
+"De resolvers 'VidCore', 'VidUp' en 'VidFast' ontsleutelen hun links op de receiver wanneer het pakket 'quickjs' is geïnstalleerd. Deze optie is alleen een noodoplossing voor receivers zonder dat pakket, of wanneer dat mislukt.\n"
+"\n"
+"Als deze optie AAN staat, stuurt E2iPlayer telkens wanneer zo'n noodoplossing nodig is het versleutelde streamtoken van de site - dat de TMDb-id bevat van de film of aflevering die u opent - naar de externe webdienst enc-dec.app (beheerd door een particulier). Die server ziet dan bij elke weergave de id en uw IP-adres. Verder wordt er niets verzonden, en dit geldt alleen voor deze drie resolvers.\n"
+"\n"
+"Laat deze optie UIT als u dat niet wilt. De andere resolvers (VidEasy, VidLink, Peachify, vidrock, VidNest, ...) ontsleutelen hun links op de receiver en vallen hier niet onder."
 
 msgid "The result did not reach the box: no open MyE2i start page took it. Reload the start page (F5) or open the address shown on the receiver screen again, then press the button once more."
-msgstr ""
+msgstr "Het resultaat heeft de receiver niet bereikt: geen enkele geopende MyE2i-startpagina heeft het aangenomen. Laad de startpagina opnieuw (F5) of open het adres dat op het receiverscherm staat opnieuw, en klik dan nog een keer op de knop."
 
 #, python-format
 msgid "The results of %d of %d sites are from the last search for \"%s\" - this asks all sites again"
@@ -6498,7 +6500,7 @@ msgstr "Hetzelfde item bestaat al in deze groep."
 
 #, python-format
 msgid "The server answers with an error (HTTP %s)."
-msgstr ""
+msgstr "De server antwoordt met een fout (HTTP %s)."
 
 msgid "The server did not return a subtitle file (download limit reached?)."
 msgstr "De server heeft geen ondertitelbestand teruggegeven (downloadlimiet bereikt?)."
@@ -6513,14 +6515,14 @@ msgid "The service is overloaded. Please try again later."
 msgstr "De dienst is overbelast. Probeer het later opnieuw."
 
 msgid "The settings are protected by a PIN on the receiver - here they can only be viewed."
-msgstr ""
+msgstr "De instellingen zijn op de receiver beveiligd met een pincode - hier kunnen ze alleen worden bekeken."
 
 msgid "The settings are protected by a PIN, change them on the receiver."
 msgstr "De instellingen zijn beveiligd met een pincode, wijzig ze op de receiver."
 
 #, python-format
 msgid "The site blocks this receiver's network or country (%s) - a browser check does not help here, a VPN may."
-msgstr ""
+msgstr "De site blokkeert het netwerk of land van deze receiver (%s) - een browsercontrole helpt hier niet, een VPN misschien wel."
 
 #, python-format
 msgid "The site did not answer with data (HTTP %s). It may be down or have moved."
@@ -6530,7 +6532,7 @@ msgid "The site has no player for this video (it only shows a cam advert)."
 msgstr "De site heeft geen speler voor deze video (er wordt alleen een cam-advertentie getoond)."
 
 msgid "The site has no video for this entry (\"Video not available\")."
-msgstr ""
+msgstr "De site heeft geen video voor dit item (\"Video not available\")."
 
 msgid "The site refuses all qualities of this video at the moment (HTTP 403). Try again later."
 msgstr "De site weigert momenteel alle kwaliteiten van deze video (HTTP 403). Probeer het later opnieuw."
@@ -6549,16 +6551,16 @@ msgstr "De catalogus van de site kon niet worden geladen."
 
 #, python-format
 msgid "The site's server does not answer right now (%s) - please try again later."
-msgstr ""
+msgstr "De server van de site antwoordt op dit moment niet (%s) - probeer het later opnieuw."
 
 msgid "The site's web player key could not be read - please try again later."
-msgstr ""
+msgstr "De sleutel van de webspeler van de site kon niet worden gelezen - probeer het later opnieuw."
 
 msgid "The stream data cannot be read."
-msgstr ""
+msgstr "De streamgegevens kunnen niet worden gelezen."
 
 msgid "The stream server does not answer at the moment. Try another link or later."
-msgstr ""
+msgstr "De streamserver antwoordt momenteel niet. Probeer een andere link of probeer het later."
 
 msgid "The support package holds the versions, the system information, the enabled hosts and the end of the debug log in one text file for a problem report. Look through it before posting it - the log can contain addresses of the sites you opened."
 msgstr "Het supportpakket bevat de versies, de systeeminformatie, de ingeschakelde hosts en het einde van het debuglog in één tekstbestand voor een probleemmelding. Bekijk het voordat u het plaatst - het log kan adressen bevatten van de sites die u hebt geopend."
@@ -6587,10 +6589,10 @@ msgstr "De videospeler van deze site (hdvbua.pro) biedt deze titel niet aan in u
 
 #, python-format
 msgid "The website did not answer (Cloudflare error %s) - it is probably down. Please try again later."
-msgstr ""
+msgstr "De website heeft niet geantwoord (Cloudflare-fout %s) - deze is waarschijnlijk onbereikbaar. Probeer het later opnieuw."
 
 msgid "The whole plugin is protected by a PIN - hosts can only be used on the receiver."
-msgstr ""
+msgstr "De hele plugin is beveiligd met een pincode - hosts kunnen alleen op de receiver worden gebruikt."
 
 msgid "There are no other favorite groups"
 msgstr "Er zijn geen andere groepen met favorieten"
@@ -6625,7 +6627,7 @@ msgstr ""
 
 #, python-format
 msgid "There is no storage device under \"%s\". The favourites, watched status, search history and host order saved there are missing until the drive is mounted, and what is saved now is hidden or lost then."
-msgstr ""
+msgstr "Er is geen opslagapparaat onder \"%s\". De daar opgeslagen favorieten, bekeken-status, zoekgeschiedenis en hostvolgorde ontbreken totdat de schijf is aangekoppeld, en wat nu wordt opgeslagen, is dan verborgen of verloren."
 
 #, python-format
 msgid "There is no storage device under \"%s\". TorrServer keeps its cache in RAM until a HDD or USB stick is mounted there."
@@ -6692,16 +6694,13 @@ msgid "This is paid content of PZPN+, it needs a purchase on the website."
 msgstr "Dit is betaalde inhoud van PZPN+, deze moet op de website worden gekocht."
 
 msgid "This job has ended. The page reloads by itself as soon as the box asks again."
-msgstr ""
+msgstr "Deze taak is beëindigd. De pagina laadt vanzelf opnieuw zodra de receiver weer iets vraagt."
 
 msgid "This link is no longer in the list."
-msgstr ""
+msgstr "Deze link staat niet meer in de lijst."
 
 msgid "This mix is only available with a Mixcloud Select subscription."
 msgstr "Deze mix is alleen beschikbaar met een Mixcloud Select-abonnement."
-
-msgid "This model is offline."
-msgstr "Dit model is offline."
 
 msgid "This option cannot be changed from the web interface."
 msgstr "Deze optie kan niet via de webinterface worden gewijzigd."
@@ -6713,13 +6712,7 @@ msgid "This player is not available any more - reload the links."
 msgstr "Deze speler is niet meer beschikbaar - laad de links opnieuw."
 
 msgid "This result belongs to an earlier job - the box did not take it. Reload this page (F5) and press the button again."
-msgstr ""
-
-msgid "This room is currently offline or unavailable."
-msgstr "Deze ruimte is momenteel offline of niet beschikbaar."
-
-msgid "This room is offline. Try again later!"
-msgstr "Deze ruimte is offline. Probeer het later opnieuw!"
+msgstr "Dit resultaat hoort bij een eerdere taak - de receiver heeft het niet aangenomen. Laad deze pagina opnieuw (F5) en klik nogmaals op de knop."
 
 msgid "This section is no longer on the main page."
 msgstr "Deze rubriek staat niet meer op de hoofdpagina."
@@ -6776,16 +6769,16 @@ msgid "Time"
 msgstr "Tijd"
 
 msgid "Time limit"
-msgstr ""
+msgstr "Tijdslimiet"
 
 msgid "Time on the LCD (player)"
-msgstr ""
+msgstr "Tijd op het LCD (speler)"
 
 msgid "Tip! You can connect USB flash drive to fix this problem."
 msgstr "Tip! U kunt een USB-stick aansluiten om dit probleem op te lossen."
 
 msgid "Title"
-msgstr ""
+msgstr "Titel"
 
 msgid "Titles"
 msgstr "Titels"
@@ -6945,7 +6938,7 @@ msgstr ""
 "TorrServer zelf maakt geen deel uit van E2iPlayer en moet apart worden geïnstalleerd."
 
 msgid "Total bitrate"
-msgstr ""
+msgstr "Totale bitrate"
 
 msgid "Total size:"
 msgstr "Totale grootte:"
@@ -6957,7 +6950,7 @@ msgid "Tournament"
 msgstr "Toernooi"
 
 msgid "Track"
-msgstr ""
+msgstr "Spoor"
 
 msgid "Tracklist"
 msgstr "Tracklijst"
@@ -6966,7 +6959,7 @@ msgid "Trailer"
 msgstr "Trailer"
 
 msgid "Trailer language"
-msgstr ""
+msgstr "Taal van de trailer"
 
 msgid "Trans"
 msgstr "Trans"
@@ -7007,7 +7000,7 @@ msgstr "Probeer een andere extplayer of installeer gst-ifdsrc opnieuw"
 
 #, python-format
 msgid "Trying link %d of %d"
-msgstr ""
+msgstr "Link %d van %d proberen"
 
 msgid "Turkish"
 msgstr "Turks"
@@ -7105,7 +7098,7 @@ msgid "Unzip error code[%s]."
 msgstr "Unzip-foutcode[%s]."
 
 msgid "Up to date"
-msgstr ""
+msgstr "Up-to-date"
 
 msgid "Upbringing"
 msgstr "Opvoeding"
@@ -7114,7 +7107,7 @@ msgid "Upcoming"
 msgstr "Binnenkort"
 
 msgid "Update check not possible"
-msgstr ""
+msgstr "Controle op updates niet mogelijk"
 
 msgid "Updates"
 msgstr "Updates"
@@ -7133,13 +7126,13 @@ msgid "Uploads"
 msgstr "Uploads"
 
 msgid "Urdu"
-msgstr ""
+msgstr "Urdu"
 
 msgid "Urllists player"
 msgstr "Speler voor URL-lijsten"
 
 msgid "Use 16:9 pictures (per episode) instead of the portrait poster"
-msgstr ""
+msgstr "16:9-afbeeldingen (per aflevering) gebruiken in plaats van de staande poster"
 
 msgid "Use Cinemeta (no key, English)"
 msgstr "Cinemeta gebruiken (geen sleutel, Engels)"
@@ -7254,7 +7247,7 @@ msgid "Version: %s"
 msgstr "Versie: %s"
 
 msgid "Very large"
-msgstr ""
+msgstr "Zeer groot"
 
 msgid "Video"
 msgstr "Video"
@@ -7263,7 +7256,7 @@ msgid "Video buffer size [MB]"
 msgstr "Videobuffergrootte [MB]"
 
 msgid "Video codec"
-msgstr ""
+msgstr "Videocodec"
 
 msgid "Video library"
 msgstr "Videotheek"
@@ -7306,7 +7299,7 @@ msgid "Videos you have recently watched."
 msgstr "Video's die u onlangs hebt bekeken."
 
 msgid "Vietnamese"
-msgstr ""
+msgstr "Vietnamees"
 
 msgid "View count"
 msgstr "Aantal keren bekeken"
@@ -7342,10 +7335,10 @@ msgid "Volleyball"
 msgstr "Volleybal"
 
 msgid "Waiting for captcha solving"
-msgstr ""
+msgstr "Wachten op het oplossen van de captcha"
 
 msgid "Waiting for client connection"
-msgstr ""
+msgstr "Wachten op verbinding van de client"
 
 msgid "Waiting for the result ..."
 msgstr "Wachten op het resultaat ..."
@@ -7354,7 +7347,7 @@ msgid "War"
 msgstr "Oorlog"
 
 msgid "Watch"
-msgstr ""
+msgstr "Bekijken"
 
 msgid "Watch Videos Online"
 msgstr "Video's online bekijken"
@@ -7378,7 +7371,7 @@ msgid "Watchlist folder"
 msgstr "Kijklijstmap"
 
 msgid "Web interface has been reset."
-msgstr ""
+msgstr "De webinterface is gereset."
 
 msgid "WebStreamr / AIOStreams manifest URL (your own):"
 msgstr "WebStreamr / AIOStreams-manifest-URL (uw eigen):"
@@ -7403,16 +7396,16 @@ msgid "While live TV is running"
 msgstr "Terwijl live-tv loopt"
 
 msgid "White"
-msgstr ""
+msgstr "Wit"
 
 msgid "Whole file must be downloaded to start playback!"
 msgstr "Het hele bestand moet gedownload zijn om het af te spelen!"
 
 msgid "Whole picture (black bars)"
-msgstr ""
+msgstr "Hele afbeelding (zwarte balken)"
 
 msgid "Whole width"
-msgstr ""
+msgstr "Hele breedte"
 
 msgid "Wiki"
 msgstr "Wiki"
@@ -7427,13 +7420,13 @@ msgid "With an API key from subdl.com (E2iPlayer settings, Subtitles) the offici
 msgstr "Met een API-sleutel van subdl.com (E2iPlayer-instellingen, Ondertitels) wordt ook de officiële SubDL-API doorzocht."
 
 msgid "With seconds"
-msgstr ""
+msgstr "Met seconden"
 
 msgid "With subtitles"
 msgstr "Met ondertitels"
 
 msgid "Words added to the trailer search (empty = automatic)"
-msgstr ""
+msgstr "Woorden toegevoegd aan de zoekopdracht voor trailers (leeg = automatisch)"
 
 msgid "World"
 msgstr "Wereld"
@@ -7513,7 +7506,7 @@ msgid "Year:"
 msgstr "Jaar:"
 
 msgid "Yellow"
-msgstr ""
+msgstr "Geel"
 
 msgid "Yes"
 msgstr "Ja"
@@ -7578,7 +7571,7 @@ msgid "Your MyE2i extension is outdated or unknown (v%s or newer needed). Please
 msgstr "Uw MyE2i-extensie is verouderd of onbekend (v%s of nieuwer vereist). Werk deze bij:"
 
 msgid "Your favorite sites and a search over these sites only"
-msgstr ""
+msgstr "Uw favoriete sites en een zoekopdracht alleen op deze sites"
 
 msgid "Your own list of videos, in folders of your own (MENU key on a video: \"Add to Watchlist\")"
 msgstr "Uw eigen lijst met video's, in uw eigen mappen (MENU-toets op een video: \"Aan kijklijst toevoegen\")"
@@ -7690,14 +7683,14 @@ msgstr "onder"
 
 #, python-format
 msgid "browser check: %s"
-msgstr ""
+msgstr "browsercontrole: %s"
 
 msgid "buffering location"
 msgstr "bufferlocatie"
 
 #, python-format
 msgid "cancelled after %d of %d sites"
-msgstr ""
+msgstr "geannuleerd na %d van %d sites"
 
 msgid "center"
 msgstr "midden"
@@ -7706,10 +7699,10 @@ msgid "changed"
 msgstr "gewijzigd"
 
 msgid "classic"
-msgstr ""
+msgstr "klassiek"
 
 msgid "clock not set"
-msgstr ""
+msgstr "klok niet ingesteld"
 
 msgid "close the editor - or stop manual reordering if it's active"
 msgstr "de editor sluiten - of handmatig herschikken beëindigen als dat actief is"
@@ -7770,10 +7763,10 @@ msgid "enable / disable manual reordering"
 msgstr "handmatig herschikken in-/uitschakelen"
 
 msgid "entries"
-msgstr ""
+msgstr "items"
 
 msgid "expired"
-msgstr ""
+msgstr "verlopen"
 
 msgid "external eplayer3"
 msgstr "externe eplayer3"
@@ -7815,7 +7808,7 @@ msgid "green"
 msgstr "groen"
 
 msgid "has been added to the downloading queue."
-msgstr ""
+msgstr "is toegevoegd aan de downloadwachtrij."
 
 msgid "hd"
 msgstr "hd"
@@ -7825,6 +7818,16 @@ msgstr "voor slechthorenden"
 
 msgid "high"
 msgstr "hoog"
+
+#, python-format
+msgid "hint: a word that does not exist finds %d"
+msgstr "hint: een woord dat niet bestaat levert %d resultaten op"
+
+msgid "hint: every search shows mostly the same videos"
+msgstr "hint: elke zoekopdracht toont grotendeels dezelfde video's"
+
+msgid "hint: no title with the search term"
+msgstr "hint: geen titel met de zoekterm"
 
 msgid "hint: the site shows a next page link"
 msgstr "hint: de site toont een link naar de volgende pagina"
@@ -7857,7 +7860,7 @@ msgid "installed"
 msgstr "geïnstalleerd"
 
 msgid "installed, does not start"
-msgstr ""
+msgstr "geïnstalleerd, start niet"
 
 msgid "internal"
 msgstr "intern"
@@ -7890,7 +7893,7 @@ msgid "line"
 msgstr "regel"
 
 msgid "lines"
-msgstr ""
+msgstr "regels"
 
 msgid "loaded (no version)"
 msgstr "geladen (geen versie)"
@@ -7923,16 +7926,16 @@ msgid "menu and list only"
 msgstr "alleen menu en lijst"
 
 msgid "min"
-msgstr ""
+msgstr "min"
 
 msgid "minutes"
 msgstr "minuten"
 
 msgid "modern"
-msgstr ""
+msgstr "modern"
 
 msgid "modern small"
-msgstr ""
+msgstr "modern klein"
 
 msgid "more options (this menu)"
 msgstr "meer opties (dit menu)"
@@ -7953,7 +7956,7 @@ msgid "navy"
 msgstr "marineblauw"
 
 msgid "needs a GUI restart"
-msgstr ""
+msgstr "GUI-herstart nodig"
 
 msgid "netu/hqq: the player check failed, try again later."
 msgstr "netu/hqq: de spelercontrole is mislukt, probeer het later opnieuw."
@@ -7981,7 +7984,7 @@ msgstr "geen antwoord"
 
 #, python-format
 msgid "no answer within %d s"
-msgstr ""
+msgstr "geen antwoord binnen %d s"
 
 msgid "no next page"
 msgstr "geen volgende pagina"
@@ -8002,64 +8005,64 @@ msgid "not installed"
 msgstr "niet geïnstalleerd"
 
 msgid "not installed (Byse: slower captcha check)"
-msgstr ""
+msgstr "niet geïnstalleerd (Byse: tragere captchacontrole)"
 
 msgid "not installed (hosts that need JavaScript fail)"
-msgstr ""
+msgstr "niet geïnstalleerd (hosts die JavaScript nodig hebben, mislukken)"
 
 msgid "not installed (no DASH / ffmpeg downloads)"
-msgstr ""
+msgstr "niet geïnstalleerd (geen DASH- / ffmpeg-downloads)"
 
 msgid "not installed (no HDS/F4M streams)"
-msgstr ""
+msgstr "niet geïnstalleerd (geen HDS/F4M-streams)"
 
 msgid "not installed (no HLS downloads or buffering)"
-msgstr ""
+msgstr "niet geïnstalleerd (geen HLS-downloads of bufferen)"
 
 msgid "not installed (no RAR subtitles)"
-msgstr ""
+msgstr "niet geïnstalleerd (geen RAR-ondertitels)"
 
 msgid "not installed (no RTMP downloads)"
-msgstr ""
+msgstr "niet geïnstalleerd (geen RTMP-downloads)"
 
 msgid "not installed (no ZIP subtitles)"
-msgstr ""
+msgstr "niet geïnstalleerd (geen ZIP-ondertitels)"
 
 msgid "not installed (no ffmpeg downloads)"
-msgstr ""
+msgstr "niet geïnstalleerd (geen ffmpeg-downloads)"
 
 msgid "not installed (no file details on INFO in the player)"
-msgstr ""
+msgstr "niet geïnstalleerd (geen bestandsdetails bij INFO in de speler)"
 
 msgid "not installed (no file, cover or subtitle downloads)"
-msgstr ""
+msgstr "niet geïnstalleerd (geen downloads van bestanden, covers of ondertitels)"
 
 msgid "not installed (no image subtitles in exteplayer3)"
-msgstr ""
+msgstr "niet geïnstalleerd (geen afbeeldingsondertitels in exteplayer3)"
 
 msgid "not installed (no local media / folder browser)"
-msgstr ""
+msgstr "niet geïnstalleerd (geen lokale media / mapbrowser)"
 
 msgid "not installed (no torrent playback)"
-msgstr ""
+msgstr "niet geïnstalleerd (geen torrentweergave)"
 
 msgid "not installed (only the Enigma2 players)"
-msgstr ""
+msgstr "niet geïnstalleerd (alleen de Enigma2-spelers)"
 
 msgid "not installed (sites with bot protection may fail)"
-msgstr ""
+msgstr "niet geïnstalleerd (sites met botbeveiliging kunnen mislukken)"
 
 msgid "not installed (subtitles: code page of the language)"
-msgstr ""
+msgstr "niet geïnstalleerd (ondertitels: codetabel van de taal)"
 
 msgid "not installed (urllib is used)"
-msgstr ""
+msgstr "niet geïnstalleerd (urllib wordt gebruikt)"
 
 msgid "not installed (wget is used)"
-msgstr ""
+msgstr "niet geïnstalleerd (wget wordt gebruikt)"
 
 msgid "not installed yet"
-msgstr ""
+msgstr "nog niet geïnstalleerd"
 
 msgid "not loadable"
 msgstr "niet laadbaar"
@@ -8095,7 +8098,7 @@ msgid "password"
 msgstr "wachtwoord"
 
 msgid "poster grid on / off"
-msgstr ""
+msgstr "posterraster aan / uit"
 
 msgid "prijevodi-online.org refused the download for this account."
 msgstr "prijevodi-online.org heeft de download voor dit account geweigerd."
@@ -8140,6 +8143,10 @@ msgid "search"
 msgstr "zoeken"
 
 #, python-format
+msgid "search \"%s\" = search \"%s\""
+msgstr "zoekopdracht \"%s\" = zoekopdracht \"%s\""
+
+#, python-format
 msgid "search %d"
 msgstr "zoeken %d"
 
@@ -8157,6 +8164,12 @@ msgstr "zoeken volgende pagina leeg"
 
 msgid "search next page ok"
 msgstr "zoeken volgende pagina ok"
+
+msgid "search without results: menu of the site"
+msgstr "zoekopdracht zonder resultaten: menu van de site"
+
+msgid "search without results: message box"
+msgstr "zoekopdracht zonder resultaten: berichtvenster"
 
 msgid "season pack"
 msgstr "seizoenspakket"
@@ -8198,7 +8211,7 @@ msgid "small"
 msgstr "klein"
 
 msgid "software"
-msgstr ""
+msgstr "software"
 
 msgid "sources"
 msgstr "bronnen"
@@ -8274,7 +8287,7 @@ msgid "the menu is empty"
 msgstr "het menu is leeg"
 
 msgid "the old TorrServer did not stop"
-msgstr ""
+msgstr "de oude TorrServer is niet gestopt"
 
 msgid "the worst"
 msgstr "de slechtste"

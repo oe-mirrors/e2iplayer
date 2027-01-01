@@ -3,7 +3,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: IPTVPlayer\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-29 20:41+0000\n"
+"POT-Creation-Date: 2027-01-01 14:04+0100\n"
 "PO-Revision-Date: 2026-10-24 23:30+0000\n"
 "Last-Translator: Automatically generated\n"
 "Language-Team: Croatian\n"
@@ -67,7 +67,7 @@ msgstr "Dodano: %d, preskočeno: %d."
 
 #, python-format
 msgid "%d commits behind %s"
-msgstr ""
+msgstr "%d commitova iza %s"
 
 #, python-format
 msgid "%d duplicate entries removed."
@@ -83,7 +83,7 @@ msgstr "U red za preuzimanje dodano je %d stavki, preskočeno %d."
 
 #, python-format
 msgid "%d need MyE2i"
-msgstr ""
+msgstr "%d treba MyE2i"
 
 #, python-format
 msgid "%d of %d downloaded"
@@ -91,11 +91,11 @@ msgstr "Preuzeto %d od %d"
 
 #, python-format
 msgid "%d of %d hosts"
-msgstr ""
+msgstr "%d od %d hostova"
 
 #, python-format
 msgid "%d of %d hosts asked, %d with results"
-msgstr ""
+msgstr "Pretraženo %d od %d hostova, %d s rezultatima"
 
 #, python-format
 msgid "%d parts"
@@ -167,11 +167,11 @@ msgstr "%s pratitelja"
 
 #, python-format
 msgid "%s is not installed on the receiver - please install it from the feed."
-msgstr ""
+msgstr "%s nije instaliran na prijamniku - instalirajte ga iz feeda."
 
 #, python-format
 msgid "%s is not installed. It comes with the package e2iplayer-deps - please install it from the feed."
-msgstr ""
+msgstr "%s nije instaliran. Dolazi s paketom e2iplayer-deps - instalirajte ga iz feeda."
 
 #, python-format
 msgid "%s needs a free account. Enter login and password in the host configuration."
@@ -179,11 +179,11 @@ msgstr "%s zahtijeva besplatan račun. Unesite korisničko ime i lozinku u konfi
 
 #, python-format
 msgid "%s needs an account (a 3-day free trial, then a paid plan). Enter e-mail and password in the host configuration."
-msgstr ""
+msgstr "%s zahtijeva račun (3 dana besplatnog probnog razdoblja, zatim pretplata koja se plaća). Unesite e-poštu i lozinku u konfiguraciji hosta."
 
 #, python-format
 msgid "%s not found in %s"
-msgstr ""
+msgstr "%s nije pronađeno u %s"
 
 #, python-format
 msgid "%s password"
@@ -263,7 +263,7 @@ msgid "(reading...)"
 msgstr "(čitanje...)"
 
 msgid "(unchanged - type a new one to change it)"
-msgstr ""
+msgstr "(nepromijenjeno - za promjenu unesite novu vrijednost)"
 
 msgid "++"
 msgstr "++"
@@ -399,13 +399,13 @@ msgid "30 seconds"
 msgstr "30 sekundi"
 
 msgid "4. The page stays white or at \"Just a moment\"? An ad blocker or privacy filter in the browser blocks Cloudflare - switch it off for that site and reload the page."
-msgstr ""
+msgstr "4. Stranica ostaje bijela ili stoji na \"Just a moment\"? Blokator oglasa ili filtar privatnosti u pregledniku blokira Cloudflare - isključite ga za tu stranicu i ponovno je učitajte."
 
 msgid "5 seconds"
 msgstr "5 sekundi"
 
 msgid "A GStreamer plugin for this format is missing."
-msgstr ""
+msgstr "Nedostaje GStreamer dodatak za ovaj format."
 
 #, python-format
 msgid "A folder \"%s\" exists already."
@@ -499,7 +499,7 @@ msgstr "Glumci:"
 
 #, python-format
 msgid "Add \"%s\" to the favourites"
-msgstr ""
+msgstr "Dodaj \"%s\" u favorite"
 
 #, python-format
 msgid "Add %d items to the download queue?"
@@ -519,7 +519,7 @@ msgid "Add item to group"
 msgstr "Dodaj stavku u grupu"
 
 msgid "Add link"
-msgstr ""
+msgstr "Dodaj poveznicu"
 
 #, python-format
 msgid "Add marked items to favourites (%d)"
@@ -544,7 +544,7 @@ msgid "Add to Watchlist folder..."
 msgstr "Dodaj u mapu popisa za gledanje..."
 
 msgid "Add to downloader"
-msgstr ""
+msgstr "Dodaj u upravitelj preuzimanja"
 
 msgid "Added"
 msgstr "Dodano"
@@ -557,7 +557,7 @@ msgid "Adhan"
 msgstr "Ezan"
 
 msgid "Adult"
-msgstr ""
+msgstr "Za odrasle"
 
 msgid "Adventure"
 msgstr "Avantura"
@@ -578,7 +578,7 @@ msgid "Airing now"
 msgstr "Upravo se emitira"
 
 msgid "Albanian"
-msgstr ""
+msgstr "Albanski"
 
 msgid "All"
 msgstr "Sve"
@@ -587,7 +587,7 @@ msgid "All Sports"
 msgstr "Svi sportovi"
 
 msgid "All audio tracks of an HLS stream into the file"
-msgstr ""
+msgstr "Svi audiozapisi HLS streama u datoteku"
 
 msgid "All audiobooks"
 msgstr "Sve audioknjige"
@@ -654,7 +654,7 @@ msgstr "Abecedno"
 
 #, python-format
 msgid "Also use the accounts of GT IPTV Player Pro (%s)"
-msgstr ""
+msgstr "Koristi i račune iz GT IPTV Player Pro (%s)"
 
 #, python-format
 msgid "Also use the accounts of X-Streamity (%s)"
@@ -666,7 +666,7 @@ msgstr "Koristi i portale iz EStalker (%s)"
 
 #, python-format
 msgid "Also use the portals of GT IPTV Player Pro (%s)"
-msgstr ""
+msgstr "Koristi i portale iz GT IPTV Player Pro (%s)"
 
 msgid "AltGr"
 msgstr "AltGr"
@@ -801,7 +801,7 @@ msgid "Are you sure you want to reset all settings to their default values?"
 msgstr "Jeste li sigurni da želite vratiti sve postavke na zadane vrijednosti?"
 
 msgid "Armenian"
-msgstr ""
+msgstr "Armenski"
 
 msgid "Art"
 msgstr "Umjetnost"
@@ -832,13 +832,13 @@ msgid "Asian series (dubbed)"
 msgstr "Azijske serije (sinkronizirane)"
 
 msgid "Ask"
-msgstr ""
+msgstr "Pitaj"
 
 msgid "Aspect"
 msgstr "Omjer slike"
 
 msgid "Aspect ratio"
-msgstr ""
+msgstr "Omjer slike"
 
 msgid "At least one of plugin browser, extension list and main menu has to stay on, otherwise E2iPlayer could no longer be started."
 msgstr "Barem jedno od sljedećeg mora ostati uključeno: preglednik dodataka, popis proširenja ili glavni izbornik, inače se E2iPlayer više ne bi mogao pokrenuti."
@@ -856,7 +856,7 @@ msgid "Audio buffer size [KB]"
 msgstr "Veličina audio međuspremnika [KB]"
 
 msgid "Audio codec"
-msgstr ""
+msgstr "Audiokodek"
 
 msgid "Audio description"
 msgstr "Audio-deskripcija"
@@ -897,7 +897,7 @@ msgid "Automatic"
 msgstr "Automatski"
 
 msgid "Automatic (crop or blurred background)"
-msgstr ""
+msgstr "Automatski (obrezivanje ili zamućena pozadina)"
 
 msgid "Automatically turn on external subtitles"
 msgstr "Automatski uključi vanjske titlove"
@@ -906,7 +906,7 @@ msgid "Automotive"
 msgstr "Automobili"
 
 msgid "Autoplay picture duration (seconds)"
-msgstr ""
+msgstr "Trajanje prikaza slike pri automatskoj reprodukciji (sekunde)"
 
 msgid "Autoplay start delay"
 msgstr "Odgoda početka automatske reprodukcije"
@@ -924,19 +924,19 @@ msgid "BLUE"
 msgstr "PLAVA"
 
 msgid "Back"
-msgstr ""
+msgstr "Natrag"
 
 msgid "Backdrop (fanart)"
-msgstr ""
+msgstr "Pozadinska slika (fanart)"
 
 msgid "Backdrop when the film is paused"
-msgstr ""
+msgstr "Pozadinska slika kada je film pauziran"
 
 msgid "Background color"
 msgstr "Boja pozadine"
 
 msgid "Background of the INFO panels"
-msgstr ""
+msgstr "Pozadina INFO stranica"
 
 msgid "Backspace"
 msgstr "Backspace"
@@ -955,16 +955,16 @@ msgid "Basketball"
 msgstr "Košarka"
 
 msgid "Basque"
-msgstr ""
+msgstr "Baskijski"
 
 msgid "Being watched"
 msgstr "Trenutno se gleda"
 
 msgid "Below the picture"
-msgstr ""
+msgstr "Ispod slike"
 
 msgid "Bengali"
-msgstr ""
+msgstr "Bengalski"
 
 msgid "Best"
 msgstr "Najbolje"
@@ -988,10 +988,10 @@ msgid "Biography"
 msgstr "Biografija"
 
 msgid "Bit depth"
-msgstr ""
+msgstr "Dubina bita"
 
 msgid "Bitrate"
-msgstr ""
+msgstr "Brzina prijenosa"
 
 #, python-format
 msgid "Bitrate: %s"
@@ -1010,7 +1010,7 @@ msgid "Block wmv files"
 msgstr "Blokiraj WMV datoteke"
 
 msgid "Blue"
-msgstr ""
+msgstr "Plava"
 
 msgid "Board Review"
 msgstr "Priprema za specijalistički ispit"
@@ -1019,7 +1019,7 @@ msgid "Books"
 msgstr "Knjige"
 
 msgid "Bosnian"
-msgstr ""
+msgstr "Bosanski"
 
 msgid "Box"
 msgstr "Box"
@@ -1028,7 +1028,7 @@ msgid "Boxing"
 msgstr "Boks"
 
 msgid "Brazilian Portuguese"
-msgstr ""
+msgstr "Brazilski portugalski"
 
 msgid "Broadcast:"
 msgstr "Emitiranje:"
@@ -1046,7 +1046,7 @@ msgid "Buffering location"
 msgstr "Lokacija međuspremanja"
 
 msgid "Bulgarian"
-msgstr ""
+msgstr "Bugarski"
 
 msgid "Business"
 msgstr "Poslovanje"
@@ -1098,7 +1098,7 @@ msgid "Cancelled."
 msgstr "Otkazano."
 
 msgid "Cancelling - waiting for the host to finish its current request"
-msgstr ""
+msgstr "Otkazivanje - čeka se da host dovrši trenutni zahtjev"
 
 msgid "Captcha"
 msgstr "Captcha"
@@ -1107,10 +1107,10 @@ msgid "Captcha error:"
 msgstr "Pogreška captche:"
 
 msgid "Captcha skipped"
-msgstr ""
+msgstr "Captcha preskočena"
 
 msgid "Captcha solved"
-msgstr ""
+msgstr "Captcha riješena"
 
 msgid ""
 "Captcha solved.\n"
@@ -1151,7 +1151,7 @@ msgid "Cast:"
 msgstr "Uloge:"
 
 msgid "Catalan"
-msgstr ""
+msgstr "Katalonski"
 
 msgid "Catch-up"
 msgstr "Propušteni program"
@@ -1168,10 +1168,10 @@ msgid "Catch-up: %d days"
 msgstr "Propušteni program: %d dana"
 
 msgid "Catch-up: minutes after the end:"
-msgstr ""
+msgstr "TV arhiva: minute nakon završetka:"
 
 msgid "Catch-up: minutes before the start:"
-msgstr ""
+msgstr "TV arhiva: minute prije početka:"
 
 msgid "Categories"
 msgstr "Kategorije"
@@ -1186,7 +1186,7 @@ msgid "Category:"
 msgstr "Kategorija:"
 
 msgid "Centered"
-msgstr ""
+msgstr "Centrirano"
 
 msgid "Change active movie player"
 msgstr "Promijeni aktivni player filmova"
@@ -1208,10 +1208,10 @@ msgid "Channels"
 msgstr "Kanali"
 
 msgid "Chapter"
-msgstr ""
+msgstr "Poglavlje"
 
 msgid "Chapters"
-msgstr ""
+msgstr "Poglavlja"
 
 msgid "Checking for updates"
 msgstr "Provjera ažuriranja"
@@ -1261,10 +1261,10 @@ msgid "Clear the log file at plugin start"
 msgstr "Izbriši datoteku zapisnika pri pokretanju dodatka"
 
 msgid "Clear view"
-msgstr ""
+msgstr "Očisti prikaz"
 
 msgid "Client connected"
-msgstr ""
+msgstr "Klijent je povezan"
 
 #, python-format
 msgid "Clipped by: %s"
@@ -1287,7 +1287,7 @@ msgstr "Zatvaranje. Pričekajte..."
 
 #, python-format
 msgid "Cloudflare blocks access to the website (error %s)."
-msgstr ""
+msgstr "Cloudflare blokira pristup web-stranici (pogreška %s)."
 
 msgid "Clubs and athletes"
 msgstr "Klubovi i sportaši"
@@ -1296,7 +1296,7 @@ msgid "Code"
 msgstr "Kod"
 
 msgid "Codec"
-msgstr ""
+msgstr "Kodek"
 
 msgid "Collected streams only"
 msgstr "Samo prikupljeni streamovi"
@@ -1308,7 +1308,7 @@ msgid "Colored text in titles and descriptions"
 msgstr "Obojeni tekst u naslovima i opisima"
 
 msgid "Colour space"
-msgstr ""
+msgstr "Prostor boja"
 
 msgid "Combine pull request merges with their commit"
 msgstr "Spoji merge-ove pull requestova s njihovim commitom"
@@ -1374,7 +1374,7 @@ msgid "Confirmation error."
 msgstr "Pogreška pri potvrdi."
 
 msgid "Connecting to server"
-msgstr ""
+msgstr "Povezivanje s poslužiteljem"
 
 msgid "Connection to the weeb.tv server failed."
 msgstr "Povezivanje s weeb.tv poslužiteljem nije uspjelo."
@@ -1397,11 +1397,11 @@ msgstr "Nastavi preuzimanje"
 
 #, python-format
 msgid "Convert %s to"
-msgstr ""
+msgstr "Pretvori %s u"
 
 #, python-format
 msgid "Convert %s to %s"
-msgstr ""
+msgstr "Pretvori %s u %s"
 
 msgid "Cooking"
 msgstr "Kuhanje"
@@ -1413,11 +1413,11 @@ msgid "Copy it to /usr/bin/TorrServer (or a folder on HDD/USB) and make it execu
 msgstr "Kopirajte je u /usr/bin/TorrServer (ili u mapu na HDD/USB) i učinite je izvršnom (chmod 755)."
 
 msgid "Copy link"
-msgstr ""
+msgstr "Kopiraj poveznicu"
 
 #, python-format
 msgid "Copying file from \"%s\" to \"%s\" failed.\n"
-msgstr ""
+msgstr "Kopiranje datoteke iz \"%s\" u \"%s\" nije uspjelo.\n"
 
 msgid "Could not add the user link."
 msgstr "Korisničku poveznicu nije bilo moguće dodati."
@@ -1426,7 +1426,7 @@ msgid "Could not load the wiki page."
 msgstr "Wiki stranicu nije bilo moguće učitati."
 
 msgid "Could not read the server list of the page."
-msgstr ""
+msgstr "Nije bilo moguće pročitati popis poslužitelja na stranici."
 
 msgid "Could not resolve host."
 msgstr "Host nije bilo moguće razriješiti."
@@ -1459,13 +1459,13 @@ msgid "Couples"
 msgstr "Parovi"
 
 msgid "Cover on the LCD"
-msgstr ""
+msgstr "Omot na LCD-u"
 
 msgid "Cover picture on the LCD"
-msgstr ""
+msgstr "Slika omota na LCD-u"
 
 msgid "Cover size"
-msgstr ""
+msgstr "Veličina omota"
 
 msgid "Create Enigma2 .cuts chapter marks"
 msgstr "Stvori Enigma2 .cuts oznake poglavlja"
@@ -1505,7 +1505,7 @@ msgid "Critical Error – Content-Encoding gzip cannot be handled!"
 msgstr "Kritična pogreška – Content-Encoding gzip nije moguće obraditi!"
 
 msgid "Croatian"
-msgstr ""
+msgstr "Hrvatski"
 
 msgid "Culture"
 msgstr "Kultura"
@@ -1520,13 +1520,13 @@ msgid "Current item is not a channel."
 msgstr "Trenutna stavka nije kanal."
 
 msgid "Current song"
-msgstr ""
+msgstr "Trenutna pjesma"
 
 msgid "Cut"
 msgstr "Izreži"
 
 msgid "Cyan"
-msgstr ""
+msgstr "Cijan"
 
 msgid "Czech"
 msgstr "Češki"
@@ -1538,7 +1538,7 @@ msgid "DLNA server of TorrServer"
 msgstr "DLNA poslužitelj TorrServera"
 
 msgid "DONE"
-msgstr ""
+msgstr "POGLEDANO"
 
 msgid "DOWNLOAD ERROR"
 msgstr "POGREŠKA PRI PREUZIMANJU"
@@ -1556,10 +1556,10 @@ msgid "Daily download limit reached - type the code"
 msgstr "Dosegnuto je dnevno ograničenje preuzimanja - unesite kod"
 
 msgid "Danish"
-msgstr ""
+msgstr "Danski"
 
 msgid "Dark"
-msgstr ""
+msgstr "Tamno"
 
 msgid "Darkgray"
 msgstr "Tamnosiva"
@@ -1574,10 +1574,10 @@ msgid "Debug file does not exist - nothing to delete"
 msgstr "Debug datoteka ne postoji - nema se što izbrisati"
 
 msgid "Debug file does not exist yet, waiting for it"
-msgstr ""
+msgstr "Debug datoteka još ne postoji, čeka se na nju"
 
 msgid "Debug file has been deleted"
-msgstr ""
+msgstr "Debug datoteka je izbrisana"
 
 msgid "Debug log"
 msgstr "Debug zapisnik"
@@ -1589,7 +1589,7 @@ msgid "Debug option is disabled - nothing to display"
 msgstr "Opcija debug je onemogućena - nema se što prikazati"
 
 msgid "Debug option set to console - nothing to display"
-msgstr ""
+msgstr "Opcija debug postavljena je na konzolu - nema se što prikazati"
 
 msgid "Debug snapshot"
 msgstr "Debug snimka stanja"
@@ -1685,7 +1685,7 @@ msgid "Delete host order and groups now"
 msgstr "Izbriši redoslijed hostova i grupe sada"
 
 msgid "Delete log file"
-msgstr ""
+msgstr "Izbriši datoteku zapisnika"
 
 msgid "Delete movie metadata cache after (days, 0 = never)"
 msgstr "Izbriši predmemoriju metapodataka filmova nakon (dana, 0 = nikad)"
@@ -1715,11 +1715,11 @@ msgid "Delete the cache when the torrent is closed"
 msgstr "Izbriši predmemoriju kada se torrent zatvori"
 
 msgid "Delete the debug log file?"
-msgstr ""
+msgstr "Izbrisati datoteku debug zapisnika?"
 
 #, python-format
 msgid "Delete the file %s?"
-msgstr ""
+msgstr "Izbrisati datoteku %s?"
 
 #, python-format
 msgid "Delete the folder \"%s\"? Its hosts go back to the group."
@@ -1727,7 +1727,7 @@ msgstr "Izbrisati mapu \"%s\"? Njezini hostovi vraćaju se u grupu."
 
 #, python-format
 msgid "Delete the folder \"%s\"? Its videos and subfolders move up one level."
-msgstr ""
+msgstr "Izbrisati mapu \"%s\"? Njezini videozapisi i podmape premještaju se jednu razinu više."
 
 #, python-format
 msgid "Delete the folder \"%s\"? Its videos go back to the Watchlist."
@@ -1740,7 +1740,7 @@ msgid "Denmark"
 msgstr "Danska"
 
 msgid "Description"
-msgstr ""
+msgstr "Opis"
 
 msgid "Description:"
 msgstr "Opis:"
@@ -1893,7 +1893,7 @@ msgstr ""
 "Status[%s]"
 
 msgid "Download log file"
-msgstr ""
+msgstr "Preuzmi datoteku zapisnika"
 
 msgid "Download manager"
 msgstr "Upravitelj preuzimanja"
@@ -1915,7 +1915,7 @@ msgid "Download speed limit"
 msgstr "Ograničenje brzine preuzimanja"
 
 msgid "Download subtitles failed."
-msgstr ""
+msgstr "Preuzimanje titlova nije uspjelo."
 
 msgid "Download suggested"
 msgstr "Preporučeno preuzimanje"
@@ -2001,7 +2001,7 @@ msgid "Dramas (Asian)"
 msgstr "Drame (azijske)"
 
 msgid "Dual mono"
-msgstr ""
+msgstr "Dvostruki mono"
 
 msgid "Dubbed"
 msgstr "Sinkronizirano"
@@ -2053,7 +2053,7 @@ msgid "E2iPlayer enable/disabled groups"
 msgstr "E2iPlayer omogućene/onemogućene grupe"
 
 msgid "E2iPlayer is already playing on the TV, please stop that first."
-msgstr ""
+msgstr "E2iPlayer već reproducira na televizoru, najprije to zaustavite."
 
 msgid "E2iPlayer is only a specialized web browser. It does not host any materials."
 msgstr "E2iPlayer je samo specijalizirani web-preglednik. On ne pohranjuje nikakve materijale."
@@ -2062,7 +2062,7 @@ msgid "E2iPlayer virtual keyboard"
 msgstr "E2iPlayer virtualna tipkovnica"
 
 msgid "ENDS"
-msgstr ""
+msgstr "KRAJ"
 
 msgid ""
 "ERROR: pipeline could not be constructed: no element \"playbin2\" \n"
@@ -2129,7 +2129,7 @@ msgid "Enable reordering mode"
 msgstr "Omogući način premještanja"
 
 msgid "Enabled"
-msgstr ""
+msgstr "Omogućeno"
 
 msgid "Enabled hosts"
 msgstr "Omogućeni hostovi"
@@ -2141,10 +2141,10 @@ msgid "Encrypted stream list - not supported"
 msgstr "Šifrirani popis streamova - nije podržano"
 
 msgid "End time"
-msgstr ""
+msgstr "Vrijeme završetka"
 
 msgid "Endless"
-msgstr ""
+msgstr "Beskonačno"
 
 msgid "English"
 msgstr "Engleski"
@@ -2296,7 +2296,7 @@ msgid "Error writing file \"%s\".\n"
 msgstr "Pogreška pri zapisivanju datoteke \"%s\".\n"
 
 msgid "Estonian"
-msgstr ""
+msgstr "Estonski"
 
 msgid "Ethical & Legal"
 msgstr "Etika i pravo"
@@ -2333,7 +2333,7 @@ msgid "External movie player config"
 msgstr "Konfiguracija vanjskog playera filmova"
 
 msgid "Extra large"
-msgstr ""
+msgstr "Iznimno veliko"
 
 msgid "Extracted subtitle file is empty or missing."
 msgstr "Izdvojena datoteka titlova je prazna ili nedostaje."
@@ -2447,7 +2447,7 @@ msgid "Female"
 msgstr "Žene"
 
 msgid "File"
-msgstr ""
+msgstr "Datoteka"
 
 #, python-format
 msgid "File \"%s\" already exists"
@@ -2502,7 +2502,7 @@ msgid "File might be corrupted (size: %d bytes)."
 msgstr "Datoteka je možda oštećena (veličina: %d bajtova)."
 
 msgid "File name (optional)"
-msgstr ""
+msgstr "Naziv datoteke (neobavezno)"
 
 msgid "File name cannot be empty!"
 msgstr "Ime datoteke ne može biti prazno!"
@@ -2517,7 +2517,7 @@ msgid "Fill cache before playback"
 msgstr "Napuni predmemoriju prije reprodukcije"
 
 msgid "Fill the field (crop)"
-msgstr ""
+msgstr "Ispuni polje (obreži)"
 
 msgid "Filler"
 msgstr "Filler"
@@ -2547,7 +2547,7 @@ msgid "Finished matches with a full replay, highlights or match cuts, newest fir
 msgstr "Završene utakmice s cijelom snimkom, najzanimljivijim trenucima ili isječcima, najnovije prvo (obično nekoliko dana nakon utakmice)."
 
 msgid "Finnish"
-msgstr ""
+msgstr "Finski"
 
 msgid "First Page"
 msgstr "Prva stranica"
@@ -2588,10 +2588,10 @@ msgid "Folder on HDD / USB"
 msgstr "Mapa na HDD / USB"
 
 msgid "Folders"
-msgstr ""
+msgstr "Mape"
 
 msgid "Follow"
-msgstr ""
+msgstr "Prati"
 
 msgid "Followers"
 msgstr "Pratitelji"
@@ -2630,7 +2630,7 @@ msgid "Force legacy grid"
 msgstr "Nametni staru mrežu ikona"
 
 msgid "Forced"
-msgstr ""
+msgstr "Prisilni"
 
 msgid "Foreign movies"
 msgstr "Strani filmovi"
@@ -2652,10 +2652,10 @@ msgstr "Fotka.pl stream :"
 
 #, python-format
 msgid "Found by E2iPlayer: %s"
-msgstr ""
+msgstr "Otkrio E2iPlayer: %s"
 
 msgid "Frame rate"
-msgstr ""
+msgstr "Broj sličica u sekundi"
 
 msgid "Free"
 msgstr "Besplatno"
@@ -2670,10 +2670,10 @@ msgid "From E2 settings"
 msgstr "Iz E2 postavki"
 
 msgid "From the host, else online"
-msgstr ""
+msgstr "S hosta, inače s interneta"
 
 msgid "Full screen"
-msgstr ""
+msgstr "Cijeli zaslon"
 
 msgid "Full test"
 msgstr "Potpuni test"
@@ -2700,7 +2700,7 @@ msgid "GREEN"
 msgstr "ZELENA"
 
 msgid "Galician"
-msgstr ""
+msgstr "Galicijski"
 
 #, python-format
 msgid "Game: %s"
@@ -2735,7 +2735,7 @@ msgid "Genres:"
 msgstr "Žanrovi:"
 
 msgid "Georgian"
-msgstr ""
+msgstr "Gruzijski"
 
 msgid "German"
 msgstr "Njemački"
@@ -2759,7 +2759,7 @@ msgid "GitHub API error"
 msgstr "GitHub API pogreška"
 
 msgid "GitHub did not answer - please try again later."
-msgstr ""
+msgstr "GitHub nije odgovorio - pokušajte ponovno kasnije."
 
 msgid "Global"
 msgstr "Globalno"
@@ -2777,7 +2777,7 @@ msgid "Google account"
 msgstr "Google račun"
 
 msgid "Gradient: green, yellow, red"
-msgstr ""
+msgstr "Prijelaz: zelena, žuta, crvena"
 
 msgid "Graphic services selector"
 msgstr "Grafički odabir servisa"
@@ -2786,10 +2786,10 @@ msgid "Greek"
 msgstr "Grčki"
 
 msgid "Green"
-msgstr ""
+msgstr "Zelena"
 
 msgid "Grey"
-msgstr ""
+msgstr "Siva"
 
 #, python-format
 msgid "Group \"%s\" already exists."
@@ -2803,7 +2803,7 @@ msgid "Group links into categories:"
 msgstr "Grupiraj poveznice u kategorije:"
 
 msgid "Group search"
-msgstr ""
+msgstr "Grupna pretraga"
 
 #, python-format
 msgid "Group with id[%s] not found."
@@ -2812,14 +2812,11 @@ msgstr "Grupa s id[%s] nije pronađena."
 msgid "Groups"
 msgstr "Grupe"
 
-msgid "HIDDEN CAM SHOW IN PROGRESS. TRY AGAIN LATER!"
-msgstr "SKRIVENI CAM SHOW U TIJEKU. POKUŠAJTE PONOVNO KASNIJE!"
-
 msgid "HLS with subtitles"
 msgstr "HLS s titlovima"
 
 msgid "HLS/DASH quality chosen by the player"
-msgstr ""
+msgstr "HLS/DASH kvaliteta koju odabire player"
 
 msgid "HLS/m3u8"
 msgstr "HLS/m3u8"
@@ -2847,7 +2844,7 @@ msgid "Hearing impaired"
 msgstr "Za osobe oštećena sluha"
 
 msgid "Hebrew"
-msgstr ""
+msgstr "Hebrejski"
 
 msgid "Help"
 msgstr "Pomoć"
@@ -2857,23 +2854,25 @@ msgid "Hide \"%s\" group"
 msgstr "Sakrij grupu \"%s\""
 
 msgid "Hide categories containing (comma separated):"
-msgstr ""
+msgstr "Sakrij kategorije koje sadrže (odvojeno zarezom):"
 
 #, python-format
 msgid "Hide site \"%s\""
-msgstr ""
+msgstr "Sakrij stranicu \"%s\""
 
 #, python-format
 msgid ""
 "Hide site \"%s\"?\n"
 "It can be switched on again in the hostxxx settings."
 msgstr ""
+"Sakriti stranicu \"%s\"?\n"
+"Može se ponovno uključiti u postavkama hostxxx."
 
 msgid "Hide the menu (live TV visible)"
 msgstr "Sakrij izbornik (TV uživo vidljiv)"
 
 msgid "Hide the poster and description next to a video (Film.jpg, Film.txt)"
-msgstr ""
+msgstr "Sakrij poster i opis pokraj videozapisa (Film.jpg, Film.txt)"
 
 msgid "Hide titles only available in Sweden"
 msgstr "Sakrij naslove dostupne samo u Švedskoj"
@@ -2888,7 +2887,7 @@ msgid "Highlights"
 msgstr "Najzanimljiviji trenuci"
 
 msgid "Hindi"
-msgstr ""
+msgstr "Hindski"
 
 msgid "History"
 msgstr "Povijest"
@@ -2915,7 +2914,7 @@ msgid "Host"
 msgstr "Host"
 
 msgid "Host selection"
-msgstr ""
+msgstr "Odabir hosta"
 
 msgid "Host titles in lists"
 msgstr "Naslovi hostova na popisima"
@@ -2940,7 +2939,7 @@ msgid "Hosts"
 msgstr "Hostovi"
 
 msgid "Hosts list"
-msgstr ""
+msgstr "Popis hostova"
 
 msgid "Hosts list type"
 msgstr "Vrsta popisa hostova"
@@ -2977,7 +2976,7 @@ msgid "INFO %d rows"
 msgstr "INFO %d redaka"
 
 msgid "INFO key in the player"
-msgstr ""
+msgstr "Tipka INFO u playeru"
 
 msgid "INFO list text"
 msgstr "INFO tekst popisa"
@@ -2992,7 +2991,7 @@ msgid "IPTV Portals"
 msgstr "IPTV portali"
 
 msgid "Icelandic"
-msgstr ""
+msgstr "Islandski"
 
 msgid "Icon type"
 msgstr "Vrsta ikona"
@@ -3022,7 +3021,7 @@ msgid "Indian series (dubbed)"
 msgstr "Indijske serije (sinkronizirane)"
 
 msgid "Indonesian"
-msgstr ""
+msgstr "Indonezijski"
 
 msgid "Industry"
 msgstr "Industrija"
@@ -3031,10 +3030,10 @@ msgid "Info"
 msgstr "Info"
 
 msgid "Info bar and INFO window"
-msgstr ""
+msgstr "Info traka i INFO prozor"
 
 msgid "Info bar first, INFO window on the second press"
-msgstr ""
+msgstr "Najprije info traka, INFO prozor na drugi pritisak"
 
 msgid "Info bar timeout"
 msgstr "Vrijeme prikaza info trake"
@@ -3046,10 +3045,10 @@ msgid "Information about audio tracks not available."
 msgstr "Informacije o audiozapisima nisu dostupne."
 
 msgid "Initial list"
-msgstr ""
+msgstr "Početni popis"
 
 msgid "Initialize Download Manager"
-msgstr ""
+msgstr "Inicijaliziraj upravitelj preuzimanja"
 
 msgid "Initialize web interface"
 msgstr "Inicijaliziraj web-sučelje"
@@ -3205,7 +3204,7 @@ msgid "Keep FFmpeg command files (.iptv.cmd)"
 msgstr "Zadrži FFmpeg naredbene datoteke (.iptv.cmd)"
 
 msgid "Keep global search results :"
-msgstr ""
+msgstr "Zadrži rezultate globalne pretrage :"
 
 msgid "Keep temporary JS scripts"
 msgstr "Zadrži privremene JS skripte"
@@ -3244,22 +3243,22 @@ msgid "Korean movies"
 msgstr "Korejski filmovi"
 
 msgid "Kurdish"
-msgstr ""
+msgstr "Kurdski"
 
 msgid "LCD font size"
-msgstr ""
+msgstr "Veličina fonta na LCD-u"
 
 msgid "LEFT/RIGHT at start/end of text - alternative way to switch panels"
 msgstr "LIJEVO/DESNO na početku/kraju teksta - alternativni način za prebacivanje između panela"
 
 msgid "LENGTH"
-msgstr ""
+msgstr "TRAJANJE"
 
 msgid "Language"
 msgstr "Jezik"
 
 msgid "Language of the details"
-msgstr ""
+msgstr "Jezik pojedinosti"
 
 msgid "Language of the details (TMDb, IMDb)"
 msgstr "Jezik detalja (TMDb, IMDb)"
@@ -3268,43 +3267,43 @@ msgid "Language:"
 msgstr "Jezik:"
 
 msgid "Large"
-msgstr ""
+msgstr "Veliko"
 
 msgid "Large (info on the right)"
-msgstr ""
+msgstr "Veliko (informacije desno)"
 
 msgid "Large (title below)"
-msgstr ""
+msgstr "Veliko (naslov ispod)"
 
 msgid "Large cover, info on the right: alignment"
-msgstr ""
+msgstr "Veliki omot, informacije desno: poravnanje"
 
 msgid "Large cover, info on the right: labels"
-msgstr ""
+msgstr "Veliki omot, informacije desno: oznake"
 
 msgid "Large cover, info on the right: lines"
-msgstr ""
+msgstr "Veliki omot, informacije desno: razdjelne crte"
 
 msgid "Large cover, info on the right: row 1"
-msgstr ""
+msgstr "Veliki omot, informacije desno: redak 1"
 
 msgid "Large cover, info on the right: row 2"
-msgstr ""
+msgstr "Veliki omot, informacije desno: redak 2"
 
 msgid "Large cover, info on the right: row 3"
-msgstr ""
+msgstr "Veliki omot, informacije desno: redak 3"
 
 msgid "Large cover, info on the right: row 4"
-msgstr ""
+msgstr "Veliki omot, informacije desno: redak 4"
 
 msgid "Large cover, info on the right: title"
-msgstr ""
+msgstr "Veliki omot, informacije desno: naslov"
 
 msgid "Large cover: size of the times below the bar"
-msgstr ""
+msgstr "Veliki omot: veličina vremena ispod trake"
 
 msgid "Large cover: size of the title line"
-msgstr ""
+msgstr "Veliki omot: veličina retka naslova"
 
 msgid "Last"
 msgstr "Posljednje"
@@ -3352,7 +3351,7 @@ msgid "Last result"
 msgstr "Posljednji rezultat"
 
 msgid "Last used host"
-msgstr ""
+msgstr "Zadnji korišteni host"
 
 msgid "Last week"
 msgstr "Prošli tjedan"
@@ -3426,7 +3425,7 @@ msgid "Latino"
 msgstr "Latino"
 
 msgid "Latvian"
-msgstr ""
+msgstr "Latvijski"
 
 #, python-brace-format
 msgid "Launcher URI ({url} or {address} = address of the box)"
@@ -3451,7 +3450,7 @@ msgid "Left"
 msgstr "Lijevo"
 
 msgid "Length"
-msgstr ""
+msgstr "Trajanje"
 
 msgid "Library"
 msgstr "Knjižnica"
@@ -3476,19 +3475,19 @@ msgstr "Prored"
 
 #, python-format
 msgid "Lines that could not be read: %d (first: line %d of %s)"
-msgstr ""
+msgstr "Redci koji se nisu mogli pročitati: %d (prvi: redak %d u %s)"
 
 msgid "Link"
 msgstr "Poveznica"
 
 msgid "Link (http:// or https://)"
-msgstr ""
+msgstr "Poveznica (http:// ili https://)"
 
 msgid "Link copied"
-msgstr ""
+msgstr "Poveznica je kopirana"
 
 msgid "Link is not supported by the gstplayer. Please use the exteplayer3 if available."
-msgstr ""
+msgstr "gstplayer ne podržava ovu poveznicu. Koristite exteplayer3 ako je dostupan."
 
 msgid "Link protected with Google ReCaptcha v2"
 msgstr "Poveznica je zaštićena s Google ReCaptcha v2"
@@ -3497,7 +3496,7 @@ msgid "Link protected with google recaptcha v2."
 msgstr "Poveznica je zaštićena s Google reCAPTCHA v2."
 
 msgid "Links for"
-msgstr ""
+msgstr "Poveznice za"
 
 msgid "Links from all files without categories"
 msgstr "Poveznice iz svih datoteka bez kategorija"
@@ -3513,7 +3512,7 @@ msgid "List by day"
 msgstr "Popis po danu"
 
 msgid "List font size"
-msgstr ""
+msgstr "Veličina fonta popisa"
 
 msgid "List view"
 msgstr "Prikaz popisa"
@@ -3523,10 +3522,10 @@ msgid "Listeners: %s"
 msgstr "Slušatelji: %s"
 
 msgid "Lists"
-msgstr ""
+msgstr "Popisi"
 
 msgid "Lithuanian"
-msgstr ""
+msgstr "Litavski"
 
 msgid "Live"
 msgstr "Uživo"
@@ -3572,7 +3571,7 @@ msgid "Loading %s failed due to following error:"
 msgstr "Učitavanje %s nije uspjelo zbog sljedeće pogreške:"
 
 msgid "Loading data, please wait"
-msgstr ""
+msgstr "Učitavanje podataka, pričekajte"
 
 msgid "Loading failed."
 msgstr "Učitavanje nije uspjelo."
@@ -3634,13 +3633,13 @@ msgid "Long list"
 msgstr "Dugi popis"
 
 msgid "Long titles on the LCD"
-msgstr ""
+msgstr "Dugi naslovi na LCD-u"
 
 msgid "Longest"
 msgstr "Najdulje"
 
 msgid "Looking for trailers..."
-msgstr ""
+msgstr "Traženje trailera..."
 
 msgid "Loved tracks"
 msgstr "Omiljene pjesme"
@@ -3649,7 +3648,7 @@ msgid "Low"
 msgstr "Nisko"
 
 msgid "Lowest"
-msgstr ""
+msgstr "Najniža"
 
 msgid "MENU"
 msgstr "MENU"
@@ -3683,10 +3682,10 @@ msgid "MP3Quran live radio"
 msgstr "MP3Quran radio uživo"
 
 msgid "Macedonian"
-msgstr ""
+msgstr "Makedonski"
 
 msgid "Magenta"
-msgstr ""
+msgstr "Magenta"
 
 msgid "Main"
 msgstr "Glavno"
@@ -3695,7 +3694,7 @@ msgid "Main menu"
 msgstr "Glavni izbornik"
 
 msgid "Malay"
-msgstr ""
+msgstr "Malajski"
 
 msgid "Male"
 msgstr "Muškarci"
@@ -3740,7 +3739,7 @@ msgid "MediaFusion manifest URL (your own):"
 msgstr "URL MediaFusion manifesta (vaš vlastiti):"
 
 msgid "Medium (beside the title)"
-msgstr ""
+msgstr "Srednje (pokraj naslova)"
 
 msgid "Medtryx Marketing"
 msgstr "Medtryx marketing"
@@ -3761,7 +3760,7 @@ msgid "Mini series"
 msgstr "Mini serije"
 
 msgid "Minutes"
-msgstr ""
+msgstr "Minute"
 
 msgid "Missed the show?"
 msgstr "Propustili ste emisiju?"
@@ -3774,6 +3773,8 @@ msgid ""
 "Missing parts of the package e2iplayer-deps: %s.\n"
 "Some streams, downloads or the folder browser will not work - please install e2iplayer-deps from the feed (details: INFO - System)."
 msgstr ""
+"Nedostaju dijelovi paketa e2iplayer-deps: %s.\n"
+"Neki streamovi, preuzimanja ili preglednik mapa neće raditi - instalirajte e2iplayer-deps iz feeda (pojedinosti: INFO - Sustav)."
 
 msgid "Mix"
 msgstr "Miks"
@@ -3952,7 +3953,7 @@ msgid "MyE2i script finished."
 msgstr "MyE2i skripta je završena."
 
 msgid "MyE2i sent the result of an older job - reload the start page in the browser and press the button again."
-msgstr ""
+msgstr "MyE2i je poslao rezultat starijeg zadatka - ponovno učitajte početnu stranicu u pregledniku i još jednom pritisnite gumb."
 
 msgid "MyE2i: close the start page when done"
 msgstr "MyE2i: zatvori početnu stranicu po završetku"
@@ -3966,13 +3967,6 @@ msgstr "MyE2i: otvori stranicu u pregledniku"
 msgid "Mystery"
 msgstr "Misterij"
 
-msgid ""
-"NO VIDEOS FOUND FOR NOW! \n"
-"CHECK BELOW ADVANCE SEARCH RESULTS!"
-msgstr ""
-"TRENUTNO NIJE PRONAĐEN NIJEDAN VIDEOZAPIS! \n"
-"POGLEDAJTE REZULTATE NAPREDNE PRETRAGE U NASTAVKU!"
-
 msgid "Name cannot be empty."
 msgstr "Naziv ne može biti prazan."
 
@@ -3984,7 +3978,7 @@ msgstr ""
 "Uklonite posebne znakove."
 
 msgid "Name of the new group"
-msgstr ""
+msgstr "Naziv nove grupe"
 
 msgid "Name:"
 msgstr "Naziv:"
@@ -4054,10 +4048,10 @@ msgid "Newest videos of a YouTube channel in a group"
 msgstr "Najnoviji videozapisi YouTube kanala u grupi"
 
 msgid "Newest videos: hide Shorts"
-msgstr ""
+msgstr "Najnoviji videozapisi: sakrij Shorts"
 
 msgid "Newest videos: show Shorts"
-msgstr ""
+msgstr "Najnoviji videozapisi: prikaži Shorts"
 
 msgid "News"
 msgstr "Vijesti"
@@ -4078,7 +4072,7 @@ msgid "No"
 msgstr "Ne"
 
 msgid "No RSS / Atom feed at this address."
-msgstr ""
+msgstr "Na ovoj adresi nema RSS / Atom feeda."
 
 msgid "No YouTube video found for this track."
 msgstr "Za ovu pjesmu nije pronađen YouTube videozapis."
@@ -4087,14 +4081,14 @@ msgid "No channels with an archive on this portal."
 msgstr "Na ovom portalu nema kanala s arhivom."
 
 msgid "No check visible after 15 seconds? An ad blocker or privacy filter in this browser probably blocks Cloudflare (challenges.cloudflare.com) - switch it off for this site and reload the page."
-msgstr ""
+msgstr "Provjera se ne vidi ni nakon 15 sekundi? Blokator oglasa ili filtar privatnosti u ovom pregledniku vjerojatno blokira Cloudflare (challenges.cloudflare.com) - isključite ga za ovu stranicu i ponovno je učitajte."
 
 msgid "No description available."
 msgstr "Opis nije dostupan."
 
 #, python-format
 msgid "No effect while \"%s\" is on"
-msgstr ""
+msgstr "Nema učinka dok je \"%s\" uključeno"
 
 msgid "No episodes available yet."
 msgstr "Još nema dostupnih epizoda."
@@ -4103,10 +4097,10 @@ msgid "No episodes found."
 msgstr "Nisu pronađene epizode."
 
 msgid "No favorite site with a search"
-msgstr ""
+msgstr "Nema omiljene stranice s pretragom"
 
 msgid "No frame"
-msgstr ""
+msgstr "Bez okvira"
 
 msgid "No free player available for this title."
 msgstr "Za ovaj naslov nema besplatnog playera."
@@ -4118,7 +4112,7 @@ msgid "No host is open."
 msgstr "Nijedan host nije otvoren."
 
 msgid "No hosts are enabled."
-msgstr ""
+msgstr "Nijedan host nije omogućen."
 
 msgid ""
 "No item to display. \n"
@@ -4134,7 +4128,7 @@ msgid "No matching entries found."
 msgstr "Nisu pronađeni odgovarajući unosi."
 
 msgid "No materials waiting in the downloader queue"
-msgstr ""
+msgstr "Nema stavki na čekanju u redu za preuzimanje"
 
 msgid "No player found for this title."
 msgstr "Za ovaj naslov nije pronađen player."
@@ -4156,7 +4150,7 @@ msgid "No results found for: %s"
 msgstr "Nema rezultata za: %s"
 
 msgid "No results."
-msgstr ""
+msgstr "Nema rezultata."
 
 msgid "No self-test result yet."
 msgstr "Još nema rezultata samotestiranja."
@@ -4191,7 +4185,7 @@ msgstr "Nema naslova za pretragu."
 
 #, python-format
 msgid "No trailer found for \"%s\"."
-msgstr ""
+msgstr "Nije pronađen trailer za \"%s\"."
 
 msgid "No valid entitlement found for asset."
 msgstr "Nije pronađeno valjano pravo pristupa za ovaj sadržaj."
@@ -4203,16 +4197,16 @@ msgid "None"
 msgstr "Ništa"
 
 msgid "Nordic"
-msgstr ""
+msgstr "Nordijski"
 
 msgid "Normal"
-msgstr ""
+msgstr "Normalno"
 
 msgid "Normalize item / file names (Show - SxxExx - Title)"
 msgstr "Normaliziraj nazive stavki / datoteka (Serija - SxxExx - Naslov)"
 
 msgid "Norwegian"
-msgstr ""
+msgstr "Norveški"
 
 msgid "Not available in your country (geo-blocking)."
 msgstr "Nije dostupno u vašoj zemlji (geoblokiranje)."
@@ -4237,13 +4231,13 @@ msgid "Nothing found on subdl.com."
 msgstr "Na subdl.com ništa nije pronađeno."
 
 msgid "Nothing found."
-msgstr ""
+msgstr "Ništa nije pronađeno."
 
 msgid "Nothing found. This site only finds Russian (Cyrillic) search terms."
 msgstr "Ništa nije pronađeno. Ova stranica pronalazi samo ruske (ćirilične) pojmove za pretragu."
 
 msgid "Nothing has been downloaded yet."
-msgstr ""
+msgstr "Još ništa nije preuzeto."
 
 msgid "Nothing open"
 msgstr "Ništa nije otvoreno"
@@ -4305,7 +4299,7 @@ msgid "Older days"
 msgstr "Stariji dani"
 
 msgid "Older log files"
-msgstr ""
+msgstr "Starije datoteke zapisnika"
 
 msgid "Older replays"
 msgstr "Starije snimke"
@@ -4317,62 +4311,62 @@ msgid "One link mode"
 msgstr "Način jedne poveznice"
 
 msgid "One site after the other; you answer the browser checks with the MyE2i extension. The other runs open no MyE2i window."
-msgstr ""
+msgstr "Jedna stranica za drugom; provjere preglednika rješavate pomoću proširenja MyE2i. Ostala pokretanja ne otvaraju MyE2i prozor."
 
 #, python-format
 msgid "Only available in %s"
 msgstr "Dostupno samo u %s"
 
 msgid "Only errors and warnings"
-msgstr ""
+msgstr "Samo pogreške i upozorenja"
 
 msgid "Only exact matches"
-msgstr ""
+msgstr "Samo točna podudaranja"
 
 msgid "Only files in the downloads folder can be deleted."
 msgstr "Mogu se brisati samo datoteke u mapi za preuzimanja."
 
 msgid "Only forced subtitles"
-msgstr ""
+msgstr "Samo prisilni titlovi"
 
 msgid "Only from the host"
-msgstr ""
+msgstr "Samo s hosta"
 
 msgid "Only links can be moved to a group."
 msgstr "Samo se poveznice mogu premjestiti u grupu."
 
 #, python-format
 msgid "Only loaded up to %s"
-msgstr ""
+msgstr "Učitano samo do %s"
 
 msgid "Only online"
-msgstr ""
+msgstr "Samo s interneta"
 
 #, python-format
 msgid "Only the %d oldest new commits are shown"
 msgstr "Prikazano je samo %d najstarijih novih commitova"
 
 msgid "Only the default audio of HLS streams"
-msgstr ""
+msgstr "Samo zadani audiozapis HLS streamova"
 
 msgid "Only the sites that failed in the last run, same checks."
 msgstr "Samo stranice koje nisu prošle u posljednjem pokretanju, s istim provjerama."
 
 msgid "Only the sites that need MyE2i"
-msgstr ""
+msgstr "Samo stranice koje trebaju MyE2i"
 
 #, python-format
 msgid "Only unsupported hosters available: %s"
 msgstr "Dostupni su samo nepodržani hosteri: %s"
 
 msgid "Open a host from the host list."
-msgstr ""
+msgstr "Otvorite host s popisa hostova."
 
 msgid "Open at plugin start"
-msgstr ""
+msgstr "Otvori pri pokretanju dodatka"
 
 msgid "Open in host"
-msgstr ""
+msgstr "Otvori u hostu"
 
 msgid "Open issues"
 msgstr "Otvoreni issueovi"
@@ -4381,7 +4375,7 @@ msgid "Open pull requests"
 msgstr "Otvoreni pull requestovi"
 
 msgid "Open the page and click the video player there"
-msgstr ""
+msgstr "Otvorite stranicu i ondje kliknite videoplayer"
 
 msgid "Open the page and get the link"
 msgstr "Otvori stranicu i dohvati poveznicu"
@@ -4423,7 +4417,7 @@ msgid "Options (select language, clear search history, settings)"
 msgstr "Opcije (odabir jezika, brisanje povijesti pretrage, postavke)"
 
 msgid "Orange"
-msgstr ""
+msgstr "Narančasta"
 
 msgid "Order of user links:"
 msgstr "Redoslijed korisničkih poveznica:"
@@ -4432,7 +4426,7 @@ msgid "Order stays fixed - useful for T9 browsing."
 msgstr "Redoslijed ostaje nepromijenjen - korisno za pregledavanje pomoću T9."
 
 msgid "Original"
-msgstr ""
+msgstr "Izvorno"
 
 msgid "Original Title:"
 msgstr "Izvorni naslov:"
@@ -4484,10 +4478,10 @@ msgid "PLAY"
 msgstr "PLAY"
 
 msgid "PLAYED"
-msgstr ""
+msgstr "PROTEKLO"
 
 msgid "POSTPROCESSING"
-msgstr ""
+msgstr "NAKNADNA OBRADA"
 
 msgid "PREVIOUS/NEXT"
 msgstr "PRETHODNO/SLJEDEĆE"
@@ -4500,7 +4494,7 @@ msgid "PRIVATE - wait a few seconds"
 msgstr "PRIVATNO - pričekajte nekoliko sekundi"
 
 msgid "Page by page"
-msgstr ""
+msgstr "Stranicu po stranicu"
 
 msgid "Page not found - please check the address."
 msgstr "Stranica nije pronađena - provjerite adresu."
@@ -4546,7 +4540,7 @@ msgid "Patriotism"
 msgstr "Domoljublje"
 
 msgid "Pause"
-msgstr ""
+msgstr "Pauza"
 
 msgid "Pause between the batch lookups of one host [s]"
 msgstr "Stanka između skupnih upita jednog hosta [s]"
@@ -4562,10 +4556,10 @@ msgid "People"
 msgstr "Osobe"
 
 msgid "Percent"
-msgstr ""
+msgstr "Postotak"
 
 msgid "Persian"
-msgstr ""
+msgstr "Perzijski"
 
 msgid "Persons"
 msgstr "Osobe"
@@ -4577,7 +4571,7 @@ msgid "Physical Exam"
 msgstr "Fizikalni pregled"
 
 msgid "Picture of the title, blurred"
-msgstr ""
+msgstr "Slika naslova, zamućena"
 
 msgid "Pin has been changed."
 msgstr "PIN je promijenjen."
@@ -4595,7 +4589,7 @@ msgid "Pin protection for this host"
 msgstr "PIN zaštita za ovaj host"
 
 msgid "Pixel format"
-msgstr ""
+msgstr "Format piksela"
 
 msgid "Play all from here"
 msgstr "Reproduciraj sve odavde"
@@ -4605,10 +4599,10 @@ msgid "Play marked items (%d)"
 msgstr "Reproduciraj označene stavke (%d)"
 
 msgid "Play on TV"
-msgstr ""
+msgstr "Reproduciraj na televizoru"
 
 msgid "Play the first trailer at once"
-msgstr ""
+msgstr "Odmah reproduciraj prvi trailer"
 
 msgid "Play torrents with TorrServer"
 msgstr "Reproduciraj torrente pomoću TorrServera"
@@ -4621,10 +4615,10 @@ msgid "Playback UHD :"
 msgstr "Reprodukcija UHD :"
 
 msgid "Played"
-msgstr ""
+msgstr "Proteklo"
 
 msgid "Player & INFO pages"
-msgstr ""
+msgstr "Player i INFO stranice"
 
 msgid "Player Skin"
 msgstr "Skin playera"
@@ -4792,19 +4786,19 @@ msgid "Portuguese"
 msgstr "Portugalski"
 
 msgid "Poster during audio playback"
-msgstr ""
+msgstr "Poster tijekom reprodukcije zvuka"
 
 msgid "Poster grid for lists with pictures"
-msgstr ""
+msgstr "Mreža postera za popise sa slikama"
 
 msgid "Poster grid off"
-msgstr ""
+msgstr "Mreža postera isključena"
 
 msgid "Poster grid on"
-msgstr ""
+msgstr "Mreža postera uključena"
 
 msgid "Poster while the video starts"
-msgstr ""
+msgstr "Poster dok se videozapis pokreće"
 
 msgid "Powerpoint Presentation"
 msgstr "PowerPoint prezentacija"
@@ -4858,7 +4852,7 @@ msgid "Professionals"
 msgstr "Profesionalci"
 
 msgid "Profile"
-msgstr ""
+msgstr "Profil"
 
 msgid "Program"
 msgstr "Program"
@@ -4882,16 +4876,16 @@ msgid "Programmes of the last days of the channels with an archive"
 msgstr "Emisije iz posljednjih dana s kanala koji imaju arhivu"
 
 msgid "Progress bar color on the LCD"
-msgstr ""
+msgstr "Boja trake napretka na LCD-u"
 
 msgid "Progress bar frame on the LCD"
-msgstr ""
+msgstr "Okvir trake napretka na LCD-u"
 
 msgid "Promote item"
 msgstr "Istakni stavku"
 
 msgid "Protected by PIN"
-msgstr ""
+msgstr "Zaštićeno PIN-om"
 
 msgid "Protocol errors."
 msgstr "Pogreške protokola."
@@ -4927,7 +4921,7 @@ msgid "RED"
 msgstr "CRVENA"
 
 msgid "REMAINING"
-msgstr ""
+msgstr "PREOSTALO"
 
 msgid "REWIND"
 msgstr "PREMOTAVANJE UNATRAG"
@@ -5001,13 +4995,13 @@ msgid "Reading..."
 msgstr "Čitanje..."
 
 msgid "Rebuffer"
-msgstr ""
+msgstr "Ponovno napuni međuspremnik"
 
 msgid "Recent"
 msgstr "Najnovije"
 
 msgid "Recent searches"
-msgstr ""
+msgstr "Nedavne pretrage"
 
 msgid "Recently added"
 msgstr "Nedavno dodano"
@@ -5022,7 +5016,7 @@ msgid "Recon"
 msgstr "Rekonstrukcija"
 
 msgid "Red"
-msgstr ""
+msgstr "Crvena"
 
 msgid "Referee"
 msgstr "Sudac"
@@ -5066,10 +5060,10 @@ msgid "Religion"
 msgstr "Religija"
 
 msgid "Reload list"
-msgstr ""
+msgstr "Ponovno učitaj popis"
 
 msgid "Remaining"
-msgstr ""
+msgstr "Preostalo"
 
 msgid "Remaining:"
 msgstr "Preostalo:"
@@ -5160,7 +5154,7 @@ msgstr "Datoteka izvješća"
 
 #, python-format
 msgid "Reported by the host: %s"
-msgstr ""
+msgstr "Host javlja: %s"
 
 #, python-format
 msgid "Reset the settings of \"%s\" to their default values?"
@@ -5182,10 +5176,10 @@ msgid "Reset web interface"
 msgstr "Resetiraj web-sučelje"
 
 msgid "Resolution"
-msgstr ""
+msgstr "Razlučivost"
 
 msgid "Resolution limit for H.264"
-msgstr ""
+msgstr "Ograničenje razlučivosti za H.264"
 
 #, python-format
 msgid ""
@@ -5196,19 +5190,19 @@ msgstr ""
 "\n"
 
 msgid "Restart"
-msgstr ""
+msgstr "Ponovno pokreni"
 
 msgid "Restart GUI"
 msgstr "Ponovno pokreni GUI"
 
 msgid "Restart the enigma2 GUI now? Running recordings, playbacks and downloads are stopped."
-msgstr ""
+msgstr "Ponovno pokrenuti enigma2 GUI sada? Snimanja, reprodukcije i preuzimanja u tijeku bit će zaustavljeni."
 
 msgid "Resume"
-msgstr ""
+msgstr "Nastavi"
 
 msgid "Return to hosts list"
-msgstr ""
+msgstr "Povratak na popis hostova"
 
 msgid "Reused entries move back to the top again."
 msgstr "Ponovno korišteni unosi ponovno se pomiču na vrh."
@@ -5226,13 +5220,13 @@ msgid "Romance"
 msgstr "Romantika"
 
 msgid "Romanian"
-msgstr ""
+msgstr "Rumunjski"
 
 msgid "Round"
 msgstr "Kolo"
 
 msgid "Rows per page of long seasons and lists"
-msgstr ""
+msgstr "Broj redaka po stranici kod dugih sezona i popisa"
 
 msgid "Runtime"
 msgstr "Trajanje"
@@ -5262,10 +5256,10 @@ msgid "Safe search (restricted mode):"
 msgstr "Sigurna pretraga (ograničeni način):"
 
 msgid "Same as the bar"
-msgstr ""
+msgstr "Kao traka"
 
 msgid "Sample rate"
-msgstr ""
+msgstr "Frekvencija uzorkovanja"
 
 msgid "Save"
 msgstr "Spremi"
@@ -5278,7 +5272,7 @@ msgid "Save subtitles (%s)"
 msgstr "Spremi titlove (%s)"
 
 msgid "Saved"
-msgstr ""
+msgstr "Spremljeno"
 
 #, python-format
 msgid ""
@@ -5315,10 +5309,10 @@ msgid "Script finished."
 msgstr "Skripta je završena."
 
 msgid "Scroll"
-msgstr ""
+msgstr "Klizni tekst"
 
 msgid "Scrolling title runs (then it stands still)"
-msgstr ""
+msgstr "Broj prolaza kliznog naslova (zatim miruje)"
 
 msgid "Search"
 msgstr "Pretraga"
@@ -5376,11 +5370,17 @@ msgstr "Pojam za pretragu mora imati najmanje 4 znaka."
 msgid "Search term :"
 msgstr "Pojam za pretragu :"
 
+msgid "Search term ignored"
+msgstr "Pojam za pretragu zanemaren"
+
 msgid "Search text"
 msgstr "Tekst za pretragu"
 
 msgid "Search type"
 msgstr "Vrsta pretrage"
+
+msgid "Search without results"
+msgstr "Pretraga bez rezultata"
 
 msgid "Search: "
 msgstr "Pretraga: "
@@ -5391,14 +5391,14 @@ msgstr "Pretraga: %d od %d - sada %s (dosad pronađeno %d)"
 
 #, python-format
 msgid "Searching in %s"
-msgstr ""
+msgstr "Pretraživanje u %s"
 
 #, python-format
 msgid "Searching subtitles for \"%s\""
 msgstr "Pretraga titlova za \"%s\""
 
 msgid "Searching, please wait"
-msgstr ""
+msgstr "Pretraživanje, pričekajte"
 
 msgid "Season"
 msgstr "Sezona"
@@ -5478,7 +5478,7 @@ msgid "Select link"
 msgstr "Odaberite poveznicu"
 
 msgid "Select link automatically"
-msgstr ""
+msgstr "Automatski odaberi poveznicu"
 
 msgid "Select movie player"
 msgstr "Odaberite player"
@@ -5529,7 +5529,7 @@ msgid "Sending the result to the box failed."
 msgstr "Slanje rezultata na prijamnik nije uspjelo."
 
 msgid "Serbian"
-msgstr ""
+msgstr "Srpski"
 
 msgid "Series"
 msgstr "Serije"
@@ -5651,7 +5651,7 @@ msgid "Show & Comedy"
 msgstr "Show i komedija"
 
 msgid "Show E2iPlayer on the display"
-msgstr ""
+msgstr "Prikaži E2iPlayer na zaslonu uređaja"
 
 msgid "Show E2iPlayer settings in system menu"
 msgstr "Prikaži E2iPlayer postavke u izborniku sustava"
@@ -5765,11 +5765,11 @@ msgid "Simplify the title and try again."
 msgstr "Pojednostavite naslov i pokušajte ponovno."
 
 msgid "Sinhala"
-msgstr ""
+msgstr "Sinhalski"
 
 #, python-format
 msgid "Site \"%s\" could not be switched off."
-msgstr ""
+msgstr "Stranicu \"%s\" nije bilo moguće isključiti."
 
 msgid "Site self-test"
 msgstr "Samotest stranica"
@@ -5782,7 +5782,7 @@ msgid "Site self-test: %d of %d - now %s (%d failed so far)"
 msgstr "Samotest stranica: %d od %d - sada %s (dosad neuspješno %d)"
 
 msgid "Size"
-msgstr ""
+msgstr "Veličina"
 
 msgid "Size:"
 msgstr "Veličina:"
@@ -5797,22 +5797,22 @@ msgid "Skip video shorter than [min]"
 msgstr "Preskoči video kraći od [min]"
 
 msgid "Slovak"
-msgstr ""
+msgstr "Slovački"
 
 msgid "Slovenian"
-msgstr ""
+msgstr "Slovenski"
 
 msgid "Small"
-msgstr ""
+msgstr "Malo"
 
 msgid "Small (16:9)"
-msgstr ""
+msgstr "Malo (16:9)"
 
 msgid "Small, in the middle"
-msgstr ""
+msgstr "Malo, u sredini"
 
 msgid "Smaller text"
-msgstr ""
+msgstr "Manji tekst"
 
 msgid "Snooker"
 msgstr "Snooker"
@@ -5836,7 +5836,7 @@ msgid "Some changes will be applied only after movie player restart."
 msgstr "Neke izmjene primijenit će se tek nakon ponovnog pokretanja playera."
 
 msgid "Some settings will be applied only after E2iPlayer has been closed and opened again."
-msgstr ""
+msgstr "Neke postavke primijenit će se tek nakon što se E2iPlayer zatvori i ponovno otvori."
 
 msgid "Some settings will be applied only after GUI restart."
 msgstr "Neke postavke primijenit će se tek nakon ponovnog pokretanja GUI-ja."
@@ -5878,7 +5878,7 @@ msgid "Sorted most viewed channels now [live]"
 msgstr "Kanali sortirani po trenutnoj gledanosti [uživo]"
 
 msgid "Source"
-msgstr ""
+msgstr "Izvor"
 
 msgid "Source:"
 msgstr "Izvor:"
@@ -5933,13 +5933,13 @@ msgid "Status: %s"
 msgstr "Status: %s"
 
 msgid "Stereo"
-msgstr ""
+msgstr "Stereo"
 
 msgid "Stereo downmix mode for software decoder"
 msgstr "Način stereo downmixa za softverski dekoder"
 
 msgid "Still running:"
-msgstr ""
+msgstr "Još se izvodi:"
 
 msgid "Stop"
 msgstr "Zaustavi"
@@ -5963,7 +5963,7 @@ msgid "Story"
 msgstr "Radnja"
 
 msgid "Stream"
-msgstr ""
+msgstr "Stream"
 
 #, python-format
 msgid "Stream formats: %s"
@@ -6133,10 +6133,7 @@ msgstr ""
 "Registrirajte se na https://tbngo.pl/ i unesite e-poštu i lozinku u postavkama hosta."
 
 msgid "TEXT"
-msgstr ""
-
-msgid "THE PAGE YOU ARE LOOKING FOR IS NOT FOUND."
-msgstr "STRANICA KOJU TRAŽITE NIJE PRONAĐENA."
+msgstr "TEXT"
 
 msgid ""
 "THIS IS A PREMIUM VIDEO.\n"
@@ -6201,7 +6198,7 @@ msgid "TV channels"
 msgstr "TV kanali"
 
 msgid "TV picture in the menus (MiniTV)"
-msgstr ""
+msgstr "TV slika u izbornicima (MiniTV)"
 
 msgid "TV series"
 msgstr "TV serije"
@@ -6222,7 +6219,7 @@ msgid "Talk shows"
 msgstr "Talk showovi"
 
 msgid "Tamil"
-msgstr ""
+msgstr "Tamilski"
 
 #, python-format
 msgid "Tariff: %s"
@@ -6256,7 +6253,7 @@ msgid "Text files ytlist and urllist are in:"
 msgstr "Tekstne datoteke ytlist i urllist nalaze se u:"
 
 msgid "Text files ytlist, urllist and feedlist are in:"
-msgstr ""
+msgstr "Tekstualne datoteke ytlist, urllist i feedlist nalaze se u:"
 
 msgid "Thai"
 msgstr "Tajlandski"
@@ -6269,7 +6266,7 @@ msgid "The 100 tags with the most videos"
 msgstr "100 oznaka s najviše videozapisa"
 
 msgid "The GUI is restarting ..."
-msgstr ""
+msgstr "GUI se ponovno pokreće ..."
 
 msgid "The OpenSubtitles v3 server did not answer. Please try again later."
 msgstr "OpenSubtitles v3 poslužitelj nije odgovorio. Pokušajte ponovno kasnije."
@@ -6326,7 +6323,7 @@ msgid "The connection limit for your weeb.tv account has been reached."
 msgstr "Dosegnuto je ograničenje veza za vaš weeb.tv račun."
 
 msgid "The connection to the server was interrupted."
-msgstr ""
+msgstr "Veza s poslužiteljem je prekinuta."
 
 msgid "The daily download limit is reached."
 msgstr "Dosegnuto je dnevno ograničenje preuzimanja."
@@ -6368,13 +6365,13 @@ msgid "The element already exists in User Links."
 msgstr "Element već postoji u korisničkim poveznicama."
 
 msgid "The favourites, watched status, search history, movie player preferences and host order are not moved to the new folder. To keep them, copy the content of the old folder there yourself."
-msgstr ""
+msgstr "Favoriti, status gledanja, povijest pretrage, postavke playera filmova i redoslijed hostova ne premještaju se u novu mapu. Ako ih želite zadržati, sami kopirajte onamo sadržaj stare mape."
 
 msgid "The feed of these channels could not be read - press OK to try again."
 msgstr "Feed ovih kanala nije se mogao pročitati - pritisnite OK za ponovni pokušaj."
 
 msgid "The file could not be deleted."
-msgstr ""
+msgstr "Datoteku nije bilo moguće izbrisati."
 
 msgid "The helper process ended unexpectedly."
 msgstr "Pomoćni proces neočekivano je završio."
@@ -6406,7 +6403,7 @@ msgid "The host wanted to open a window on the TV (%s) - that only works on the 
 msgstr "Host je htio otvoriti prozor na televizoru (%s) - to radi samo na prijamniku."
 
 msgid "The hoster is still processing this video. Please try again later."
-msgstr ""
+msgstr "Hoster još obrađuje ovaj videozapis. Pokušajte ponovno kasnije."
 
 msgid "The hoster sends an advert redirect instead of the video at the moment. Try another hoster."
 msgstr "Hoster trenutno umjesto videozapisa šalje preusmjeravanje na reklamu. Pokušajte drugi hoster."
@@ -6427,20 +6424,20 @@ msgid "The live stream is not available at the moment."
 msgstr "Prijenos uživo trenutno nije dostupan."
 
 msgid "The log file was started again."
-msgstr ""
+msgstr "Datoteka zapisnika započeta je iznova."
 
 msgid "The model is offline or in a private show."
 msgstr "Model je izvan mreže ili u privatnom showu."
 
 #, python-format
 msgid "The name \"%s\" is reserved, please choose another one."
-msgstr ""
+msgstr "Naziv \"%s\" je rezerviran, odaberite drugi."
 
 msgid "The number of items in the search history"
 msgstr "Broj stavki u povijesti pretrage"
 
 msgid "The older (rotated) log files are deleted too."
-msgstr ""
+msgstr "Brišu se i starije (rotirane) datoteke zapisnika."
 
 #, python-format
 msgid "The page layout of %s has changed."
@@ -6457,19 +6454,19 @@ msgstr ""
 "\"%s\""
 
 msgid "The player cannot play this format."
-msgstr ""
+msgstr "Player ne može reproducirati ovaj format."
 
 msgid "The portal denied access to this entry."
-msgstr ""
+msgstr "Portal je odbio pristup ovoj stavci."
 
 msgid "The portal did not hand out a link for this entry."
 msgstr "Portal nije dao poveznicu za ovu stavku."
 
 msgid "The portal has blocked this MAC address."
-msgstr ""
+msgstr "Portal je blokirao ovu MAC adresu."
 
 msgid "The portal refused the stream: the maximum number of connections is reached."
-msgstr ""
+msgstr "Portal je odbio stream: dosegnut je najveći broj veza."
 
 msgid "The recordings of this page were on the site's old media server, which is offline."
 msgstr "Snimke ove stranice nalazile su se na starom medijskom poslužitelju stranice, koji je izvan mreže."
@@ -6484,9 +6481,14 @@ msgid ""
 "\n"
 "Leave this OFF if you do not want that. The other resolvers (VidEasy, VidLink, Peachify, vidrock, VidNest, ...) decrypt their links on the receiver and are not affected."
 msgstr ""
+"Resolveri 'VidCore', 'VidUp' i 'VidFast' dešifriraju svoje poveznice na prijamniku kada je instaliran paket 'quickjs'. Ova je opcija samo zamjensko rješenje za prijamnike bez tog paketa ili kada dešifriranje ne uspije.\n"
+"\n"
+"Kada je ova opcija UKLJUČENA, svaki put kada je potrebno zamjensko rješenje E2iPlayer šalje šifrirani token streama te stranice - koji sadrži TMDb ID filma ili epizode koju otvarate - web-servisu treće strane enc-dec.app (kojim upravlja privatna osoba). Taj poslužitelj tada pri svakoj reprodukciji vidi ID i vašu IP adresu. Ništa drugo se ne prenosi, a koristi se samo za ova tri resolvera.\n"
+"\n"
+"Ostavite ovu opciju ISKLJUČENOM ako to ne želite. Ostali resolveri (VidEasy, VidLink, Peachify, vidrock, VidNest, ...) dešifriraju svoje poveznice na prijamniku i na njih ovo ne utječe."
 
 msgid "The result did not reach the box: no open MyE2i start page took it. Reload the start page (F5) or open the address shown on the receiver screen again, then press the button once more."
-msgstr ""
+msgstr "Rezultat nije stigao do prijamnika: nije ga preuzela nijedna otvorena početna stranica MyE2i. Ponovno učitajte početnu stranicu (F5) ili ponovno otvorite adresu prikazanu na zaslonu prijamnika, a zatim još jednom pritisnite gumb."
 
 #, python-format
 msgid "The results of %d of %d sites are from the last search for \"%s\" - this asks all sites again"
@@ -6497,7 +6499,7 @@ msgstr "Ista stavka već postoji u ovoj grupi."
 
 #, python-format
 msgid "The server answers with an error (HTTP %s)."
-msgstr ""
+msgstr "Poslužitelj odgovara pogreškom (HTTP %s)."
 
 msgid "The server did not return a subtitle file (download limit reached?)."
 msgstr "Poslužitelj nije vratio datoteku titlova (dosegnuto ograničenje preuzimanja?)."
@@ -6512,14 +6514,14 @@ msgid "The service is overloaded. Please try again later."
 msgstr "Servis je preopterećen. Pokušajte ponovno kasnije."
 
 msgid "The settings are protected by a PIN on the receiver - here they can only be viewed."
-msgstr ""
+msgstr "Postavke su na prijamniku zaštićene PIN-om - ovdje se mogu samo pregledavati."
 
 msgid "The settings are protected by a PIN, change them on the receiver."
 msgstr "Postavke su zaštićene PIN-om, promijenite ih na prijamniku."
 
 #, python-format
 msgid "The site blocks this receiver's network or country (%s) - a browser check does not help here, a VPN may."
-msgstr ""
+msgstr "Stranica blokira mrežu ili zemlju ovog prijamnika (%s) - provjera preglednika ovdje ne pomaže, VPN možda hoće."
 
 #, python-format
 msgid "The site did not answer with data (HTTP %s). It may be down or have moved."
@@ -6529,7 +6531,7 @@ msgid "The site has no player for this video (it only shows a cam advert)."
 msgstr "Stranica nema player za ovaj videozapis (prikazuje samo cam reklamu)."
 
 msgid "The site has no video for this entry (\"Video not available\")."
-msgstr ""
+msgstr "Stranica nema videozapis za ovu stavku (\"Video not available\")."
 
 msgid "The site refuses all qualities of this video at the moment (HTTP 403). Try again later."
 msgstr "Stranica trenutno odbija sve kvalitete ovog videozapisa (HTTP 403). Pokušajte ponovno kasnije."
@@ -6548,16 +6550,16 @@ msgstr "Katalog stranice nije se mogao učitati."
 
 #, python-format
 msgid "The site's server does not answer right now (%s) - please try again later."
-msgstr ""
+msgstr "Poslužitelj stranice trenutno ne odgovara (%s) - pokušajte ponovno kasnije."
 
 msgid "The site's web player key could not be read - please try again later."
-msgstr ""
+msgstr "Ključ web-playera stranice nije bilo moguće pročitati - pokušajte ponovno kasnije."
 
 msgid "The stream data cannot be read."
-msgstr ""
+msgstr "Podaci streama ne mogu se pročitati."
 
 msgid "The stream server does not answer at the moment. Try another link or later."
-msgstr ""
+msgstr "Poslužitelj streama trenutno ne odgovara. Pokušajte drugu poveznicu ili pokušajte kasnije."
 
 msgid "The support package holds the versions, the system information, the enabled hosts and the end of the debug log in one text file for a problem report. Look through it before posting it - the log can contain addresses of the sites you opened."
 msgstr "Paket za podršku sadrži verzije, informacije o sustavu, uključene hostove i kraj debug zapisnika u jednoj tekstnoj datoteci za prijavu problema. Pregledajte ga prije objavljivanja - zapisnik može sadržavati adrese stranica koje ste otvarali."
@@ -6586,10 +6588,10 @@ msgstr "Video player ove stranice (hdvbua.pro) ne nudi ovaj naslov u vašoj zeml
 
 #, python-format
 msgid "The website did not answer (Cloudflare error %s) - it is probably down. Please try again later."
-msgstr ""
+msgstr "Web-stranica nije odgovorila (Cloudflare pogreška %s) - vjerojatno ne radi. Pokušajte ponovno kasnije."
 
 msgid "The whole plugin is protected by a PIN - hosts can only be used on the receiver."
-msgstr ""
+msgstr "Cijeli je dodatak zaštićen PIN-om - hostovi se mogu koristiti samo na prijamniku."
 
 msgid "There are no other favorite groups"
 msgstr "Nema drugih grupa favorita"
@@ -6624,7 +6626,7 @@ msgstr ""
 
 #, python-format
 msgid "There is no storage device under \"%s\". The favourites, watched status, search history and host order saved there are missing until the drive is mounted, and what is saved now is hidden or lost then."
-msgstr ""
+msgstr "Pod \"%s\" nema uređaja za pohranu. Favoriti, status gledanja, povijest pretrage i redoslijed hostova koji su ondje spremljeni nedostaju dok se pogon ne montira, a ono što se sada spremi tada će biti skriveno ili izgubljeno."
 
 #, python-format
 msgid "There is no storage device under \"%s\". TorrServer keeps its cache in RAM until a HDD or USB stick is mounted there."
@@ -6691,16 +6693,13 @@ msgid "This is paid content of PZPN+, it needs a purchase on the website."
 msgstr "Ovo je plaćeni sadržaj servisa PZPN+, potrebno ga je kupiti na web-stranici."
 
 msgid "This job has ended. The page reloads by itself as soon as the box asks again."
-msgstr ""
+msgstr "Ovaj je zadatak završen. Stranica se sama ponovno učitava čim prijamnik opet pošalje upit."
 
 msgid "This link is no longer in the list."
-msgstr ""
+msgstr "Ova poveznica više nije na popisu."
 
 msgid "This mix is only available with a Mixcloud Select subscription."
 msgstr "Ovaj miks dostupan je samo uz Mixcloud Select pretplatu."
-
-msgid "This model is offline."
-msgstr "Ovaj model je izvan mreže."
 
 msgid "This option cannot be changed from the web interface."
 msgstr "Ova se opcija ne može promijeniti iz web-sučelja."
@@ -6712,13 +6711,7 @@ msgid "This player is not available any more - reload the links."
 msgstr "Ovaj player više nije dostupan - ponovno učitajte poveznice."
 
 msgid "This result belongs to an earlier job - the box did not take it. Reload this page (F5) and press the button again."
-msgstr ""
-
-msgid "This room is currently offline or unavailable."
-msgstr "Ova soba trenutno je izvan mreže ili nedostupna."
-
-msgid "This room is offline. Try again later!"
-msgstr "Ova soba je izvan mreže. Pokušajte ponovno kasnije!"
+msgstr "Ovaj rezultat pripada ranijem zadatku - prijamnik ga nije preuzeo. Ponovno učitajte ovu stranicu (F5) i još jednom pritisnite gumb."
 
 msgid "This section is no longer on the main page."
 msgstr "Ovaj odjeljak više nije na glavnoj stranici."
@@ -6775,16 +6768,16 @@ msgid "Time"
 msgstr "Vrijeme"
 
 msgid "Time limit"
-msgstr ""
+msgstr "Vremensko ograničenje"
 
 msgid "Time on the LCD (player)"
-msgstr ""
+msgstr "Vrijeme na LCD-u (player)"
 
 msgid "Tip! You can connect USB flash drive to fix this problem."
 msgstr "Savjet! Ovaj problem možete riješiti priključivanjem USB flash pogona."
 
 msgid "Title"
-msgstr ""
+msgstr "Naslov"
 
 msgid "Titles"
 msgstr "Naslovi"
@@ -6944,7 +6937,7 @@ msgstr ""
 "Sam TorrServer nije dio E2iPlayera i mora se instalirati zasebno."
 
 msgid "Total bitrate"
-msgstr ""
+msgstr "Ukupna brzina prijenosa"
 
 msgid "Total size:"
 msgstr "Ukupna veličina:"
@@ -6956,7 +6949,7 @@ msgid "Tournament"
 msgstr "Turnir"
 
 msgid "Track"
-msgstr ""
+msgstr "Zapis"
 
 msgid "Tracklist"
 msgstr "Popis pjesama"
@@ -6965,7 +6958,7 @@ msgid "Trailer"
 msgstr "Trailer"
 
 msgid "Trailer language"
-msgstr ""
+msgstr "Jezik trailera"
 
 msgid "Trans"
 msgstr "Trans osobe"
@@ -7006,7 +6999,7 @@ msgstr "Pokušajte promijeniti extplayer ili ponovno instalirati gst-ifdsrc"
 
 #, python-format
 msgid "Trying link %d of %d"
-msgstr ""
+msgstr "Isprobavanje poveznice %d od %d"
 
 msgid "Turkish"
 msgstr "Turski"
@@ -7104,7 +7097,7 @@ msgid "Unzip error code[%s]."
 msgstr "Unzip kod pogreške[%s]."
 
 msgid "Up to date"
-msgstr ""
+msgstr "Ažurno"
 
 msgid "Upbringing"
 msgstr "Odgoj"
@@ -7113,7 +7106,7 @@ msgid "Upcoming"
 msgstr "Uskoro"
 
 msgid "Update check not possible"
-msgstr ""
+msgstr "Provjera ažuriranja nije moguća"
 
 msgid "Updates"
 msgstr "Ažuriranja"
@@ -7132,13 +7125,13 @@ msgid "Uploads"
 msgstr "Prijenosi"
 
 msgid "Urdu"
-msgstr ""
+msgstr "Urdski"
 
 msgid "Urllists player"
 msgstr "Urllists player"
 
 msgid "Use 16:9 pictures (per episode) instead of the portrait poster"
-msgstr ""
+msgstr "Koristi slike 16:9 (po epizodi) umjesto okomitog postera"
 
 msgid "Use Cinemeta (no key, English)"
 msgstr "Koristi Cinemeta (bez ključa, engleski)"
@@ -7253,7 +7246,7 @@ msgid "Version: %s"
 msgstr "Verzija: %s"
 
 msgid "Very large"
-msgstr ""
+msgstr "Vrlo veliko"
 
 msgid "Video"
 msgstr "Video"
@@ -7262,7 +7255,7 @@ msgid "Video buffer size [MB]"
 msgstr "Veličina video međuspremnika [MB]"
 
 msgid "Video codec"
-msgstr ""
+msgstr "Videokodek"
 
 msgid "Video library"
 msgstr "Videoteka"
@@ -7305,7 +7298,7 @@ msgid "Videos you have recently watched."
 msgstr "Videozapisi koje ste nedavno gledali."
 
 msgid "Vietnamese"
-msgstr ""
+msgstr "Vijetnamski"
 
 msgid "View count"
 msgstr "Broj pregleda"
@@ -7341,10 +7334,10 @@ msgid "Volleyball"
 msgstr "Odbojka"
 
 msgid "Waiting for captcha solving"
-msgstr ""
+msgstr "Čekanje na rješavanje captche"
 
 msgid "Waiting for client connection"
-msgstr ""
+msgstr "Čekanje na povezivanje klijenta"
 
 msgid "Waiting for the result ..."
 msgstr "Čekanje rezultata ..."
@@ -7353,7 +7346,7 @@ msgid "War"
 msgstr "Ratni"
 
 msgid "Watch"
-msgstr ""
+msgstr "Gledaj"
 
 msgid "Watch Videos Online"
 msgstr "Gledajte videozapise online"
@@ -7377,7 +7370,7 @@ msgid "Watchlist folder"
 msgstr "Mapa popisa za gledanje"
 
 msgid "Web interface has been reset."
-msgstr ""
+msgstr "Web-sučelje je vraćeno na početno stanje."
 
 msgid "WebStreamr / AIOStreams manifest URL (your own):"
 msgstr "URL WebStreamr / AIOStreams manifesta (vaš vlastiti):"
@@ -7402,16 +7395,16 @@ msgid "While live TV is running"
 msgstr "Dok je TV uživo pokrenut"
 
 msgid "White"
-msgstr ""
+msgstr "Bijela"
 
 msgid "Whole file must be downloaded to start playback!"
 msgstr "Cijela datoteka mora biti preuzeta da bi reprodukcija počela!"
 
 msgid "Whole picture (black bars)"
-msgstr ""
+msgstr "Cijela slika (crne trake)"
 
 msgid "Whole width"
-msgstr ""
+msgstr "Cijela širina"
 
 msgid "Wiki"
 msgstr "Wiki"
@@ -7426,13 +7419,13 @@ msgid "With an API key from subdl.com (E2iPlayer settings, Subtitles) the offici
 msgstr "S API ključem sa subdl.com (postavke E2iPlayera, Titlovi) pretražuje se i službeni SubDL API."
 
 msgid "With seconds"
-msgstr ""
+msgstr "Sa sekundama"
 
 msgid "With subtitles"
 msgstr "S titlovima"
 
 msgid "Words added to the trailer search (empty = automatic)"
-msgstr ""
+msgstr "Riječi koje se dodaju pretrazi trailera (prazno = automatski)"
 
 msgid "World"
 msgstr "Svijet"
@@ -7512,7 +7505,7 @@ msgid "Year:"
 msgstr "Godina:"
 
 msgid "Yellow"
-msgstr ""
+msgstr "Žuta"
 
 msgid "Yes"
 msgstr "Da"
@@ -7577,7 +7570,7 @@ msgid "Your MyE2i extension is outdated or unknown (v%s or newer needed). Please
 msgstr "Vaše MyE2i proširenje je zastarjelo ili nepoznato (potrebna je v%s ili novija). Ažurirajte ga:"
 
 msgid "Your favorite sites and a search over these sites only"
-msgstr ""
+msgstr "Vaše omiljene stranice i pretraga samo po tim stranicama"
 
 msgid "Your own list of videos, in folders of your own (MENU key on a video: \"Add to Watchlist\")"
 msgstr "Vaš vlastiti popis videozapisa, u vašim vlastitim mapama (tipka MENU na videozapisu: \"Dodaj na popis za gledanje\")"
@@ -7689,14 +7682,14 @@ msgstr "dolje"
 
 #, python-format
 msgid "browser check: %s"
-msgstr ""
+msgstr "provjera preglednika: %s"
 
 msgid "buffering location"
 msgstr "lokacija međuspremanja"
 
 #, python-format
 msgid "cancelled after %d of %d sites"
-msgstr ""
+msgstr "prekinuto nakon %d od %d stranica"
 
 msgid "center"
 msgstr "centrirano"
@@ -7705,10 +7698,10 @@ msgid "changed"
 msgstr "promijenjeno"
 
 msgid "classic"
-msgstr ""
+msgstr "klasični"
 
 msgid "clock not set"
-msgstr ""
+msgstr "sat nije namješten"
 
 msgid "close the editor - or stop manual reordering if it's active"
 msgstr "zatvori uređivač - ili zaustavi ručno premještanje ako je aktivno"
@@ -7769,10 +7762,10 @@ msgid "enable / disable manual reordering"
 msgstr "uključi / isključi ručno premještanje"
 
 msgid "entries"
-msgstr ""
+msgstr "unosi"
 
 msgid "expired"
-msgstr ""
+msgstr "isteklo"
 
 msgid "external eplayer3"
 msgstr "vanjski eplayer3"
@@ -7814,7 +7807,7 @@ msgid "green"
 msgstr "zelena"
 
 msgid "has been added to the downloading queue."
-msgstr ""
+msgstr "dodano je u red za preuzimanje."
 
 msgid "hd"
 msgstr "HD"
@@ -7824,6 +7817,16 @@ msgstr "za osobe oštećena sluha"
 
 msgid "high"
 msgstr "visoka"
+
+#, python-format
+msgid "hint: a word that does not exist finds %d"
+msgstr "napomena: riječ koja ne postoji daje %d rezultata"
+
+msgid "hint: every search shows mostly the same videos"
+msgstr "napomena: svaka pretraga prikazuje uglavnom iste videozapise"
+
+msgid "hint: no title with the search term"
+msgstr "napomena: nijedan naslov ne sadrži pojam za pretragu"
 
 msgid "hint: the site shows a next page link"
 msgstr "napomena: stranica prikazuje poveznicu na sljedeću stranicu"
@@ -7856,7 +7859,7 @@ msgid "installed"
 msgstr "instalirano"
 
 msgid "installed, does not start"
-msgstr ""
+msgstr "instalirano, ne pokreće se"
 
 msgid "internal"
 msgstr "interni"
@@ -7889,7 +7892,7 @@ msgid "line"
 msgstr "linija"
 
 msgid "lines"
-msgstr ""
+msgstr "redci"
 
 msgid "loaded (no version)"
 msgstr "učitano (bez verzije)"
@@ -7922,16 +7925,16 @@ msgid "menu and list only"
 msgstr "samo izbornik i popis"
 
 msgid "min"
-msgstr ""
+msgstr "min"
 
 msgid "minutes"
 msgstr "minuta"
 
 msgid "modern"
-msgstr ""
+msgstr "moderni"
 
 msgid "modern small"
-msgstr ""
+msgstr "moderni mali"
 
 msgid "more options (this menu)"
 msgstr "više opcija (ovaj izbornik)"
@@ -7952,7 +7955,7 @@ msgid "navy"
 msgstr "tamnoplava"
 
 msgid "needs a GUI restart"
-msgstr ""
+msgstr "potrebno je ponovno pokretanje GUI-ja"
 
 msgid "netu/hqq: the player check failed, try again later."
 msgstr "netu/hqq: provjera playera nije uspjela, pokušajte ponovno kasnije."
@@ -7980,7 +7983,7 @@ msgstr "nema odgovora"
 
 #, python-format
 msgid "no answer within %d s"
-msgstr ""
+msgstr "nema odgovora unutar %d s"
 
 msgid "no next page"
 msgstr "nema sljedeće stranice"
@@ -8001,64 +8004,64 @@ msgid "not installed"
 msgstr "nije instalirano"
 
 msgid "not installed (Byse: slower captcha check)"
-msgstr ""
+msgstr "nije instalirano (Byse: sporija provjera captche)"
 
 msgid "not installed (hosts that need JavaScript fail)"
-msgstr ""
+msgstr "nije instalirano (hostovi koji trebaju JavaScript ne rade)"
 
 msgid "not installed (no DASH / ffmpeg downloads)"
-msgstr ""
+msgstr "nije instalirano (nema DASH / ffmpeg preuzimanja)"
 
 msgid "not installed (no HDS/F4M streams)"
-msgstr ""
+msgstr "nije instalirano (nema HDS/F4M streamova)"
 
 msgid "not installed (no HLS downloads or buffering)"
-msgstr ""
+msgstr "nije instalirano (nema HLS preuzimanja ni međuspremanja)"
 
 msgid "not installed (no RAR subtitles)"
-msgstr ""
+msgstr "nije instalirano (nema RAR titlova)"
 
 msgid "not installed (no RTMP downloads)"
-msgstr ""
+msgstr "nije instalirano (nema RTMP preuzimanja)"
 
 msgid "not installed (no ZIP subtitles)"
-msgstr ""
+msgstr "nije instalirano (nema ZIP titlova)"
 
 msgid "not installed (no ffmpeg downloads)"
-msgstr ""
+msgstr "nije instalirano (nema ffmpeg preuzimanja)"
 
 msgid "not installed (no file details on INFO in the player)"
-msgstr ""
+msgstr "nije instalirano (nema pojedinosti o datoteci pod INFO u playeru)"
 
 msgid "not installed (no file, cover or subtitle downloads)"
-msgstr ""
+msgstr "nije instalirano (nema preuzimanja datoteka, omota ni titlova)"
 
 msgid "not installed (no image subtitles in exteplayer3)"
-msgstr ""
+msgstr "nije instalirano (nema slikovnih titlova u exteplayer3)"
 
 msgid "not installed (no local media / folder browser)"
-msgstr ""
+msgstr "nije instalirano (nema lokalnih medija / preglednika mapa)"
 
 msgid "not installed (no torrent playback)"
-msgstr ""
+msgstr "nije instalirano (nema reprodukcije torrenta)"
 
 msgid "not installed (only the Enigma2 players)"
-msgstr ""
+msgstr "nije instalirano (samo Enigma2 playeri)"
 
 msgid "not installed (sites with bot protection may fail)"
-msgstr ""
+msgstr "nije instalirano (stranice sa zaštitom od botova možda neće raditi)"
 
 msgid "not installed (subtitles: code page of the language)"
-msgstr ""
+msgstr "nije instalirano (titlovi: kodna stranica jezika)"
 
 msgid "not installed (urllib is used)"
-msgstr ""
+msgstr "nije instalirano (koristi se urllib)"
 
 msgid "not installed (wget is used)"
-msgstr ""
+msgstr "nije instalirano (koristi se wget)"
 
 msgid "not installed yet"
-msgstr ""
+msgstr "još nije instalirano"
 
 msgid "not loadable"
 msgstr "ne može se učitati"
@@ -8094,7 +8097,7 @@ msgid "password"
 msgstr "lozinka"
 
 msgid "poster grid on / off"
-msgstr ""
+msgstr "mreža postera uključena / isključena"
 
 msgid "prijevodi-online.org refused the download for this account."
 msgstr "prijevodi-online.org odbio je preuzimanje za ovaj račun."
@@ -8139,6 +8142,10 @@ msgid "search"
 msgstr "pretraga"
 
 #, python-format
+msgid "search \"%s\" = search \"%s\""
+msgstr "pretraga \"%s\" = pretraga \"%s\""
+
+#, python-format
 msgid "search %d"
 msgstr "pretraga %d"
 
@@ -8156,6 +8163,12 @@ msgstr "pretraga sljedeće stranice prazna"
 
 msgid "search next page ok"
 msgstr "pretraga sljedeće stranice ok"
+
+msgid "search without results: menu of the site"
+msgstr "pretraga bez rezultata: izbornik stranice"
+
+msgid "search without results: message box"
+msgstr "pretraga bez rezultata: prozor s porukom"
 
 msgid "season pack"
 msgstr "paket sezone"
@@ -8197,7 +8210,7 @@ msgid "small"
 msgstr "malo"
 
 msgid "software"
-msgstr ""
+msgstr "softverski"
 
 msgid "sources"
 msgstr "izvori"
@@ -8273,7 +8286,7 @@ msgid "the menu is empty"
 msgstr "izbornik je prazan"
 
 msgid "the old TorrServer did not stop"
-msgstr ""
+msgstr "stari TorrServer nije se zaustavio"
 
 msgid "the worst"
 msgstr "najlošija"

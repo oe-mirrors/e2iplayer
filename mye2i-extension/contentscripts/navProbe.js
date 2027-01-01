@@ -11,6 +11,8 @@
 // v1.26, job.media (m=): no link is searched, the background script is asked every second whether the page's
 // player runs (NAV_MEDIA) - it reads the playlist and key then and ends the job. A playlist whose segments have
 // no address yet ('PART') is waited for, after 10 seconds it is taken as it is: the receiver tells the user.
+// v1.27, job.open (o=): the opened page (an AJAX answer, kinox.to) holds the address to go on to only in its source;
+// the browser asks for it itself because the site ties that address to the visitor's IP.
 (function () {
     const job = window.__e2iNavJob || {};
     if (window.__e2iNavProbeRunning || !(job.pattern || job.media)) {
@@ -46,6 +48,23 @@
     } catch (e) {
         console.log('[MyE2i-DEBUG nav] bad pattern', job.pattern, e);
         return;
+    }
+    if (job.open) {
+        let target = null;
+        try {
+            const open = new RegExp(job.open);
+            // (JSON in an HTML page: "\/" and "&amp;"); a page that has such an address itself is the one to wait on
+            const next = open.test(location.href) ? null : open.exec(document.documentElement.outerHTML.replace(/\\\//g, '/').replace(/&amp;/g, '&'));
+            target = next && new URL(next[0], location.href);
+        } catch (e) {
+            console.log('[MyE2i-DEBUG nav] bad open pattern or address', job.open, e);
+        }
+        // only an address of this very site: the origin is compared and the scheme has to be http(s) - a page without
+        // an origin of its own ("null") would match a javascript: address
+        if (target && /^https?:$/.test(target.protocol) && target.origin === location.origin) {
+            location.href = target.href; // NOSONAR - same site and http(s) only, checked above
+            return;
+        }
     }
     const attr = job.attr || 'href';
     const started = Date.now();

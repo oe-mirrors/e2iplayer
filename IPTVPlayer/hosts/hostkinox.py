@@ -1,21 +1,18 @@
 # -*- coding: utf-8 -*-
-LAST_MODIFIED = "25.12.2026"
+LAST_MODIFIED = "01.01.2027"
 # 18.10.2026 - new host (rewrite of the old Backup host)
 #   lists: Latest / Popular / Kino pages (static), All films / series / documentaries and genres through
 #   POST /aGET/List/ (First / Jump / Next page), search; series: season folder -> episodes
-#   streams: /aGET/Mirror/ -> /redirect/<id> is a verification page of the site (two picture steps: SVG
-#   animals with the question as text, a SHA-256 proof of work, honeypot and browser fields) - solved here
-#   once per mirror; the site blocks the IP for 30 minutes after about ten verification pages in a row,
-#   so a solved mirror is kept for the session
-import base64
-import hashlib
+#   streams: /aGET/Mirror/ -> /redirect/<id> is a verification page of the site (pictures, questions), answered by the
+#   user in the browser (MyE2i, _passGate); a solved mirror is kept for the session. The id is tied to the visitor's
+#   IP (with IPv6 box and browser differ: "IP denied."), so the browser opens /aGET/Mirror/ itself
 import json
 import re
 import time
 
 from Plugins.Extensions.IPTVPlayer.components.ihost import CBaseHostClass, CHostBase
 from Plugins.Extensions.IPTVPlayer.components.iptvconfigmenu import IsMediaNamingNormalized, IsSidecarEnabled
-from Plugins.Extensions.IPTVPlayer.components.iptvplayerinit import GetIPTVSleep, SetIPTVPlayerLastHostError
+from Plugins.Extensions.IPTVPlayer.components.iptvplayerinit import SetIPTVPlayerLastHostError
 from Plugins.Extensions.IPTVPlayer.components.iptvplayerinit import TranslateTXT as _
 from Plugins.Extensions.IPTVPlayer.libs.moviemeta import getMeta
 from Plugins.Extensions.IPTVPlayer.libs.urlmetahelper import applySidecarToLinks, buildSidecarFromItem, decorateResolvedLinkItems, sidecarFromUrlMeta, sidecarMetaQuery
@@ -23,7 +20,7 @@ from Plugins.Extensions.IPTVPlayer.p2p3.manipulateStrings import ensure_str_deep
 from Plugins.Extensions.IPTVPlayer.p2p3.UrlLib import urllib_quote_plus
 from Plugins.Extensions.IPTVPlayer.tools.iptvnaming import formatSxxExx
 from Plugins.Extensions.IPTVPlayer.tools.iptvpaging import addPagingItems, isJumpItem, jumpTarget
-from Plugins.Extensions.IPTVPlayer.tools.iptvtools import printDBG, printExc
+from Plugins.Extensions.IPTVPlayer.tools.iptvtools import b64Decode, printDBG, printExc
 from Plugins.Extensions.IPTVPlayer.tools.iptvtypes import strwithmeta
 from Plugins.Extensions.IPTVPlayer.tools.iptvwatchedfoldermixin import GenericFolderWatchedHostMixin, GenericFolderWatchedScraperMixin
 from Plugins.Extensions.IPTVPlayer.tools.iptvwatchedhelper import IPTVWatchedHelper
@@ -48,183 +45,10 @@ LANGS = {"1": "Deutsch", "2": "Englisch", "4": "Chinesisch", "5": "Spanisch", "6
          "9": "Arabisch", "11": "Italienisch", "12": "Kroatisch", "13": "Serbisch", "14": "Bosnisch", "15": "Deutsch / Englisch",
          "16": "Niederländisch", "17": "Koreanisch", "24": "Griechisch", "25": "Russisch", "26": "Indisch"}
 
-###################################################
-# verification page of /redirect/<id>
-###################################################
-# picture templates: the tag names of the elements that carry the drawing transform (the noise has none);
-# digits are an SVG <text> ("text:7")
-GATE_SHAPES = {
-    "ellipse,line,line,circle,circle,rect,rect,rect,rect": "turtle",
-    "circle,rect,rect,rect,rect,circle,circle,circle": "rabbit",
-    "path,circle,circle,line,line,line": "snake",
-    "ellipse,ellipse,ellipse,ellipse,circle,circle,rect,line,line,circle,circle": "butterfly",
-    "ellipse,circle,ellipse,polygon,polygon,circle,rect,rect,rect,rect,path": "cat",
-    "ellipse,circle,ellipse,polygon,circle,ellipse,polygon,rect,rect": "bird",
-    "ellipse,polygon,circle": "fish",
-    "ellipse,ellipse,ellipse,ellipse,circle,circle,ellipse,rect": "dog",
-    "rect,line,circle,circle,circle,rect,rect": "robot",
-    "line,line,line,line,line,line,line,line,circle": "sun",
-    "rect,rect,circle,circle": "car",
-    "polygon,rect,rect": "house",
-    "polygon,rect": "tree",
-    "path,line,path": "umbrella",
-    "circle,circle,circle": "cloud",
-    "ellipse,polygon,polygon,polygon,polygon": "plane",
-    "circle,circle": "moon",
-    # one element shapes (see _gateShape)
-    "path:MCCCCZ": "heart",
-    "path:MLLLLLLLLLLLZ": "cross",
-    "path:MLLLLLLZ": "arrow",
-    "path:MLAZ": "quarter",
-    "polygon:3": "triangle",
-    "polygon:5": "pentagon",
-    "polygon:10": "star",
-    "rect": "rectangle",
-    "circle": "circle",
-    "circle:ring": "ring",
-}
-# the thing in the question (German, any case ending: the start of the word) -> template name
-GATE_WORDS = (("schildkr", "turtle"), ("hase", "rabbit"), ("schlange", "snake"), ("vogel", "bird"), (u"vögel", "bird"),
-              ("schmetterling", "butterfly"), ("fisch", "fish"), ("katze", "cat"), ("hund", "dog"), ("roboter", "robot"), ("sonne", "sun"),
-              ("auto", "car"), ("haus", "house"), (u"häuser", "house"), ("baum", "tree"), (u"bäume", "tree"),
-              ("regenschirm", "umbrella"), ("wolke", "cloud"), ("flugzeug", "plane"), ("herz", "heart"), ("mond", "moon"), ("kreuz", "cross"), ("pfeil", "arrow"),
-              ("viertelkreis", "quarter"), ("dreieck", "triangle"), (u"fünfeck", "pentagon"), ("stern", "star"),
-              ("rechteck", "rectangle"), ("quadrat", "rectangle"), ("kreis", "circle"), ("ring", "ring"))
-
-
-def _gateWanted(question):
-    """the template names the question asks for and whether it is negated; None when it names a thing this
-    host does not know - an answer without it would be wrong, and every wrong answer makes the site add steps"""
-    # "bitte klicke auf einen hasen, schmetterling und katze, um fortzufahren:"
-    # "bitte wähle alles aus, was keine schildkröte ist:" / "... was kein herz ist:"
-    match = re.search(r"klicke auf (.+?),? um fortzufahren", question)
-    negated = False
-    if not match:
-        match = re.search(r"was keine?[nms]? (.+?) ist", question)
-        negated = True
-    if not match:
-        return None, False
-    wanted = set()
-    for thing in re.split(r",\s*|\s+und\s+", match.group(1)):
-        thing = re.sub(r"^(?:eine?[nms]?)\s+", "", thing.strip())
-        if not thing:
-            continue
-        if thing.isdigit():
-            wanted.add("text:" + thing)
-            continue
-        label = [lab for word, lab in GATE_WORDS if thing.startswith(word)]
-        if not label:
-            printDBG("Kinox.gateForm unknown word [%s]" % thing)
-            return None, negated
-        wanted.add(label[0])
-    return (wanted or None), negated
-
-
-def _gateScripts(data):
-    # the page scripts are XOR-hex strings run through new Function()
-    out = []
-    for key, hexStr in re.findall(r'var _\w+="((?:[^"\\]|\\.)*)",_\w+="([0-9a-f]+)"', data):
-        key = re.sub(r"\\(.)", r"\1", key)
-        if not key:
-            continue
-        try:
-            out.append("".join(chr(int(hexStr[i:i + 2], 16) ^ ord(key[(i // 2) % len(key)])) for i in range(0, len(hexStr) - 1, 2)))
-        except ValueError:
-            printExc()
-    return "\n".join(out)
-
-
-def _gateShape(b64):
-    try:
-        svg = base64.b64decode(b64)
-        if not isinstance(svg, str):
-            svg = svg.decode("utf-8", "replace")
-    except Exception:
-        return ""
-    text = "".join(re.findall(r"<text[^>]*>([^<]+)</text>", svg)).strip()
-    if text:
-        return "text:" + text
-    parts = [(tag, attrs) for tag, attrs in re.findall(r"<(\w+)([^>]*)>", svg) if "transform=" in attrs]
-    if len(parts) == 1:
-        # the geometric shapes are one element: polygon by its corners, path by its commands
-        tag, attrs = parts[0]
-        if tag == "polygon":
-            points = re.search(r'\bpoints="([^"]*)"', attrs)
-            return "polygon:%d" % len(re.findall(r"[\d.]+,[\d.]+", points.group(1) if points else ""))
-        if tag == "path":
-            return "path:" + "".join(re.findall(r"[A-Za-z]", re.search(r'\bd="([^"]*)"', attrs).group(1) if ' d="' in attrs else "")).upper()
-        if tag == "circle" and ('fill="none"' in attrs or "stroke-width" in attrs or 'r="30"' in attrs):
-            return "circle:ring"
-    return ",".join(tag for tag, attrs in parts)
-
-
-def _gatePow(challenge, zeros, nibble):
-    # the first nonce whose sha256(challenge + nonce) starts with <zeros> "0" (and the next hex digit <= nibble)
-    prefix = "0" * zeros
-    nonce = 0
-    while nonce < 20000000:
-        digest = hashlib.sha256((challenge + str(nonce)).encode("utf-8")).hexdigest()
-        if digest.startswith(prefix) and (nibble <= 0 or int(digest[zeros], 16) <= nibble):
-            return str(nonce)
-        nonce += 1
-    return ""
-
-
-def gateForm(data):
-    """(action, post data) for one step of the verification page, (action, None) when the pictures are unknown,
-    ("", None) when the page holds no verification form"""
-    form = re.search(r'(?s)<form[^>]+action="([^"]+)"[^>]*>(.*?)</form>', data)
-    if not form:
-        return "", None
-    action, body = form.group(1), form.group(2)
-    scripts = _gateScripts(data)
-    question = re.sub(r"<[^>]+>", "", re.search(r"(?s)<h3>(.*?)</h3>", body).group(1)) if "<h3>" in body else ""
-    try:
-        question = question.decode("utf-8")
-    except (AttributeError, UnicodeError):
-        pass
-    question = question.lower()
-    post = {}
-    for name, value in re.findall(r'<input type="hidden" name="([^"]+)"[^>]*value="([^"]*)"', body):
-        post[name] = value
-    for name in re.findall(r'<input type="text" name="([^"]+)"', body):
-        post[name] = ""  # honeypots
-    for name in re.findall(r'<button type="submit" name="([^"]+)"', body):
-        post[name] = ""
-    pics = re.findall(r'data-id="([^"]+)"[^>]*>\s*<img src="data:image/svg\+xml;base64,([^"]+)"', body)
-    choice = [name for name in post if name.startswith("ch_")]
-    if pics and choice:
-        wanted, negated = _gateWanted(question)
-        multi = re.search(r"\b_m=!0\b", scripts) is not None or "_m=true" in scripts
-        printDBG("Kinox.gateForm question[%s] wanted%s negated[%s] multi[%s]" % (question, sorted(wanted or ()), negated, multi))
-        if not wanted:
-            return action, None
-        picked = []
-        for picId, b64 in pics:
-            shape = _gateShape(b64)
-            label = shape if shape.startswith("text:") else GATE_SHAPES.get(shape, "")
-            if not label:
-                printDBG("Kinox.gateForm unknown picture [%s]" % shape)
-            if (label in wanted) != negated:
-                picked.append(picId)
-        if not picked:
-            return action, None
-        if not multi and not negated:
-            picked = picked[:1]
-        post[choice[0]] = ",".join(picked)
-    pow_ = re.search(r'_ch="([0-9a-f]+)",_df=(\d+),_nl=(\d+)', scripts)
-    nonceField = [name for name in post if name.startswith("pn_")]
-    if pow_ and nonceField:
-        post[nonceField[0]] = _gatePow(pow_.group(1), int(pow_.group(2)), int(pow_.group(3)))
-    now = int(time.time() * 1000)
-    for name in post:
-        if name.startswith("ix_"):
-            post[name] = json.dumps({"m": 37, "c": 2, "t": [now - 2600 + i * 85 for i in range(20)], "d": 764, "f": 610}, separators=(",", ":"))
-        elif name.startswith("ev_"):
-            post[name] = json.dumps({"wd": 0, "pl": 5, "hl": 2, "hb": 0}, separators=(",", ":"))
-        elif name.startswith("fp_"):
-            post[name] = hashlib.sha256(b"1920x1080|24|-120|8|de-DE|1|Win32|0|kinox|ANGLE (Intel)").hexdigest()
-    return action, post
+# MyE2i job: the browser opens the mirror's AJAX answer and goes on to the /redirect/<id> in it ("open", MyE2i 1.27),
+# the user answers that verification page, the browser then lands on the hoster's page - its address (the first one that
+# is not kinox) comes back
+NAV_JOB = {"selector": "", "attr": "href", "load": 1, "open": r"/redirect/[0-9A-Za-z]+\?t=\d+", "pattern": r"^https?://(?!(?:[^/?#]*\.)?kinox\.)[^/?#]+/[^?#]*[A-Za-z0-9]"}
 
 
 class Kinox(GenericFolderWatchedScraperMixin, CBaseHostClass):
@@ -466,44 +290,19 @@ class Kinox(GenericFolderWatchedScraperMixin, CBaseHostClass):
         metaQuery = sidecarMetaQuery(cItem.get("meta_type", ""), cItem.get("meta_title", ""), year, skip=())
         return applySidecarToLinks(urltab, buildSidecarFromItem(cItem, IsSidecarEnabled(), sidecarTxt, metaQuery))
 
-    def _passGate(self, gateUrl, referer):
-        # the hoster url behind /redirect/<id>, "" when the verification fails
-        params = dict(self.defaultParams)
-        params["header"] = dict(self.HEADER, **{"Referer": referer})
-        params["no_redirection"] = True
-        reloads = 0
-        sts, data = self.cm.getPage(gateUrl, params)
-        for _step in range(12):
-            if not sts:
-                if self.cm.meta.get("status_code") == 403:
-                    SetIPTVPlayerLastHostError("kinox.to: too many requests - the site blocks for about 30 minutes.")
-                return ""
-            location = self.cm.meta.get("location", "")
-            if location and "/redirect/" not in location:
-                return self.getFullUrl(location)
-            action, post = gateForm(data)
-            if not action:
-                found = self.cm.ph.getSearchGroups(data, r'''(?:<iframe[^>]+src|location\.(?:href|replace)\s*[=(]\s*)["']([^"']+)''')[0]
-                if self.cm.isValidUrl(found) and "kinox" not in found:
-                    return found
-                if reloads > 2:
-                    return ""
-                # the first visit only answers with a page that reloads itself
-                reloads += 1
-                sts, data = self.cm.getPage(gateUrl, params)
-                continue
-            if post is None:
-                # one new page at most: each one counts towards the site's 30 minute block
-                if reloads > 1:
-                    SetIPTVPlayerLastHostError("kinox.to: unknown verification picture.")
-                    return ""
-                reloads += 1
-                sts, data = self.cm.getPage(gateUrl, params)
-                continue
-            GetIPTVSleep().Sleep(2)
-            postParams = dict(params)
-            postParams["header"] = dict(params["header"], **{"Referer": gateUrl, "Origin": self.MAIN_URL.rstrip("/")})
-            sts, data = self.cm.getPage(self.getFullUrl(action), postParams, post)
+    def _passGate(self, mirrorUrl):
+        # the hoster url behind the verification page of this mirror, "" when the user did not pass the verification
+        url = ""
+        try:
+            from Plugins.Extensions.IPTVPlayer.libs.recaptcha_mye2i import UnCaptchaReCaptcha
+            answer = UnCaptchaReCaptcha().processCaptcha(time.time(), mirrorUrl, captchaType="NAV", captchaData=json.dumps(NAV_JOB),
+                                                         hint=_("Open the page and get the link"))
+            url = _jsonLoads(b64Decode(answer)).get("url", "") if answer else ""
+        except Exception:
+            printExc()
+        if self.cm.isValidUrl(url):
+            return url
+        SetIPTVPlayerLastHostError(_("The site's browser check could not be passed."))
         return ""
 
     def getVideoLinks(self, videoUrl):
@@ -521,7 +320,8 @@ class Kinox(GenericFolderWatchedScraperMixin, CBaseHostClass):
             if not sts:
                 return []
             try:
-                stream = _jsonLoads(data).get("Stream", "")
+                answer = _jsonLoads(data)
+                stream, home = answer.get("Stream", ""), answer.get("HosterHome", "")
             except Exception:
                 printExc()
                 return []
@@ -529,10 +329,17 @@ class Kinox(GenericFolderWatchedScraperMixin, CBaseHostClass):
             if not gate:
                 return []
             gate = self.getFullUrl(gate)
-            hosterUrl = self._passGate(gate, referer) if "/redirect/" in gate else gate
+            hosterUrl = self._passGate(mirrorUrl) if "/redirect/" in gate else gate
             if not hosterUrl:
                 return []
-            self.solvedLinks[mirrorUrl] = hosterUrl
+            if self.up.checkHostSupport(hosterUrl) != 1:
+                # the hoster sent the browser on to one of its changing domains: the same video on its main domain
+                path = self.cm.ph.getSearchGroups(hosterUrl, r"^https?://[^/]+(/(?:e|d|v|embed)[/-].+)")[0]
+                mainUrl = home.rstrip("/") + path
+                if path and self.up.checkHostSupport(mainUrl) == 1:
+                    hosterUrl = mainUrl
+            if self.up.checkHostSupport(hosterUrl) == 1:  # not an advert the browser went to
+                self.solvedLinks[mirrorUrl] = hosterUrl
         printDBG("Kinox.getVideoLinks hoster[%s]" % hosterUrl)
         return decorateResolvedLinkItems(self.up.getVideoLinkExt(strwithmeta(hosterUrl, {"Referer": self.MAIN_URL})), sidecar)
 

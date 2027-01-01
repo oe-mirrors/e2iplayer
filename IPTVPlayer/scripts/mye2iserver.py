@@ -51,6 +51,8 @@ MIN_REFERER_EXTENSION_VERSION = (1, 22)
 MIN_NAV_LOAD_EXTENSION_VERSION = (1, 23)
 # a NAV job that brings back the playlist and key of the page's running player ("&m=") needs 1.26 ("navmedia")
 MIN_NAV_MEDIA_EXTENSION_VERSION = (1, 26)
+# a NAV job that goes on to an address its first page only holds as text ("&o=") needs 1.27 ("navopen")
+MIN_NAV_OPEN_EXTENSION_VERSION = (1, 27)
 # such a result is too long for an address, it arrives as the body of a POST to /response
 RESPONSE_MAX_BYTES = 8 * 1024 * 1024
 # Fixed download link: the release named "mye2i-extension" keeps its asset name
@@ -373,6 +375,9 @@ def redirect_handler_factory(url, token='', pin='', close_start_page=False, laun
     if job_type == 'nav' and '&m=' in fragment:
         needs.append('navmedia')
         minVersion = max(minVersion, MIN_NAV_MEDIA_EXTENSION_VERSION)
+    if job_type == 'nav' and '&o=' in fragment:
+        needs.append('navopen')
+        minVersion = max(minVersion, MIN_NAV_OPEN_EXTENSION_VERSION)
     minVersionStr = '.'.join(str(part) for part in minVersion)
     to_write = '''
 <!doctype html>
@@ -711,6 +716,9 @@ if __name__ == "__main__":
             if navJob.get('media'):
                 # where the page's player keeps its playlist and key: JSON {"object", "playlist", "key", ...} (1.26)
                 fragment += '&m=' + b64param(json.dumps(navJob['media']))
+            if navJob.get('open'):
+                # a regex for the address in the source of the first page the tab goes on to (1.27)
+                fragment += '&o=' + b64param(navJob['open'])
             fragment += refParam
             httpd = ThreadedServer((IP, PORT), redirect_handler_factory(fragment, sessionToken, sessionPin, **startPageOptions))
         else:

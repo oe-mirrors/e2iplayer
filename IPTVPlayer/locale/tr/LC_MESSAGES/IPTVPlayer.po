@@ -3,7 +3,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: IPTVPlayer\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-29 20:41+0000\n"
+"POT-Creation-Date: 2027-01-01 14:04+0100\n"
 "PO-Revision-Date: 2026-03-13 15:06+0300\n"
 "Last-Translator: audi06_19 <audi06_19@hotmail.com>\n"
 "Language-Team: Turkish\n"
@@ -68,7 +68,7 @@ msgstr "%d eklendi, %d atlandı."
 
 #, python-format
 msgid "%d commits behind %s"
-msgstr ""
+msgstr "%d commit geride: %s"
 
 #, python-format
 msgid "%d duplicate entries removed."
@@ -84,7 +84,7 @@ msgstr "İndirme kuyruğuna %d öğe eklendi, %d atlandı."
 
 #, python-format
 msgid "%d need MyE2i"
-msgstr ""
+msgstr "%d tanesi MyE2i gerektiriyor"
 
 #, python-format
 msgid "%d of %d downloaded"
@@ -92,11 +92,11 @@ msgstr "%d / %d indirildi"
 
 #, python-format
 msgid "%d of %d hosts"
-msgstr ""
+msgstr "%d / %d host"
 
 #, python-format
 msgid "%d of %d hosts asked, %d with results"
-msgstr ""
+msgstr "%d / %d host sorgulandı, %d tanesinde sonuç var"
 
 #, python-format
 msgid "%d parts"
@@ -168,11 +168,11 @@ msgstr "%s takipçi"
 
 #, python-format
 msgid "%s is not installed on the receiver - please install it from the feed."
-msgstr ""
+msgstr "%s alıcıda kurulu değil - lütfen feed'den kurun."
 
 #, python-format
 msgid "%s is not installed. It comes with the package e2iplayer-deps - please install it from the feed."
-msgstr ""
+msgstr "%s kurulu değil. e2iplayer-deps paketiyle birlikte gelir - lütfen feed'den kurun."
 
 #, python-format
 msgid "%s needs a free account. Enter login and password in the host configuration."
@@ -180,11 +180,11 @@ msgstr "%s ücretsiz bir hesap gerektiriyor. Kullanıcı adını ve şifreyi hos
 
 #, python-format
 msgid "%s needs an account (a 3-day free trial, then a paid plan). Enter e-mail and password in the host configuration."
-msgstr ""
+msgstr "%s için bir hesap gerekli (3 gün ücretsiz deneme, ardından ücretli abonelik). E-posta ve parolayı host yapılandırmasına girin."
 
 #, python-format
 msgid "%s not found in %s"
-msgstr ""
+msgstr "%s bulunamadı, aranan yer: %s"
 
 #, python-format
 msgid "%s password"
@@ -264,7 +264,7 @@ msgid "(reading...)"
 msgstr "(okunuyor...)"
 
 msgid "(unchanged - type a new one to change it)"
-msgstr ""
+msgstr "(değişmedi - değiştirmek için yenisini yazın)"
 
 msgid "++"
 msgstr "++"
@@ -400,13 +400,13 @@ msgid "30 seconds"
 msgstr "30 saniye"
 
 msgid "4. The page stays white or at \"Just a moment\"? An ad blocker or privacy filter in the browser blocks Cloudflare - switch it off for that site and reload the page."
-msgstr ""
+msgstr "4. Sayfa beyaz mı kalıyor veya \"Just a moment\" ekranında mı takılıyor? Tarayıcıdaki bir reklam engelleyici veya gizlilik filtresi Cloudflare'i engelliyor - bu site için kapatın ve sayfayı yeniden yükleyin."
 
 msgid "5 seconds"
 msgstr "5 saniye"
 
 msgid "A GStreamer plugin for this format is missing."
-msgstr ""
+msgstr "Bu biçim için gereken GStreamer eklentisi eksik."
 
 #, python-format
 msgid "A folder \"%s\" exists already."
@@ -500,7 +500,7 @@ msgstr "Oyuncular:"
 
 #, python-format
 msgid "Add \"%s\" to the favourites"
-msgstr ""
+msgstr "\"%s\" öğesini favorilere ekle"
 
 #, python-format
 msgid "Add %d items to the download queue?"
@@ -520,7 +520,7 @@ msgid "Add item to group"
 msgstr "Öğeyi gruba ekle"
 
 msgid "Add link"
-msgstr ""
+msgstr "Bağlantı ekle"
 
 #, python-format
 msgid "Add marked items to favourites (%d)"
@@ -545,7 +545,7 @@ msgid "Add to Watchlist folder..."
 msgstr "İzleme listesi klasörüne ekle..."
 
 msgid "Add to downloader"
-msgstr ""
+msgstr "İndiriciye ekle"
 
 msgid "Added"
 msgstr "Eklendi"
@@ -558,7 +558,7 @@ msgid "Adhan"
 msgstr "Ezan"
 
 msgid "Adult"
-msgstr ""
+msgstr "Yetişkin"
 
 msgid "Adventure"
 msgstr "Macera"
@@ -579,7 +579,7 @@ msgid "Airing now"
 msgstr "Şimdi yayında"
 
 msgid "Albanian"
-msgstr ""
+msgstr "Arnavutça"
 
 msgid "All"
 msgstr "Tümü"
@@ -588,7 +588,7 @@ msgid "All Sports"
 msgstr "Tüm Sporlar"
 
 msgid "All audio tracks of an HLS stream into the file"
-msgstr ""
+msgstr "HLS akışının tüm ses parçalarını dosyaya kaydet"
 
 msgid "All audiobooks"
 msgstr "Tüm sesli kitaplar"
@@ -655,7 +655,7 @@ msgstr "Alfabetik olarak"
 
 #, python-format
 msgid "Also use the accounts of GT IPTV Player Pro (%s)"
-msgstr ""
+msgstr "GT IPTV Player Pro hesaplarını da kullan (%s)"
 
 #, python-format
 msgid "Also use the accounts of X-Streamity (%s)"
@@ -667,7 +667,7 @@ msgstr "EStalker portallarını da kullan (%s)"
 
 #, python-format
 msgid "Also use the portals of GT IPTV Player Pro (%s)"
-msgstr ""
+msgstr "GT IPTV Player Pro portallarını da kullan (%s)"
 
 msgid "AltGr"
 msgstr "AltGr"
@@ -802,7 +802,7 @@ msgid "Are you sure you want to reset all settings to their default values?"
 msgstr "Tüm ayarları varsayılan değerlerine sıfırlamak istediğinizden emin misiniz?"
 
 msgid "Armenian"
-msgstr ""
+msgstr "Ermenice"
 
 msgid "Art"
 msgstr "Sanat"
@@ -833,13 +833,13 @@ msgid "Asian series (dubbed)"
 msgstr "Asya dizileri (dublajlı)"
 
 msgid "Ask"
-msgstr ""
+msgstr "Sor"
 
 msgid "Aspect"
 msgstr "En-boy oranı"
 
 msgid "Aspect ratio"
-msgstr ""
+msgstr "En boy oranı"
 
 msgid "At least one of plugin browser, extension list and main menu has to stay on, otherwise E2iPlayer could no longer be started."
 msgstr "Eklenti tarayıcısı, uzantı listesi ve ana menüden en az biri açık kalmalıdır, aksi halde E2iPlayer artık başlatılamaz."
@@ -857,7 +857,7 @@ msgid "Audio buffer size [KB]"
 msgstr "Ses arabelleği boyutu [KB]"
 
 msgid "Audio codec"
-msgstr ""
+msgstr "Ses codec'i"
 
 msgid "Audio description"
 msgstr "Sesli betimleme"
@@ -898,7 +898,7 @@ msgid "Automatic"
 msgstr "Otomatik"
 
 msgid "Automatic (crop or blurred background)"
-msgstr ""
+msgstr "Otomatik (kırpma veya bulanık arka plan)"
 
 msgid "Automatically turn on external subtitles"
 msgstr "Harici altyazıları otomatik aç"
@@ -907,7 +907,7 @@ msgid "Automotive"
 msgstr "Otomotiv"
 
 msgid "Autoplay picture duration (seconds)"
-msgstr ""
+msgstr "Otomatik oynatmada resim süresi (saniye)"
 
 msgid "Autoplay start delay"
 msgstr "Otomatik oynatma başlama gecikmesi"
@@ -925,19 +925,19 @@ msgid "BLUE"
 msgstr "MAVİ"
 
 msgid "Back"
-msgstr ""
+msgstr "Geri"
 
 msgid "Backdrop (fanart)"
-msgstr ""
+msgstr "Arka plan resmi (fanart)"
 
 msgid "Backdrop when the film is paused"
-msgstr ""
+msgstr "Film duraklatıldığında arka plan resmi"
 
 msgid "Background color"
 msgstr "Arka plan rengi"
 
 msgid "Background of the INFO panels"
-msgstr ""
+msgstr "INFO panellerinin arka planı"
 
 msgid "Backspace"
 msgstr "Geri sil"
@@ -956,16 +956,16 @@ msgid "Basketball"
 msgstr "Basketbol"
 
 msgid "Basque"
-msgstr ""
+msgstr "Baskça"
 
 msgid "Being watched"
 msgstr "İzleniyor"
 
 msgid "Below the picture"
-msgstr ""
+msgstr "Resmin altında"
 
 msgid "Bengali"
-msgstr ""
+msgstr "Bengalce"
 
 msgid "Best"
 msgstr "En iyi"
@@ -989,10 +989,10 @@ msgid "Biography"
 msgstr "Biyografi"
 
 msgid "Bit depth"
-msgstr ""
+msgstr "Bit derinliği"
 
 msgid "Bitrate"
-msgstr ""
+msgstr "Bit hızı"
 
 #, python-format
 msgid "Bitrate: %s"
@@ -1011,7 +1011,7 @@ msgid "Block wmv files"
 msgstr "wmv dosyalarını engelle"
 
 msgid "Blue"
-msgstr ""
+msgstr "Mavi"
 
 msgid "Board Review"
 msgstr "Kurul Tekrarı"
@@ -1020,7 +1020,7 @@ msgid "Books"
 msgstr "Kitaplar"
 
 msgid "Bosnian"
-msgstr ""
+msgstr "Boşnakça"
 
 msgid "Box"
 msgstr "Alıcı"
@@ -1029,7 +1029,7 @@ msgid "Boxing"
 msgstr "Boks"
 
 msgid "Brazilian Portuguese"
-msgstr ""
+msgstr "Brezilya Portekizcesi"
 
 msgid "Broadcast:"
 msgstr "Yayın:"
@@ -1047,7 +1047,7 @@ msgid "Buffering location"
 msgstr "Arabellek konumu"
 
 msgid "Bulgarian"
-msgstr ""
+msgstr "Bulgarca"
 
 msgid "Business"
 msgstr "İş dünyası"
@@ -1099,7 +1099,7 @@ msgid "Cancelled."
 msgstr "İptal edildi."
 
 msgid "Cancelling - waiting for the host to finish its current request"
-msgstr ""
+msgstr "İptal ediliyor - host'un geçerli isteğini tamamlaması bekleniyor"
 
 msgid "Captcha"
 msgstr "Captcha"
@@ -1108,10 +1108,10 @@ msgid "Captcha error:"
 msgstr "Captcha hatası:"
 
 msgid "Captcha skipped"
-msgstr ""
+msgstr "Captcha atlandı"
 
 msgid "Captcha solved"
-msgstr ""
+msgstr "Captcha çözüldü"
 
 msgid ""
 "Captcha solved.\n"
@@ -1152,7 +1152,7 @@ msgid "Cast:"
 msgstr "Oyuncular:"
 
 msgid "Catalan"
-msgstr ""
+msgstr "Katalanca"
 
 msgid "Catch-up"
 msgstr "Geriye dönük izleme"
@@ -1169,10 +1169,10 @@ msgid "Catch-up: %d days"
 msgstr "Geriye dönük izleme: %d gün"
 
 msgid "Catch-up: minutes after the end:"
-msgstr ""
+msgstr "Arşiv: bitişten sonraki dakika:"
 
 msgid "Catch-up: minutes before the start:"
-msgstr ""
+msgstr "Arşiv: başlangıçtan önceki dakika:"
 
 msgid "Categories"
 msgstr "Kategoriler"
@@ -1187,7 +1187,7 @@ msgid "Category:"
 msgstr "Kategori:"
 
 msgid "Centered"
-msgstr ""
+msgstr "Ortalanmış"
 
 msgid "Change active movie player"
 msgstr "Etkin film oynatıcısını değiştir"
@@ -1209,10 +1209,10 @@ msgid "Channels"
 msgstr "Kanallar"
 
 msgid "Chapter"
-msgstr ""
+msgstr "Bölüm"
 
 msgid "Chapters"
-msgstr ""
+msgstr "Bölümler"
 
 msgid "Checking for updates"
 msgstr "Güncellemeler denetleniyor"
@@ -1262,10 +1262,10 @@ msgid "Clear the log file at plugin start"
 msgstr "Eklenti başlangıcında günlük dosyasını temizle"
 
 msgid "Clear view"
-msgstr ""
+msgstr "Görünümü temizle"
 
 msgid "Client connected"
-msgstr ""
+msgstr "İstemci bağlandı"
 
 #, python-format
 msgid "Clipped by: %s"
@@ -1288,7 +1288,7 @@ msgstr "Kapanıyor. Lütfen bekleyin..."
 
 #, python-format
 msgid "Cloudflare blocks access to the website (error %s)."
-msgstr ""
+msgstr "Cloudflare web sitesine erişimi engelliyor (hata %s)."
 
 msgid "Clubs and athletes"
 msgstr "Kulüpler ve sporcular"
@@ -1297,7 +1297,7 @@ msgid "Code"
 msgstr "Kod"
 
 msgid "Codec"
-msgstr ""
+msgstr "Codec"
 
 msgid "Collected streams only"
 msgstr "Yalnızca toplanan yayınlar"
@@ -1309,7 +1309,7 @@ msgid "Colored text in titles and descriptions"
 msgstr "Başlık ve açıklamalarda renkli metin"
 
 msgid "Colour space"
-msgstr ""
+msgstr "Renk uzayı"
 
 msgid "Combine pull request merges with their commit"
 msgstr "Pull request birleştirmelerini commit'leriyle birleştir"
@@ -1375,7 +1375,7 @@ msgid "Confirmation error."
 msgstr "Onay hatası."
 
 msgid "Connecting to server"
-msgstr ""
+msgstr "Sunucuya bağlanılıyor"
 
 msgid "Connection to the weeb.tv server failed."
 msgstr "weeb.tv sunucusuna bağlantı başarısız oldu."
@@ -1398,11 +1398,11 @@ msgstr "İndirmeye devam et"
 
 #, python-format
 msgid "Convert %s to"
-msgstr ""
+msgstr "%s biçimini şuna dönüştür"
 
 #, python-format
 msgid "Convert %s to %s"
-msgstr ""
+msgstr "%s biçimini %s biçimine dönüştür"
 
 msgid "Cooking"
 msgstr "Yemek"
@@ -1414,11 +1414,11 @@ msgid "Copy it to /usr/bin/TorrServer (or a folder on HDD/USB) and make it execu
 msgstr "Dosyayı /usr/bin/TorrServer konumuna (veya HDD/USB üzerindeki bir klasöre) kopyalayın ve çalıştırılabilir yapın (chmod 755)."
 
 msgid "Copy link"
-msgstr ""
+msgstr "Bağlantıyı kopyala"
 
 #, python-format
 msgid "Copying file from \"%s\" to \"%s\" failed.\n"
-msgstr ""
+msgstr "Dosya \"%s\" konumundan \"%s\" konumuna kopyalanamadı.\n"
 
 msgid "Could not add the user link."
 msgstr "Kullanıcı bağlantısı eklenemedi."
@@ -1427,7 +1427,7 @@ msgid "Could not load the wiki page."
 msgstr "Wiki sayfası yüklenemedi."
 
 msgid "Could not read the server list of the page."
-msgstr ""
+msgstr "Sayfanın sunucu listesi okunamadı."
 
 msgid "Could not resolve host."
 msgstr "Host çözümlenemedi."
@@ -1460,13 +1460,13 @@ msgid "Couples"
 msgstr "Çiftler"
 
 msgid "Cover on the LCD"
-msgstr ""
+msgstr "LCD'de kapak"
 
 msgid "Cover picture on the LCD"
-msgstr ""
+msgstr "LCD'de kapak resmi"
 
 msgid "Cover size"
-msgstr ""
+msgstr "Kapak boyutu"
 
 msgid "Create Enigma2 .cuts chapter marks"
 msgstr "Enigma2 .cuts bölüm işaretleri oluştur"
@@ -1506,7 +1506,7 @@ msgid "Critical Error – Content-Encoding gzip cannot be handled!"
 msgstr "Kritik Hata – Content-Encoding gzip işlenemiyor!"
 
 msgid "Croatian"
-msgstr ""
+msgstr "Hırvatça"
 
 msgid "Culture"
 msgstr "Kültür"
@@ -1521,13 +1521,13 @@ msgid "Current item is not a channel."
 msgstr "Geçerli öğe bir kanal değil."
 
 msgid "Current song"
-msgstr ""
+msgstr "Çalan şarkı"
 
 msgid "Cut"
 msgstr "Kes"
 
 msgid "Cyan"
-msgstr ""
+msgstr "Camgöbeği"
 
 msgid "Czech"
 msgstr "Çekçe"
@@ -1539,7 +1539,7 @@ msgid "DLNA server of TorrServer"
 msgstr "TorrServer DLNA sunucusu"
 
 msgid "DONE"
-msgstr ""
+msgstr "İZLENDİ"
 
 msgid "DOWNLOAD ERROR"
 msgstr "İNDİRME HATASI"
@@ -1557,10 +1557,10 @@ msgid "Daily download limit reached - type the code"
 msgstr "Günlük indirme sınırına ulaşıldı - kodu yazın"
 
 msgid "Danish"
-msgstr ""
+msgstr "Danca"
 
 msgid "Dark"
-msgstr ""
+msgstr "Koyu"
 
 msgid "Darkgray"
 msgstr "Koyu gri"
@@ -1575,10 +1575,10 @@ msgid "Debug file does not exist - nothing to delete"
 msgstr "Hata ayıklama dosyası yok - silinecek bir şey yok"
 
 msgid "Debug file does not exist yet, waiting for it"
-msgstr ""
+msgstr "Hata ayıklama dosyası henüz yok, bekleniyor"
 
 msgid "Debug file has been deleted"
-msgstr ""
+msgstr "Hata ayıklama dosyası silindi"
 
 msgid "Debug log"
 msgstr "Hata ayıklama günlüğü"
@@ -1590,7 +1590,7 @@ msgid "Debug option is disabled - nothing to display"
 msgstr "Hata ayıklama seçeneği devre dışı - gösterilecek bir şey yok"
 
 msgid "Debug option set to console - nothing to display"
-msgstr ""
+msgstr "Hata ayıklama seçeneği konsola ayarlı - gösterilecek bir şey yok"
 
 msgid "Debug snapshot"
 msgstr "Hata ayıklama anlık görüntüsü"
@@ -1686,7 +1686,7 @@ msgid "Delete host order and groups now"
 msgstr "Host sırasını ve gruplarını şimdi sil"
 
 msgid "Delete log file"
-msgstr ""
+msgstr "Günlük dosyasını sil"
 
 msgid "Delete movie metadata cache after (days, 0 = never)"
 msgstr "Film meta veri önbelleğini şu süreden sonra sil (gün, 0 = asla)"
@@ -1716,11 +1716,11 @@ msgid "Delete the cache when the torrent is closed"
 msgstr "Torrent kapatıldığında önbelleği sil"
 
 msgid "Delete the debug log file?"
-msgstr ""
+msgstr "Hata ayıklama günlük dosyası silinsin mi?"
 
 #, python-format
 msgid "Delete the file %s?"
-msgstr ""
+msgstr "%s dosyası silinsin mi?"
 
 #, python-format
 msgid "Delete the folder \"%s\"? Its hosts go back to the group."
@@ -1728,7 +1728,7 @@ msgstr "\"%s\" klasörü silinsin mi? İçindeki host'lar gruba geri döner."
 
 #, python-format
 msgid "Delete the folder \"%s\"? Its videos and subfolders move up one level."
-msgstr ""
+msgstr "\"%s\" klasörü silinsin mi? İçindeki videolar ve alt klasörler bir üst düzeye taşınır."
 
 #, python-format
 msgid "Delete the folder \"%s\"? Its videos go back to the Watchlist."
@@ -1741,7 +1741,7 @@ msgid "Denmark"
 msgstr "Danimarka"
 
 msgid "Description"
-msgstr ""
+msgstr "Açıklama"
 
 msgid "Description:"
 msgstr "Açıklama:"
@@ -1894,7 +1894,7 @@ msgstr ""
 "Durum[%s]"
 
 msgid "Download log file"
-msgstr ""
+msgstr "Günlük dosyasını indir"
 
 msgid "Download manager"
 msgstr "İndirme yöneticisi"
@@ -1916,7 +1916,7 @@ msgid "Download speed limit"
 msgstr "İndirme hızı sınırı"
 
 msgid "Download subtitles failed."
-msgstr ""
+msgstr "Altyazılar indirilemedi."
 
 msgid "Download suggested"
 msgstr "Önerilenleri indir"
@@ -2002,7 +2002,7 @@ msgid "Dramas (Asian)"
 msgstr "Diziler (Asya)"
 
 msgid "Dual mono"
-msgstr ""
+msgstr "Çift mono"
 
 msgid "Dubbed"
 msgstr "Dublajlı"
@@ -2054,7 +2054,7 @@ msgid "E2iPlayer enable/disabled groups"
 msgstr "E2iPlayer etkin/devre dışı gruplar"
 
 msgid "E2iPlayer is already playing on the TV, please stop that first."
-msgstr ""
+msgstr "E2iPlayer zaten TV'de oynatıyor, lütfen önce onu durdurun."
 
 msgid "E2iPlayer is only a specialized web browser. It does not host any materials."
 msgstr "E2iPlayer yalnızca özelleştirilmiş bir web tarayıcısıdır. Hiçbir materyal barındırmaz."
@@ -2063,7 +2063,7 @@ msgid "E2iPlayer virtual keyboard"
 msgstr "E2iPlayer sanal klavye"
 
 msgid "ENDS"
-msgstr ""
+msgstr "BİTİŞ"
 
 msgid ""
 "ERROR: pipeline could not be constructed: no element \"playbin2\" \n"
@@ -2130,7 +2130,7 @@ msgid "Enable reordering mode"
 msgstr "Yeniden sıralama modunu etkinleştir"
 
 msgid "Enabled"
-msgstr ""
+msgstr "Etkin"
 
 msgid "Enabled hosts"
 msgstr "Etkin host'lar"
@@ -2142,10 +2142,10 @@ msgid "Encrypted stream list - not supported"
 msgstr "Şifreli yayın listesi - desteklenmiyor"
 
 msgid "End time"
-msgstr ""
+msgstr "Bitiş saati"
 
 msgid "Endless"
-msgstr ""
+msgstr "Sonsuz"
 
 msgid "English"
 msgstr "İngilizce"
@@ -2297,7 +2297,7 @@ msgid "Error writing file \"%s\".\n"
 msgstr "\"%s\" dosyası yazılırken hata oluştu.\n"
 
 msgid "Estonian"
-msgstr ""
+msgstr "Estonca"
 
 msgid "Ethical & Legal"
 msgstr "Etik ve Hukuk"
@@ -2334,7 +2334,7 @@ msgid "External movie player config"
 msgstr "Harici film oynatıcı yapılandırması"
 
 msgid "Extra large"
-msgstr ""
+msgstr "Ekstra büyük"
 
 msgid "Extracted subtitle file is empty or missing."
 msgstr "Çıkarılan altyazı dosyası boş veya eksik."
@@ -2448,7 +2448,7 @@ msgid "Female"
 msgstr "Kadınlar"
 
 msgid "File"
-msgstr ""
+msgstr "Dosya"
 
 #, python-format
 msgid "File \"%s\" already exists"
@@ -2503,7 +2503,7 @@ msgid "File might be corrupted (size: %d bytes)."
 msgstr "Dosya bozuk olabilir (boyut: %d bayt)."
 
 msgid "File name (optional)"
-msgstr ""
+msgstr "Dosya adı (isteğe bağlı)"
 
 msgid "File name cannot be empty!"
 msgstr "Dosya adı boş olamaz!"
@@ -2518,7 +2518,7 @@ msgid "Fill cache before playback"
 msgstr "Oynatmadan önce önbelleği doldur"
 
 msgid "Fill the field (crop)"
-msgstr ""
+msgstr "Alanı doldur (kırp)"
 
 msgid "Filler"
 msgstr "Dolgu bölüm"
@@ -2548,7 +2548,7 @@ msgid "Finished matches with a full replay, highlights or match cuts, newest fir
 msgstr "Tam tekrarı, özetleri veya maç kesitleri olan bitmiş maçlar, en yeniler önce (genellikle maçtan birkaç gün sonra)."
 
 msgid "Finnish"
-msgstr ""
+msgstr "Fince"
 
 msgid "First Page"
 msgstr "İlk sayfa"
@@ -2589,10 +2589,10 @@ msgid "Folder on HDD / USB"
 msgstr "HDD / USB üzerinde klasör"
 
 msgid "Folders"
-msgstr ""
+msgstr "Klasörler"
 
 msgid "Follow"
-msgstr ""
+msgstr "Takip et"
 
 msgid "Followers"
 msgstr "Takipçiler"
@@ -2631,7 +2631,7 @@ msgid "Force legacy grid"
 msgstr "Eski simge ızgarasını zorla"
 
 msgid "Forced"
-msgstr ""
+msgstr "Zorunlu"
 
 msgid "Foreign movies"
 msgstr "Yabancı filmler"
@@ -2653,10 +2653,10 @@ msgstr "Fotka.pl yayını :"
 
 #, python-format
 msgid "Found by E2iPlayer: %s"
-msgstr ""
+msgstr "E2iPlayer'ın tespiti: %s"
 
 msgid "Frame rate"
-msgstr ""
+msgstr "Kare hızı"
 
 msgid "Free"
 msgstr "Ücretsiz"
@@ -2671,10 +2671,10 @@ msgid "From E2 settings"
 msgstr "E2 ayarlarından"
 
 msgid "From the host, else online"
-msgstr ""
+msgstr "Host'tan, yoksa çevrimiçi"
 
 msgid "Full screen"
-msgstr ""
+msgstr "Tam ekran"
 
 msgid "Full test"
 msgstr "Tam test"
@@ -2701,7 +2701,7 @@ msgid "GREEN"
 msgstr "YEŞİL"
 
 msgid "Galician"
-msgstr ""
+msgstr "Galiçyaca"
 
 #, python-format
 msgid "Game: %s"
@@ -2736,7 +2736,7 @@ msgid "Genres:"
 msgstr "Türler:"
 
 msgid "Georgian"
-msgstr ""
+msgstr "Gürcüce"
 
 msgid "German"
 msgstr "Almanca"
@@ -2760,7 +2760,7 @@ msgid "GitHub API error"
 msgstr "GitHub API hatası"
 
 msgid "GitHub did not answer - please try again later."
-msgstr ""
+msgstr "GitHub yanıt vermedi - lütfen daha sonra tekrar deneyin."
 
 msgid "Global"
 msgstr "Genel"
@@ -2778,7 +2778,7 @@ msgid "Google account"
 msgstr "Google hesabı"
 
 msgid "Gradient: green, yellow, red"
-msgstr ""
+msgstr "Renk geçişi: yeşil, sarı, kırmızı"
 
 msgid "Graphic services selector"
 msgstr "Grafik hizmet seçici"
@@ -2787,10 +2787,10 @@ msgid "Greek"
 msgstr "Yunanca"
 
 msgid "Green"
-msgstr ""
+msgstr "Yeşil"
 
 msgid "Grey"
-msgstr ""
+msgstr "Gri"
 
 #, python-format
 msgid "Group \"%s\" already exists."
@@ -2804,7 +2804,7 @@ msgid "Group links into categories:"
 msgstr "Bağlantıları kategorilere grupla:"
 
 msgid "Group search"
-msgstr ""
+msgstr "Grup araması"
 
 #, python-format
 msgid "Group with id[%s] not found."
@@ -2813,14 +2813,11 @@ msgstr "id[%s] olan grup bulunamadı."
 msgid "Groups"
 msgstr "Gruplar"
 
-msgid "HIDDEN CAM SHOW IN PROGRESS. TRY AGAIN LATER!"
-msgstr "GİZLİ KAMERA ŞOVU DEVAM EDİYOR. DAHA SONRA TEKRAR DENEYİN!"
-
 msgid "HLS with subtitles"
 msgstr "Altyazılı HLS"
 
 msgid "HLS/DASH quality chosen by the player"
-msgstr ""
+msgstr "Oynatıcının seçtiği HLS/DASH kalitesi"
 
 msgid "HLS/m3u8"
 msgstr "HLS/m3u8"
@@ -2848,7 +2845,7 @@ msgid "Hearing impaired"
 msgstr "İşitme engelliler için"
 
 msgid "Hebrew"
-msgstr ""
+msgstr "İbranice"
 
 msgid "Help"
 msgstr "Yardım"
@@ -2858,23 +2855,25 @@ msgid "Hide \"%s\" group"
 msgstr "\"%s\" grubunu gizle"
 
 msgid "Hide categories containing (comma separated):"
-msgstr ""
+msgstr "Şunları içeren kategorileri gizle (virgülle ayırın):"
 
 #, python-format
 msgid "Hide site \"%s\""
-msgstr ""
+msgstr "\"%s\" sitesini gizle"
 
 #, python-format
 msgid ""
 "Hide site \"%s\"?\n"
 "It can be switched on again in the hostxxx settings."
 msgstr ""
+"\"%s\" sitesi gizlensin mi?\n"
+"hostxxx ayarlarından yeniden açılabilir."
 
 msgid "Hide the menu (live TV visible)"
 msgstr "Menüyü gizle (canlı TV görünür)"
 
 msgid "Hide the poster and description next to a video (Film.jpg, Film.txt)"
-msgstr ""
+msgstr "Videonun yanındaki poster ve açıklamayı gizle (Film.jpg, Film.txt)"
 
 msgid "Hide titles only available in Sweden"
 msgstr "Yalnızca İsveç'te mevcut olan başlıkları gizle"
@@ -2889,7 +2888,7 @@ msgid "Highlights"
 msgstr "Özetler"
 
 msgid "Hindi"
-msgstr ""
+msgstr "Hintçe"
 
 msgid "History"
 msgstr "Geçmiş"
@@ -2916,7 +2915,7 @@ msgid "Host"
 msgstr "Host"
 
 msgid "Host selection"
-msgstr ""
+msgstr "Host seçimi"
 
 msgid "Host titles in lists"
 msgstr "Listelerde host başlıkları"
@@ -2941,7 +2940,7 @@ msgid "Hosts"
 msgstr "Host'lar"
 
 msgid "Hosts list"
-msgstr ""
+msgstr "Host listesi"
 
 msgid "Hosts list type"
 msgstr "Host listesi türü"
@@ -2978,7 +2977,7 @@ msgid "INFO %d rows"
 msgstr "INFO %d satır"
 
 msgid "INFO key in the player"
-msgstr ""
+msgstr "Oynatıcıda INFO tuşu"
 
 msgid "INFO list text"
 msgstr "INFO liste metni"
@@ -2993,7 +2992,7 @@ msgid "IPTV Portals"
 msgstr "IPTV portalları"
 
 msgid "Icelandic"
-msgstr ""
+msgstr "İzlandaca"
 
 msgid "Icon type"
 msgstr "Simge türü"
@@ -3023,7 +3022,7 @@ msgid "Indian series (dubbed)"
 msgstr "Hint dizileri (dublajlı)"
 
 msgid "Indonesian"
-msgstr ""
+msgstr "Endonezce"
 
 msgid "Industry"
 msgstr "Endüstri"
@@ -3032,10 +3031,10 @@ msgid "Info"
 msgstr "Bilgi"
 
 msgid "Info bar and INFO window"
-msgstr ""
+msgstr "Bilgi çubuğu ve INFO penceresi"
 
 msgid "Info bar first, INFO window on the second press"
-msgstr ""
+msgstr "Önce bilgi çubuğu, ikinci basışta INFO penceresi"
 
 msgid "Info bar timeout"
 msgstr "Bilgi çubuğu zaman aşımı"
@@ -3047,10 +3046,10 @@ msgid "Information about audio tracks not available."
 msgstr "Ses parçaları hakkında bilgi mevcut değil."
 
 msgid "Initial list"
-msgstr ""
+msgstr "Başlangıç listesi"
 
 msgid "Initialize Download Manager"
-msgstr ""
+msgstr "İndirme yöneticisini başlat"
 
 msgid "Initialize web interface"
 msgstr "Web arayüzünü başlat"
@@ -3206,7 +3205,7 @@ msgid "Keep FFmpeg command files (.iptv.cmd)"
 msgstr "FFmpeg komut dosyalarını sakla (.iptv.cmd)"
 
 msgid "Keep global search results :"
-msgstr ""
+msgstr "Genel arama sonuçlarını sakla :"
 
 msgid "Keep temporary JS scripts"
 msgstr "Geçici JS betiklerini sakla"
@@ -3245,22 +3244,22 @@ msgid "Korean movies"
 msgstr "Kore filmleri"
 
 msgid "Kurdish"
-msgstr ""
+msgstr "Kürtçe"
 
 msgid "LCD font size"
-msgstr ""
+msgstr "LCD yazı boyutu"
 
 msgid "LEFT/RIGHT at start/end of text - alternative way to switch panels"
 msgstr "Metnin başında/sonunda SOL/SAĞ - panel değiştirmenin alternatif yolu"
 
 msgid "LENGTH"
-msgstr ""
+msgstr "SÜRE"
 
 msgid "Language"
 msgstr "Dil"
 
 msgid "Language of the details"
-msgstr ""
+msgstr "Ayrıntıların dili"
 
 msgid "Language of the details (TMDb, IMDb)"
 msgstr "Ayrıntıların dili (TMDb, IMDb)"
@@ -3269,43 +3268,43 @@ msgid "Language:"
 msgstr "Dil:"
 
 msgid "Large"
-msgstr ""
+msgstr "Büyük"
 
 msgid "Large (info on the right)"
-msgstr ""
+msgstr "Büyük (bilgi sağda)"
 
 msgid "Large (title below)"
-msgstr ""
+msgstr "Büyük (başlık altta)"
 
 msgid "Large cover, info on the right: alignment"
-msgstr ""
+msgstr "Büyük kapak, bilgi sağda: hizalama"
 
 msgid "Large cover, info on the right: labels"
-msgstr ""
+msgstr "Büyük kapak, bilgi sağda: etiketler"
 
 msgid "Large cover, info on the right: lines"
-msgstr ""
+msgstr "Büyük kapak, bilgi sağda: ayırıcı çizgiler"
 
 msgid "Large cover, info on the right: row 1"
-msgstr ""
+msgstr "Büyük kapak, bilgi sağda: 1. satır"
 
 msgid "Large cover, info on the right: row 2"
-msgstr ""
+msgstr "Büyük kapak, bilgi sağda: 2. satır"
 
 msgid "Large cover, info on the right: row 3"
-msgstr ""
+msgstr "Büyük kapak, bilgi sağda: 3. satır"
 
 msgid "Large cover, info on the right: row 4"
-msgstr ""
+msgstr "Büyük kapak, bilgi sağda: 4. satır"
 
 msgid "Large cover, info on the right: title"
-msgstr ""
+msgstr "Büyük kapak, bilgi sağda: başlık"
 
 msgid "Large cover: size of the times below the bar"
-msgstr ""
+msgstr "Büyük kapak: çubuğun altındaki sürelerin boyutu"
 
 msgid "Large cover: size of the title line"
-msgstr ""
+msgstr "Büyük kapak: başlık satırının boyutu"
 
 msgid "Last"
 msgstr "Son"
@@ -3353,7 +3352,7 @@ msgid "Last result"
 msgstr "Son sonuç"
 
 msgid "Last used host"
-msgstr ""
+msgstr "Son kullanılan host"
 
 msgid "Last week"
 msgstr "Geçen hafta"
@@ -3427,7 +3426,7 @@ msgid "Latino"
 msgstr "Latino"
 
 msgid "Latvian"
-msgstr ""
+msgstr "Letonca"
 
 #, python-brace-format
 msgid "Launcher URI ({url} or {address} = address of the box)"
@@ -3452,7 +3451,7 @@ msgid "Left"
 msgstr "Sol"
 
 msgid "Length"
-msgstr ""
+msgstr "Süre"
 
 msgid "Library"
 msgstr "Kitaplık"
@@ -3477,19 +3476,19 @@ msgstr "Satır Aralığı"
 
 #, python-format
 msgid "Lines that could not be read: %d (first: line %d of %s)"
-msgstr ""
+msgstr "Okunamayan satır sayısı: %d (ilki: satır %d, dosya %s)"
 
 msgid "Link"
 msgstr "Bağlantı"
 
 msgid "Link (http:// or https://)"
-msgstr ""
+msgstr "Bağlantı (http:// veya https://)"
 
 msgid "Link copied"
-msgstr ""
+msgstr "Bağlantı kopyalandı"
 
 msgid "Link is not supported by the gstplayer. Please use the exteplayer3 if available."
-msgstr ""
+msgstr "Bağlantı gstplayer tarafından desteklenmiyor. Varsa lütfen exteplayer3 kullanın."
 
 msgid "Link protected with Google ReCaptcha v2"
 msgstr "Bağlantı Google ReCaptcha v2 ile korunuyor"
@@ -3498,7 +3497,7 @@ msgid "Link protected with google recaptcha v2."
 msgstr "Bağlantı google recaptcha v2 ile korunuyor."
 
 msgid "Links for"
-msgstr ""
+msgstr "Bağlantılar"
 
 msgid "Links from all files without categories"
 msgstr "Kategorisiz tüm dosyalardaki bağlantılar"
@@ -3514,7 +3513,7 @@ msgid "List by day"
 msgstr "Güne göre listele"
 
 msgid "List font size"
-msgstr ""
+msgstr "Liste yazı boyutu"
 
 msgid "List view"
 msgstr "Liste görünümü"
@@ -3524,10 +3523,10 @@ msgid "Listeners: %s"
 msgstr "Dinleyiciler: %s"
 
 msgid "Lists"
-msgstr ""
+msgstr "Listeler"
 
 msgid "Lithuanian"
-msgstr ""
+msgstr "Litvanca"
 
 msgid "Live"
 msgstr "Canlı"
@@ -3573,7 +3572,7 @@ msgid "Loading %s failed due to following error:"
 msgstr "%s şu hata nedeniyle yüklenemedi:"
 
 msgid "Loading data, please wait"
-msgstr ""
+msgstr "Veriler yükleniyor, lütfen bekleyin"
 
 msgid "Loading failed."
 msgstr "Yükleme başarısız."
@@ -3635,13 +3634,13 @@ msgid "Long list"
 msgstr "Uzun liste"
 
 msgid "Long titles on the LCD"
-msgstr ""
+msgstr "LCD'de uzun başlıklar"
 
 msgid "Longest"
 msgstr "En uzun"
 
 msgid "Looking for trailers..."
-msgstr ""
+msgstr "Fragmanlar aranıyor..."
 
 msgid "Loved tracks"
 msgstr "Sevilen parçalar"
@@ -3650,7 +3649,7 @@ msgid "Low"
 msgstr "Düşük"
 
 msgid "Lowest"
-msgstr ""
+msgstr "En düşük"
 
 msgid "MENU"
 msgstr "MENÜ"
@@ -3684,10 +3683,10 @@ msgid "MP3Quran live radio"
 msgstr "MP3Quran canlı radyo"
 
 msgid "Macedonian"
-msgstr ""
+msgstr "Makedonca"
 
 msgid "Magenta"
-msgstr ""
+msgstr "Macenta"
 
 msgid "Main"
 msgstr "Ana sayfa"
@@ -3696,7 +3695,7 @@ msgid "Main menu"
 msgstr "Ana menü"
 
 msgid "Malay"
-msgstr ""
+msgstr "Malayca"
 
 msgid "Male"
 msgstr "Erkekler"
@@ -3741,7 +3740,7 @@ msgid "MediaFusion manifest URL (your own):"
 msgstr "MediaFusion manifest URL'si (kendinize ait):"
 
 msgid "Medium (beside the title)"
-msgstr ""
+msgstr "Orta (başlığın yanında)"
 
 msgid "Medtryx Marketing"
 msgstr "Medtryx Marketing"
@@ -3762,7 +3761,7 @@ msgid "Mini series"
 msgstr "Mini diziler"
 
 msgid "Minutes"
-msgstr ""
+msgstr "Dakika"
 
 msgid "Missed the show?"
 msgstr "Programı kaçırdınız mı?"
@@ -3775,6 +3774,8 @@ msgid ""
 "Missing parts of the package e2iplayer-deps: %s.\n"
 "Some streams, downloads or the folder browser will not work - please install e2iplayer-deps from the feed (details: INFO - System)."
 msgstr ""
+"e2iplayer-deps paketinin eksik parçaları: %s.\n"
+"Bazı akışlar, indirmeler veya klasör tarayıcısı çalışmayacak - lütfen e2iplayer-deps paketini feed'den kurun (ayrıntılar: INFO - Sistem)."
 
 msgid "Mix"
 msgstr "Karışık"
@@ -3953,7 +3954,7 @@ msgid "MyE2i script finished."
 msgstr "MyE2i betiği tamamlandı."
 
 msgid "MyE2i sent the result of an older job - reload the start page in the browser and press the button again."
-msgstr ""
+msgstr "MyE2i eski bir görevin sonucunu gönderdi - tarayıcıda başlangıç sayfasını yeniden yükleyin ve düğmeye tekrar basın."
 
 msgid "MyE2i: close the start page when done"
 msgstr "MyE2i: bitince başlangıç sayfasını kapat"
@@ -3967,13 +3968,6 @@ msgstr "MyE2i: sayfayı tarayıcıda aç"
 msgid "Mystery"
 msgstr "Gizem"
 
-msgid ""
-"NO VIDEOS FOUND FOR NOW! \n"
-"CHECK BELOW ADVANCE SEARCH RESULTS!"
-msgstr ""
-"ŞU AN İÇİN VİDEO BULUNAMADI! \n"
-"AŞAĞIDAKİ GELİŞMİŞ ARAMA SONUÇLARINA BAKIN!"
-
 msgid "Name cannot be empty."
 msgstr "Ad boş olamaz."
 
@@ -3985,7 +3979,7 @@ msgstr ""
 "Lütfen özel karakterleri kaldırın."
 
 msgid "Name of the new group"
-msgstr ""
+msgstr "Yeni grubun adı"
 
 msgid "Name:"
 msgstr "Ad:"
@@ -4055,10 +4049,10 @@ msgid "Newest videos of a YouTube channel in a group"
 msgstr "Bir gruptaki YouTube kanalının en yeni videoları"
 
 msgid "Newest videos: hide Shorts"
-msgstr ""
+msgstr "En yeni videolar: Shorts'u gizle"
 
 msgid "Newest videos: show Shorts"
-msgstr ""
+msgstr "En yeni videolar: Shorts'u göster"
 
 msgid "News"
 msgstr "Haberler"
@@ -4079,7 +4073,7 @@ msgid "No"
 msgstr "Hayır"
 
 msgid "No RSS / Atom feed at this address."
-msgstr ""
+msgstr "Bu adreste RSS / Atom akışı yok."
 
 msgid "No YouTube video found for this track."
 msgstr "Bu parça için YouTube videosu bulunamadı."
@@ -4088,14 +4082,14 @@ msgid "No channels with an archive on this portal."
 msgstr "Bu portalda arşivi olan kanal yok."
 
 msgid "No check visible after 15 seconds? An ad blocker or privacy filter in this browser probably blocks Cloudflare (challenges.cloudflare.com) - switch it off for this site and reload the page."
-msgstr ""
+msgstr "15 saniye sonra hâlâ bir kontrol görünmüyor mu? Bu tarayıcıdaki bir reklam engelleyici veya gizlilik filtresi muhtemelen Cloudflare'i (challenges.cloudflare.com) engelliyor - bu site için kapatın ve sayfayı yeniden yükleyin."
 
 msgid "No description available."
 msgstr "Açıklama mevcut değil."
 
 #, python-format
 msgid "No effect while \"%s\" is on"
-msgstr ""
+msgstr "\"%s\" açıkken etkisizdir"
 
 msgid "No episodes available yet."
 msgstr "Henüz bölüm mevcut değil."
@@ -4104,10 +4098,10 @@ msgid "No episodes found."
 msgstr "Bölüm bulunamadı."
 
 msgid "No favorite site with a search"
-msgstr ""
+msgstr "Arama özelliği olan favori site yok"
 
 msgid "No frame"
-msgstr ""
+msgstr "Çerçeve yok"
 
 msgid "No free player available for this title."
 msgstr "Bu başlık için ücretsiz oynatıcı mevcut değil."
@@ -4119,7 +4113,7 @@ msgid "No host is open."
 msgstr "Açık host yok."
 
 msgid "No hosts are enabled."
-msgstr ""
+msgstr "Etkin host yok."
 
 msgid ""
 "No item to display. \n"
@@ -4135,7 +4129,7 @@ msgid "No matching entries found."
 msgstr "Eşleşen giriş bulunamadı."
 
 msgid "No materials waiting in the downloader queue"
-msgstr ""
+msgstr "İndirme kuyruğunda bekleyen öğe yok"
 
 msgid "No player found for this title."
 msgstr "Bu başlık için oynatıcı bulunamadı."
@@ -4157,7 +4151,7 @@ msgid "No results found for: %s"
 msgstr "Şunun için sonuç bulunamadı: %s"
 
 msgid "No results."
-msgstr ""
+msgstr "Sonuç yok."
 
 msgid "No self-test result yet."
 msgstr "Henüz kendi kendine test sonucu yok."
@@ -4192,7 +4186,7 @@ msgstr "Aranacak başlık yok."
 
 #, python-format
 msgid "No trailer found for \"%s\"."
-msgstr ""
+msgstr "\"%s\" için fragman bulunamadı."
 
 msgid "No valid entitlement found for asset."
 msgstr "İçerik için geçerli bir erişim hakkı bulunamadı."
@@ -4204,16 +4198,16 @@ msgid "None"
 msgstr "Yok"
 
 msgid "Nordic"
-msgstr ""
+msgstr "İskandinav"
 
 msgid "Normal"
-msgstr ""
+msgstr "Normal"
 
 msgid "Normalize item / file names (Show - SxxExx - Title)"
 msgstr "Öğe / dosya adlarını normalleştir (Dizi - SxxExx - Başlık)"
 
 msgid "Norwegian"
-msgstr ""
+msgstr "Norveççe"
 
 msgid "Not available in your country (geo-blocking)."
 msgstr "Ülkenizde mevcut değil (coğrafi engelleme)."
@@ -4238,13 +4232,13 @@ msgid "Nothing found on subdl.com."
 msgstr "subdl.com üzerinde hiçbir şey bulunamadı."
 
 msgid "Nothing found."
-msgstr ""
+msgstr "Hiçbir şey bulunamadı."
 
 msgid "Nothing found. This site only finds Russian (Cyrillic) search terms."
 msgstr "Hiçbir şey bulunamadı. Bu site yalnızca Rusça (Kiril) arama terimlerini bulur."
 
 msgid "Nothing has been downloaded yet."
-msgstr ""
+msgstr "Henüz hiçbir şey indirilmedi."
 
 msgid "Nothing open"
 msgstr "Açık bir şey yok"
@@ -4306,7 +4300,7 @@ msgid "Older days"
 msgstr "Daha eski günler"
 
 msgid "Older log files"
-msgstr ""
+msgstr "Eski günlük dosyaları"
 
 msgid "Older replays"
 msgstr "Daha eski tekrarlar"
@@ -4318,62 +4312,62 @@ msgid "One link mode"
 msgstr "Tek bağlantı modu"
 
 msgid "One site after the other; you answer the browser checks with the MyE2i extension. The other runs open no MyE2i window."
-msgstr ""
+msgstr "Siteler sırayla kontrol edilir; tarayıcı kontrollerini MyE2i eklentisiyle siz yanıtlarsınız. Diğer çalıştırmalar MyE2i penceresi açmaz."
 
 #, python-format
 msgid "Only available in %s"
 msgstr "Yalnızca %s içinde mevcut"
 
 msgid "Only errors and warnings"
-msgstr ""
+msgstr "Yalnızca hatalar ve uyarılar"
 
 msgid "Only exact matches"
-msgstr ""
+msgstr "Yalnızca tam eşleşmeler"
 
 msgid "Only files in the downloads folder can be deleted."
 msgstr "Yalnızca indirme klasöründeki dosyalar silinebilir."
 
 msgid "Only forced subtitles"
-msgstr ""
+msgstr "Yalnızca zorunlu altyazılar"
 
 msgid "Only from the host"
-msgstr ""
+msgstr "Yalnızca host'tan"
 
 msgid "Only links can be moved to a group."
 msgstr "Bir gruba yalnızca bağlantılar taşınabilir."
 
 #, python-format
 msgid "Only loaded up to %s"
-msgstr ""
+msgstr "Yalnızca şuraya kadar yüklendi: %s"
 
 msgid "Only online"
-msgstr ""
+msgstr "Yalnızca çevrimiçi"
 
 #, python-format
 msgid "Only the %d oldest new commits are shown"
 msgstr "Yalnızca en eski %d yeni commit gösteriliyor"
 
 msgid "Only the default audio of HLS streams"
-msgstr ""
+msgstr "HLS akışlarının yalnızca varsayılan sesi"
 
 msgid "Only the sites that failed in the last run, same checks."
 msgstr "Yalnızca son çalıştırmada başarısız olan siteler, aynı kontroller."
 
 msgid "Only the sites that need MyE2i"
-msgstr ""
+msgstr "Yalnızca MyE2i gerektiren siteler"
 
 #, python-format
 msgid "Only unsupported hosters available: %s"
 msgstr "Yalnızca desteklenmeyen hoster'lar mevcut: %s"
 
 msgid "Open a host from the host list."
-msgstr ""
+msgstr "Host listesinden bir host açın."
 
 msgid "Open at plugin start"
-msgstr ""
+msgstr "Eklenti başlarken aç"
 
 msgid "Open in host"
-msgstr ""
+msgstr "Host'ta aç"
 
 msgid "Open issues"
 msgstr "Açık sorunlar"
@@ -4382,7 +4376,7 @@ msgid "Open pull requests"
 msgstr "Açık pull request'ler"
 
 msgid "Open the page and click the video player there"
-msgstr ""
+msgstr "Sayfayı açın ve oradaki video oynatıcıya tıklayın"
 
 msgid "Open the page and get the link"
 msgstr "Sayfayı aç ve bağlantıyı al"
@@ -4424,7 +4418,7 @@ msgid "Options (select language, clear search history, settings)"
 msgstr "Seçenekler (dil seçimi, arama geçmişini temizle, ayarlar)"
 
 msgid "Orange"
-msgstr ""
+msgstr "Turuncu"
 
 msgid "Order of user links:"
 msgstr "Kullanıcı bağlantılarının sırası:"
@@ -4433,7 +4427,7 @@ msgid "Order stays fixed - useful for T9 browsing."
 msgstr "Sıra sabit kalır - T9 ile gezinme için kullanışlı."
 
 msgid "Original"
-msgstr ""
+msgstr "Orijinal"
 
 msgid "Original Title:"
 msgstr "Orijinal başlık:"
@@ -4485,10 +4479,10 @@ msgid "PLAY"
 msgstr "OYNAT"
 
 msgid "PLAYED"
-msgstr ""
+msgstr "GEÇEN"
 
 msgid "POSTPROCESSING"
-msgstr ""
+msgstr "SON İŞLEME"
 
 msgid "PREVIOUS/NEXT"
 msgstr "ÖNCEKİ/SONRAKİ"
@@ -4501,7 +4495,7 @@ msgid "PRIVATE - wait a few seconds"
 msgstr "ÖZEL - birkaç saniye bekleyin"
 
 msgid "Page by page"
-msgstr ""
+msgstr "Sayfa sayfa"
 
 msgid "Page not found - please check the address."
 msgstr "Sayfa bulunamadı - lütfen adresi kontrol edin."
@@ -4547,7 +4541,7 @@ msgid "Patriotism"
 msgstr "Vatanseverlik"
 
 msgid "Pause"
-msgstr ""
+msgstr "Duraklat"
 
 msgid "Pause between the batch lookups of one host [s]"
 msgstr "Bir host'un toplu sorguları arasındaki bekleme [sn]"
@@ -4563,10 +4557,10 @@ msgid "People"
 msgstr "Kişiler"
 
 msgid "Percent"
-msgstr ""
+msgstr "Yüzde"
 
 msgid "Persian"
-msgstr ""
+msgstr "Farsça"
 
 msgid "Persons"
 msgstr "Kişiler"
@@ -4578,7 +4572,7 @@ msgid "Physical Exam"
 msgstr "Fizik muayene"
 
 msgid "Picture of the title, blurred"
-msgstr ""
+msgstr "Başlığın resmi, bulanık"
 
 msgid "Pin has been changed."
 msgstr "PIN değiştirildi."
@@ -4596,7 +4590,7 @@ msgid "Pin protection for this host"
 msgstr "Bu host için PIN koruması"
 
 msgid "Pixel format"
-msgstr ""
+msgstr "Piksel biçimi"
 
 msgid "Play all from here"
 msgstr "Buradan itibaren tümünü oynat"
@@ -4606,10 +4600,10 @@ msgid "Play marked items (%d)"
 msgstr "İşaretli öğeleri oynat (%d)"
 
 msgid "Play on TV"
-msgstr ""
+msgstr "TV'de oynat"
 
 msgid "Play the first trailer at once"
-msgstr ""
+msgstr "İlk fragmanı hemen oynat"
 
 msgid "Play torrents with TorrServer"
 msgstr "Torrentleri TorrServer ile oynat"
@@ -4622,10 +4616,10 @@ msgid "Playback UHD :"
 msgstr "UHD oynatma :"
 
 msgid "Played"
-msgstr ""
+msgstr "Geçen süre"
 
 msgid "Player & INFO pages"
-msgstr ""
+msgstr "Oynatıcı ve INFO sayfaları"
 
 msgid "Player Skin"
 msgstr "Oynatıcı görünümü"
@@ -4793,19 +4787,19 @@ msgid "Portuguese"
 msgstr "Portekizce"
 
 msgid "Poster during audio playback"
-msgstr ""
+msgstr "Ses çalarken poster"
 
 msgid "Poster grid for lists with pictures"
-msgstr ""
+msgstr "Resimli listeler için poster ızgarası"
 
 msgid "Poster grid off"
-msgstr ""
+msgstr "Poster ızgarası kapalı"
 
 msgid "Poster grid on"
-msgstr ""
+msgstr "Poster ızgarası açık"
 
 msgid "Poster while the video starts"
-msgstr ""
+msgstr "Video başlarken poster"
 
 msgid "Powerpoint Presentation"
 msgstr "Powerpoint sunumu"
@@ -4859,7 +4853,7 @@ msgid "Professionals"
 msgstr "Profesyoneller"
 
 msgid "Profile"
-msgstr ""
+msgstr "Profil"
 
 msgid "Program"
 msgstr "Program"
@@ -4883,16 +4877,16 @@ msgid "Programmes of the last days of the channels with an archive"
 msgstr "Arşivi olan kanalların son günlerdeki programları"
 
 msgid "Progress bar color on the LCD"
-msgstr ""
+msgstr "LCD'deki ilerleme çubuğunun rengi"
 
 msgid "Progress bar frame on the LCD"
-msgstr ""
+msgstr "LCD'deki ilerleme çubuğunun çerçevesi"
 
 msgid "Promote item"
 msgstr "Öğeyi yukarı taşı"
 
 msgid "Protected by PIN"
-msgstr ""
+msgstr "PIN ile korumalı"
 
 msgid "Protocol errors."
 msgstr "Protokol hataları."
@@ -4928,7 +4922,7 @@ msgid "RED"
 msgstr "KIRMIZI"
 
 msgid "REMAINING"
-msgstr ""
+msgstr "KALAN"
 
 msgid "REWIND"
 msgstr "GERİ SAR"
@@ -5002,13 +4996,13 @@ msgid "Reading..."
 msgstr "Okunuyor..."
 
 msgid "Rebuffer"
-msgstr ""
+msgstr "Arabelleği yeniden doldur"
 
 msgid "Recent"
 msgstr "Son"
 
 msgid "Recent searches"
-msgstr ""
+msgstr "Son aramalar"
 
 msgid "Recently added"
 msgstr "Son eklenenler"
@@ -5023,7 +5017,7 @@ msgid "Recon"
 msgstr "Keşif"
 
 msgid "Red"
-msgstr ""
+msgstr "Kırmızı"
 
 msgid "Referee"
 msgstr "Hakem"
@@ -5067,10 +5061,10 @@ msgid "Religion"
 msgstr "Din"
 
 msgid "Reload list"
-msgstr ""
+msgstr "Listeyi yenile"
 
 msgid "Remaining"
-msgstr ""
+msgstr "Kalan"
 
 msgid "Remaining:"
 msgstr "Kalan:"
@@ -5161,7 +5155,7 @@ msgstr "Rapor dosyası"
 
 #, python-format
 msgid "Reported by the host: %s"
-msgstr ""
+msgstr "Host'un bildirdiği: %s"
 
 #, python-format
 msgid "Reset the settings of \"%s\" to their default values?"
@@ -5183,10 +5177,10 @@ msgid "Reset web interface"
 msgstr "Web arayüzünü sıfırla"
 
 msgid "Resolution"
-msgstr ""
+msgstr "Çözünürlük"
 
 msgid "Resolution limit for H.264"
-msgstr ""
+msgstr "H.264 için çözünürlük sınırı"
 
 #, python-format
 msgid ""
@@ -5197,19 +5191,19 @@ msgstr ""
 "\n"
 
 msgid "Restart"
-msgstr ""
+msgstr "Yeniden başlat"
 
 msgid "Restart GUI"
 msgstr "Arayüzü yeniden başlat"
 
 msgid "Restart the enigma2 GUI now? Running recordings, playbacks and downloads are stopped."
-msgstr ""
+msgstr "Enigma2 GUI şimdi yeniden başlatılsın mı? Süren kayıtlar, oynatmalar ve indirmeler durdurulur."
 
 msgid "Resume"
-msgstr ""
+msgstr "Devam et"
 
 msgid "Return to hosts list"
-msgstr ""
+msgstr "Host listesine dön"
 
 msgid "Reused entries move back to the top again."
 msgstr "Yeniden kullanılan girişler tekrar en üste taşınır."
@@ -5227,13 +5221,13 @@ msgid "Romance"
 msgstr "Romantik"
 
 msgid "Romanian"
-msgstr ""
+msgstr "Rumence"
 
 msgid "Round"
 msgstr "Tur"
 
 msgid "Rows per page of long seasons and lists"
-msgstr ""
+msgstr "Uzun sezon ve listelerde sayfa başına satır"
 
 msgid "Runtime"
 msgstr "Süre"
@@ -5263,10 +5257,10 @@ msgid "Safe search (restricted mode):"
 msgstr "Güvenli arama (kısıtlı mod):"
 
 msgid "Same as the bar"
-msgstr ""
+msgstr "Çubukla aynı"
 
 msgid "Sample rate"
-msgstr ""
+msgstr "Örnekleme hızı"
 
 msgid "Save"
 msgstr "Kaydet"
@@ -5279,7 +5273,7 @@ msgid "Save subtitles (%s)"
 msgstr "Altyazıyı kaydet (%s)"
 
 msgid "Saved"
-msgstr ""
+msgstr "Kaydedildi"
 
 #, python-format
 msgid ""
@@ -5316,10 +5310,10 @@ msgid "Script finished."
 msgstr "Betik tamamlandı."
 
 msgid "Scroll"
-msgstr ""
+msgstr "Kaydır"
 
 msgid "Scrolling title runs (then it stands still)"
-msgstr ""
+msgstr "Kayan başlığın tekrar sayısı (sonra sabit kalır)"
 
 msgid "Search"
 msgstr "Ara"
@@ -5377,11 +5371,17 @@ msgstr "Arama metni en az 4 karakter olmalıdır."
 msgid "Search term :"
 msgstr "Arama terimi :"
 
+msgid "Search term ignored"
+msgstr "Arama terimi yok sayıldı"
+
 msgid "Search text"
 msgstr "Arama metni"
 
 msgid "Search type"
 msgstr "Arama türü"
+
+msgid "Search without results"
+msgstr "Sonuçsuz arama"
 
 msgid "Search: "
 msgstr "Arama: "
@@ -5392,14 +5392,14 @@ msgstr "Arama: %d / %d - şu an %s (şimdiye kadar %d bulundu)"
 
 #, python-format
 msgid "Searching in %s"
-msgstr ""
+msgstr "Aranıyor: %s"
 
 #, python-format
 msgid "Searching subtitles for \"%s\""
 msgstr "\"%s\" için altyazı aranıyor"
 
 msgid "Searching, please wait"
-msgstr ""
+msgstr "Aranıyor, lütfen bekleyin"
 
 msgid "Season"
 msgstr "Sezon"
@@ -5479,7 +5479,7 @@ msgid "Select link"
 msgstr "Bağlantı seç"
 
 msgid "Select link automatically"
-msgstr ""
+msgstr "Bağlantıyı otomatik seç"
 
 msgid "Select movie player"
 msgstr "Video oynatıcı seç"
@@ -5530,7 +5530,7 @@ msgid "Sending the result to the box failed."
 msgstr "Sonuç alıcıya gönderilemedi."
 
 msgid "Serbian"
-msgstr ""
+msgstr "Sırpça"
 
 msgid "Series"
 msgstr "Diziler"
@@ -5652,7 +5652,7 @@ msgid "Show & Comedy"
 msgstr "Şov ve komedi"
 
 msgid "Show E2iPlayer on the display"
-msgstr ""
+msgstr "E2iPlayer'ı ekranda (LCD) göster"
 
 msgid "Show E2iPlayer settings in system menu"
 msgstr "E2iPlayer ayarlarını sistem menüsünde göster"
@@ -5766,11 +5766,11 @@ msgid "Simplify the title and try again."
 msgstr "Başlığı sadeleştirip tekrar deneyin."
 
 msgid "Sinhala"
-msgstr ""
+msgstr "Seylanca"
 
 #, python-format
 msgid "Site \"%s\" could not be switched off."
-msgstr ""
+msgstr "\"%s\" sitesi kapatılamadı."
 
 msgid "Site self-test"
 msgstr "Site kendi kendine testi"
@@ -5783,7 +5783,7 @@ msgid "Site self-test: %d of %d - now %s (%d failed so far)"
 msgstr "Site kendi kendine testi: %d / %d - şu an %s (şimdiye kadar %d başarısız)"
 
 msgid "Size"
-msgstr ""
+msgstr "Boyut"
 
 msgid "Size:"
 msgstr "Boyut:"
@@ -5798,22 +5798,22 @@ msgid "Skip video shorter than [min]"
 msgstr "[dk] değerinden kısa videoları atla"
 
 msgid "Slovak"
-msgstr ""
+msgstr "Slovakça"
 
 msgid "Slovenian"
-msgstr ""
+msgstr "Slovence"
 
 msgid "Small"
-msgstr ""
+msgstr "Küçük"
 
 msgid "Small (16:9)"
-msgstr ""
+msgstr "Küçük (16:9)"
 
 msgid "Small, in the middle"
-msgstr ""
+msgstr "Küçük, ortada"
 
 msgid "Smaller text"
-msgstr ""
+msgstr "Daha küçük yazı"
 
 msgid "Snooker"
 msgstr "Snooker"
@@ -5837,7 +5837,7 @@ msgid "Some changes will be applied only after movie player restart."
 msgstr "Bazı değişiklikler ancak film oynatıcı yeniden başlatıldıktan sonra uygulanacaktır."
 
 msgid "Some settings will be applied only after E2iPlayer has been closed and opened again."
-msgstr ""
+msgstr "Bazı ayarlar ancak E2iPlayer kapatılıp yeniden açıldıktan sonra uygulanır."
 
 msgid "Some settings will be applied only after GUI restart."
 msgstr "Bazı ayarlar ancak arayüz yeniden başlatıldıktan sonra uygulanır."
@@ -5879,7 +5879,7 @@ msgid "Sorted most viewed channels now [live]"
 msgstr "Şu an en çok izlenen kanallar sıralı [canlı]"
 
 msgid "Source"
-msgstr ""
+msgstr "Kaynak"
 
 msgid "Source:"
 msgstr "Kaynak:"
@@ -5934,13 +5934,13 @@ msgid "Status: %s"
 msgstr "Durum: %s"
 
 msgid "Stereo"
-msgstr ""
+msgstr "Stereo"
 
 msgid "Stereo downmix mode for software decoder"
 msgstr "Yazılımsal kod çözücü için stereo downmix modu"
 
 msgid "Still running:"
-msgstr ""
+msgstr "Hâlâ çalışıyor:"
 
 msgid "Stop"
 msgstr "Durdur"
@@ -5964,7 +5964,7 @@ msgid "Story"
 msgstr "Hikâye"
 
 msgid "Stream"
-msgstr ""
+msgstr "Akış"
 
 #, python-format
 msgid "Stream formats: %s"
@@ -6134,10 +6134,7 @@ msgstr ""
 "https://tbngo.pl/ adresinde kayıt olun ve e-posta ile şifreyi host ayarlarına girin."
 
 msgid "TEXT"
-msgstr ""
-
-msgid "THE PAGE YOU ARE LOOKING FOR IS NOT FOUND."
-msgstr "ARADIĞINIZ SAYFA BULUNAMADI."
+msgstr "TEXT"
 
 msgid ""
 "THIS IS A PREMIUM VIDEO.\n"
@@ -6202,7 +6199,7 @@ msgid "TV channels"
 msgstr "TV kanalları"
 
 msgid "TV picture in the menus (MiniTV)"
-msgstr ""
+msgstr "Menülerde TV görüntüsü (MiniTV)"
 
 msgid "TV series"
 msgstr "TV dizileri"
@@ -6223,7 +6220,7 @@ msgid "Talk shows"
 msgstr "Talk şovlar"
 
 msgid "Tamil"
-msgstr ""
+msgstr "Tamilce"
 
 #, python-format
 msgid "Tariff: %s"
@@ -6257,7 +6254,7 @@ msgid "Text files ytlist and urllist are in:"
 msgstr "ytlist ve urllist metin dosyalarının konumu:"
 
 msgid "Text files ytlist, urllist and feedlist are in:"
-msgstr ""
+msgstr "ytlist, urllist ve feedlist metin dosyalarının konumu:"
 
 msgid "Thai"
 msgstr "Tayca"
@@ -6270,7 +6267,7 @@ msgid "The 100 tags with the most videos"
 msgstr "En çok videoya sahip 100 etiket"
 
 msgid "The GUI is restarting ..."
-msgstr ""
+msgstr "GUI yeniden başlatılıyor ..."
 
 msgid "The OpenSubtitles v3 server did not answer. Please try again later."
 msgstr "OpenSubtitles v3 sunucusu yanıt vermedi. Lütfen daha sonra tekrar deneyin."
@@ -6327,7 +6324,7 @@ msgid "The connection limit for your weeb.tv account has been reached."
 msgstr "weeb.tv hesabınızın bağlantı sınırına ulaşıldı."
 
 msgid "The connection to the server was interrupted."
-msgstr ""
+msgstr "Sunucu bağlantısı kesildi."
 
 msgid "The daily download limit is reached."
 msgstr "Günlük indirme sınırına ulaşıldı."
@@ -6369,13 +6366,13 @@ msgid "The element already exists in User Links."
 msgstr "Öğe Kullanıcı Bağlantıları'nda zaten mevcut."
 
 msgid "The favourites, watched status, search history, movie player preferences and host order are not moved to the new folder. To keep them, copy the content of the old folder there yourself."
-msgstr ""
+msgstr "Favoriler, izlenme durumu, arama geçmişi, film oynatıcı tercihleri ve host sırası yeni klasöre taşınmaz. Bunları korumak için eski klasörün içeriğini oraya kendiniz kopyalayın."
 
 msgid "The feed of these channels could not be read - press OK to try again."
 msgstr "Bu kanalların akışı okunamadı - tekrar denemek için OK'a basın."
 
 msgid "The file could not be deleted."
-msgstr ""
+msgstr "Dosya silinemedi."
 
 msgid "The helper process ended unexpectedly."
 msgstr "Yardımcı işlem beklenmedik şekilde sonlandı."
@@ -6407,7 +6404,7 @@ msgid "The host wanted to open a window on the TV (%s) - that only works on the 
 msgstr "Host TV'de bir pencere açmak istedi (%s) - bu yalnızca alıcıda çalışır."
 
 msgid "The hoster is still processing this video. Please try again later."
-msgstr ""
+msgstr "Hoster bu videoyu hâlâ işliyor. Lütfen daha sonra tekrar deneyin."
 
 msgid "The hoster sends an advert redirect instead of the video at the moment. Try another hoster."
 msgstr "Hoster şu anda video yerine bir reklam yönlendirmesi gönderiyor. Başka bir hoster deneyin."
@@ -6428,20 +6425,20 @@ msgid "The live stream is not available at the moment."
 msgstr "Canlı yayın şu anda kullanılamıyor."
 
 msgid "The log file was started again."
-msgstr ""
+msgstr "Günlük dosyası yeniden başlatıldı."
 
 msgid "The model is offline or in a private show."
 msgstr "Model çevrimdışı veya özel bir gösteride."
 
 #, python-format
 msgid "The name \"%s\" is reserved, please choose another one."
-msgstr ""
+msgstr "\"%s\" adı ayrılmıştır, lütfen başka bir ad seçin."
 
 msgid "The number of items in the search history"
 msgstr "Arama geçmişindeki öğe sayısı"
 
 msgid "The older (rotated) log files are deleted too."
-msgstr ""
+msgstr "Eski (döndürülmüş) günlük dosyaları da silinir."
 
 #, python-format
 msgid "The page layout of %s has changed."
@@ -6458,19 +6455,19 @@ msgstr ""
 "\"%s\""
 
 msgid "The player cannot play this format."
-msgstr ""
+msgstr "Oynatıcı bu biçimi oynatamıyor."
 
 msgid "The portal denied access to this entry."
-msgstr ""
+msgstr "Portal bu öğeye erişimi reddetti."
 
 msgid "The portal did not hand out a link for this entry."
 msgstr "Portal bu giriş için bir bağlantı vermedi."
 
 msgid "The portal has blocked this MAC address."
-msgstr ""
+msgstr "Portal bu MAC adresini engelledi."
 
 msgid "The portal refused the stream: the maximum number of connections is reached."
-msgstr ""
+msgstr "Portal akışı reddetti: en fazla bağlantı sayısına ulaşıldı."
 
 msgid "The recordings of this page were on the site's old media server, which is offline."
 msgstr "Bu sayfanın kayıtları sitenin artık çevrimdışı olan eski medya sunucusundaydı."
@@ -6485,9 +6482,14 @@ msgid ""
 "\n"
 "Leave this OFF if you do not want that. The other resolvers (VidEasy, VidLink, Peachify, vidrock, VidNest, ...) decrypt their links on the receiver and are not affected."
 msgstr ""
+"'VidCore', 'VidUp' ve 'VidFast' çözümleyicileri, 'quickjs' paketi kuruluysa bağlantılarının şifresini alıcıda çözer. Bu seçenek yalnızca bu paketin bulunmadığı alıcılar için veya bu işlem başarısız olduğunda kullanılan bir yedek çözümdür.\n"
+"\n"
+"Bu seçenek AÇIK olduğunda, yedek çözüme her ihtiyaç duyulduğunda E2iPlayer sitenin şifreli akış token'ını - açtığınız filmin veya bölümün TMDb kimliğini içerir - üçüncü taraf web hizmeti enc-dec.app'e (özel bir kişi tarafından işletilir) gönderir. Bu sunucu böylece her oynatmada kimliği ve IP adresinizi görür. Başka hiçbir şey iletilmez ve bu yalnızca bu üç çözümleyici için kullanılır.\n"
+"\n"
+"Bunu istemiyorsanız bu seçeneği KAPALI bırakın. Diğer çözümleyiciler (VidEasy, VidLink, Peachify, vidrock, VidNest, ...) bağlantılarının şifresini alıcıda çözer ve bundan etkilenmez."
 
 msgid "The result did not reach the box: no open MyE2i start page took it. Reload the start page (F5) or open the address shown on the receiver screen again, then press the button once more."
-msgstr ""
+msgstr "Sonuç alıcıya ulaşmadı: açık bir MyE2i başlangıç sayfası onu almadı. Başlangıç sayfasını yeniden yükleyin (F5) veya alıcı ekranında gösterilen adresi tekrar açın, ardından düğmeye bir kez daha basın."
 
 #, python-format
 msgid "The results of %d of %d sites are from the last search for \"%s\" - this asks all sites again"
@@ -6498,7 +6500,7 @@ msgstr "Aynı öğe bu grupta zaten mevcut."
 
 #, python-format
 msgid "The server answers with an error (HTTP %s)."
-msgstr ""
+msgstr "Sunucu bir hatayla yanıt veriyor (HTTP %s)."
 
 msgid "The server did not return a subtitle file (download limit reached?)."
 msgstr "Sunucu bir altyazı dosyası döndürmedi (indirme sınırına ulaşıldı mı?)."
@@ -6513,14 +6515,14 @@ msgid "The service is overloaded. Please try again later."
 msgstr "Hizmet aşırı yüklü. Lütfen daha sonra tekrar deneyin."
 
 msgid "The settings are protected by a PIN on the receiver - here they can only be viewed."
-msgstr ""
+msgstr "Ayarlar alıcıda PIN ile korumalı - burada yalnızca görüntülenebilir."
 
 msgid "The settings are protected by a PIN, change them on the receiver."
 msgstr "Ayarlar PIN ile korumalı, alıcıda değiştirin."
 
 #, python-format
 msgid "The site blocks this receiver's network or country (%s) - a browser check does not help here, a VPN may."
-msgstr ""
+msgstr "Site bu alıcının ağını veya ülkesini engelliyor (%s) - tarayıcı kontrolü burada işe yaramaz, VPN yardımcı olabilir."
 
 #, python-format
 msgid "The site did not answer with data (HTTP %s). It may be down or have moved."
@@ -6530,7 +6532,7 @@ msgid "The site has no player for this video (it only shows a cam advert)."
 msgstr "Sitenin bu video için oynatıcısı yok (yalnızca bir kamera reklamı gösteriyor)."
 
 msgid "The site has no video for this entry (\"Video not available\")."
-msgstr ""
+msgstr "Sitede bu öğe için video yok (\"Video not available\")."
 
 msgid "The site refuses all qualities of this video at the moment (HTTP 403). Try again later."
 msgstr "Site şu anda bu videonun tüm kalitelerini reddediyor (HTTP 403). Daha sonra tekrar deneyin."
@@ -6549,16 +6551,16 @@ msgstr "Sitenin kataloğu yüklenemedi."
 
 #, python-format
 msgid "The site's server does not answer right now (%s) - please try again later."
-msgstr ""
+msgstr "Sitenin sunucusu şu anda yanıt vermiyor (%s) - lütfen daha sonra tekrar deneyin."
 
 msgid "The site's web player key could not be read - please try again later."
-msgstr ""
+msgstr "Sitenin web oynatıcı anahtarı okunamadı - lütfen daha sonra tekrar deneyin."
 
 msgid "The stream data cannot be read."
-msgstr ""
+msgstr "Akış verileri okunamıyor."
 
 msgid "The stream server does not answer at the moment. Try another link or later."
-msgstr ""
+msgstr "Akış sunucusu şu anda yanıt vermiyor. Başka bir bağlantı deneyin veya daha sonra tekrar deneyin."
 
 msgid "The support package holds the versions, the system information, the enabled hosts and the end of the debug log in one text file for a problem report. Look through it before posting it - the log can contain addresses of the sites you opened."
 msgstr "Destek paketi, sorun raporu için sürümleri, sistem bilgilerini, etkin host'ları ve hata ayıklama günlüğünün sonunu tek bir metin dosyasında toplar. Paylaşmadan önce gözden geçirin - günlük, açtığınız sitelerin adreslerini içerebilir."
@@ -6587,10 +6589,10 @@ msgstr "Bu sitenin video oynatıcısı (hdvbua.pro) bu başlığı ülkenizde su
 
 #, python-format
 msgid "The website did not answer (Cloudflare error %s) - it is probably down. Please try again later."
-msgstr ""
+msgstr "Web sitesi yanıt vermedi (Cloudflare hatası %s) - muhtemelen çalışmıyor. Lütfen daha sonra tekrar deneyin."
 
 msgid "The whole plugin is protected by a PIN - hosts can only be used on the receiver."
-msgstr ""
+msgstr "Eklentinin tamamı PIN ile korumalı - host'lar yalnızca alıcıda kullanılabilir."
 
 msgid "There are no other favorite groups"
 msgstr "Başka favori grubu yok"
@@ -6625,7 +6627,7 @@ msgstr ""
 
 #, python-format
 msgid "There is no storage device under \"%s\". The favourites, watched status, search history and host order saved there are missing until the drive is mounted, and what is saved now is hidden or lost then."
-msgstr ""
+msgstr "\"%s\" altında depolama aygıtı yok. Orada kayıtlı favoriler, izlenme durumu, arama geçmişi ve host sırası, sürücü bağlanana kadar eksik kalır; şimdi kaydedilenler ise sürücü bağlandığında gizlenir veya kaybolur."
 
 #, python-format
 msgid "There is no storage device under \"%s\". TorrServer keeps its cache in RAM until a HDD or USB stick is mounted there."
@@ -6692,16 +6694,13 @@ msgid "This is paid content of PZPN+, it needs a purchase on the website."
 msgstr "Bu PZPN+'nın ücretli içeriğidir, web sitesinde satın alma gerektirir."
 
 msgid "This job has ended. The page reloads by itself as soon as the box asks again."
-msgstr ""
+msgstr "Bu görev sona erdi. Alıcı yeniden istekte bulunduğunda sayfa kendiliğinden yenilenir."
 
 msgid "This link is no longer in the list."
-msgstr ""
+msgstr "Bu bağlantı artık listede değil."
 
 msgid "This mix is only available with a Mixcloud Select subscription."
 msgstr "Bu mix yalnızca Mixcloud Select aboneliğiyle kullanılabilir."
-
-msgid "This model is offline."
-msgstr "Bu model çevrimdışı."
 
 msgid "This option cannot be changed from the web interface."
 msgstr "Bu seçenek web arayüzünden değiştirilemez."
@@ -6713,13 +6712,7 @@ msgid "This player is not available any more - reload the links."
 msgstr "Bu oynatıcı artık kullanılamıyor - bağlantıları yeniden yükleyin."
 
 msgid "This result belongs to an earlier job - the box did not take it. Reload this page (F5) and press the button again."
-msgstr ""
-
-msgid "This room is currently offline or unavailable."
-msgstr "Bu oda şu anda çevrimdışı veya kullanılamıyor."
-
-msgid "This room is offline. Try again later!"
-msgstr "Bu oda çevrimdışı. Daha sonra tekrar deneyin!"
+msgstr "Bu sonuç önceki bir göreve ait - alıcı onu kabul etmedi. Bu sayfayı yeniden yükleyin (F5) ve düğmeye tekrar basın."
 
 msgid "This section is no longer on the main page."
 msgstr "Bu bölüm artık ana sayfada değil."
@@ -6776,16 +6769,16 @@ msgid "Time"
 msgstr "Zaman"
 
 msgid "Time limit"
-msgstr ""
+msgstr "Süre sınırı"
 
 msgid "Time on the LCD (player)"
-msgstr ""
+msgstr "LCD'de süre (oynatıcı)"
 
 msgid "Tip! You can connect USB flash drive to fix this problem."
 msgstr "İpucu! Bu sorunu gidermek için bir USB bellek bağlayabilirsiniz."
 
 msgid "Title"
-msgstr ""
+msgstr "Başlık"
 
 msgid "Titles"
 msgstr "Başlıklar"
@@ -6945,7 +6938,7 @@ msgstr ""
 "TorrServer'ın kendisi E2iPlayer'ın bir parçası değildir, ayrıca kurulması gerekir."
 
 msgid "Total bitrate"
-msgstr ""
+msgstr "Toplam bit hızı"
 
 msgid "Total size:"
 msgstr "Toplam boyut:"
@@ -6957,7 +6950,7 @@ msgid "Tournament"
 msgstr "Turnuva"
 
 msgid "Track"
-msgstr ""
+msgstr "Parça"
 
 msgid "Tracklist"
 msgstr "Parça listesi"
@@ -6966,7 +6959,7 @@ msgid "Trailer"
 msgstr "Fragman"
 
 msgid "Trailer language"
-msgstr ""
+msgstr "Fragman dili"
 
 msgid "Trans"
 msgstr "Trans"
@@ -7007,7 +7000,7 @@ msgstr "extplayer'ı değiştirmeyi veya gst-ifdsrc'yi yeniden kurmayı deneyin"
 
 #, python-format
 msgid "Trying link %d of %d"
-msgstr ""
+msgstr "Bağlantı deneniyor: %d / %d"
 
 msgid "Turkish"
 msgstr "Türkçe"
@@ -7105,7 +7098,7 @@ msgid "Unzip error code[%s]."
 msgstr "Unzip hata kodu[%s]."
 
 msgid "Up to date"
-msgstr ""
+msgstr "Güncel"
 
 msgid "Upbringing"
 msgstr "Çocuk yetiştirme"
@@ -7114,7 +7107,7 @@ msgid "Upcoming"
 msgstr "Yakında"
 
 msgid "Update check not possible"
-msgstr ""
+msgstr "Güncelleme kontrolü yapılamıyor"
 
 msgid "Updates"
 msgstr "Güncellemeler"
@@ -7133,13 +7126,13 @@ msgid "Uploads"
 msgstr "Yüklemeler"
 
 msgid "Urdu"
-msgstr ""
+msgstr "Urduca"
 
 msgid "Urllists player"
 msgstr "Urllists oynatıcısı"
 
 msgid "Use 16:9 pictures (per episode) instead of the portrait poster"
-msgstr ""
+msgstr "Dikey poster yerine 16:9 resimler kullan (bölüm başına)"
 
 msgid "Use Cinemeta (no key, English)"
 msgstr "Cinemeta kullan (anahtarsız, İngilizce)"
@@ -7254,7 +7247,7 @@ msgid "Version: %s"
 msgstr "Sürüm: %s"
 
 msgid "Very large"
-msgstr ""
+msgstr "Çok büyük"
 
 msgid "Video"
 msgstr "Video"
@@ -7263,7 +7256,7 @@ msgid "Video buffer size [MB]"
 msgstr "Video arabellek boyutu [MB]"
 
 msgid "Video codec"
-msgstr ""
+msgstr "Video codec'i"
 
 msgid "Video library"
 msgstr "Video kitaplığı"
@@ -7306,7 +7299,7 @@ msgid "Videos you have recently watched."
 msgstr "Son izlediğiniz videolar."
 
 msgid "Vietnamese"
-msgstr ""
+msgstr "Vietnamca"
 
 msgid "View count"
 msgstr "Görüntülenme sayısı"
@@ -7342,10 +7335,10 @@ msgid "Volleyball"
 msgstr "Voleybol"
 
 msgid "Waiting for captcha solving"
-msgstr ""
+msgstr "Captcha'nın çözülmesi bekleniyor"
 
 msgid "Waiting for client connection"
-msgstr ""
+msgstr "İstemci bağlantısı bekleniyor"
 
 msgid "Waiting for the result ..."
 msgstr "Sonuç bekleniyor ..."
@@ -7354,7 +7347,7 @@ msgid "War"
 msgstr "Savaş"
 
 msgid "Watch"
-msgstr ""
+msgstr "İzle"
 
 msgid "Watch Videos Online"
 msgstr "Çevrimiçi video izle"
@@ -7378,7 +7371,7 @@ msgid "Watchlist folder"
 msgstr "İzleme listesi klasörü"
 
 msgid "Web interface has been reset."
-msgstr ""
+msgstr "Web arayüzü sıfırlandı."
 
 msgid "WebStreamr / AIOStreams manifest URL (your own):"
 msgstr "WebStreamr / AIOStreams manifest URL'si (kendinize ait):"
@@ -7403,16 +7396,16 @@ msgid "While live TV is running"
 msgstr "Canlı TV çalışırken"
 
 msgid "White"
-msgstr ""
+msgstr "Beyaz"
 
 msgid "Whole file must be downloaded to start playback!"
 msgstr "Oynatmayı başlatmak için dosyanın tamamı indirilmelidir!"
 
 msgid "Whole picture (black bars)"
-msgstr ""
+msgstr "Resmin tamamı (siyah şeritler)"
 
 msgid "Whole width"
-msgstr ""
+msgstr "Tam genişlik"
 
 msgid "Wiki"
 msgstr "Wiki"
@@ -7427,13 +7420,13 @@ msgid "With an API key from subdl.com (E2iPlayer settings, Subtitles) the offici
 msgstr "subdl.com'dan alınan bir API anahtarıyla (E2iPlayer ayarları, Altyazılar) resmi SubDL API'sinde de arama yapılır."
 
 msgid "With seconds"
-msgstr ""
+msgstr "Saniyelerle"
 
 msgid "With subtitles"
 msgstr "Altyazılı"
 
 msgid "Words added to the trailer search (empty = automatic)"
-msgstr ""
+msgstr "Fragman aramasına eklenen sözcükler (boş = otomatik)"
 
 msgid "World"
 msgstr "Dünya"
@@ -7513,7 +7506,7 @@ msgid "Year:"
 msgstr "Yıl:"
 
 msgid "Yellow"
-msgstr ""
+msgstr "Sarı"
 
 msgid "Yes"
 msgstr "Evet"
@@ -7578,7 +7571,7 @@ msgid "Your MyE2i extension is outdated or unknown (v%s or newer needed). Please
 msgstr "MyE2i uzantınız eski veya bilinmiyor (v%s veya daha yenisi gerekli). Lütfen güncelleyin:"
 
 msgid "Your favorite sites and a search over these sites only"
-msgstr ""
+msgstr "Favori siteleriniz ve yalnızca bu sitelerde arama"
 
 msgid "Your own list of videos, in folders of your own (MENU key on a video: \"Add to Watchlist\")"
 msgstr "Kendi klasörlerinizde kendi video listeniz (bir videoda MENU tuşu: \"İzleme listesine ekle\")"
@@ -7690,14 +7683,14 @@ msgstr "alt"
 
 #, python-format
 msgid "browser check: %s"
-msgstr ""
+msgstr "tarayıcı kontrolü: %s"
 
 msgid "buffering location"
 msgstr "arabellek konumu"
 
 #, python-format
 msgid "cancelled after %d of %d sites"
-msgstr ""
+msgstr "%d / %d siteden sonra iptal edildi"
 
 msgid "center"
 msgstr "orta"
@@ -7706,10 +7699,10 @@ msgid "changed"
 msgstr "değiştirildi"
 
 msgid "classic"
-msgstr ""
+msgstr "klasik"
 
 msgid "clock not set"
-msgstr ""
+msgstr "saat ayarlı değil"
 
 msgid "close the editor - or stop manual reordering if it's active"
 msgstr "düzenleyiciyi kapat - veya etkinse elle sıralamayı durdur"
@@ -7770,10 +7763,10 @@ msgid "enable / disable manual reordering"
 msgstr "elle sıralamayı etkinleştir / devre dışı bırak"
 
 msgid "entries"
-msgstr ""
+msgstr "öğe"
 
 msgid "expired"
-msgstr ""
+msgstr "süresi doldu"
 
 msgid "external eplayer3"
 msgstr "harici eplayer3"
@@ -7815,7 +7808,7 @@ msgid "green"
 msgstr "yeşil"
 
 msgid "has been added to the downloading queue."
-msgstr ""
+msgstr "indirme kuyruğuna eklendi."
 
 msgid "hd"
 msgstr "hd"
@@ -7825,6 +7818,16 @@ msgstr "işitme engelli"
 
 msgid "high"
 msgstr "yüksek"
+
+#, python-format
+msgid "hint: a word that does not exist finds %d"
+msgstr "ipucu: var olmayan bir sözcük %d sonuç buluyor"
+
+msgid "hint: every search shows mostly the same videos"
+msgstr "ipucu: her arama çoğunlukla aynı videoları gösteriyor"
+
+msgid "hint: no title with the search term"
+msgstr "ipucu: arama terimini içeren başlık yok"
 
 msgid "hint: the site shows a next page link"
 msgstr "ipucu: site bir sonraki sayfa bağlantısı gösteriyor"
@@ -7857,7 +7860,7 @@ msgid "installed"
 msgstr "kurulu"
 
 msgid "installed, does not start"
-msgstr ""
+msgstr "kurulu, başlamıyor"
 
 msgid "internal"
 msgstr "dahili"
@@ -7890,7 +7893,7 @@ msgid "line"
 msgstr "satır"
 
 msgid "lines"
-msgstr ""
+msgstr "satır"
 
 msgid "loaded (no version)"
 msgstr "yüklendi (sürüm yok)"
@@ -7923,16 +7926,16 @@ msgid "menu and list only"
 msgstr "yalnızca menü ve liste"
 
 msgid "min"
-msgstr ""
+msgstr "dk"
 
 msgid "minutes"
 msgstr "dakika"
 
 msgid "modern"
-msgstr ""
+msgstr "modern"
 
 msgid "modern small"
-msgstr ""
+msgstr "modern küçük"
 
 msgid "more options (this menu)"
 msgstr "diğer seçenekler (bu menü)"
@@ -7953,7 +7956,7 @@ msgid "navy"
 msgstr "lacivert"
 
 msgid "needs a GUI restart"
-msgstr ""
+msgstr "GUI'nin yeniden başlatılması gerekiyor"
 
 msgid "netu/hqq: the player check failed, try again later."
 msgstr "netu/hqq: oynatıcı kontrolü başarısız, daha sonra tekrar deneyin."
@@ -7981,7 +7984,7 @@ msgstr "yanıt yok"
 
 #, python-format
 msgid "no answer within %d s"
-msgstr ""
+msgstr "%d sn içinde yanıt yok"
 
 msgid "no next page"
 msgstr "sonraki sayfa yok"
@@ -8002,64 +8005,64 @@ msgid "not installed"
 msgstr "kurulu değil"
 
 msgid "not installed (Byse: slower captcha check)"
-msgstr ""
+msgstr "kurulu değil (Byse: daha yavaş captcha kontrolü)"
 
 msgid "not installed (hosts that need JavaScript fail)"
-msgstr ""
+msgstr "kurulu değil (JavaScript gerektiren host'lar çalışmaz)"
 
 msgid "not installed (no DASH / ffmpeg downloads)"
-msgstr ""
+msgstr "kurulu değil (DASH / ffmpeg indirmeleri yok)"
 
 msgid "not installed (no HDS/F4M streams)"
-msgstr ""
+msgstr "kurulu değil (HDS/F4M akışları yok)"
 
 msgid "not installed (no HLS downloads or buffering)"
-msgstr ""
+msgstr "kurulu değil (HLS indirme veya arabelleğe alma yok)"
 
 msgid "not installed (no RAR subtitles)"
-msgstr ""
+msgstr "kurulu değil (RAR altyazıları yok)"
 
 msgid "not installed (no RTMP downloads)"
-msgstr ""
+msgstr "kurulu değil (RTMP indirmeleri yok)"
 
 msgid "not installed (no ZIP subtitles)"
-msgstr ""
+msgstr "kurulu değil (ZIP altyazıları yok)"
 
 msgid "not installed (no ffmpeg downloads)"
-msgstr ""
+msgstr "kurulu değil (ffmpeg indirmeleri yok)"
 
 msgid "not installed (no file details on INFO in the player)"
-msgstr ""
+msgstr "kurulu değil (oynatıcıda INFO'da dosya ayrıntıları yok)"
 
 msgid "not installed (no file, cover or subtitle downloads)"
-msgstr ""
+msgstr "kurulu değil (dosya, kapak veya altyazı indirme yok)"
 
 msgid "not installed (no image subtitles in exteplayer3)"
-msgstr ""
+msgstr "kurulu değil (exteplayer3'te resim tabanlı altyazı yok)"
 
 msgid "not installed (no local media / folder browser)"
-msgstr ""
+msgstr "kurulu değil (yerel medya / klasör tarayıcısı yok)"
 
 msgid "not installed (no torrent playback)"
-msgstr ""
+msgstr "kurulu değil (torrent oynatma yok)"
 
 msgid "not installed (only the Enigma2 players)"
-msgstr ""
+msgstr "kurulu değil (yalnızca Enigma2 oynatıcıları)"
 
 msgid "not installed (sites with bot protection may fail)"
-msgstr ""
+msgstr "kurulu değil (bot koruması olan siteler çalışmayabilir)"
 
 msgid "not installed (subtitles: code page of the language)"
-msgstr ""
+msgstr "kurulu değil (altyazılar: dilin kod sayfası)"
 
 msgid "not installed (urllib is used)"
-msgstr ""
+msgstr "kurulu değil (urllib kullanılıyor)"
 
 msgid "not installed (wget is used)"
-msgstr ""
+msgstr "kurulu değil (wget kullanılıyor)"
 
 msgid "not installed yet"
-msgstr ""
+msgstr "henüz kurulu değil"
 
 msgid "not loadable"
 msgstr "yüklenemiyor"
@@ -8095,7 +8098,7 @@ msgid "password"
 msgstr "şifre"
 
 msgid "poster grid on / off"
-msgstr ""
+msgstr "poster ızgarası açık / kapalı"
 
 msgid "prijevodi-online.org refused the download for this account."
 msgstr "prijevodi-online.org bu hesap için indirmeyi reddetti."
@@ -8140,6 +8143,10 @@ msgid "search"
 msgstr "arama"
 
 #, python-format
+msgid "search \"%s\" = search \"%s\""
+msgstr "arama \"%s\" = arama \"%s\""
+
+#, python-format
 msgid "search %d"
 msgstr "arama %d"
 
@@ -8157,6 +8164,12 @@ msgstr "arama sonraki sayfa boş"
 
 msgid "search next page ok"
 msgstr "arama sonraki sayfa tamam"
+
+msgid "search without results: menu of the site"
+msgstr "sonuçsuz arama: sitenin menüsü"
+
+msgid "search without results: message box"
+msgstr "sonuçsuz arama: mesaj kutusu"
 
 msgid "season pack"
 msgstr "sezon paketi"
@@ -8198,7 +8211,7 @@ msgid "small"
 msgstr "küçük"
 
 msgid "software"
-msgstr ""
+msgstr "yazılım"
 
 msgid "sources"
 msgstr "kaynaklar"
@@ -8274,7 +8287,7 @@ msgid "the menu is empty"
 msgstr "menü boş"
 
 msgid "the old TorrServer did not stop"
-msgstr ""
+msgstr "eski TorrServer durdurulamadı"
 
 msgid "the worst"
 msgstr "en kötü"
