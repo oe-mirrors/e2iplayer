@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-LAST_MODIFIED = "04.12.2026"
+LAST_MODIFIED = "01.01.2027"
 # 02.02.2026 - Mr.X
 #   - search: no crash on an empty / non-JSON ajax answer, only series links (no season / episode / page links)
 #   - "All" (2500+ series) and "Latest episodes" are paged here (100 rows), genre / A-Z lists use the site's
@@ -392,6 +392,15 @@ class AniWorld(GenericFolderWatchedScraperMixin, CBaseHostClass, CaptchaHelper):
     ###################################################
     # links
     ###################################################
+    def _releaseNote(self, data):
+        # an episode that is not out yet: "Diese Episode wurde noch nicht veröffentlicht. Erwartete Veröffentlichung: <date>"
+        stage = self.cm.ph.getDataBeetwenMarkers(data, 'class="episode-layout__stage', "</section>", False)[1]
+        alert = self.cm.ph.getSearchGroups(stage, r'(?s)<div class="alert alert-warning[^>]*>(.*?)</div>')[0]
+        date = self.cleanHtmlStr(self.cm.ph.getSearchGroups(alert, r"(?s)<small[^>]*>([^<]*\d{2}\.\d{2}\.\d{4}.*?)</small>")[0])
+        # the heading without its warning sign, which the skin fonts do not have
+        head = re.sub(r"^[^A-Za-z]+", "", self.cleanHtmlStr(self.cm.ph.getSearchGroups(alert, r"(?s)<strong>(.*?)</strong>")[0]))
+        return [head, date] if date else []
+
     def getLinksForVideo(self, cItem):
         printDBG("AniWorld.getLinksForVideo [%s]" % cItem.get("url"))
         urltab = []
@@ -406,7 +415,7 @@ class AniWorld(GenericFolderWatchedScraperMixin, CBaseHostClass, CaptchaHelper):
             name = "%s (%s)" % (self.cleanHtmlStr(hoster), self.cleanHtmlStr(lang))
             urltab.append({"name": name, "url": strwithmeta(self.getFullUrl(url.replace("&amp;", "&")), {"Referer": cItem["url"]}), "need_resolve": 1})
         if not urltab:
-            SetIPTVPlayerLastHostError(_("No stream available"))
+            SetIPTVPlayerLastHostError("\n".join(self._releaseNote(data)) or _("No stream available"))
             return []
         return applySidecarToLinks(urltab, buildSidecarFromItem(cItem, IsSidecarEnabled(), "", metaQuery))
 
@@ -510,7 +519,7 @@ class AniWorld(GenericFolderWatchedScraperMixin, CBaseHostClass, CaptchaHelper):
             epTitle = self.cleanHtmlStr(self.cm.ph.getSearchGroups(data, r'(?s)episode-title__main">(.*?)</span>')[0])
             epDesc = self.cleanHtmlStr(self.cm.ph.getSearchGroups(data, r'(?s)<div class="small text-body lh-lg mb-3">(.*?)</div>')[0])
             # a new episode often has no synopsis yet: then the series' one below its title
-            text = "[/br]".join(x for x in (epTitle, epDesc or text) if x)
+            text = "[/br]".join(x for x in [epTitle] + self._releaseNote(data) + [epDesc or text] if x)
         icon = icon or meta.get("poster") or cItem.get("icon", "")
         return [{"title": cItem.get("title", ""), "text": text, "images": [{"title": "", "url": icon}] if icon else [], "other_info": info}]
 
