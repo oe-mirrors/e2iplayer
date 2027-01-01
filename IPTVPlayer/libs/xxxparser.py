@@ -196,8 +196,13 @@ def checkhttps(url):
 # sites of the txxx network (hostxxx.py TXXX_NETWORK), same videofile API; abxxx ... boobse: only reached over 4TUBE partner links, privatehomeclips over PORNZOG embeds
 TXXX_NETWORK_SITES = ('https://hotmovs.com', 'https://vjav.com', 'https://thegay.com', 'https://shemalez.com', 'https://inporn.com', 'https://upornia.com', 'https://hdzog.com', 'https://vxxx.com', 'https://abxxx.com', 'https://abebony.com', 'https://ablesbian.com', 'https://bdsmx-porn.com', 'https://bdsmx.tube', 'https://boobse.com', 'https://privatehomeclips.com')
 
+# of KVS_SITES, sites whose get_file token is bound to the exact address family of the page fetch, and whose
+# CDN 403s the player on this box's dual-stack network (the player connects over IPv4, pycurl prefers IPv6): the
+# page fetch and its redirect check are forced to IPv4 too, so the token matches (01.2027, x-video.tube)
+KVS_FORCE_IPV4 = ('https://x-video.tube',)
+
 # plain KVS sites (hostxxx.py KVS_NETWORK), resolved by the shared KVS branch
-KVS_SITES = ('https://x-x-x.tube', 'https://camgirlfap.com', 'https://pornditt.com', 'https://v.pornditt.com', 'https://myporntape.com', 'https://c.terebon.net', 'https://r18.mixporn.space', 'https://r17.mixporn.space', 'https://www.analegg.com', 'https://javmix.com', 'https://area51.porn', 'https://ikisoda.com', 'https://porno1.hu', 'https://freshporno.org', 'https://www.freepornvideos.xxx', 'https://www.fpo.xxx', 'https://heroero.com', 'https://porndd.com', 'https://amateurporn.me', 'https://allclassic.porn', 'https://celebsroulette.com', 'https://watcherotic.com', 'https://www.vipporns.com', 'https://pornve.com', 'https://www.bigtitslust.com', 'https://bigassporn.tv', 'https://blowjobs.pro', 'https://lesbianporn8.net', 'https://allmatureporn.tv', 'https://blackporn24.com', 'https://footstockings.com', 'https://milfporn8.net', 'https://porno24.to', 'https://yourlesbians.com', 'https://giantess.porn', 'https://homo.xxx', 'https://mygoodporn.tv', 'https://tickle.porn', 'https://www.18pussy.porn', 'https://zeenite.com', 'https://www1.yabuchka.xyz', 'https://www.fulleroticmovies.net', 'https://wwv.ruporno.net', 'https://www.xxxvideo.sex', 'https://www.boundhub.com', 'https://www.bemyhole.com', 'https://thisvid.com', 'https://www.pervertium.com', 'https://www.deviants.com', 'https://www.babestube.com', 'https://www.interracial.com', 'https://www.cartoonporn.com', 'https://www.momvids.com', 'https://www.bravotube.net', 'https://www.tubxporn.com', 'https://www.thepornbang.com', 'https://yesporn.vip')
+KVS_SITES = ('https://x-x-x.tube','https://camgirlfap.com', 'https://pornditt.com', 'https://v.pornditt.com', 'https://myporntape.com', 'https://c.terebon.net', 'https://r18.mixporn.space', 'https://r17.mixporn.space', 'https://www.analegg.com', 'https://javmix.com', 'https://area51.porn', 'https://ikisoda.com', 'https://porno1.hu', 'https://freshporno.org', 'https://www.freepornvideos.xxx', 'https://www.fpo.xxx', 'https://heroero.com', 'https://porndd.com', 'https://amateurporn.me', 'https://allclassic.porn', 'https://celebsroulette.com', 'https://watcherotic.com', 'https://www.vipporns.com', 'https://pornve.com', 'https://www.bigtitslust.com', 'https://bigassporn.tv', 'https://blowjobs.pro', 'https://lesbianporn8.net', 'https://allmatureporn.tv', 'https://blackporn24.com', 'https://footstockings.com', 'https://milfporn8.net', 'https://porno24.to', 'https://yourlesbians.com', 'https://giantess.porn', 'https://homo.xxx', 'https://mygoodporn.tv', 'https://tickle.porn', 'https://www.18pussy.porn', 'https://zeenite.com', 'https://www1.yabuchka.xyz', 'https://www.fulleroticmovies.net', 'https://wwv.ruporno.net', 'https://www.xxxvideo.sex', 'https://www.boundhub.com', 'https://www.bemyhole.com', 'https://thisvid.com', 'https://www.pervertium.com', 'https://www.deviants.com', 'https://www.babestube.com', 'https://www.interracial.com', 'https://www.cartoonporn.com', 'https://www.momvids.com', 'https://www.bravotube.net', 'https://www.tubxporn.com', 'https://www.thepornbang.com', 'https://yesporn.vip', 'https://thothub.to', 'https://notfans.com', 'https://x-video.tube')
 
 # sites of one list/player template (hostxxx.py CARDTUBE_NETWORK), resolved by the shared CARDTUBE branch
 CARDTUBE_SITES = ('https://bigbumbabes.com', 'https://bigbuttholes.com', 'https://bigtitsxl.com', 'https://desiresxl.com', 'https://ebonyplayz.com', 'https://fukxl.com', 'https://fuqster.com', 'https://maturepussies.com', 'https://maturexy.com', 'https://momxl.com', 'https://p0rnvid.com', 'https://porndreamz.com', 'https://w1mp.com', 'https://w4nkr.com')
@@ -7522,6 +7527,11 @@ class XXXParser:
 			self.HTTP_HEADER = self.cm.getDefaultHeader(browser='chrome')
 			self.HTTP_HEADER['Referer'] = parser + '/'
 			self.defaultParams = {'header': self.HTTP_HEADER, 'return_data': True}
+			if parser in KVS_FORCE_IPV4:
+				# the get_file token binds to the exact address family of this fetch, and on this box the player
+				# (exteplayer3) always connects over IPv4 regardless of pycurl's own preference on a dual-stack
+				# network (IPv6 first): force IPv4 throughout, or the token answers 403 (01.2027, x-video.tube)
+				self.defaultParams['ipv4_only'] = True
 			sts, data = self.cm.getPage(url, dict(self.defaultParams, with_metadata=True))
 			if not sts:
 				return ''
@@ -7563,6 +7573,8 @@ class XXXParser:
 			# the CDN address it redirects to plays from both. Not when that address names the IP itself
 			# (freepornvideos.xxx: .../key=...,ip=<address>,...): the get_file link stays
 			params = {'header': dict(self.HTTP_HEADER, Referer=pageUrl), 'return_data': False}
+			if parser in KVS_FORCE_IPV4:
+				params['ipv4_only'] = True
 			realUrl = self._redirectTarget(videoUrl, params)
 			if realUrl and not re.search(r'[?&,/]ip=', realUrl):
 				redirectOffers(videoUrl, realUrl, lambda link: self._redirectTarget(link, params))

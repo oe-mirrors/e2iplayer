@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-LAST_MODIFIED = "01.01.2027"
+LAST_MODIFIED = "02.01.2027"
 ###################################################
 from Plugins.Extensions.IPTVPlayer.components.ihost import IHost, CDisplayListItem, RetHost, CUrlItem, CBaseHostClass, ArticleContent
 from Plugins.Extensions.IPTVPlayer.libs import ph
@@ -791,6 +791,10 @@ SITEDATA = {
 'TUBXPORN': ('https://www.tubxporn.com', '', ''),
 'THEPORNBANG': ('https://www.thepornbang.com', '', ''),
 'YESPORNVIP': ('https://yesporn.vip', '', ''),
+'NOTFANS': ('https://notfans.com', '', ''),
+'ONLYJERK': ('https://onlyjerk.net', '', ''),
+'THOTHUB': ('https://thothub.to', '', ''),
+'X-VIDEO.TUBE': ('https://x-video.tube', 'XVIDEOTUBE', ''),
 }
 
 # sites of the txxx network, they all share the same JSON API
@@ -882,6 +886,13 @@ KVS_NETWORK = {
 	'YESPORNVIP': {'url': 'https://yesporn.vip', 'sorts': KVS_SORTS, 'search': '/search/%s/'},
 	# (bravotube.net 12.2026: /videos/<slug>/ redirects to the same video on bravoporn.com)
 	'BRAVOTUBE': {'url': 'https://www.bravotube.net', 'sorts': KVS_SORTS, 'search': '/search/?q=%s'},
+	# leaked-content aggregators (01.2027), otherwise plain KVS; iconReferer: its screenshot CDN answers 403
+	# to a plain <img> request, the site itself as Referer works
+	'THOTHUB': {'url': 'https://thothub.to', 'sorts': KVS_SORTS, 'search': '/search/%s/', 'iconReferer': True},
+	# (its /categories/ overview links the tag pages, /tags/<slug>/, not /categories/<slug>/)
+	'NOTFANS': {'url': 'https://notfans.com', 'sorts': KVS_SORTS, 'search': '/search/%s/', 'catPath': 'tags'},
+	# a different skin of the same KVS engine (get_file/, videos_screenshots): one sort, no most-popular/top-rated pages
+	'XVIDEOTUBE': {'url': 'https://x-video.tube', 'sorts': (('Latest', '/video/'),), 'search': '/search/%s/'},
 }
 
 # sites of one template (10-11.2026): list cards <article class="card"><a class="card-a" href><span class="thumb"><img>
@@ -1163,7 +1174,13 @@ MOVIE_NETWORK = {
 	# no title; the resolver reads the clip's own HLS from the page data (the page lists the related clips' too)
 	'HOTSCOPE': {'url': 'https://hotscope.tv', 'mirrors': False, 'item': r'class="flex grow" href="(?=/video/)', 'link': r'^([^"]+)"',
 		'sorts': (('Trending', '/trending'),),
-		'categories': ('/', r'<a href="(/category/[^"]+)"><div[^>]*><img[^>]+alt="([^"]+)"'), 'search': '/search?query=%s'},
+		'categories': ('/', r'<a href="(/category/[^"]+)"><div[^>]*><img[^>]+alt="([^"]+)"'), 'search': '/search?query=%s'},	# Newspaper (tagDiv) WordPress theme: <div class="... td_module_wrap ..."> post cards, link/title/image all the
+	# movieEntries() defaults (the thumb <a title="..."> and its background-image style); mirrors only, each player a
+	# base64 link in its own data-enc, already read generically by _pageMirrors (aHR0c... scan). 'categories': the
+	# header's taxonomy menu (Trending, Featured, Onlyfans, Camwhores, ...); no pager there (the sort pages read
+	# through an ajax "load more" button, not /page/N/), but the WordPress search (/?s=) pages normally
+	'ONLYJERK': {'url': 'https://onlyjerk.net', 'item': r'''class=["'][^"']*\btd_module_wrap\b''', 'search': '/?s=%s',
+		'categories': ('/', r'''menu-item-object-category[^>]*><a href=["'](https://onlyjerk\.net/[a-z0-9-]+/)["']>([^<]+)</a>''')},
 }
 # the resolver in xxxparser.py knows these sites by their address
 xxxparserModule.MOVIE_SITES = tuple(site['url'] for site in MOVIE_NETWORK.values())
@@ -4425,7 +4442,7 @@ class _SelfTestSession(object):
 
 
 class Host(CBaseHostClass, XXXParser):
-	XXXversion = "2027.01.01.1"
+	XXXversion = "2027.01.02.1"
 	# a Host of a helper thread of the global search (newSearchWorker()): no retries
 	searchWorker = False
 	# while the site self-test runs: the time the current site's requests stop (SELFTEST_SITE_SECONDS), 0 otherwise
@@ -23736,7 +23753,11 @@ class Host(CBaseHostClass, XXXParser):
 					# (tubxporn.com: behind the picture link, <div class="length">30:58</div>)
 					phTime = self.cm.ph.getSearchGroups(data[m.end():m.end() + 200], r'^\s*<div class="length">([0-9]+:[0-9:]+)<', 1, True)[0]
 				# amateurporn.me lists its thumbnails relative to the site (/contents/videos_screenshots/...)
-				valTab.append(CDisplayListItem(phTitle, ('[' + phTime + '] ' if phTime else '') + phTitle, CDisplayListItem.TYPE_VIDEO, [CUrlItem('', phUrl, 1)], 0, urljoin(self.MAIN_URL + '/', checkhttps(phImage)), None))
+				phImage = urljoin(self.MAIN_URL + '/', checkhttps(phImage))
+				if KVS_NETWORK[name[:-6]].get('iconReferer'):
+					# thothub.to: its screenshot CDN answers 403 without the site itself as Referer
+					phImage = urlparser.decorateUrl(phImage, {'icon_referer': self.MAIN_URL + '/'})
+				valTab.append(CDisplayListItem(phTitle, ('[' + phTime + '] ' if phTime else '') + phTitle, CDisplayListItem.TYPE_VIDEO, [CUrlItem('', phUrl, 1)], 0, phImage, None))
 			pager = kvsNextPage(data, url)
 			# (ikisoda.com: the pager of its search results leads to .../search/<term>/2/, a 404; the list block pages them)
 			searchBlock = KVS_NETWORK[name[:-6]].get('searchBlock')
