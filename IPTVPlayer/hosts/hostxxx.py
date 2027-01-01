@@ -1174,7 +1174,7 @@ MOVIE_NETWORK = {
 	# no title; the resolver reads the clip's own HLS from the page data (the page lists the related clips' too)
 	'HOTSCOPE': {'url': 'https://hotscope.tv', 'mirrors': False, 'item': r'class="flex grow" href="(?=/video/)', 'link': r'^([^"]+)"',
 		'sorts': (('Trending', '/trending'),),
-		'categories': ('/', r'<a href="(/category/[^"]+)"><div[^>]*><img[^>]+alt="([^"]+)"'), 'search': '/search?query=%s'},	# Newspaper (tagDiv) WordPress theme: <div class="... td_module_wrap ..."> post cards, link/title/image all the
+		'categories': ('/', r'<a href="(/category/[^"]+)"><div[^>]*><img[^>]+alt="([^"]+)"'), 'search': '/search?query=%s'},  # Newspaper (tagDiv) WordPress theme: <div class="... td_module_wrap ..."> post cards, link/title/image all the
 	# movieEntries() defaults (the thumb <a title="..."> and its background-image style); mirrors only, each player a
 	# base64 link in its own data-enc, already read generically by _pageMirrors (aHR0c... scan). 'categories': the
 	# header's taxonomy menu (Trending, Featured, Onlyfans, Camwhores, ...); no pager there (the sort pages read
