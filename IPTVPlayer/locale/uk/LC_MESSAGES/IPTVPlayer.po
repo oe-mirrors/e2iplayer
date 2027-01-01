@@ -3,7 +3,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: IPTVPlayer\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-29 20:41+0000\n"
+"POT-Creation-Date: 2027-01-01 14:04+0100\n"
 "PO-Revision-Date: \n"
 "Last-Translator: vovan43 <yuozyo@ukr.net>\n"
 "Language-Team: IPTVPlayer\n"
@@ -70,7 +70,7 @@ msgstr "Додано: %d, пропущено: %d."
 
 #, python-format
 msgid "%d commits behind %s"
-msgstr ""
+msgstr "Комітів: %d позаду %s"
 
 #, python-format
 msgid "%d duplicate entries removed."
@@ -86,7 +86,7 @@ msgstr "До черги завантажень додано елементів: 
 
 #, python-format
 msgid "%d need MyE2i"
-msgstr ""
+msgstr "Потребують MyE2i: %d"
 
 #, python-format
 msgid "%d of %d downloaded"
@@ -94,11 +94,11 @@ msgstr "Завантажено %d з %d"
 
 #, python-format
 msgid "%d of %d hosts"
-msgstr ""
+msgstr "%d з %d хостів"
 
 #, python-format
 msgid "%d of %d hosts asked, %d with results"
-msgstr ""
+msgstr "Опитано хостів: %d з %d, з результатами: %d"
 
 #, python-format
 msgid "%d parts"
@@ -170,11 +170,11 @@ msgstr "%s підписників"
 
 #, python-format
 msgid "%s is not installed on the receiver - please install it from the feed."
-msgstr ""
+msgstr "%s не встановлено на ресивері - встановіть його з фіду."
 
 #, python-format
 msgid "%s is not installed. It comes with the package e2iplayer-deps - please install it from the feed."
-msgstr ""
+msgstr "%s не встановлено. Він входить до пакета e2iplayer-deps - встановіть його з фіду."
 
 #, python-format
 msgid "%s needs a free account. Enter login and password in the host configuration."
@@ -182,11 +182,11 @@ msgstr "%s потребує безкоштовного облікового за
 
 #, python-format
 msgid "%s needs an account (a 3-day free trial, then a paid plan). Enter e-mail and password in the host configuration."
-msgstr ""
+msgstr "Для %s потрібен обліковий запис (3 дні безкоштовно, потім платна підписка). Введіть e-mail і пароль у налаштуваннях хоста."
 
 #, python-format
 msgid "%s not found in %s"
-msgstr ""
+msgstr "%s не знайдено в %s"
 
 #, python-format
 msgid "%s password"
@@ -266,7 +266,7 @@ msgid "(reading...)"
 msgstr "(читання...)"
 
 msgid "(unchanged - type a new one to change it)"
-msgstr ""
+msgstr "(без змін - введіть нове значення, щоб змінити)"
 
 msgid "++"
 msgstr "++"
@@ -402,13 +402,13 @@ msgid "30 seconds"
 msgstr "30 секунд"
 
 msgid "4. The page stays white or at \"Just a moment\"? An ad blocker or privacy filter in the browser blocks Cloudflare - switch it off for that site and reload the page."
-msgstr ""
+msgstr "4. Сторінка залишається білою або зависла на \"Just a moment\"? Блокувальник реклами або фільтр приватності у браузері блокує Cloudflare - вимкніть його для цього сайту та перезавантажте сторінку."
 
 msgid "5 seconds"
 msgstr "5 секунд"
 
 msgid "A GStreamer plugin for this format is missing."
-msgstr ""
+msgstr "Відсутній плагін GStreamer для цього формату."
 
 #, python-format
 msgid "A folder \"%s\" exists already."
@@ -502,7 +502,7 @@ msgstr "Актори:"
 
 #, python-format
 msgid "Add \"%s\" to the favourites"
-msgstr ""
+msgstr "Додати \"%s\" до обраного"
 
 #, python-format
 msgid "Add %d items to the download queue?"
@@ -522,7 +522,7 @@ msgid "Add item to group"
 msgstr "Додати елемент до групи"
 
 msgid "Add link"
-msgstr ""
+msgstr "Додати посилання"
 
 #, python-format
 msgid "Add marked items to favourites (%d)"
@@ -547,7 +547,7 @@ msgid "Add to Watchlist folder..."
 msgstr "Додати до папки списку перегляду..."
 
 msgid "Add to downloader"
-msgstr ""
+msgstr "Додати до завантажувача"
 
 msgid "Added"
 msgstr "Додано"
@@ -560,7 +560,7 @@ msgid "Adhan"
 msgstr "Азан"
 
 msgid "Adult"
-msgstr ""
+msgstr "Для дорослих"
 
 msgid "Adventure"
 msgstr "Пригоди"
@@ -581,7 +581,7 @@ msgid "Airing now"
 msgstr "Зараз в ефірі"
 
 msgid "Albanian"
-msgstr ""
+msgstr "Албанська"
 
 msgid "All"
 msgstr "Усі"
@@ -590,7 +590,7 @@ msgid "All Sports"
 msgstr "Усі види спорту"
 
 msgid "All audio tracks of an HLS stream into the file"
-msgstr ""
+msgstr "Усі аудіодоріжки потоку HLS у файл"
 
 msgid "All audiobooks"
 msgstr "Усі аудіокниги"
@@ -657,7 +657,7 @@ msgstr "За алфавітом"
 
 #, python-format
 msgid "Also use the accounts of GT IPTV Player Pro (%s)"
-msgstr ""
+msgstr "Також використовувати облікові записи GT IPTV Player Pro (%s)"
 
 #, python-format
 msgid "Also use the accounts of X-Streamity (%s)"
@@ -669,7 +669,7 @@ msgstr "Також використовувати портали EStalker (%s)"
 
 #, python-format
 msgid "Also use the portals of GT IPTV Player Pro (%s)"
-msgstr ""
+msgstr "Також використовувати портали GT IPTV Player Pro (%s)"
 
 msgid "AltGr"
 msgstr "AltGr"
@@ -804,7 +804,7 @@ msgid "Are you sure you want to reset all settings to their default values?"
 msgstr "Ви впевнені, що хочете скинути всі налаштування до значень за замовчуванням?"
 
 msgid "Armenian"
-msgstr ""
+msgstr "Вірменська"
 
 msgid "Art"
 msgstr "Мистецтво"
@@ -835,13 +835,13 @@ msgid "Asian series (dubbed)"
 msgstr "Азійські серіали (дубльовані)"
 
 msgid "Ask"
-msgstr ""
+msgstr "Запитувати"
 
 msgid "Aspect"
 msgstr "Співвідношення сторін"
 
 msgid "Aspect ratio"
-msgstr ""
+msgstr "Співвідношення сторін"
 
 msgid "At least one of plugin browser, extension list and main menu has to stay on, otherwise E2iPlayer could no longer be started."
 msgstr "Принаймні одне з: браузер плагінів, список розширень або головне меню має залишатися увімкненим, інакше E2iPlayer більше не можна буде запустити."
@@ -859,7 +859,7 @@ msgid "Audio buffer size [KB]"
 msgstr "Розмір аудіобуфера [КБ]"
 
 msgid "Audio codec"
-msgstr ""
+msgstr "Аудіокодек"
 
 msgid "Audio description"
 msgstr "Аудіоопис"
@@ -900,7 +900,7 @@ msgid "Automatic"
 msgstr "Автоматично"
 
 msgid "Automatic (crop or blurred background)"
-msgstr ""
+msgstr "Автоматично (обрізання або розмите тло)"
 
 msgid "Automatically turn on external subtitles"
 msgstr "Автоматично вмикати зовнішні субтитри"
@@ -909,7 +909,7 @@ msgid "Automotive"
 msgstr "Автомобілі"
 
 msgid "Autoplay picture duration (seconds)"
-msgstr ""
+msgstr "Тривалість показу зображень під час автовідтворення (секунди)"
 
 msgid "Autoplay start delay"
 msgstr "Затримка перед автовідтворенням"
@@ -927,19 +927,19 @@ msgid "BLUE"
 msgstr "СИНЯ"
 
 msgid "Back"
-msgstr ""
+msgstr "Назад"
 
 msgid "Backdrop (fanart)"
-msgstr ""
+msgstr "Фонове зображення (фанарт)"
 
 msgid "Backdrop when the film is paused"
-msgstr ""
+msgstr "Фонове зображення, коли фільм на паузі"
 
 msgid "Background color"
 msgstr "Колір фону"
 
 msgid "Background of the INFO panels"
-msgstr ""
+msgstr "Тло панелей INFO"
 
 msgid "Backspace"
 msgstr "Backspace"
@@ -958,16 +958,16 @@ msgid "Basketball"
 msgstr "Баскетбол"
 
 msgid "Basque"
-msgstr ""
+msgstr "Баскська"
 
 msgid "Being watched"
 msgstr "Зараз дивляться"
 
 msgid "Below the picture"
-msgstr ""
+msgstr "Під зображенням"
 
 msgid "Bengali"
-msgstr ""
+msgstr "Бенгальська"
 
 msgid "Best"
 msgstr "Найкраще"
@@ -991,10 +991,10 @@ msgid "Biography"
 msgstr "Біографія"
 
 msgid "Bit depth"
-msgstr ""
+msgstr "Глибина кольору"
 
 msgid "Bitrate"
-msgstr ""
+msgstr "Бітрейт"
 
 #, python-format
 msgid "Bitrate: %s"
@@ -1013,7 +1013,7 @@ msgid "Block wmv files"
 msgstr "Блокувати файли WMV"
 
 msgid "Blue"
-msgstr ""
+msgstr "Синій"
 
 msgid "Board Review"
 msgstr "Підготовка до іспитів"
@@ -1022,7 +1022,7 @@ msgid "Books"
 msgstr "Книги"
 
 msgid "Bosnian"
-msgstr ""
+msgstr "Боснійська"
 
 msgid "Box"
 msgstr "Ресивер"
@@ -1031,7 +1031,7 @@ msgid "Boxing"
 msgstr "Бокс"
 
 msgid "Brazilian Portuguese"
-msgstr ""
+msgstr "Бразильська португальська"
 
 msgid "Broadcast:"
 msgstr "Трансляція:"
@@ -1049,7 +1049,7 @@ msgid "Buffering location"
 msgstr "Розташування буфера"
 
 msgid "Bulgarian"
-msgstr ""
+msgstr "Болгарська"
 
 msgid "Business"
 msgstr "Бізнес"
@@ -1101,7 +1101,7 @@ msgid "Cancelled."
 msgstr "Скасовано."
 
 msgid "Cancelling - waiting for the host to finish its current request"
-msgstr ""
+msgstr "Скасування - очікування, поки хост завершить поточний запит"
 
 msgid "Captcha"
 msgstr "Капча"
@@ -1110,10 +1110,10 @@ msgid "Captcha error:"
 msgstr "Помилка капчі:"
 
 msgid "Captcha skipped"
-msgstr ""
+msgstr "Капчу пропущено"
 
 msgid "Captcha solved"
-msgstr ""
+msgstr "Капчу розв'язано"
 
 msgid ""
 "Captcha solved.\n"
@@ -1154,7 +1154,7 @@ msgid "Cast:"
 msgstr "У ролях:"
 
 msgid "Catalan"
-msgstr ""
+msgstr "Каталонська"
 
 msgid "Catch-up"
 msgstr "Архів ефіру"
@@ -1171,10 +1171,10 @@ msgid "Catch-up: %d days"
 msgstr "Архів ефіру: %d днів"
 
 msgid "Catch-up: minutes after the end:"
-msgstr ""
+msgstr "Архів ефіру: хвилин після завершення:"
 
 msgid "Catch-up: minutes before the start:"
-msgstr ""
+msgstr "Архів ефіру: хвилин до початку:"
 
 msgid "Categories"
 msgstr "Категорії"
@@ -1189,7 +1189,7 @@ msgid "Category:"
 msgstr "Категорія:"
 
 msgid "Centered"
-msgstr ""
+msgstr "По центру"
 
 msgid "Change active movie player"
 msgstr "Змінити активний відеоплеєр"
@@ -1211,10 +1211,10 @@ msgid "Channels"
 msgstr "Канали"
 
 msgid "Chapter"
-msgstr ""
+msgstr "Розділ"
 
 msgid "Chapters"
-msgstr ""
+msgstr "Розділи"
 
 msgid "Checking for updates"
 msgstr "Перевірка оновлень"
@@ -1264,10 +1264,10 @@ msgid "Clear the log file at plugin start"
 msgstr "Очищати файл журналу під час запуску плагіна"
 
 msgid "Clear view"
-msgstr ""
+msgstr "Очистити вигляд"
 
 msgid "Client connected"
-msgstr ""
+msgstr "Клієнта підключено"
 
 #, python-format
 msgid "Clipped by: %s"
@@ -1290,7 +1290,7 @@ msgstr "Закриття. Будь ласка, зачекайте..."
 
 #, python-format
 msgid "Cloudflare blocks access to the website (error %s)."
-msgstr ""
+msgstr "Cloudflare блокує доступ до сайту (помилка %s)."
 
 msgid "Clubs and athletes"
 msgstr "Клуби та спортсмени"
@@ -1299,7 +1299,7 @@ msgid "Code"
 msgstr "Код"
 
 msgid "Codec"
-msgstr ""
+msgstr "Кодек"
 
 msgid "Collected streams only"
 msgstr "Лише зібрані потоки"
@@ -1311,7 +1311,7 @@ msgid "Colored text in titles and descriptions"
 msgstr "Кольоровий текст у назвах та описах"
 
 msgid "Colour space"
-msgstr ""
+msgstr "Колірний простір"
 
 msgid "Combine pull request merges with their commit"
 msgstr "Об'єднувати злиття pull request з їхнім комітом"
@@ -1377,7 +1377,7 @@ msgid "Confirmation error."
 msgstr "Помилка підтвердження."
 
 msgid "Connecting to server"
-msgstr ""
+msgstr "Підключення до сервера"
 
 msgid "Connection to the weeb.tv server failed."
 msgstr "Не вдалося підключитися до сервера weeb.tv."
@@ -1400,11 +1400,11 @@ msgstr "Продовжити завантаження"
 
 #, python-format
 msgid "Convert %s to"
-msgstr ""
+msgstr "Перетворювати %s на"
 
 #, python-format
 msgid "Convert %s to %s"
-msgstr ""
+msgstr "Перетворювати %s на %s"
 
 msgid "Cooking"
 msgstr "Кулінарія"
@@ -1416,11 +1416,11 @@ msgid "Copy it to /usr/bin/TorrServer (or a folder on HDD/USB) and make it execu
 msgstr "Скопіюйте його до /usr/bin/TorrServer (або до папки на HDD/USB) і зробіть виконуваним (chmod 755)."
 
 msgid "Copy link"
-msgstr ""
+msgstr "Копіювати посилання"
 
 #, python-format
 msgid "Copying file from \"%s\" to \"%s\" failed.\n"
-msgstr ""
+msgstr "Не вдалося скопіювати файл з \"%s\" до \"%s\".\n"
 
 msgid "Could not add the user link."
 msgstr "Не вдалося додати посилання користувача."
@@ -1429,7 +1429,7 @@ msgid "Could not load the wiki page."
 msgstr "Не вдалося завантажити сторінку wiki."
 
 msgid "Could not read the server list of the page."
-msgstr ""
+msgstr "Не вдалося прочитати список серверів сторінки."
 
 msgid "Could not resolve host."
 msgstr "Не вдалося визначити адресу хоста."
@@ -1462,13 +1462,13 @@ msgid "Couples"
 msgstr "Пари"
 
 msgid "Cover on the LCD"
-msgstr ""
+msgstr "Обкладинка на LCD"
 
 msgid "Cover picture on the LCD"
-msgstr ""
+msgstr "Зображення обкладинки на LCD"
 
 msgid "Cover size"
-msgstr ""
+msgstr "Розмір обкладинки"
 
 msgid "Create Enigma2 .cuts chapter marks"
 msgstr "Створювати мітки розділів Enigma2 .cuts"
@@ -1508,7 +1508,7 @@ msgid "Critical Error – Content-Encoding gzip cannot be handled!"
 msgstr "Критична помилка – неможливо обробити Content-Encoding gzip!"
 
 msgid "Croatian"
-msgstr ""
+msgstr "Хорватська"
 
 msgid "Culture"
 msgstr "Культура"
@@ -1523,13 +1523,13 @@ msgid "Current item is not a channel."
 msgstr "Поточний елемент не є каналом."
 
 msgid "Current song"
-msgstr ""
+msgstr "Поточна композиція"
 
 msgid "Cut"
 msgstr "Вирізати"
 
 msgid "Cyan"
-msgstr ""
+msgstr "Блакитний"
 
 msgid "Czech"
 msgstr "Чеська"
@@ -1541,7 +1541,7 @@ msgid "DLNA server of TorrServer"
 msgstr "DLNA-сервер TorrServer"
 
 msgid "DONE"
-msgstr ""
+msgstr "ПЕРЕГЛЯНУТО"
 
 msgid "DOWNLOAD ERROR"
 msgstr "ПОМИЛКА ЗАВАНТАЖЕННЯ"
@@ -1559,10 +1559,10 @@ msgid "Daily download limit reached - type the code"
 msgstr "Досягнуто денного ліміту завантажень - введіть код"
 
 msgid "Danish"
-msgstr ""
+msgstr "Данська"
 
 msgid "Dark"
-msgstr ""
+msgstr "Темний"
 
 msgid "Darkgray"
 msgstr "Темно-сірий"
@@ -1577,10 +1577,10 @@ msgid "Debug file does not exist - nothing to delete"
 msgstr "Файл налагодження не існує - нічого видаляти"
 
 msgid "Debug file does not exist yet, waiting for it"
-msgstr ""
+msgstr "Файл налагодження ще не існує, очікування на його появу"
 
 msgid "Debug file has been deleted"
-msgstr ""
+msgstr "Файл налагодження видалено"
 
 msgid "Debug log"
 msgstr "Журнал налагодження"
@@ -1592,7 +1592,7 @@ msgid "Debug option is disabled - nothing to display"
 msgstr "Налагодження вимкнено - нічого показувати"
 
 msgid "Debug option set to console - nothing to display"
-msgstr ""
+msgstr "Налагодження виводиться в консоль - нічого показувати"
 
 msgid "Debug snapshot"
 msgstr "Знімок налагодження"
@@ -1688,7 +1688,7 @@ msgid "Delete host order and groups now"
 msgstr "Видалити порядок хостів і групи зараз"
 
 msgid "Delete log file"
-msgstr ""
+msgstr "Видалити файл журналу"
 
 msgid "Delete movie metadata cache after (days, 0 = never)"
 msgstr "Видаляти кеш метаданих фільмів через (днів, 0 = ніколи)"
@@ -1718,11 +1718,11 @@ msgid "Delete the cache when the torrent is closed"
 msgstr "Видаляти кеш після закриття торента"
 
 msgid "Delete the debug log file?"
-msgstr ""
+msgstr "Видалити файл журналу налагодження?"
 
 #, python-format
 msgid "Delete the file %s?"
-msgstr ""
+msgstr "Видалити файл %s?"
 
 #, python-format
 msgid "Delete the folder \"%s\"? Its hosts go back to the group."
@@ -1730,7 +1730,7 @@ msgstr "Видалити папку \"%s\"? Її хости повернутьс
 
 #, python-format
 msgid "Delete the folder \"%s\"? Its videos and subfolders move up one level."
-msgstr ""
+msgstr "Видалити папку \"%s\"? Її відео та вкладені папки перемістяться на рівень вище."
 
 #, python-format
 msgid "Delete the folder \"%s\"? Its videos go back to the Watchlist."
@@ -1743,7 +1743,7 @@ msgid "Denmark"
 msgstr "Данія"
 
 msgid "Description"
-msgstr ""
+msgstr "Опис"
 
 msgid "Description:"
 msgstr "Опис:"
@@ -1896,7 +1896,7 @@ msgstr ""
 "Статус[%s]"
 
 msgid "Download log file"
-msgstr ""
+msgstr "Завантажити файл журналу"
 
 msgid "Download manager"
 msgstr "Менеджер завантажень"
@@ -1918,7 +1918,7 @@ msgid "Download speed limit"
 msgstr "Обмеження швидкості завантаження"
 
 msgid "Download subtitles failed."
-msgstr ""
+msgstr "Не вдалося завантажити субтитри."
 
 msgid "Download suggested"
 msgstr "Рекомендовано завантажити"
@@ -2004,7 +2004,7 @@ msgid "Dramas (Asian)"
 msgstr "Дорами (азійські)"
 
 msgid "Dual mono"
-msgstr ""
+msgstr "Подвійне моно"
 
 msgid "Dubbed"
 msgstr "Дубльовані"
@@ -2056,7 +2056,7 @@ msgid "E2iPlayer enable/disabled groups"
 msgstr "E2iPlayer: увімкнені/вимкнені групи"
 
 msgid "E2iPlayer is already playing on the TV, please stop that first."
-msgstr ""
+msgstr "E2iPlayer уже відтворює відео на телевізорі, спочатку зупиніть його."
 
 msgid "E2iPlayer is only a specialized web browser. It does not host any materials."
 msgstr "E2iPlayer - це лише спеціалізований веб-браузер. Він не розміщує жодних матеріалів."
@@ -2065,7 +2065,7 @@ msgid "E2iPlayer virtual keyboard"
 msgstr "Віртуальна клавіатура E2iPlayer"
 
 msgid "ENDS"
-msgstr ""
+msgstr "КІНЕЦЬ"
 
 msgid ""
 "ERROR: pipeline could not be constructed: no element \"playbin2\" \n"
@@ -2132,7 +2132,7 @@ msgid "Enable reordering mode"
 msgstr "Увімкнути режим впорядкування"
 
 msgid "Enabled"
-msgstr ""
+msgstr "Увімкнено"
 
 msgid "Enabled hosts"
 msgstr "Увімкнені хости"
@@ -2144,10 +2144,10 @@ msgid "Encrypted stream list - not supported"
 msgstr "Зашифрований список потоків - не підтримується"
 
 msgid "End time"
-msgstr ""
+msgstr "Час завершення"
 
 msgid "Endless"
-msgstr ""
+msgstr "Безкінечно"
 
 msgid "English"
 msgstr "Англійська"
@@ -2299,7 +2299,7 @@ msgid "Error writing file \"%s\".\n"
 msgstr "Помилка запису файлу \"%s\".\n"
 
 msgid "Estonian"
-msgstr ""
+msgstr "Естонська"
 
 msgid "Ethical & Legal"
 msgstr "Етика та право"
@@ -2336,7 +2336,7 @@ msgid "External movie player config"
 msgstr "Налаштування зовнішнього відеоплеєра"
 
 msgid "Extra large"
-msgstr ""
+msgstr "Величезний"
 
 msgid "Extracted subtitle file is empty or missing."
 msgstr "Розпакований файл субтитрів порожній або відсутній."
@@ -2450,7 +2450,7 @@ msgid "Female"
 msgstr "Жінки"
 
 msgid "File"
-msgstr ""
+msgstr "Файл"
 
 #, python-format
 msgid "File \"%s\" already exists"
@@ -2505,7 +2505,7 @@ msgid "File might be corrupted (size: %d bytes)."
 msgstr "Файл може бути пошкоджений (розмір: %d байт)."
 
 msgid "File name (optional)"
-msgstr ""
+msgstr "Ім'я файлу (необов'язково)"
 
 msgid "File name cannot be empty!"
 msgstr "Ім'я файлу не може бути порожнім!"
@@ -2520,7 +2520,7 @@ msgid "Fill cache before playback"
 msgstr "Заповнювати кеш перед відтворенням"
 
 msgid "Fill the field (crop)"
-msgstr ""
+msgstr "Заповнити поле (обрізання)"
 
 msgid "Filler"
 msgstr "Філер"
@@ -2550,7 +2550,7 @@ msgid "Finished matches with a full replay, highlights or match cuts, newest fir
 msgstr "Завершені матчі з повним записом, найкращими моментами або нарізками, спочатку найновіші (зазвичай через кілька днів після матчу)."
 
 msgid "Finnish"
-msgstr ""
+msgstr "Фінська"
 
 msgid "First Page"
 msgstr "Перша сторінка"
@@ -2591,10 +2591,10 @@ msgid "Folder on HDD / USB"
 msgstr "Папка на HDD / USB"
 
 msgid "Folders"
-msgstr ""
+msgstr "Папки"
 
 msgid "Follow"
-msgstr ""
+msgstr "Автопрокручування"
 
 msgid "Followers"
 msgstr "Підписники"
@@ -2633,7 +2633,7 @@ msgid "Force legacy grid"
 msgstr "Примусово стара сітка значків"
 
 msgid "Forced"
-msgstr ""
+msgstr "Форсовані"
 
 msgid "Foreign movies"
 msgstr "Зарубіжні фільми"
@@ -2655,10 +2655,10 @@ msgstr "Потік Fotka.pl :"
 
 #, python-format
 msgid "Found by E2iPlayer: %s"
-msgstr ""
+msgstr "Визначено E2iPlayer: %s"
 
 msgid "Frame rate"
-msgstr ""
+msgstr "Частота кадрів"
 
 msgid "Free"
 msgstr "Безкоштовно"
@@ -2673,10 +2673,10 @@ msgid "From E2 settings"
 msgstr "З налаштувань E2"
 
 msgid "From the host, else online"
-msgstr ""
+msgstr "Від хоста, інакше онлайн"
 
 msgid "Full screen"
-msgstr ""
+msgstr "Повний екран"
 
 msgid "Full test"
 msgstr "Повний тест"
@@ -2703,7 +2703,7 @@ msgid "GREEN"
 msgstr "ЗЕЛЕНА"
 
 msgid "Galician"
-msgstr ""
+msgstr "Галісійська"
 
 #, python-format
 msgid "Game: %s"
@@ -2738,7 +2738,7 @@ msgid "Genres:"
 msgstr "Жанри:"
 
 msgid "Georgian"
-msgstr ""
+msgstr "Грузинська"
 
 msgid "German"
 msgstr "Німецька"
@@ -2762,7 +2762,7 @@ msgid "GitHub API error"
 msgstr "Помилка GitHub API"
 
 msgid "GitHub did not answer - please try again later."
-msgstr ""
+msgstr "GitHub не відповів - спробуйте ще раз пізніше."
 
 msgid "Global"
 msgstr "Глобально"
@@ -2780,7 +2780,7 @@ msgid "Google account"
 msgstr "Обліковий запис Google"
 
 msgid "Gradient: green, yellow, red"
-msgstr ""
+msgstr "Градієнт: зелений, жовтий, червоний"
 
 msgid "Graphic services selector"
 msgstr "Графічний вибір сервісів"
@@ -2789,10 +2789,10 @@ msgid "Greek"
 msgstr "Грецька"
 
 msgid "Green"
-msgstr ""
+msgstr "Зелений"
 
 msgid "Grey"
-msgstr ""
+msgstr "Сірий"
 
 #, python-format
 msgid "Group \"%s\" already exists."
@@ -2806,7 +2806,7 @@ msgid "Group links into categories:"
 msgstr "Групувати посилання за категоріями:"
 
 msgid "Group search"
-msgstr ""
+msgstr "Пошук у групі"
 
 #, python-format
 msgid "Group with id[%s] not found."
@@ -2815,14 +2815,11 @@ msgstr "Групу з id[%s] не знайдено."
 msgid "Groups"
 msgstr "Групи"
 
-msgid "HIDDEN CAM SHOW IN PROGRESS. TRY AGAIN LATER!"
-msgstr "ТРИВАЄ ПРИХОВАНЕ ШОУ. СПРОБУЙТЕ ПІЗНІШЕ!"
-
 msgid "HLS with subtitles"
 msgstr "HLS із субтитрами"
 
 msgid "HLS/DASH quality chosen by the player"
-msgstr ""
+msgstr "Якість HLS/DASH, яку вибирає плеєр"
 
 msgid "HLS/m3u8"
 msgstr "HLS/m3u8"
@@ -2850,7 +2847,7 @@ msgid "Hearing impaired"
 msgstr "Для людей з вадами слуху"
 
 msgid "Hebrew"
-msgstr ""
+msgstr "Іврит"
 
 msgid "Help"
 msgstr "Довідка"
@@ -2860,23 +2857,25 @@ msgid "Hide \"%s\" group"
 msgstr "Приховати групу \"%s\""
 
 msgid "Hide categories containing (comma separated):"
-msgstr ""
+msgstr "Приховувати категорії, що містять (через кому):"
 
 #, python-format
 msgid "Hide site \"%s\""
-msgstr ""
+msgstr "Приховати сайт \"%s\""
 
 #, python-format
 msgid ""
 "Hide site \"%s\"?\n"
 "It can be switched on again in the hostxxx settings."
 msgstr ""
+"Приховати сайт \"%s\"?\n"
+"Його можна знову ввімкнути в налаштуваннях hostxxx."
 
 msgid "Hide the menu (live TV visible)"
 msgstr "Приховати меню (видно ТБ наживо)"
 
 msgid "Hide the poster and description next to a video (Film.jpg, Film.txt)"
-msgstr ""
+msgstr "Приховувати постер і опис поруч із відео (Film.jpg, Film.txt)"
 
 msgid "Hide titles only available in Sweden"
 msgstr "Приховати назви, доступні лише у Швеції"
@@ -2891,7 +2890,7 @@ msgid "Highlights"
 msgstr "Найкращі моменти"
 
 msgid "Hindi"
-msgstr ""
+msgstr "Гінді"
 
 msgid "History"
 msgstr "Історія"
@@ -2918,7 +2917,7 @@ msgid "Host"
 msgstr "Хост"
 
 msgid "Host selection"
-msgstr ""
+msgstr "Вибір хоста"
 
 msgid "Host titles in lists"
 msgstr "Назви хостів у списках"
@@ -2943,7 +2942,7 @@ msgid "Hosts"
 msgstr "Хости"
 
 msgid "Hosts list"
-msgstr ""
+msgstr "Список хостів"
 
 msgid "Hosts list type"
 msgstr "Тип списку хостів"
@@ -2980,7 +2979,7 @@ msgid "INFO %d rows"
 msgstr "INFO %d рядків"
 
 msgid "INFO key in the player"
-msgstr ""
+msgstr "Кнопка INFO у плеєрі"
 
 msgid "INFO list text"
 msgstr "Текст списку INFO"
@@ -2995,7 +2994,7 @@ msgid "IPTV Portals"
 msgstr "IPTV-портали"
 
 msgid "Icelandic"
-msgstr ""
+msgstr "Ісландська"
 
 msgid "Icon type"
 msgstr "Тип іконок"
@@ -3025,7 +3024,7 @@ msgid "Indian series (dubbed)"
 msgstr "Індійські серіали (дубльовані)"
 
 msgid "Indonesian"
-msgstr ""
+msgstr "Індонезійська"
 
 msgid "Industry"
 msgstr "Індустрія"
@@ -3034,10 +3033,10 @@ msgid "Info"
 msgstr "Інфо"
 
 msgid "Info bar and INFO window"
-msgstr ""
+msgstr "Інфопанель і вікно INFO"
 
 msgid "Info bar first, INFO window on the second press"
-msgstr ""
+msgstr "Спочатку інфопанель, вікно INFO після другого натискання"
 
 msgid "Info bar timeout"
 msgstr "Час показу інфопанелі"
@@ -3049,10 +3048,10 @@ msgid "Information about audio tracks not available."
 msgstr "Інформація про аудіодоріжки недоступна."
 
 msgid "Initial list"
-msgstr ""
+msgstr "Початковий список"
 
 msgid "Initialize Download Manager"
-msgstr ""
+msgstr "Ініціалізувати менеджер завантажень"
 
 msgid "Initialize web interface"
 msgstr "Ініціалізувати веб-інтерфейс"
@@ -3208,7 +3207,7 @@ msgid "Keep FFmpeg command files (.iptv.cmd)"
 msgstr "Зберігати командні файли FFmpeg (.iptv.cmd)"
 
 msgid "Keep global search results :"
-msgstr ""
+msgstr "Зберігати результати глобального пошуку :"
 
 msgid "Keep temporary JS scripts"
 msgstr "Зберігати тимчасові JS-скрипти"
@@ -3247,22 +3246,22 @@ msgid "Korean movies"
 msgstr "Корейські фільми"
 
 msgid "Kurdish"
-msgstr ""
+msgstr "Курдська"
 
 msgid "LCD font size"
-msgstr ""
+msgstr "Розмір шрифту на LCD"
 
 msgid "LEFT/RIGHT at start/end of text - alternative way to switch panels"
 msgstr "ВЛІВО/ВПРАВО на початку/в кінці тексту - альтернативний спосіб перемикання панелей"
 
 msgid "LENGTH"
-msgstr ""
+msgstr "ТРИВАЛІСТЬ"
 
 msgid "Language"
 msgstr "Мова"
 
 msgid "Language of the details"
-msgstr ""
+msgstr "Мова відомостей"
 
 msgid "Language of the details (TMDb, IMDb)"
 msgstr "Мова відомостей (TMDb, IMDb)"
@@ -3271,43 +3270,43 @@ msgid "Language:"
 msgstr "Мова:"
 
 msgid "Large"
-msgstr ""
+msgstr "Великий"
 
 msgid "Large (info on the right)"
-msgstr ""
+msgstr "Велика (інформація праворуч)"
 
 msgid "Large (title below)"
-msgstr ""
+msgstr "Велика (назва знизу)"
 
 msgid "Large cover, info on the right: alignment"
-msgstr ""
+msgstr "Велика обкладинка, інформація праворуч: вирівнювання"
 
 msgid "Large cover, info on the right: labels"
-msgstr ""
+msgstr "Велика обкладинка, інформація праворуч: підписи"
 
 msgid "Large cover, info on the right: lines"
-msgstr ""
+msgstr "Велика обкладинка, інформація праворуч: розділові лінії"
 
 msgid "Large cover, info on the right: row 1"
-msgstr ""
+msgstr "Велика обкладинка, інформація праворуч: рядок 1"
 
 msgid "Large cover, info on the right: row 2"
-msgstr ""
+msgstr "Велика обкладинка, інформація праворуч: рядок 2"
 
 msgid "Large cover, info on the right: row 3"
-msgstr ""
+msgstr "Велика обкладинка, інформація праворуч: рядок 3"
 
 msgid "Large cover, info on the right: row 4"
-msgstr ""
+msgstr "Велика обкладинка, інформація праворуч: рядок 4"
 
 msgid "Large cover, info on the right: title"
-msgstr ""
+msgstr "Велика обкладинка, інформація праворуч: назва"
 
 msgid "Large cover: size of the times below the bar"
-msgstr ""
+msgstr "Велика обкладинка: розмір часу під смугою"
 
 msgid "Large cover: size of the title line"
-msgstr ""
+msgstr "Велика обкладинка: розмір рядка назви"
 
 msgid "Last"
 msgstr "Остання"
@@ -3355,7 +3354,7 @@ msgid "Last result"
 msgstr "Останній результат"
 
 msgid "Last used host"
-msgstr ""
+msgstr "Останній використаний хост"
 
 msgid "Last week"
 msgstr "Останній тиждень"
@@ -3429,7 +3428,7 @@ msgid "Latino"
 msgstr "Latino"
 
 msgid "Latvian"
-msgstr ""
+msgstr "Латиська"
 
 #, python-brace-format
 msgid "Launcher URI ({url} or {address} = address of the box)"
@@ -3454,7 +3453,7 @@ msgid "Left"
 msgstr "Ліворуч"
 
 msgid "Length"
-msgstr ""
+msgstr "Тривалість"
 
 msgid "Library"
 msgstr "Бібліотека"
@@ -3479,19 +3478,19 @@ msgstr "Міжрядковий інтервал"
 
 #, python-format
 msgid "Lines that could not be read: %d (first: line %d of %s)"
-msgstr ""
+msgstr "Не вдалося прочитати рядків: %d (перший: рядок %d у %s)"
 
 msgid "Link"
 msgstr "Посилання"
 
 msgid "Link (http:// or https://)"
-msgstr ""
+msgstr "Посилання (http:// або https://)"
 
 msgid "Link copied"
-msgstr ""
+msgstr "Посилання скопійовано"
 
 msgid "Link is not supported by the gstplayer. Please use the exteplayer3 if available."
-msgstr ""
+msgstr "Посилання не підтримується gstplayer. Використовуйте exteplayer3, якщо він доступний."
 
 msgid "Link protected with Google ReCaptcha v2"
 msgstr "Посилання захищене Google ReCaptcha v2"
@@ -3500,7 +3499,7 @@ msgid "Link protected with google recaptcha v2."
 msgstr "Посилання захищене google recaptcha v2."
 
 msgid "Links for"
-msgstr ""
+msgstr "Посилання для"
 
 msgid "Links from all files without categories"
 msgstr "Посилання з усіх файлів без категорій"
@@ -3516,7 +3515,7 @@ msgid "List by day"
 msgstr "Список за днями"
 
 msgid "List font size"
-msgstr ""
+msgstr "Розмір шрифту списків"
 
 msgid "List view"
 msgstr "Вигляд списку"
@@ -3526,10 +3525,10 @@ msgid "Listeners: %s"
 msgstr "Слухачі: %s"
 
 msgid "Lists"
-msgstr ""
+msgstr "Списки"
 
 msgid "Lithuanian"
-msgstr ""
+msgstr "Литовська"
 
 msgid "Live"
 msgstr "Наживо"
@@ -3575,7 +3574,7 @@ msgid "Loading %s failed due to following error:"
 msgstr "Не вдалося завантажити %s через таку помилку:"
 
 msgid "Loading data, please wait"
-msgstr ""
+msgstr "Завантаження даних, зачекайте"
 
 msgid "Loading failed."
 msgstr "Помилка завантаження."
@@ -3637,13 +3636,13 @@ msgid "Long list"
 msgstr "Довгий список"
 
 msgid "Long titles on the LCD"
-msgstr ""
+msgstr "Довгі назви на LCD"
 
 msgid "Longest"
 msgstr "Найдовші"
 
 msgid "Looking for trailers..."
-msgstr ""
+msgstr "Пошук трейлерів..."
 
 msgid "Loved tracks"
 msgstr "Улюблені треки"
@@ -3652,7 +3651,7 @@ msgid "Low"
 msgstr "Низька"
 
 msgid "Lowest"
-msgstr ""
+msgstr "Найнижча"
 
 msgid "MENU"
 msgstr "MENU"
@@ -3686,10 +3685,10 @@ msgid "MP3Quran live radio"
 msgstr "MP3Quran радіо наживо"
 
 msgid "Macedonian"
-msgstr ""
+msgstr "Македонська"
 
 msgid "Magenta"
-msgstr ""
+msgstr "Пурпуровий"
 
 msgid "Main"
 msgstr "Головна"
@@ -3698,7 +3697,7 @@ msgid "Main menu"
 msgstr "Головне меню"
 
 msgid "Malay"
-msgstr ""
+msgstr "Малайська"
 
 msgid "Male"
 msgstr "Чоловіки"
@@ -3743,7 +3742,7 @@ msgid "MediaFusion manifest URL (your own):"
 msgstr "URL маніфесту MediaFusion (ваш власний):"
 
 msgid "Medium (beside the title)"
-msgstr ""
+msgstr "Середня (поруч із назвою)"
 
 msgid "Medtryx Marketing"
 msgstr "Medtryx Marketing"
@@ -3764,7 +3763,7 @@ msgid "Mini series"
 msgstr "Мінісеріали"
 
 msgid "Minutes"
-msgstr ""
+msgstr "Хвилини"
 
 msgid "Missed the show?"
 msgstr "Пропустили передачу?"
@@ -3777,6 +3776,8 @@ msgid ""
 "Missing parts of the package e2iplayer-deps: %s.\n"
 "Some streams, downloads or the folder browser will not work - please install e2iplayer-deps from the feed (details: INFO - System)."
 msgstr ""
+"Відсутні частини пакета e2iplayer-deps: %s.\n"
+"Деякі потоки, завантаження або браузер папок не працюватимуть - встановіть e2iplayer-deps з фіду (докладніше: INFO - Система)."
 
 msgid "Mix"
 msgstr "Мікс"
@@ -3955,7 +3956,7 @@ msgid "MyE2i script finished."
 msgstr "Скрипт MyE2i завершено."
 
 msgid "MyE2i sent the result of an older job - reload the start page in the browser and press the button again."
-msgstr ""
+msgstr "MyE2i надіслав результат старішого завдання - перезавантажте стартову сторінку в браузері та натисніть кнопку ще раз."
 
 msgid "MyE2i: close the start page when done"
 msgstr "MyE2i: закривати стартову сторінку після завершення"
@@ -3969,13 +3970,6 @@ msgstr "MyE2i: відкрити сторінку в браузері"
 msgid "Mystery"
 msgstr "Містика"
 
-msgid ""
-"NO VIDEOS FOUND FOR NOW! \n"
-"CHECK BELOW ADVANCE SEARCH RESULTS!"
-msgstr ""
-"ПОКИ ЩО ВІДЕО НЕ ЗНАЙДЕНО! \n"
-"ПЕРЕГЛЯНЬТЕ РЕЗУЛЬТАТИ РОЗШИРЕНОГО ПОШУКУ НИЖЧЕ!"
-
 msgid "Name cannot be empty."
 msgstr "Назва не може бути порожньою."
 
@@ -3987,7 +3981,7 @@ msgstr ""
 "Будь ласка, видаліть спеціальні символи."
 
 msgid "Name of the new group"
-msgstr ""
+msgstr "Назва нової групи"
 
 msgid "Name:"
 msgstr "Назва:"
@@ -4057,10 +4051,10 @@ msgid "Newest videos of a YouTube channel in a group"
 msgstr "Найновіші відео каналу YouTube у групі"
 
 msgid "Newest videos: hide Shorts"
-msgstr ""
+msgstr "Найновіші відео: приховати Shorts"
 
 msgid "Newest videos: show Shorts"
-msgstr ""
+msgstr "Найновіші відео: показати Shorts"
 
 msgid "News"
 msgstr "Новини"
@@ -4081,7 +4075,7 @@ msgid "No"
 msgstr "Ні"
 
 msgid "No RSS / Atom feed at this address."
-msgstr ""
+msgstr "За цією адресою немає стрічки RSS / Atom."
 
 msgid "No YouTube video found for this track."
 msgstr "Для цього треку не знайдено відео YouTube."
@@ -4090,14 +4084,14 @@ msgid "No channels with an archive on this portal."
 msgstr "На цьому порталі немає каналів з архівом."
 
 msgid "No check visible after 15 seconds? An ad blocker or privacy filter in this browser probably blocks Cloudflare (challenges.cloudflare.com) - switch it off for this site and reload the page."
-msgstr ""
+msgstr "Через 15 секунд перевірка не з'явилася? Імовірно, блокувальник реклами або фільтр приватності в цьому браузері блокує Cloudflare (challenges.cloudflare.com) - вимкніть його для цього сайту та перезавантажте сторінку."
 
 msgid "No description available."
 msgstr "Опис відсутній."
 
 #, python-format
 msgid "No effect while \"%s\" is on"
-msgstr ""
+msgstr "Не діє, поки ввімкнено \"%s\""
 
 msgid "No episodes available yet."
 msgstr "Епізодів поки немає."
@@ -4106,10 +4100,10 @@ msgid "No episodes found."
 msgstr "Епізодів не знайдено."
 
 msgid "No favorite site with a search"
-msgstr ""
+msgstr "Немає обраних сайтів із пошуком"
 
 msgid "No frame"
-msgstr ""
+msgstr "Без рамки"
 
 msgid "No free player available for this title."
 msgstr "Для цієї назви немає безкоштовного плеєра."
@@ -4121,7 +4115,7 @@ msgid "No host is open."
 msgstr "Жоден хост не відкрито."
 
 msgid "No hosts are enabled."
-msgstr ""
+msgstr "Немає ввімкнених хостів."
 
 msgid ""
 "No item to display. \n"
@@ -4137,7 +4131,7 @@ msgid "No matching entries found."
 msgstr "Відповідних записів не знайдено."
 
 msgid "No materials waiting in the downloader queue"
-msgstr ""
+msgstr "У черзі завантажувача немає елементів"
 
 msgid "No player found for this title."
 msgstr "Для цієї назви плеєр не знайдено."
@@ -4159,7 +4153,7 @@ msgid "No results found for: %s"
 msgstr "Нічого не знайдено за запитом: %s"
 
 msgid "No results."
-msgstr ""
+msgstr "Немає результатів."
 
 msgid "No self-test result yet."
 msgstr "Результату самоперевірки ще немає."
@@ -4194,7 +4188,7 @@ msgstr "Немає назви для пошуку."
 
 #, python-format
 msgid "No trailer found for \"%s\"."
-msgstr ""
+msgstr "Трейлер для \"%s\" не знайдено."
 
 msgid "No valid entitlement found for asset."
 msgstr "Не знайдено дійсного права доступу до матеріалу."
@@ -4206,16 +4200,16 @@ msgid "None"
 msgstr "Немає"
 
 msgid "Nordic"
-msgstr ""
+msgstr "Скандинавські"
 
 msgid "Normal"
-msgstr ""
+msgstr "Звичайний"
 
 msgid "Normalize item / file names (Show - SxxExx - Title)"
 msgstr "Уніфікувати назви елементів / файлів (Шоу - SxxExx - Назва)"
 
 msgid "Norwegian"
-msgstr ""
+msgstr "Норвезька"
 
 msgid "Not available in your country (geo-blocking)."
 msgstr "Недоступно у вашій країні (геоблокування)."
@@ -4240,13 +4234,13 @@ msgid "Nothing found on subdl.com."
 msgstr "На subdl.com нічого не знайдено."
 
 msgid "Nothing found."
-msgstr ""
+msgstr "Нічого не знайдено."
 
 msgid "Nothing found. This site only finds Russian (Cyrillic) search terms."
 msgstr "Нічого не знайдено. Цей сайт шукає лише за російськими (кириличними) запитами."
 
 msgid "Nothing has been downloaded yet."
-msgstr ""
+msgstr "Ще нічого не завантажено."
 
 msgid "Nothing open"
 msgstr "Нічого не відкрито"
@@ -4308,7 +4302,7 @@ msgid "Older days"
 msgstr "Попередні дні"
 
 msgid "Older log files"
-msgstr ""
+msgstr "Старіші файли журналу"
 
 msgid "Older replays"
 msgstr "Старіші повтори"
@@ -4320,62 +4314,62 @@ msgid "One link mode"
 msgstr "Режим одного посилання"
 
 msgid "One site after the other; you answer the browser checks with the MyE2i extension. The other runs open no MyE2i window."
-msgstr ""
+msgstr "Один сайт за іншим; перевірки браузера ви проходите за допомогою розширення MyE2i. Інші запуски не відкривають вікно MyE2i."
 
 #, python-format
 msgid "Only available in %s"
 msgstr "Доступно лише в %s"
 
 msgid "Only errors and warnings"
-msgstr ""
+msgstr "Лише помилки та попередження"
 
 msgid "Only exact matches"
-msgstr ""
+msgstr "Лише точні збіги"
 
 msgid "Only files in the downloads folder can be deleted."
 msgstr "Видаляти можна лише файли з папки завантажень."
 
 msgid "Only forced subtitles"
-msgstr ""
+msgstr "Лише форсовані субтитри"
 
 msgid "Only from the host"
-msgstr ""
+msgstr "Лише від хоста"
 
 msgid "Only links can be moved to a group."
 msgstr "До групи можна переміщувати лише посилання."
 
 #, python-format
 msgid "Only loaded up to %s"
-msgstr ""
+msgstr "Завантажено лише до %s"
 
 msgid "Only online"
-msgstr ""
+msgstr "Лише онлайн"
 
 #, python-format
 msgid "Only the %d oldest new commits are shown"
 msgstr "Показано лише %d найстаріших нових комітів"
 
 msgid "Only the default audio of HLS streams"
-msgstr ""
+msgstr "Лише стандартна аудіодоріжка потоків HLS"
 
 msgid "Only the sites that failed in the last run, same checks."
 msgstr "Лише сайти, що не пройшли попередню перевірку, ті самі перевірки."
 
 msgid "Only the sites that need MyE2i"
-msgstr ""
+msgstr "Лише сайти, яким потрібен MyE2i"
 
 #, python-format
 msgid "Only unsupported hosters available: %s"
 msgstr "Доступні лише непідтримувані хостери: %s"
 
 msgid "Open a host from the host list."
-msgstr ""
+msgstr "Відкрийте хост зі списку хостів."
 
 msgid "Open at plugin start"
-msgstr ""
+msgstr "Відкривати під час запуску плагіна"
 
 msgid "Open in host"
-msgstr ""
+msgstr "Відкрити в хості"
 
 msgid "Open issues"
 msgstr "Відкриті issues"
@@ -4384,7 +4378,7 @@ msgid "Open pull requests"
 msgstr "Відкриті pull requests"
 
 msgid "Open the page and click the video player there"
-msgstr ""
+msgstr "Відкрийте сторінку та натисніть там на відеоплеєр"
 
 msgid "Open the page and get the link"
 msgstr "Відкрити сторінку й отримати посилання"
@@ -4426,7 +4420,7 @@ msgid "Options (select language, clear search history, settings)"
 msgstr "Параметри (вибір мови, очищення історії пошуку, налаштування)"
 
 msgid "Orange"
-msgstr ""
+msgstr "Помаранчевий"
 
 msgid "Order of user links:"
 msgstr "Порядок посилань користувача:"
@@ -4435,7 +4429,7 @@ msgid "Order stays fixed - useful for T9 browsing."
 msgstr "Порядок залишається незмінним - зручно для навігації T9."
 
 msgid "Original"
-msgstr ""
+msgstr "Оригінал"
 
 msgid "Original Title:"
 msgstr "Оригінальна назва:"
@@ -4487,10 +4481,10 @@ msgid "PLAY"
 msgstr "ВІДТВОРИТИ"
 
 msgid "PLAYED"
-msgstr ""
+msgstr "МИНУЛО"
 
 msgid "POSTPROCESSING"
-msgstr ""
+msgstr "ПОСТОБРОБКА"
 
 msgid "PREVIOUS/NEXT"
 msgstr "ПОПЕРЕДНІЙ/НАСТУПНИЙ"
@@ -4503,7 +4497,7 @@ msgid "PRIVATE - wait a few seconds"
 msgstr "ПРИВАТНЕ - зачекайте кілька секунд"
 
 msgid "Page by page"
-msgstr ""
+msgstr "Посторінково"
 
 msgid "Page not found - please check the address."
 msgstr "Сторінку не знайдено - перевірте адресу."
@@ -4549,7 +4543,7 @@ msgid "Patriotism"
 msgstr "Патріотизм"
 
 msgid "Pause"
-msgstr ""
+msgstr "Пауза"
 
 msgid "Pause between the batch lookups of one host [s]"
 msgstr "Пауза між пакетними запитами одного хоста [s]"
@@ -4565,10 +4559,10 @@ msgid "People"
 msgstr "Люди"
 
 msgid "Percent"
-msgstr ""
+msgstr "Відсотки"
 
 msgid "Persian"
-msgstr ""
+msgstr "Перська"
 
 msgid "Persons"
 msgstr "Персони"
@@ -4580,7 +4574,7 @@ msgid "Physical Exam"
 msgstr "Фізикальне обстеження"
 
 msgid "Picture of the title, blurred"
-msgstr ""
+msgstr "Розмите зображення фільму"
 
 msgid "Pin has been changed."
 msgstr "PIN-код змінено."
@@ -4598,7 +4592,7 @@ msgid "Pin protection for this host"
 msgstr "Захист PIN-кодом для цього хоста"
 
 msgid "Pixel format"
-msgstr ""
+msgstr "Формат пікселів"
 
 msgid "Play all from here"
 msgstr "Відтворити все звідси"
@@ -4608,10 +4602,10 @@ msgid "Play marked items (%d)"
 msgstr "Відтворити позначені елементи (%d)"
 
 msgid "Play on TV"
-msgstr ""
+msgstr "Відтворити на телевізорі"
 
 msgid "Play the first trailer at once"
-msgstr ""
+msgstr "Одразу відтворювати перший трейлер"
 
 msgid "Play torrents with TorrServer"
 msgstr "Відтворювати торенти через TorrServer"
@@ -4624,10 +4618,10 @@ msgid "Playback UHD :"
 msgstr "Відтворення UHD :"
 
 msgid "Played"
-msgstr ""
+msgstr "Минуло"
 
 msgid "Player & INFO pages"
-msgstr ""
+msgstr "Плеєр і сторінки INFO"
 
 msgid "Player Skin"
 msgstr "Скін плеєра"
@@ -4795,19 +4789,19 @@ msgid "Portuguese"
 msgstr "Португальська"
 
 msgid "Poster during audio playback"
-msgstr ""
+msgstr "Постер під час відтворення аудіо"
 
 msgid "Poster grid for lists with pictures"
-msgstr ""
+msgstr "Сітка постерів для списків із зображеннями"
 
 msgid "Poster grid off"
-msgstr ""
+msgstr "Сітку постерів вимк."
 
 msgid "Poster grid on"
-msgstr ""
+msgstr "Сітку постерів увімк."
 
 msgid "Poster while the video starts"
-msgstr ""
+msgstr "Постер під час запуску відео"
 
 msgid "Powerpoint Presentation"
 msgstr "Презентація Powerpoint"
@@ -4861,7 +4855,7 @@ msgid "Professionals"
 msgstr "Професіонали"
 
 msgid "Profile"
-msgstr ""
+msgstr "Профіль"
 
 msgid "Program"
 msgstr "Програма"
@@ -4885,16 +4879,16 @@ msgid "Programmes of the last days of the channels with an archive"
 msgstr "Передачі за останні дні з каналів з архівом"
 
 msgid "Progress bar color on the LCD"
-msgstr ""
+msgstr "Колір смуги прогресу на LCD"
 
 msgid "Progress bar frame on the LCD"
-msgstr ""
+msgstr "Рамка смуги прогресу на LCD"
 
 msgid "Promote item"
 msgstr "Перемістити на початок"
 
 msgid "Protected by PIN"
-msgstr ""
+msgstr "Захищено PIN-кодом"
 
 msgid "Protocol errors."
 msgstr "Помилки протоколу."
@@ -4930,7 +4924,7 @@ msgid "RED"
 msgstr "ЧЕРВОНА"
 
 msgid "REMAINING"
-msgstr ""
+msgstr "ЗАЛИШИЛОСЯ"
 
 msgid "REWIND"
 msgstr "ПЕРЕМОТКА"
@@ -5004,13 +4998,13 @@ msgid "Reading..."
 msgstr "Читання..."
 
 msgid "Rebuffer"
-msgstr ""
+msgstr "Буферизувати знову"
 
 msgid "Recent"
 msgstr "Нещодавні"
 
 msgid "Recent searches"
-msgstr ""
+msgstr "Останні пошуки"
 
 msgid "Recently added"
 msgstr "Нещодавно додані"
@@ -5025,7 +5019,7 @@ msgid "Recon"
 msgstr "Реконструкція"
 
 msgid "Red"
-msgstr ""
+msgstr "Червоний"
 
 msgid "Referee"
 msgstr "Суддя"
@@ -5069,10 +5063,10 @@ msgid "Religion"
 msgstr "Релігія"
 
 msgid "Reload list"
-msgstr ""
+msgstr "Оновити список"
 
 msgid "Remaining"
-msgstr ""
+msgstr "Залишилося"
 
 msgid "Remaining:"
 msgstr "Залишилося:"
@@ -5163,7 +5157,7 @@ msgstr "Файл звіту"
 
 #, python-format
 msgid "Reported by the host: %s"
-msgstr ""
+msgstr "Повідомлення хоста: %s"
 
 #, python-format
 msgid "Reset the settings of \"%s\" to their default values?"
@@ -5185,10 +5179,10 @@ msgid "Reset web interface"
 msgstr "Скинути веб-інтерфейс"
 
 msgid "Resolution"
-msgstr ""
+msgstr "Роздільна здатність"
 
 msgid "Resolution limit for H.264"
-msgstr ""
+msgstr "Обмеження роздільної здатності для H.264"
 
 #, python-format
 msgid ""
@@ -5199,19 +5193,19 @@ msgstr ""
 "\n"
 
 msgid "Restart"
-msgstr ""
+msgstr "Перезапустити"
 
 msgid "Restart GUI"
 msgstr "Перезапустити GUI"
 
 msgid "Restart the enigma2 GUI now? Running recordings, playbacks and downloads are stopped."
-msgstr ""
+msgstr "Перезапустити GUI enigma2 зараз? Поточні записи, відтворення та завантаження буде зупинено."
 
 msgid "Resume"
-msgstr ""
+msgstr "Продовжити"
 
 msgid "Return to hosts list"
-msgstr ""
+msgstr "Повернутися до списку хостів"
 
 msgid "Reused entries move back to the top again."
 msgstr "Повторно використані записи знову переміщуються нагору."
@@ -5229,13 +5223,13 @@ msgid "Romance"
 msgstr "Мелодрама"
 
 msgid "Romanian"
-msgstr ""
+msgstr "Румунська"
 
 msgid "Round"
 msgstr "Раунд"
 
 msgid "Rows per page of long seasons and lists"
-msgstr ""
+msgstr "Рядків на сторінці в довгих сезонах і списках"
 
 msgid "Runtime"
 msgstr "Тривалість"
@@ -5265,10 +5259,10 @@ msgid "Safe search (restricted mode):"
 msgstr "Безпечний пошук (обмежений режим):"
 
 msgid "Same as the bar"
-msgstr ""
+msgstr "Як у смуги"
 
 msgid "Sample rate"
-msgstr ""
+msgstr "Частота дискретизації"
 
 msgid "Save"
 msgstr "Зберегти"
@@ -5281,7 +5275,7 @@ msgid "Save subtitles (%s)"
 msgstr "Зберегти субтитри (%s)"
 
 msgid "Saved"
-msgstr ""
+msgstr "Збережено"
 
 #, python-format
 msgid ""
@@ -5318,10 +5312,10 @@ msgid "Script finished."
 msgstr "Скрипт завершено."
 
 msgid "Scroll"
-msgstr ""
+msgstr "Рухомий рядок"
 
 msgid "Scrolling title runs (then it stands still)"
-msgstr ""
+msgstr "Кількість проходів рухомого рядка (потім назва нерухома)"
 
 msgid "Search"
 msgstr "Пошук"
@@ -5379,11 +5373,17 @@ msgstr "Пошуковий запит має містити щонайменше
 msgid "Search term :"
 msgstr "Пошуковий запит :"
 
+msgid "Search term ignored"
+msgstr "Пошуковий запит ігнорується"
+
 msgid "Search text"
 msgstr "Текст пошуку"
 
 msgid "Search type"
 msgstr "Тип пошуку"
+
+msgid "Search without results"
+msgstr "Пошук без результатів"
 
 msgid "Search: "
 msgstr "Пошук: "
@@ -5394,14 +5394,14 @@ msgstr "Пошук: %d з %d - зараз %s (поки знайдено %d)"
 
 #, python-format
 msgid "Searching in %s"
-msgstr ""
+msgstr "Пошук у %s"
 
 #, python-format
 msgid "Searching subtitles for \"%s\""
 msgstr "Пошук субтитрів для \"%s\""
 
 msgid "Searching, please wait"
-msgstr ""
+msgstr "Триває пошук, зачекайте"
 
 msgid "Season"
 msgstr "Сезон"
@@ -5481,7 +5481,7 @@ msgid "Select link"
 msgstr "Виберіть посилання"
 
 msgid "Select link automatically"
-msgstr ""
+msgstr "Автоматично вибирати посилання"
 
 msgid "Select movie player"
 msgstr "Виберіть відеоплеєр"
@@ -5532,7 +5532,7 @@ msgid "Sending the result to the box failed."
 msgstr "Не вдалося надіслати результат на ресивер."
 
 msgid "Serbian"
-msgstr ""
+msgstr "Сербська"
 
 msgid "Series"
 msgstr "Серіали"
@@ -5654,7 +5654,7 @@ msgid "Show & Comedy"
 msgstr "Шоу та комедія"
 
 msgid "Show E2iPlayer on the display"
-msgstr ""
+msgstr "Показувати E2iPlayer на дисплеї"
 
 msgid "Show E2iPlayer settings in system menu"
 msgstr "Показувати налаштування E2iPlayer у системному меню"
@@ -5768,11 +5768,11 @@ msgid "Simplify the title and try again."
 msgstr "Спростіть назву та спробуйте ще раз."
 
 msgid "Sinhala"
-msgstr ""
+msgstr "Сингальська"
 
 #, python-format
 msgid "Site \"%s\" could not be switched off."
-msgstr ""
+msgstr "Не вдалося вимкнути сайт \"%s\"."
 
 msgid "Site self-test"
 msgstr "Самоперевірка сайтів"
@@ -5785,7 +5785,7 @@ msgid "Site self-test: %d of %d - now %s (%d failed so far)"
 msgstr "Самоперевірка сайтів: %d з %d - зараз %s (поки з помилками: %d)"
 
 msgid "Size"
-msgstr ""
+msgstr "Розмір"
 
 msgid "Size:"
 msgstr "Розмір:"
@@ -5800,22 +5800,22 @@ msgid "Skip video shorter than [min]"
 msgstr "Пропускати відео коротші за [хв]"
 
 msgid "Slovak"
-msgstr ""
+msgstr "Словацька"
 
 msgid "Slovenian"
-msgstr ""
+msgstr "Словенська"
 
 msgid "Small"
-msgstr ""
+msgstr "Малий"
 
 msgid "Small (16:9)"
-msgstr ""
+msgstr "Мала (16:9)"
 
 msgid "Small, in the middle"
-msgstr ""
+msgstr "Малий, посередині"
 
 msgid "Smaller text"
-msgstr ""
+msgstr "Дрібніший текст"
 
 msgid "Snooker"
 msgstr "Снукер"
@@ -5839,7 +5839,7 @@ msgid "Some changes will be applied only after movie player restart."
 msgstr "Деякі зміни буде застосовано лише після перезапуску відеоплеєра."
 
 msgid "Some settings will be applied only after E2iPlayer has been closed and opened again."
-msgstr ""
+msgstr "Деякі налаштування буде застосовано лише після закриття та повторного відкриття E2iPlayer."
 
 msgid "Some settings will be applied only after GUI restart."
 msgstr "Деякі налаштування буде застосовано лише після перезапуску GUI."
@@ -5881,7 +5881,7 @@ msgid "Sorted most viewed channels now [live]"
 msgstr "Найпопулярніші канали зараз [пряма трансляція]"
 
 msgid "Source"
-msgstr ""
+msgstr "Джерело"
 
 msgid "Source:"
 msgstr "Джерело:"
@@ -5936,13 +5936,13 @@ msgid "Status: %s"
 msgstr "Стан: %s"
 
 msgid "Stereo"
-msgstr ""
+msgstr "Стерео"
 
 msgid "Stereo downmix mode for software decoder"
 msgstr "Режим стерео-даунміксу для програмного декодера"
 
 msgid "Still running:"
-msgstr ""
+msgstr "Ще виконується:"
 
 msgid "Stop"
 msgstr "Зупинити"
@@ -5966,7 +5966,7 @@ msgid "Story"
 msgstr "Сюжет"
 
 msgid "Stream"
-msgstr ""
+msgstr "Потік"
 
 #, python-format
 msgid "Stream formats: %s"
@@ -6136,10 +6136,7 @@ msgstr ""
 "Зареєструйтеся на https://tbngo.pl/ і введіть e-mail та пароль у налаштуваннях хоста."
 
 msgid "TEXT"
-msgstr ""
-
-msgid "THE PAGE YOU ARE LOOKING FOR IS NOT FOUND."
-msgstr "СТОРІНКУ, ЯКУ ВИ ШУКАЄТЕ, НЕ ЗНАЙДЕНО."
+msgstr "TEXT"
 
 msgid ""
 "THIS IS A PREMIUM VIDEO.\n"
@@ -6204,7 +6201,7 @@ msgid "TV channels"
 msgstr "Телеканали"
 
 msgid "TV picture in the menus (MiniTV)"
-msgstr ""
+msgstr "ТВ-зображення в меню (MiniTV)"
 
 msgid "TV series"
 msgstr "Телесеріали"
@@ -6225,7 +6222,7 @@ msgid "Talk shows"
 msgstr "Ток-шоу"
 
 msgid "Tamil"
-msgstr ""
+msgstr "Тамільська"
 
 #, python-format
 msgid "Tariff: %s"
@@ -6259,7 +6256,7 @@ msgid "Text files ytlist and urllist are in:"
 msgstr "Текстові файли ytlist і urllist знаходяться в:"
 
 msgid "Text files ytlist, urllist and feedlist are in:"
-msgstr ""
+msgstr "Текстові файли ytlist, urllist і feedlist містяться в:"
 
 msgid "Thai"
 msgstr "Тайська"
@@ -6272,7 +6269,7 @@ msgid "The 100 tags with the most videos"
 msgstr "100 тегів з найбільшою кількістю відео"
 
 msgid "The GUI is restarting ..."
-msgstr ""
+msgstr "GUI перезапускається ..."
 
 msgid "The OpenSubtitles v3 server did not answer. Please try again later."
 msgstr "Сервер OpenSubtitles v3 не відповів. Спробуйте пізніше."
@@ -6329,7 +6326,7 @@ msgid "The connection limit for your weeb.tv account has been reached."
 msgstr "Досягнуто ліміту з'єднань для вашого облікового запису weeb.tv."
 
 msgid "The connection to the server was interrupted."
-msgstr ""
+msgstr "З'єднання із сервером перервано."
 
 msgid "The daily download limit is reached."
 msgstr "Досягнуто денного ліміту завантажень."
@@ -6371,13 +6368,13 @@ msgid "The element already exists in User Links."
 msgstr "Елемент уже є в посиланнях користувача."
 
 msgid "The favourites, watched status, search history, movie player preferences and host order are not moved to the new folder. To keep them, copy the content of the old folder there yourself."
-msgstr ""
+msgstr "Обране, статус перегляду, історія пошуку, параметри відеоплеєра та порядок хостів не переносяться до нової папки. Щоб зберегти їх, скопіюйте туди вміст старої папки самостійно."
 
 msgid "The feed of these channels could not be read - press OK to try again."
 msgstr "Не вдалося прочитати стрічку цих каналів - натисніть OK, щоб спробувати ще раз."
 
 msgid "The file could not be deleted."
-msgstr ""
+msgstr "Не вдалося видалити файл."
 
 msgid "The helper process ended unexpectedly."
 msgstr "Допоміжний процес несподівано завершився."
@@ -6409,7 +6406,7 @@ msgid "The host wanted to open a window on the TV (%s) - that only works on the 
 msgstr "Хост хотів відкрити вікно на телевізорі (%s) - це працює лише на ресивері."
 
 msgid "The hoster is still processing this video. Please try again later."
-msgstr ""
+msgstr "Хостер ще обробляє це відео. Спробуйте ще раз пізніше."
 
 msgid "The hoster sends an advert redirect instead of the video at the moment. Try another hoster."
 msgstr "Зараз хостер надсилає перенаправлення на рекламу замість відео. Спробуйте інший хостер."
@@ -6430,20 +6427,20 @@ msgid "The live stream is not available at the moment."
 msgstr "Пряма трансляція зараз недоступна."
 
 msgid "The log file was started again."
-msgstr ""
+msgstr "Файл журналу розпочато заново."
 
 msgid "The model is offline or in a private show."
 msgstr "Модель офлайн або в приватному шоу."
 
 #, python-format
 msgid "The name \"%s\" is reserved, please choose another one."
-msgstr ""
+msgstr "Ім'я \"%s\" зарезервовано, виберіть інше."
 
 msgid "The number of items in the search history"
 msgstr "Кількість елементів в історії пошуку"
 
 msgid "The older (rotated) log files are deleted too."
-msgstr ""
+msgstr "Старіші (ротовані) файли журналу також буде видалено."
 
 #, python-format
 msgid "The page layout of %s has changed."
@@ -6460,19 +6457,19 @@ msgstr ""
 "\"%s\""
 
 msgid "The player cannot play this format."
-msgstr ""
+msgstr "Плеєр не може відтворити цей формат."
 
 msgid "The portal denied access to this entry."
-msgstr ""
+msgstr "Портал відмовив у доступі до цього запису."
 
 msgid "The portal did not hand out a link for this entry."
 msgstr "Портал не видав посилання для цього запису."
 
 msgid "The portal has blocked this MAC address."
-msgstr ""
+msgstr "Портал заблокував цю MAC-адресу."
 
 msgid "The portal refused the stream: the maximum number of connections is reached."
-msgstr ""
+msgstr "Портал відхилив потік: досягнуто максимальної кількості підключень."
 
 msgid "The recordings of this page were on the site's old media server, which is offline."
 msgstr "Записи цієї сторінки зберігалися на старому медіасервері сайту, який вимкнено."
@@ -6487,9 +6484,14 @@ msgid ""
 "\n"
 "Leave this OFF if you do not want that. The other resolvers (VidEasy, VidLink, Peachify, vidrock, VidNest, ...) decrypt their links on the receiver and are not affected."
 msgstr ""
+"Резолвери 'VidCore', 'VidUp' і 'VidFast' розшифровують свої посилання на ресивері, якщо встановлено пакет 'quickjs'. Цей параметр - лише запасний варіант для ресиверів без нього або на випадок, якщо розшифрування не вдалося.\n"
+"\n"
+"Якщо цей параметр УВІМКНЕНО, то щоразу, коли потрібен запасний варіант, E2iPlayer надсилає зашифрований токен потоку сайту - він містить TMDb id фільму або епізоду, який ви відкриваєте, - сторонньому вебсервісу enc-dec.app (ним керує приватна особа). Цей сервер під час кожного відтворення бачить id і вашу IP-адресу. Більше нічого не передається, і використовується це лише для цих трьох резолверів.\n"
+"\n"
+"Залиште параметр ВИМКНЕНИМ, якщо ви цього не хочете. Інші резолвери (VidEasy, VidLink, Peachify, vidrock, VidNest, ...) розшифровують свої посилання на ресивері, і їх це не стосується."
 
 msgid "The result did not reach the box: no open MyE2i start page took it. Reload the start page (F5) or open the address shown on the receiver screen again, then press the button once more."
-msgstr ""
+msgstr "Результат не дійшов до ресивера: його не прийняла жодна відкрита стартова сторінка MyE2i. Перезавантажте стартову сторінку (F5) або знову відкрийте адресу, показану на екрані ресивера, а потім натисніть кнопку ще раз."
 
 #, python-format
 msgid "The results of %d of %d sites are from the last search for \"%s\" - this asks all sites again"
@@ -6500,7 +6502,7 @@ msgstr "Такий самий елемент уже існує в цій гру�
 
 #, python-format
 msgid "The server answers with an error (HTTP %s)."
-msgstr ""
+msgstr "Сервер відповідає помилкою (HTTP %s)."
 
 msgid "The server did not return a subtitle file (download limit reached?)."
 msgstr "Сервер не повернув файл субтитрів (досягнуто ліміту завантажень?)."
@@ -6515,14 +6517,14 @@ msgid "The service is overloaded. Please try again later."
 msgstr "Сервіс перевантажено. Спробуйте пізніше."
 
 msgid "The settings are protected by a PIN on the receiver - here they can only be viewed."
-msgstr ""
+msgstr "Налаштування захищено PIN-кодом на ресивері - тут їх можна лише переглядати."
 
 msgid "The settings are protected by a PIN, change them on the receiver."
 msgstr "Налаштування захищені PIN-кодом, змініть їх на ресивері."
 
 #, python-format
 msgid "The site blocks this receiver's network or country (%s) - a browser check does not help here, a VPN may."
-msgstr ""
+msgstr "Сайт блокує мережу або країну цього ресивера (%s) - перевірка браузера тут не допоможе, але може допомогти VPN."
 
 #, python-format
 msgid "The site did not answer with data (HTTP %s). It may be down or have moved."
@@ -6532,7 +6534,7 @@ msgid "The site has no player for this video (it only shows a cam advert)."
 msgstr "Сайт не має плеєра для цього відео (він показує лише рекламу веб-камер)."
 
 msgid "The site has no video for this entry (\"Video not available\")."
-msgstr ""
+msgstr "На сайті немає відео для цього запису (\"Video not available\")."
 
 msgid "The site refuses all qualities of this video at the moment (HTTP 403). Try again later."
 msgstr "Зараз сайт відхиляє всі якості цього відео (HTTP 403). Спробуйте пізніше."
@@ -6551,16 +6553,16 @@ msgstr "Не вдалося завантажити каталог сайту."
 
 #, python-format
 msgid "The site's server does not answer right now (%s) - please try again later."
-msgstr ""
+msgstr "Сервер сайту зараз не відповідає (%s) - спробуйте ще раз пізніше."
 
 msgid "The site's web player key could not be read - please try again later."
-msgstr ""
+msgstr "Не вдалося прочитати ключ вебплеєра сайту - спробуйте ще раз пізніше."
 
 msgid "The stream data cannot be read."
-msgstr ""
+msgstr "Не вдається прочитати дані потоку."
 
 msgid "The stream server does not answer at the moment. Try another link or later."
-msgstr ""
+msgstr "Сервер потоку зараз не відповідає. Спробуйте інше посилання або повторіть пізніше."
 
 msgid "The support package holds the versions, the system information, the enabled hosts and the end of the debug log in one text file for a problem report. Look through it before posting it - the log can contain addresses of the sites you opened."
 msgstr "Пакет підтримки містить версії, інформацію про систему, увімкнені хости та кінець журналу налагодження в одному текстовому файлі для звіту про проблему. Перегляньте його перед публікацією - журнал може містити адреси відкритих вами сайтів."
@@ -6589,10 +6591,10 @@ msgstr "Відеоплеєр цього сайту (hdvbua.pro) не пропо�
 
 #, python-format
 msgid "The website did not answer (Cloudflare error %s) - it is probably down. Please try again later."
-msgstr ""
+msgstr "Сайт не відповів (помилка Cloudflare %s) - імовірно, він недоступний. Спробуйте ще раз пізніше."
 
 msgid "The whole plugin is protected by a PIN - hosts can only be used on the receiver."
-msgstr ""
+msgstr "Увесь плагін захищено PIN-кодом - хости можна використовувати лише на ресивері."
 
 msgid "There are no other favorite groups"
 msgstr "Інших груп обраного немає"
@@ -6627,7 +6629,7 @@ msgstr ""
 
 #, python-format
 msgid "There is no storage device under \"%s\". The favourites, watched status, search history and host order saved there are missing until the drive is mounted, and what is saved now is hidden or lost then."
-msgstr ""
+msgstr "У \"%s\" немає накопичувача. Збережені там обране, статус перегляду, історія пошуку та порядок хостів будуть недоступні, доки диск не змонтовано, а те, що зберігається зараз, потім буде приховано або втрачено."
 
 #, python-format
 msgid "There is no storage device under \"%s\". TorrServer keeps its cache in RAM until a HDD or USB stick is mounted there."
@@ -6694,16 +6696,13 @@ msgid "This is paid content of PZPN+, it needs a purchase on the website."
 msgstr "Це платний вміст PZPN+, його потрібно придбати на сайті."
 
 msgid "This job has ended. The page reloads by itself as soon as the box asks again."
-msgstr ""
+msgstr "Це завдання завершено. Сторінка перезавантажиться сама, щойно ресивер знову надішле запит."
 
 msgid "This link is no longer in the list."
-msgstr ""
+msgstr "Цього посилання більше немає у списку."
 
 msgid "This mix is only available with a Mixcloud Select subscription."
 msgstr "Цей мікс доступний лише з підпискою Mixcloud Select."
-
-msgid "This model is offline."
-msgstr "Ця модель офлайн."
 
 msgid "This option cannot be changed from the web interface."
 msgstr "Цей параметр не можна змінити через веб-інтерфейс."
@@ -6715,13 +6714,7 @@ msgid "This player is not available any more - reload the links."
 msgstr "Цей плеєр більше недоступний - перезавантажте посилання."
 
 msgid "This result belongs to an earlier job - the box did not take it. Reload this page (F5) and press the button again."
-msgstr ""
-
-msgid "This room is currently offline or unavailable."
-msgstr "Ця кімната зараз офлайн або недоступна."
-
-msgid "This room is offline. Try again later!"
-msgstr "Ця кімната офлайн. Спробуйте пізніше!"
+msgstr "Цей результат належить до попереднього завдання - ресивер його не прийняв. Перезавантажте цю сторінку (F5) і натисніть кнопку ще раз."
 
 msgid "This section is no longer on the main page."
 msgstr "Цього розділу більше немає на головній сторінці."
@@ -6778,16 +6771,16 @@ msgid "Time"
 msgstr "Час"
 
 msgid "Time limit"
-msgstr ""
+msgstr "Обмеження часу"
 
 msgid "Time on the LCD (player)"
-msgstr ""
+msgstr "Час на LCD (плеєр)"
 
 msgid "Tip! You can connect USB flash drive to fix this problem."
 msgstr "Порада! Щоб усунути цю проблему, можна підключити USB-флешку."
 
 msgid "Title"
-msgstr ""
+msgstr "Назва"
 
 msgid "Titles"
 msgstr "Назви"
@@ -6947,7 +6940,7 @@ msgstr ""
 "Сам TorrServer не входить до E2iPlayer, його потрібно встановити окремо."
 
 msgid "Total bitrate"
-msgstr ""
+msgstr "Загальний бітрейт"
 
 msgid "Total size:"
 msgstr "Загальний розмір:"
@@ -6959,7 +6952,7 @@ msgid "Tournament"
 msgstr "Турнір"
 
 msgid "Track"
-msgstr ""
+msgstr "Доріжка"
 
 msgid "Tracklist"
 msgstr "Трекліст"
@@ -6968,7 +6961,7 @@ msgid "Trailer"
 msgstr "Трейлер"
 
 msgid "Trailer language"
-msgstr ""
+msgstr "Мова трейлера"
 
 msgid "Trans"
 msgstr "Транс"
@@ -7009,7 +7002,7 @@ msgstr "Спробуйте змінити extplayer або перевстано�
 
 #, python-format
 msgid "Trying link %d of %d"
-msgstr ""
+msgstr "Перевірка посилання %d з %d"
 
 msgid "Turkish"
 msgstr "Турецька"
@@ -7107,7 +7100,7 @@ msgid "Unzip error code[%s]."
 msgstr "Код помилки Unzip[%s]."
 
 msgid "Up to date"
-msgstr ""
+msgstr "Актуальна версія"
 
 msgid "Upbringing"
 msgstr "Виховання"
@@ -7116,7 +7109,7 @@ msgid "Upcoming"
 msgstr "Незабаром"
 
 msgid "Update check not possible"
-msgstr ""
+msgstr "Перевірка оновлень неможлива"
 
 msgid "Updates"
 msgstr "Оновлення"
@@ -7135,13 +7128,13 @@ msgid "Uploads"
 msgstr "Завантаження"
 
 msgid "Urdu"
-msgstr ""
+msgstr "Урду"
 
 msgid "Urllists player"
 msgstr "Плеєр списків URL"
 
 msgid "Use 16:9 pictures (per episode) instead of the portrait poster"
-msgstr ""
+msgstr "Використовувати зображення 16:9 (для кожного епізоду) замість вертикального постера"
 
 msgid "Use Cinemeta (no key, English)"
 msgstr "Використовувати Cinemeta (без ключа, англійською)"
@@ -7256,7 +7249,7 @@ msgid "Version: %s"
 msgstr "Версія: %s"
 
 msgid "Very large"
-msgstr ""
+msgstr "Дуже великий"
 
 msgid "Video"
 msgstr "Відео"
@@ -7265,7 +7258,7 @@ msgid "Video buffer size [MB]"
 msgstr "Розмір буфера відео [MB]"
 
 msgid "Video codec"
-msgstr ""
+msgstr "Відеокодек"
 
 msgid "Video library"
 msgstr "Відеотека"
@@ -7308,7 +7301,7 @@ msgid "Videos you have recently watched."
 msgstr "Відео, які ви нещодавно переглядали."
 
 msgid "Vietnamese"
-msgstr ""
+msgstr "В'єтнамська"
 
 msgid "View count"
 msgstr "Кількість переглядів"
@@ -7344,10 +7337,10 @@ msgid "Volleyball"
 msgstr "Волейбол"
 
 msgid "Waiting for captcha solving"
-msgstr ""
+msgstr "Очікування розв'язання капчі"
 
 msgid "Waiting for client connection"
-msgstr ""
+msgstr "Очікування підключення клієнта"
 
 msgid "Waiting for the result ..."
 msgstr "Очікування результату ..."
@@ -7356,7 +7349,7 @@ msgid "War"
 msgstr "Військовий"
 
 msgid "Watch"
-msgstr ""
+msgstr "Дивитися"
 
 msgid "Watch Videos Online"
 msgstr "Дивитися відео онлайн"
@@ -7380,7 +7373,7 @@ msgid "Watchlist folder"
 msgstr "Папка списку перегляду"
 
 msgid "Web interface has been reset."
-msgstr ""
+msgstr "Вебінтерфейс скинуто."
 
 msgid "WebStreamr / AIOStreams manifest URL (your own):"
 msgstr "URL маніфесту WebStreamr / AIOStreams (ваш власний):"
@@ -7405,16 +7398,16 @@ msgid "While live TV is running"
 msgstr "Під час перегляду прямого ТБ"
 
 msgid "White"
-msgstr ""
+msgstr "Білий"
 
 msgid "Whole file must be downloaded to start playback!"
 msgstr "Для початку відтворення потрібно завантажити весь файл!"
 
 msgid "Whole picture (black bars)"
-msgstr ""
+msgstr "Усе зображення (чорні смуги)"
 
 msgid "Whole width"
-msgstr ""
+msgstr "Уся ширина"
 
 msgid "Wiki"
 msgstr "Wiki"
@@ -7429,13 +7422,13 @@ msgid "With an API key from subdl.com (E2iPlayer settings, Subtitles) the offici
 msgstr "З ключем API від subdl.com (налаштування E2iPlayer, Субтитри) пошук також виконується через офіційний SubDL API."
 
 msgid "With seconds"
-msgstr ""
+msgstr "Із секундами"
 
 msgid "With subtitles"
 msgstr "Із субтитрами"
 
 msgid "Words added to the trailer search (empty = automatic)"
-msgstr ""
+msgstr "Слова, що додаються до пошуку трейлера (порожньо = автоматично)"
 
 msgid "World"
 msgstr "Світ"
@@ -7515,7 +7508,7 @@ msgid "Year:"
 msgstr "Рік:"
 
 msgid "Yellow"
-msgstr ""
+msgstr "Жовтий"
 
 msgid "Yes"
 msgstr "Так"
@@ -7580,7 +7573,7 @@ msgid "Your MyE2i extension is outdated or unknown (v%s or newer needed). Please
 msgstr "Ваше розширення MyE2i застаріле або невідоме (потрібна v%s або новіша). Оновіть його:"
 
 msgid "Your favorite sites and a search over these sites only"
-msgstr ""
+msgstr "Ваші обрані сайти та пошук лише на них"
 
 msgid "Your own list of videos, in folders of your own (MENU key on a video: \"Add to Watchlist\")"
 msgstr "Ваш власний список відео у ваших власних папках (кнопка MENU на відео: \"Додати до списку перегляду\")"
@@ -7692,14 +7685,14 @@ msgstr "внизу"
 
 #, python-format
 msgid "browser check: %s"
-msgstr ""
+msgstr "перевірка браузера: %s"
 
 msgid "buffering location"
 msgstr "розташування буфера"
 
 #, python-format
 msgid "cancelled after %d of %d sites"
-msgstr ""
+msgstr "скасовано після %d з %d сайтів"
 
 msgid "center"
 msgstr "по центру"
@@ -7708,10 +7701,10 @@ msgid "changed"
 msgstr "змінено"
 
 msgid "classic"
-msgstr ""
+msgstr "класичний"
 
 msgid "clock not set"
-msgstr ""
+msgstr "годинник не налаштовано"
 
 msgid "close the editor - or stop manual reordering if it's active"
 msgstr "закрити редактор - або зупинити ручне впорядкування, якщо воно активне"
@@ -7772,10 +7765,10 @@ msgid "enable / disable manual reordering"
 msgstr "увімкнути / вимкнути ручне впорядкування"
 
 msgid "entries"
-msgstr ""
+msgstr "записи"
 
 msgid "expired"
-msgstr ""
+msgstr "термін дії минув"
 
 msgid "external eplayer3"
 msgstr "зовнішній eplayer3"
@@ -7817,7 +7810,7 @@ msgid "green"
 msgstr "зелений"
 
 msgid "has been added to the downloading queue."
-msgstr ""
+msgstr "додано до черги завантажень."
 
 msgid "hd"
 msgstr "hd"
@@ -7827,6 +7820,16 @@ msgstr "для людей із вадами слуху"
 
 msgid "high"
 msgstr "високий"
+
+#, python-format
+msgid "hint: a word that does not exist finds %d"
+msgstr "підказка: за неіснуючим словом знайдено %d"
+
+msgid "hint: every search shows mostly the same videos"
+msgstr "підказка: кожен пошук показує переважно ті самі відео"
+
+msgid "hint: no title with the search term"
+msgstr "підказка: немає назв із пошуковим запитом"
 
 msgid "hint: the site shows a next page link"
 msgstr "підказка: сайт показує посилання на наступну сторінку"
@@ -7859,7 +7862,7 @@ msgid "installed"
 msgstr "встановлено"
 
 msgid "installed, does not start"
-msgstr ""
+msgstr "встановлено, не запускається"
 
 msgid "internal"
 msgstr "внутрішній"
@@ -7892,7 +7895,7 @@ msgid "line"
 msgstr "рядок"
 
 msgid "lines"
-msgstr ""
+msgstr "рядки"
 
 msgid "loaded (no version)"
 msgstr "завантажено (без версії)"
@@ -7925,16 +7928,16 @@ msgid "menu and list only"
 msgstr "лише меню та список"
 
 msgid "min"
-msgstr ""
+msgstr "хв"
 
 msgid "minutes"
 msgstr "хвилин"
 
 msgid "modern"
-msgstr ""
+msgstr "сучасний"
 
 msgid "modern small"
-msgstr ""
+msgstr "сучасний малий"
 
 msgid "more options (this menu)"
 msgstr "більше параметрів (це меню)"
@@ -7955,7 +7958,7 @@ msgid "navy"
 msgstr "темно-синій"
 
 msgid "needs a GUI restart"
-msgstr ""
+msgstr "потрібен перезапуск GUI"
 
 msgid "netu/hqq: the player check failed, try again later."
 msgstr "netu/hqq: перевірка плеєра не вдалася, спробуйте пізніше."
@@ -7983,7 +7986,7 @@ msgstr "немає відповіді"
 
 #, python-format
 msgid "no answer within %d s"
-msgstr ""
+msgstr "немає відповіді протягом %d с"
 
 msgid "no next page"
 msgstr "немає наступної сторінки"
@@ -8004,64 +8007,64 @@ msgid "not installed"
 msgstr "не встановлено"
 
 msgid "not installed (Byse: slower captcha check)"
-msgstr ""
+msgstr "не встановлено (Byse: повільніша перевірка капчі)"
 
 msgid "not installed (hosts that need JavaScript fail)"
-msgstr ""
+msgstr "не встановлено (хости, яким потрібен JavaScript, не працюють)"
 
 msgid "not installed (no DASH / ffmpeg downloads)"
-msgstr ""
+msgstr "не встановлено (немає завантажень DASH / ffmpeg)"
 
 msgid "not installed (no HDS/F4M streams)"
-msgstr ""
+msgstr "не встановлено (немає потоків HDS/F4M)"
 
 msgid "not installed (no HLS downloads or buffering)"
-msgstr ""
+msgstr "не встановлено (немає завантажень і буферизації HLS)"
 
 msgid "not installed (no RAR subtitles)"
-msgstr ""
+msgstr "не встановлено (немає субтитрів RAR)"
 
 msgid "not installed (no RTMP downloads)"
-msgstr ""
+msgstr "не встановлено (немає завантажень RTMP)"
 
 msgid "not installed (no ZIP subtitles)"
-msgstr ""
+msgstr "не встановлено (немає субтитрів ZIP)"
 
 msgid "not installed (no ffmpeg downloads)"
-msgstr ""
+msgstr "не встановлено (немає завантажень ffmpeg)"
 
 msgid "not installed (no file details on INFO in the player)"
-msgstr ""
+msgstr "не встановлено (немає відомостей про файл за INFO у плеєрі)"
 
 msgid "not installed (no file, cover or subtitle downloads)"
-msgstr ""
+msgstr "не встановлено (немає завантаження файлів, обкладинок і субтитрів)"
 
 msgid "not installed (no image subtitles in exteplayer3)"
-msgstr ""
+msgstr "не встановлено (немає графічних субтитрів в exteplayer3)"
 
 msgid "not installed (no local media / folder browser)"
-msgstr ""
+msgstr "не встановлено (немає локальних медіафайлів / браузера папок)"
 
 msgid "not installed (no torrent playback)"
-msgstr ""
+msgstr "не встановлено (немає відтворення торентів)"
 
 msgid "not installed (only the Enigma2 players)"
-msgstr ""
+msgstr "не встановлено (лише плеєри Enigma2)"
 
 msgid "not installed (sites with bot protection may fail)"
-msgstr ""
+msgstr "не встановлено (сайти із захистом від ботів можуть не працювати)"
 
 msgid "not installed (subtitles: code page of the language)"
-msgstr ""
+msgstr "не встановлено (субтитри: кодова сторінка мови)"
 
 msgid "not installed (urllib is used)"
-msgstr ""
+msgstr "не встановлено (використовується urllib)"
 
 msgid "not installed (wget is used)"
-msgstr ""
+msgstr "не встановлено (використовується wget)"
 
 msgid "not installed yet"
-msgstr ""
+msgstr "ще не встановлено"
 
 msgid "not loadable"
 msgstr "не завантажується"
@@ -8097,7 +8100,7 @@ msgid "password"
 msgstr "пароль"
 
 msgid "poster grid on / off"
-msgstr ""
+msgstr "сітка постерів увімк. / вимк."
 
 msgid "prijevodi-online.org refused the download for this account."
 msgstr "prijevodi-online.org відмовив у завантаженні для цього облікового запису."
@@ -8142,6 +8145,10 @@ msgid "search"
 msgstr "пошук"
 
 #, python-format
+msgid "search \"%s\" = search \"%s\""
+msgstr "пошук \"%s\" = пошук \"%s\""
+
+#, python-format
 msgid "search %d"
 msgstr "пошук %d"
 
@@ -8159,6 +8166,12 @@ msgstr "наступна сторінка пошуку порожня"
 
 msgid "search next page ok"
 msgstr "наступна сторінка пошуку ok"
+
+msgid "search without results: menu of the site"
+msgstr "пошук без результатів: меню сайту"
+
+msgid "search without results: message box"
+msgstr "пошук без результатів: вікно повідомлення"
 
 msgid "season pack"
 msgstr "пакет сезону"
@@ -8200,7 +8213,7 @@ msgid "small"
 msgstr "малий"
 
 msgid "software"
-msgstr ""
+msgstr "програмно"
 
 msgid "sources"
 msgstr "джерела"
@@ -8276,7 +8289,7 @@ msgid "the menu is empty"
 msgstr "меню порожнє"
 
 msgid "the old TorrServer did not stop"
-msgstr ""
+msgstr "старий TorrServer не зупинився"
 
 msgid "the worst"
 msgstr "найгірша"

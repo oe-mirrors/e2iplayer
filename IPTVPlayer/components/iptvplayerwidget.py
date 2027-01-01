@@ -2606,15 +2606,16 @@ class E2iPlayerWidget(Screen):
                 printExc()
                 self.getRefreshedCurrList()
                 return
-            if sel is None:
-                printDBG("ok_pressed sel is None")
-                self.stopAutoPlaySequencer()
-                self.getInitialList()
-                return
-            elif len(self.currList) <= 0:
+            if len(self.currList) <= 0 and self.prevSelList:
+                # an empty list has no selected row either: ask for it again ("Press OK to refresh") and stay on its level
                 printDBG("ok_pressed list is empty")
                 self.stopAutoPlaySequencer()
                 self.getRefreshedCurrList()
+                return
+            elif sel is None:
+                printDBG("ok_pressed sel is None")
+                self.stopAutoPlaySequencer()
+                self.getInitialList()
                 return
             else:
                 printDBG("ok_pressed selected item: %s" % (sel.name))

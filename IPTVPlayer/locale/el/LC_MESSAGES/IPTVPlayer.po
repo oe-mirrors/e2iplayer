@@ -8,8 +8,8 @@ msgid ""
 msgstr ""
 "Project-Id-Version: IPTVPlayer\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-29 20:41+0000\n"
-"PO-Revision-Date: 2026-12-26 13:49+0200\n"
+"POT-Creation-Date: 2027-01-01 14:04+0100\n"
+"PO-Revision-Date: 2026-12-31 17:50+0200\n"
 "Last-Translator: \n"
 "Language-Team: giorbak\n"
 "Language: el\n"
@@ -44,7 +44,7 @@ msgstr ""
 "https://github.com/oe-mirrors/e2iplayer/issues"
 
 msgid "  • Fixed: order never changes - useful for browsing by letter jump (0-9)."
-msgstr "  • Διορθωμένο: Η σειρά δεν αλλάζει ποτέ - Χρήσιμο για περιήγηση με μετάβαση σε γράμμα (0-9)."
+msgstr "  • Διορθωμένο: Η σειρά δεν αλλάζει ποτέ - χρήσιμο για περιήγηση με μετάβαση σε γράμμα (0-9)."
 
 msgid "  • Sorting or reordering fixes this automatically, so your order stays."
 msgstr "  • Η ταξινόμηση ή η αναδιάταξη το διορθώνει αυτόματα, ώστε η σειρά σας να παραμένει."
@@ -89,7 +89,7 @@ msgstr "Προστέθηκαν %d στοιχεία στην ουρά λήψεω�
 
 #, python-format
 msgid "%d need MyE2i"
-msgstr ""
+msgstr "Το %d απαιτεί το MyE2i"
 
 #, python-format
 msgid "%d of %d downloaded"
@@ -125,15 +125,15 @@ msgstr "%d βίντεο"
 
 #, python-format
 msgid "%s - service overview"
-msgstr "%s - Επισκόπηση υπηρεσίας"
+msgstr "%s - επισκόπηση υπηρεσίας"
 
 #, python-format
 msgid "%s - subtitles provider"
-msgstr "%s - Πάροχος υποτίτλων"
+msgstr "%s - πάροχος υποτίτλων"
 
 #, python-format
 msgid "%s blocks the connection of the receiver (HTTP 403). It only plays with curl-impersonate installed on the receiver - otherwise please choose another server."
-msgstr "Το %s αποκλείει τη σύνδεση του δέκτη (HTTP 403). Αναπαράγεται μόνο με εγκατεστημένο το curl-impersonate στον δέκτη - Διαφορετικά παρακαλώ επιλέξτε άλλον διακομιστή."
+msgstr "Το %s αποκλείει τη σύνδεση του δέκτη (HTTP 403). Αναπαράγεται μόνο με εγκατεστημένο το curl-impersonate στον δέκτη - διαφορετικά παρακαλώ επιλέξτε άλλον διακομιστή."
 
 #, python-format
 msgid "%s blocks the connection of the receiver (HTTP 403). Please choose another server."
@@ -173,11 +173,11 @@ msgstr "%s ακόλουθοι"
 
 #, python-format
 msgid "%s is not installed on the receiver - please install it from the feed."
-msgstr "Το %s δεν είναι εγκατεστημένο στον δέκτη - Παρακαλώ εγκαταστήστε το από την τροφοδοσία."
+msgstr "Το %s δεν είναι εγκατεστημένο στον δέκτη - παρακαλώ εγκαταστήστε το από την τροφοδοσία."
 
 #, python-format
 msgid "%s is not installed. It comes with the package e2iplayer-deps - please install it from the feed."
-msgstr "Το %s δεν είναι εγκατεστημένο. Περιλαμβάνεται στο πακέτο e2iplayer-deps - Παρακαλώ εγκαταστήστε το από την τροφοδοσία."
+msgstr "Το %s δεν είναι εγκατεστημένο. Περιλαμβάνεται στο πακέτο e2iplayer-deps - παρακαλώ εγκαταστήστε το από την τροφοδοσία."
 
 #, python-format
 msgid "%s needs a free account. Enter login and password in the host configuration."
@@ -269,7 +269,7 @@ msgid "(reading...)"
 msgstr "(ανάγνωση...)"
 
 msgid "(unchanged - type a new one to change it)"
-msgstr "(χωρίς αλλαγή - Πληκτρολογήστε νέο για να το αλλάξετε)"
+msgstr "(χωρίς αλλαγή - πληκτρολογήστε νέο για να το αλλάξετε)"
 
 msgid "++"
 msgstr "++"
@@ -405,7 +405,7 @@ msgid "30 seconds"
 msgstr "30 δευτερόλεπτα"
 
 msgid "4. The page stays white or at \"Just a moment\"? An ad blocker or privacy filter in the browser blocks Cloudflare - switch it off for that site and reload the page."
-msgstr "4. Η σελίδα παραμένει λευκή ή εμφανίζει \"Just a moment\"; Ένα πρόγραμμα αποκλεισμού διαφημίσεων ή φίλτρο απορρήτου του περιηγητή αποκλείει το Cloudflare - Απενεργοποιήστε το για αυτόν τον ιστότοπο και φορτώστε ξανά τη σελίδα."
+msgstr "4. Η σελίδα παραμένει λευκή ή εμφανίζει \"Just a moment\"; Ένα πρόγραμμα αποκλεισμού διαφημίσεων ή φίλτρο απορρήτου του περιηγητή αποκλείει το Cloudflare - απενεργοποιήστε το για αυτόν τον ιστότοπο και φορτώστε ξανά τη σελίδα."
 
 msgid "5 seconds"
 msgstr "5 δευτερόλεπτα"
@@ -464,7 +464,7 @@ msgid "Access Forbidden"
 msgstr "Απαγορευμένη πρόσβαση"
 
 msgid "Access denied - open the page with the QR code or the code shown on the receiver screen."
-msgstr "Δεν επιτρέπεται η πρόσβαση - Ανοίξτε τη σελίδα με τον κωδικό QR ή τον κωδικό που εμφανίζεται στην οθόνη του δέκτη."
+msgstr "Δεν επιτρέπεται η πρόσβαση - ανοίξτε τη σελίδα με τον κωδικό QR ή τον κωδικό που εμφανίζεται στην οθόνη του δέκτη."
 
 msgid "Access denied. Please check password."
 msgstr "Η πρόσβαση απορρίφθηκε. Παρακαλώ ελέγξτε τον κωδικό πρόσβασης."
@@ -474,19 +474,19 @@ msgstr "Προσβάσιμο"
 
 #, python-format
 msgid "Account %d - name (optional):"
-msgstr "Λογαριασμός %d - Όνομα (προαιρετικό):"
+msgstr "Λογαριασμός %d - όνομα (προαιρετικό):"
 
 #, python-format
 msgid "Account %d - password:"
-msgstr "Λογαριασμός %d - Κωδικός πρόσβασης:"
+msgstr "Λογαριασμός %d - κωδικός πρόσβασης:"
 
 #, python-format
 msgid "Account %d - server (http://host:port or get.php link):"
-msgstr "Λογαριασμός %d - Διακομιστής ([http://host:port](http://host:port) ή σύνδεσμος get.php):"
+msgstr "Λογαριασμός %d - διακομιστής ([http://host:port](http://host:port) ή σύνδεσμος get.php):"
 
 #, python-format
 msgid "Account %d - user name:"
-msgstr "Λογαριασμός %d - Όνομα χρήστη:"
+msgstr "Λογαριασμός %d - όνομα χρήστη:"
 
 msgid "Accounts & API keys"
 msgstr "Λογαριασμοί & κλειδιά API"
@@ -820,7 +820,7 @@ msgstr "Καλλιτέχνης"
 
 #, python-format
 msgid "Artist \"%s\" not found on Last.fm - the exact artist name is needed."
-msgstr "Ο καλλιτέχνης \"%s\" δεν βρέθηκε στο Last.fm - Απαιτείται το ακριβές όνομα του καλλιτέχνη."
+msgstr "Ο καλλιτέχνης \"%s\" δεν βρέθηκε στο Last.fm - απαιτείται το ακριβές όνομα του καλλιτέχνη."
 
 msgid "Artists"
 msgstr "Καλλιτέχνες"
@@ -1066,7 +1066,7 @@ msgstr "CME SAE"
 
 #, python-format
 msgid "CUMLOUDER can only search its tags (e.g. milf, step sister, big tits) - there is no tag \"%s\"."
-msgstr "Το CUMLOUDER μπορεί να αναζητήσει μόνο τις ετικέτες του (π.χ. milf, step sister, big tits) - Δεν υπάρχει ετικέτα \"%s\"."
+msgstr "Το CUMLOUDER μπορεί να αναζητήσει μόνο τις ετικέτες του (π.χ. milf, step sister, big tits) - δεν υπάρχει ετικέτα \"%s\"."
 
 msgid "Cache"
 msgstr "Προσωρινή μνήμη"
@@ -1093,7 +1093,7 @@ msgid ""
 "Return code[%s].\n"
 "Return data[%s]."
 msgstr ""
-"Δεν είναι δυνατή η λήψη σημείων προσάρτησης - Η εντολή mount απέτυχε.\n"
+"Δεν είναι δυνατή η λήψη σημείων προσάρτησης - η εντολή mount απέτυχε.\n"
 "Κωδικός επιστροφής[%s].\n"
 "Δεδομένα επιστροφής[%s]."
 
@@ -1104,7 +1104,7 @@ msgid "Cancelled."
 msgstr "Ακυρώθηκε."
 
 msgid "Cancelling - waiting for the host to finish its current request"
-msgstr "Ακύρωση - Αναμονή μέχρι ο διακομιστής να ολοκληρώσει το τρέχον αίτημά του"
+msgstr "Ακύρωση - αναμονή μέχρι ο διακομιστής να ολοκληρώσει το τρέχον αίτημά του"
 
 msgid "Captcha"
 msgstr "Captcha"
@@ -1505,7 +1505,7 @@ msgid "Crime"
 msgstr "Έγκλημα"
 
 msgid "Critical Error - cookie can't be saved!"
-msgstr "Κρίσιμο σφάλμα - Το cookie δεν μπορεί να αποθηκευτεί!"
+msgstr "Κρίσιμο σφάλμα - το cookie δεν μπορεί να αποθηκευτεί!"
 
 msgid "Critical Error – Content-Encoding gzip cannot be handled!"
 msgstr "Κρίσιμο σφάλμα – Η κωδικοποίηση περιεχομένου gzip δεν μπορεί να υποστηριχθεί!"
@@ -1559,7 +1559,7 @@ msgid "DRM protection detected."
 msgstr "Εντοπίστηκε προστασία DRM."
 
 msgid "Daily download limit reached - type the code"
-msgstr "Συμπληρώθηκε το ημερήσιο όριο λήψεων - Πληκτρολογήστε τον κωδικό"
+msgstr "Συμπληρώθηκε το ημερήσιο όριο λήψεων - πληκτρολογήστε τον κωδικό"
 
 msgid "Danish"
 msgstr "Δανικά"
@@ -1577,7 +1577,7 @@ msgid "Date"
 msgstr "Ημερομηνία"
 
 msgid "Debug file does not exist - nothing to delete"
-msgstr "Το αρχείο εντοπισμού σφαλμάτων δεν υπάρχει - Τίποτα για διαγραφή"
+msgstr "Το αρχείο εντοπισμού σφαλμάτων δεν υπάρχει - τίποτα για διαγραφή"
 
 msgid "Debug file does not exist yet, waiting for it"
 msgstr "Το αρχείο εντοπισμού σφαλμάτων δεν υπάρχει ακόμη, αναμονή για τη δημιουργία του"
@@ -1592,10 +1592,10 @@ msgid "Debug logs"
 msgstr "Αρχεία καταγραφής εντοπισμού σφαλμάτων"
 
 msgid "Debug option is disabled - nothing to display"
-msgstr "Η επιλογή εντοπισμού σφαλμάτων είναι απενεργοποιημένη - Τίποτα για εμφάνιση"
+msgstr "Η επιλογή εντοπισμού σφαλμάτων είναι απενεργοποιημένη - τίποτα για εμφάνιση"
 
 msgid "Debug option set to console - nothing to display"
-msgstr "Η επιλογή εντοπισμού σφαλμάτων έχει οριστεί στην κονσόλα - Δεν υπάρχει τίποτα προς εμφάνιση"
+msgstr "Η επιλογή εντοπισμού σφαλμάτων έχει οριστεί στην κονσόλα - δεν υπάρχει τίποτα προς εμφάνιση"
 
 msgid "Debug snapshot"
 msgstr "Στιγμιότυπο εντοπισμού σφαλμάτων"
@@ -1819,7 +1819,7 @@ msgid "Do you really want to delete ALL cache data now? This includes cookies, s
 msgstr "Θέλετε πραγματικά να διαγράψετε ΟΛΑ τα δεδομένα προσωρινής μνήμης τώρα; Αυτό περιλαμβάνει cookies, υπότιτλους, μεταδεδομένα ταινιών και μικρογραφίες και δεν μπορεί να αναιρεθεί."
 
 msgid "Do you really want to delete ALL config data now? This is real user data, not just cache - it includes favourites, watched status, search history, movie player preferences and host order/groups, and cannot be undone."
-msgstr "Θέλετε πραγματικά να διαγράψετε ΟΛΑ τα δεδομένα ρυθμίσεων τώρα; Πρόκειται για πραγματικά δεδομένα χρήστη, όχι μόνο για προσωρινή μνήμη - Περιλαμβάνει αγαπημένα, κατάσταση προβολής, ιστορικό αναζήτησης, προτιμήσεις αναπαραγωγής ταινιών και σειρά host/ομάδες και δεν μπορεί να αναιρεθεί."
+msgstr "Θέλετε πραγματικά να διαγράψετε ΟΛΑ τα δεδομένα ρυθμίσεων τώρα; Πρόκειται για πραγματικά δεδομένα χρήστη, όχι μόνο για προσωρινή μνήμη - περιλαμβάνει αγαπημένα, κατάσταση προβολής, ιστορικό αναζήτησης, προτιμήσεις αναπαραγωγής ταινιών και σειρά host/ομάδες και δεν μπορεί να αναιρεθεί."
 
 msgid "Do you really want to delete ALL favourites and watched status now? This is real user data, not just cache, and cannot be undone."
 msgstr "Θέλετε πραγματικά να διαγράψετε ΟΛΑ τα αγαπημένα και την κατάσταση προβολής τώρα; Πρόκειται για πραγματικά δεδομένα χρήστη, όχι μόνο για προσωρινή μνήμη και δεν μπορεί να αναιρεθεί."
@@ -1850,7 +1850,7 @@ msgid "Documentary series"
 msgstr "Σειρές ντοκιμαντέρ"
 
 msgid "Done - the result was sent to the box, you can close this page."
-msgstr "Ολοκληρώθηκε - Το αποτέλεσμα στάλθηκε στον δέκτη. Μπορείτε να κλείσετε αυτή τη σελίδα."
+msgstr "Ολοκληρώθηκε - το αποτέλεσμα στάλθηκε στον δέκτη. Μπορείτε να κλείσετε αυτή τη σελίδα."
 
 msgid "Download"
 msgstr "Λήψη"
@@ -2144,7 +2144,7 @@ msgid "Encrypted connections only"
 msgstr "Μόνο κρυπτογραφημένες συνδέσεις"
 
 msgid "Encrypted stream list - not supported"
-msgstr "Κρυπτογραφημένη λίστα ροών - Δεν υποστηρίζεται"
+msgstr "Κρυπτογραφημένη λίστα ροών - δεν υποστηρίζεται"
 
 msgid "End time"
 msgstr "Ώρα λήξης"
@@ -2195,7 +2195,7 @@ msgid "Enter pin"
 msgstr "Εισαγωγή pin"
 
 msgid "Enter the code shown in the title of the window on your receiver's screen (or scan the QR code shown there - no code needed then):"
-msgstr "Εισάγετε τον κωδικό που εμφανίζεται στον τίτλο του παραθύρου στην οθόνη του δέκτη σας (ή σαρώστε τον κωδικό QR που εμφανίζεται εκεί - Δεν απαιτείται κωδικός σε αυτή την περίπτωση):"
+msgstr "Εισάγετε τον κωδικό που εμφανίζεται στον τίτλο του παραθύρου στην οθόνη του δέκτη σας (ή σαρώστε τον κωδικό QR που εμφανίζεται εκεί - δεν απαιτείται κωδικός σε αυτή την περίπτωση):"
 
 msgid "Enter the text"
 msgstr "Εισάγετε το κείμενο"
@@ -2658,7 +2658,7 @@ msgstr "Ροή Fotka.pl:"
 
 #, python-format
 msgid "Found by E2iPlayer: %s"
-msgstr ""
+msgstr "Βρέθηκε από το E2iPlayer: %s"
 
 msgid "Frame rate"
 msgstr "Ρυθμός καρέ"
@@ -2765,7 +2765,7 @@ msgid "GitHub API error"
 msgstr "Σφάλμα API GitHub"
 
 msgid "GitHub did not answer - please try again later."
-msgstr "Το GitHub δεν απάντησε - Παρακαλώ δοκιμάστε ξανά αργότερα."
+msgstr "Το GitHub δεν απάντησε - παρακαλώ δοκιμάστε ξανά αργότερα."
 
 msgid "Global"
 msgstr "Γενική"
@@ -2817,9 +2817,6 @@ msgstr "Η ομάδα με το id[%s] δεν βρέθηκε."
 
 msgid "Groups"
 msgstr "Ομάδες"
-
-msgid "HIDDEN CAM SHOW IN PROGRESS. TRY AGAIN LATER!"
-msgstr "ΚΡΥΦΗ ΚΑΜΕΡΑ ΣΕ ΕΞΕΛΙΞΗ. ΔΟΚΙΜΑΣΤΕ ΞΑΝΑ ΑΡΓΟΤΕΡΑ!"
 
 msgid "HLS with subtitles"
 msgstr "HLS με υπότιτλους"
@@ -3084,11 +3081,11 @@ msgstr "Εγκαταστάθηκε: v%s - %d commits πίσω από το %s"
 
 #, python-format
 msgid "Installed: v%s - no matching release tag (local build?)"
-msgstr "Εγκαταστάθηκε: v%s - Δεν υπάρχει αντίστοιχη ετικέτα έκδοσης (τοπική έκδοση;)"
+msgstr "Εγκαταστάθηκε: v%s - δεν υπάρχει αντίστοιχη ετικέτα έκδοσης (τοπική έκδοση;)"
 
 #, python-format
 msgid "Installed: v%s - up to date"
-msgstr "Εγκαταστάθηκε: v%s - Ενημερωμένο"
+msgstr "Εγκαταστάθηκε: v%s - ενημερωμένο"
 
 msgid "Interactive Learning Center(ILC)"
 msgstr "Κέντρο Διαδραστικής Μάθησης (ILC)"
@@ -3258,7 +3255,7 @@ msgid "LCD font size"
 msgstr "Μέγεθος γραμματοσειράς LCD"
 
 msgid "LEFT/RIGHT at start/end of text - alternative way to switch panels"
-msgstr "LEFT/RIGHT στην αρχή/τέλος του κειμένου - Εναλλακτικός τρόπος εναλλαγής πλαισίων"
+msgstr "LEFT/RIGHT στην αρχή/τέλος του κειμένου - εναλλακτικός τρόπος εναλλαγής πλαισίων"
 
 msgid "LENGTH"
 msgstr "ΔΙΑΡΚΕΙΑ"
@@ -3599,7 +3596,7 @@ msgid "Localization"
 msgstr "Μετάφραση"
 
 msgid "Lodynet offers this video only on its subscription servers (Lody Plus / VIP) for now - the free servers usually follow later."
-msgstr "Το Lodynet προσφέρει προς το παρόν αυτό το βίντεο μόνο στους συνδρομητικούς διακομιστές του (Lody Plus / VIP) - Οι δωρεάν διακομιστές συνήθως ακολουθούν αργότερα."
+msgstr "Το Lodynet προσφέρει προς το παρόν αυτό το βίντεο μόνο στους συνδρομητικούς διακομιστές του (Lody Plus / VIP) - οι δωρεάν διακομιστές συνήθως ακολουθούν αργότερα."
 
 msgid "Log"
 msgstr "Καταγραφή"
@@ -3736,7 +3733,7 @@ msgid "Max number of parallel downloads has been reached."
 msgstr "Έχει επιτευχθεί ο μέγιστος αριθμός ταυτόχρονων λήψεων."
 
 msgid "MaxStream (uprot.net) asks for its image captcha: solve it in MyE2i, then open the video again."
-msgstr "Το MaxStream (uprot.net) ζητά το captcha εικόνας του: Επιλύστε το στο MyE2i και, στη συνέχεια, ανοίξτε ξανά το βίντεο."
+msgstr "Το MaxStream (uprot.net) ζητά το captcha εικόνας του: Επιλύστε το στο MyE2i, ακολούθως ανοίξτε ξανά το βίντεο."
 
 msgid "Maximum log file size"
 msgstr "Μέγιστο μέγεθος αρχείου καταγραφής"
@@ -3775,7 +3772,7 @@ msgid "Missed the show?"
 msgstr "Χάσατε την εκπομπή;"
 
 msgid "Missing API key - set it in Settings, Web streams, Windy Webcams"
-msgstr "Λείπει το κλειδί API - Ορίστε το στις Ρυθμίσεις, Ροές ιστού, Windy Webcams"
+msgstr "Λείπει το κλειδί API - ορίστε το στις Ρυθμίσεις, Ροές ιστού, Windy Webcams"
 
 #, python-format
 msgid ""
@@ -3783,7 +3780,7 @@ msgid ""
 "Some streams, downloads or the folder browser will not work - please install e2iplayer-deps from the feed (details: INFO - System)."
 msgstr ""
 "Λείπουν ορισμένα στοιχεία του πακέτου e2iplayer-deps: %s.\n"
-"Ορισμένες ροές, λήψεις ή η περιήγηση στους φακέλους δεν θα λειτουργούν - Παρακαλώ εγκαταστήστε το e2iplayer-deps από την τροφοδοσία (λεπτομέρειες: INFO - Σύστημα)."
+"Ορισμένες ροές, λήψεις ή η περιήγηση στους φακέλους δεν θα λειτουργούν - παρακαλώ εγκαταστήστε το e2iplayer-deps από την τροφοδοσία (λεπτομέρειες: INFO - Σύστημα)."
 
 msgid "Mix"
 msgstr "Μείξη"
@@ -3936,13 +3933,13 @@ msgid "MyE2i browser check solution"
 msgstr "Λύση ελέγχου περιηγητή MyE2i"
 
 msgid "MyE2i captcha: solve it, then Job (no CONTINUE)"
-msgstr "Captcha MyE2i: Επιλύστε το και, στη συνέχεια, επιλέξτε Job (χωρίς CONTINUE)"
+msgstr "Captcha MyE2i: Επιλύστε το, ακολούθως επιλέξτε Job (χωρίς CONTINUE)"
 
 msgid "MyE2i debug snapshot received - see the debug log."
-msgstr "Ελήφθη στιγμιότυπο εντοπισμού σφαλμάτων MyE2i - Δείτε το αρχείο καταγραφής εντοπισμού σφαλμάτων."
+msgstr "Ελήφθη στιγμιότυπο εντοπισμού σφαλμάτων MyE2i - δείτε το αρχείο καταγραφής εντοπισμού σφαλμάτων."
 
 msgid "MyE2i extension is outdated - please update it."
-msgstr "Η επέκταση MyE2i είναι παλαιά - Παρακαλώ ενημερώστε την."
+msgstr "Η επέκταση MyE2i είναι παλαιά - παρακαλώ ενημερώστε την."
 
 msgid "MyE2i extension: increase security"
 msgstr "Επέκταση MyE2i: Αύξηση ασφάλειας"
@@ -3962,7 +3959,7 @@ msgid "MyE2i script finished."
 msgstr "Το script MyE2i ολοκληρώθηκε."
 
 msgid "MyE2i sent the result of an older job - reload the start page in the browser and press the button again."
-msgstr ""
+msgstr "Το MyE2i έστειλε το αποτέλεσμα μιας παλαιότερης εργασίας - φορτώστε ξανά την αρχική σελίδα στον περιηγητή και πατήστε ξανά το κουμπί."
 
 msgid "MyE2i: close the start page when done"
 msgstr "MyE2i: Κλείσιμο της αρχικής σελίδας όταν ολοκληρωθεί"
@@ -3975,13 +3972,6 @@ msgstr "MyE2i: Άνοιγμα της σελίδας στον περιηγητή"
 
 msgid "Mystery"
 msgstr "Μυστήριο"
-
-msgid ""
-"NO VIDEOS FOUND FOR NOW! \n"
-"CHECK BELOW ADVANCE SEARCH RESULTS!"
-msgstr ""
-"ΔΕΝ ΒΡΕΘΗΚΑΝ ΒΙΝΤΕΟ ΠΡΟΣ ΤΟ ΠΑΡΟΝ! \n"
-"ΕΛΕΓΞΤΕ ΠΑΡΑΚΑΤΩ ΤΑ ΑΠΟΤΕΛΕΣΜΑΤΑ ΠΡΟΗΓΜΕΝΗΣ ΑΝΑΖΗΤΗΣΗΣ!"
 
 msgid "Name cannot be empty."
 msgstr "Το όνομα δεν μπορεί να είναι κενό."
@@ -4097,7 +4087,7 @@ msgid "No channels with an archive on this portal."
 msgstr "Δεν υπάρχουν κανάλια με αρχείο σε αυτή την πύλη."
 
 msgid "No check visible after 15 seconds? An ad blocker or privacy filter in this browser probably blocks Cloudflare (challenges.cloudflare.com) - switch it off for this site and reload the page."
-msgstr "Δεν εμφανίζεται έλεγχος μετά από 15 δευτερόλεπτα; Ένα πρόγραμμα αποκλεισμού διαφημίσεων ή φίλτρο απορρήτου σε αυτόν τον περιηγητή πιθανότατα αποκλείει το Cloudflare (challenges.cloudflare.com) - Απενεργοποιήστε το για αυτόν τον ιστότοπο και φορτώστε ξανά τη σελίδα."
+msgstr "Δεν εμφανίζεται έλεγχος μετά από 15 δευτερόλεπτα; Ένα πρόγραμμα αποκλεισμού διαφημίσεων ή φίλτρο απορρήτου σε αυτόν τον περιηγητή πιθανότατα αποκλείει το Cloudflare (challenges.cloudflare.com) - απενεργοποιήστε το για αυτόν τον ιστότοπο και φορτώστε ξανά τη σελίδα."
 
 msgid "No description available."
 msgstr "Δεν υπάρχει διαθέσιμη περιγραφή."
@@ -4259,7 +4249,7 @@ msgid "Nothing open"
 msgstr "Δεν έχει ανοίξει τίποτα"
 
 msgid "Nothing to save - the debug log is not active."
-msgstr "Δεν υπάρχει τίποτα για αποθήκευση - Το αρχείο καταγραφής εντοπισμού σφαλμάτων δεν είναι ενεργό."
+msgstr "Δεν υπάρχει τίποτα για αποθήκευση - το αρχείο καταγραφής εντοπισμού σφαλμάτων δεν είναι ενεργό."
 
 msgid "Now"
 msgstr "Τώρα"
@@ -4327,7 +4317,7 @@ msgid "One link mode"
 msgstr "Λειτουργία μονού συνδέσμου"
 
 msgid "One site after the other; you answer the browser checks with the MyE2i extension. The other runs open no MyE2i window."
-msgstr ""
+msgstr "Ένας ιστότοπος κάθε φορά. Απαντάτε στους ελέγχους του περιηγητή με την επέκταση MyE2i. Οι υπόλοιπες εκτελέσεις δεν ανοίγουν παράθυρο MyE2i."
 
 #, python-format
 msgid "Only available in %s"
@@ -4356,7 +4346,7 @@ msgid "Only loaded up to %s"
 msgstr "Φορτώθηκαν μόνο μέχρι το %s"
 
 msgid "Only online"
-msgstr ""
+msgstr "Μόνο online"
 
 #, python-format
 msgid "Only the %d oldest new commits are shown"
@@ -4369,7 +4359,7 @@ msgid "Only the sites that failed in the last run, same checks."
 msgstr "Μόνο οι ιστότοποι που απέτυχαν στην τελευταία εκτέλεση, με τους ίδιους ελέγχους."
 
 msgid "Only the sites that need MyE2i"
-msgstr ""
+msgstr "Μόνο οι ιστότοποι που απαιτούν MyE2i"
 
 #, python-format
 msgid "Only unsupported hosters available: %s"
@@ -4439,7 +4429,7 @@ msgid "Order of user links:"
 msgstr "Σειρά συνδέσμων χρήστη:"
 
 msgid "Order stays fixed - useful for T9 browsing."
-msgstr "Η σειρά παραμένει σταθερή - Χρήσιμο για περιήγηση T9."
+msgstr "Η σειρά παραμένει σταθερή - χρήσιμο για περιήγηση T9."
 
 msgid "Original"
 msgstr "Πρωτότυπο"
@@ -4504,16 +4494,16 @@ msgstr "PREVIOUS/NEXT"
 
 #, python-format
 msgid "PRIVATE - wait %s seconds"
-msgstr "ΙΔΙΩΤΙΚΟ - Περιμένετε %s δευτερόλεπτα"
+msgstr "ΙΔΙΩΤΙΚΟ - περιμένετε %s δευτερόλεπτα"
 
 msgid "PRIVATE - wait a few seconds"
-msgstr "ΙΔΙΩΤΙΚΟ - Περιμένετε μερικά δευτερόλεπτα"
+msgstr "ΙΔΙΩΤΙΚΟ - περιμένετε μερικά δευτερόλεπτα"
 
 msgid "Page by page"
 msgstr "Σελίδα προς σελίδα"
 
 msgid "Page not found - please check the address."
-msgstr "Η σελίδα δεν βρέθηκε - Παρακαλώ ελέγξτε τη διεύθυνση."
+msgstr "Η σελίδα δεν βρέθηκε - παρακαλώ ελέγξτε τη διεύθυνση."
 
 msgid "Page:"
 msgstr "Σελίδα:"
@@ -4528,7 +4518,7 @@ msgid "Part"
 msgstr "Μέρος"
 
 msgid "Partial file - transfer ended early."
-msgstr "Μερικό αρχείο - Η μεταφορά ολοκληρώθηκε πρόωρα."
+msgstr "Μερικό αρχείο - η μεταφορά ολοκληρώθηκε πρόωρα."
 
 msgid "Password:"
 msgstr "Κωδικός πρόσβασης:"
@@ -4712,7 +4702,7 @@ msgid "Please visit %s to learn how to redirect this task to the external device
 msgstr "Παρακαλώ επισκεφθείτε το %s για να μάθετε πώς να ανακατευθύνετε αυτή την εργασία σε εξωτερική συσκευή."
 
 msgid "Please wait - downloading initialization data."
-msgstr "Παρακαλώ περιμένετε - Γίνεται λήψη των δεδομένων αρχικοποίησης."
+msgstr "Παρακαλώ περιμένετε - γίνεται λήψη των δεδομένων αρχικοποίησης."
 
 msgid "Please wait for initialization data."
 msgstr "Παρακαλώ περιμένετε τα δεδομένα αρχικοποίησης."
@@ -4792,7 +4782,7 @@ msgstr "Πύλη %d - URL πύλης ([http://host:port/c/](http://host:port/c/)
 
 #, python-format
 msgid "Portal URL and MAC address in the host configuration, as the provider gives them out. More portals: %s in the EStalker format (portal URL, then its MAC addresses, one per line)."
-msgstr "URL πούλης και διεύθυνση MAC στις ρυθμίσεις του host, όπως παρέχονται από τον πάροχο. Περισσότερες πύλες: %s στη μορφή EStalker (URL πύλης και στη συνέχεια οι διευθύνσεις MAC του, μία ανά γραμμή)."
+msgstr "URL πούλης και διεύθυνση MAC στις ρυθμίσεις του host, όπως παρέχονται από τον πάροχο. Περισσότερες πύλες: %s στη μορφή EStalker (URL πύλης, ακολούθως οι διευθύνσεις MAC του, μία ανά γραμμή)."
 
 #, python-format
 msgid "Ports: %s"
@@ -4949,7 +4939,7 @@ msgid "Radio iframe file"
 msgstr "Αρχείο iframe ραδιοφώνου"
 
 msgid "Radio station - live stream"
-msgstr "Ραδιοφωνικός σταθμός - Ζωντανή ροή"
+msgstr "Ραδιοφωνικός σταθμός - ζωντανή ροή"
 
 msgid "Radio stations"
 msgstr "Ραδιοφωνικοί σταθμοί"
@@ -5045,11 +5035,11 @@ msgstr "Γίνεται ανανέωση"
 
 #, python-format
 msgid "Refusing to empty \"%s\" - it also holds \"%s\" (downloads, buffering, cache or config folder). Check the folder paths in the storage configuration."
-msgstr "Δεν είναι δυνατή η εκκαθάριση του \"%s\" - Περιέχει επίσης το \"%s\" (λήψεις, προσωρινή αποθήκευση, cache ή φάκελος ρυθμίσεων). Ελέγξτε τις διαδρομές φακέλων στη ρύθμιση αποθηκευτικού χώρου."
+msgstr "Δεν είναι δυνατή η εκκαθάριση του \"%s\" - περιέχει επίσης το \"%s\" (λήψεις, προσωρινή αποθήκευση, cache ή φάκελος ρυθμίσεων). Ελέγξτε τις διαδρομές φακέλων στη ρύθμιση αποθηκευτικού χώρου."
 
 #, python-format
 msgid "Refusing to empty \"%s\" - this does not look like a dedicated cache/config folder. Check the folder paths in the storage configuration."
-msgstr "Δεν είναι δυνατή η εκκαθάριση του \"%s\" - Δεν φαίνεται να είναι αποκλειστικός φάκελος προσωρινής μνήμης/ρυθμίσεων. Ελέγξτε τις διαδρομές φακέλων στη ρύθμιση αποθηκευτικού χώρου."
+msgstr "Δεν είναι δυνατή η εκκαθάριση του \"%s\" - δεν φαίνεται να είναι αποκλειστικός φάκελος προσωρινής μνήμης/ρυθμίσεων. Ελέγξτε τις διαδρομές φακέλων στη ρύθμιση αποθηκευτικού χώρου."
 
 msgid "Regions"
 msgstr "Περιοχές"
@@ -5170,7 +5160,7 @@ msgstr "Αναφορά αρχείου"
 
 #, python-format
 msgid "Reported by the host: %s"
-msgstr ""
+msgstr "Αναφέρθηκε από τον πάροχο: %s"
 
 #, python-format
 msgid "Reset the settings of \"%s\" to their default values?"
@@ -5206,7 +5196,7 @@ msgstr ""
 "\n"
 
 msgid "Restart"
-msgstr ""
+msgstr "Επανεκκίνηση"
 
 msgid "Restart GUI"
 msgstr "Επανεκκίνηση διεπαφής χρήστη"
@@ -5328,7 +5318,7 @@ msgid "Scroll"
 msgstr "Κύλιση"
 
 msgid "Scrolling title runs (then it stands still)"
-msgstr "Ο τίτλος κυλάει (και μετά παραμένει ακίνητος)"
+msgstr "Ο τίτλος κυλάει (ακολούθως παραμένει ακίνητος)"
 
 msgid "Search"
 msgstr "Αναζήτηση"
@@ -5353,7 +5343,7 @@ msgid "Search history"
 msgstr "Ιστορικό αναζήτησης"
 
 msgid "Search history - options"
-msgstr "Ιστορικό αναζήτησης - Επιλογές"
+msgstr "Ιστορικό αναζήτησης - επιλογές"
 
 msgid "Search history is not available for this host."
 msgstr "Το ιστορικό αναζήτησης δεν είναι διαθέσιμο για αυτόν τον host."
@@ -5386,18 +5376,24 @@ msgstr "Η συμβολοσειρά αναζήτησης πρέπει να πε�
 msgid "Search term :"
 msgstr "Όρος αναζήτησης:"
 
+msgid "Search term ignored"
+msgstr ""
+
 msgid "Search text"
 msgstr "Κείμενο αναζήτησης"
 
 msgid "Search type"
 msgstr "Τύπος αναζήτησης"
 
+msgid "Search without results"
+msgstr ""
+
 msgid "Search: "
 msgstr "Αναζήτηση: "
 
 #, python-format
 msgid "Search: %d of %d - now %s (%d found so far)"
-msgstr "Αναζήτηση: %d από %d - Τώρα %s (%d βρέθηκαν μέχρι στιγμής)"
+msgstr "Αναζήτηση: %d από %d - τώρα %s (%d βρέθηκαν μέχρι στιγμής)"
 
 #, python-format
 msgid "Searching in %s"
@@ -5572,7 +5568,7 @@ msgid "Server issued an error response."
 msgstr "Ο διακομιστής επέστρεψε απάντηση σφάλματος."
 
 msgid "Server return 404 - Not Found."
-msgstr "Ο διακομιστής επέστρεψε 404 - Δεν βρέθηκε."
+msgstr "Ο διακομιστής επέστρεψε 404 - δεν βρέθηκε."
 
 msgid "Server returned nothing."
 msgstr "Ο διακομιστής δεν επέστρεψε τίποτα."
@@ -5789,7 +5785,7 @@ msgstr "Αυτοέλεγχος ιστότοπου στο κύριο μενού:"
 
 #, python-format
 msgid "Site self-test: %d of %d - now %s (%d failed so far)"
-msgstr "Αυτοέλεγχος ιστότοπου: %d από %d - Τώρα %s (%d απέτυχαν μέχρι στιγμής)"
+msgstr "Αυτοέλεγχος ιστότοπου: %d από %d - τώρα %s (%d απέτυχαν μέχρι στιγμής)"
 
 msgid "Size"
 msgstr "Μέγεθος"
@@ -6145,9 +6141,6 @@ msgstr ""
 msgid "TEXT"
 msgstr "TEXT"
 
-msgid "THE PAGE YOU ARE LOOKING FOR IS NOT FOUND."
-msgstr "Η ΣΕΛΙΔΑ ΠΟΥ ΑΝΑΖΗΤΑΤΕ ΔΕΝ ΒΡΕΘΗΚΕ."
-
 msgid ""
 "THIS IS A PREMIUM VIDEO.\n"
 "LOGIN OR PREMIUM REQUIRED."
@@ -6359,7 +6352,7 @@ msgid ""
 msgstr ""
 "Το αρχείο καταγραφής εντοπισμού σφαλμάτων είναι απενεργοποιημένο ή έχει οριστεί σε έξοδο κονσόλας.\n"
 "\n"
-"Ενεργοποιήστε το στις ρυθμίσεις του E2iPlayer (Εντοπισμός σφαλμάτων -> καταγραφή σε αρχείο) και αναπαραγάγετε το πρόβλημα και, στη συνέχεια, επιστρέψτε εδώ."
+"Ενεργοποιήστε το στις ρυθμίσεις του E2iPlayer (Εντοπισμός σφαλμάτων -> καταγραφή σε αρχείο) και αναπαραγάγετε το πρόβλημα, ακολούθως επιστρέψτε εδώ."
 
 msgid "The debug log is not active."
 msgstr "Το αρχείο καταγραφής εντοπισμού σφαλμάτων δεν είναι ενεργό."
@@ -6378,10 +6371,10 @@ msgid "The element already exists in User Links."
 msgstr "Το στοιχείο υπάρχει ήδη στους συνδέσμους χρήστη."
 
 msgid "The favourites, watched status, search history, movie player preferences and host order are not moved to the new folder. To keep them, copy the content of the old folder there yourself."
-msgstr "Τα αγαπημένα, η κατάσταση παρακολούθησης, το ιστορικό αναζητήσεων, οι προτιμήσεις του προγράμματος αναπαραγωγής και η σειρά των hosts δεν μεταφέρονται στον νέο φάκελο. Για να τα διατηρήσετε, αντιγράψτε μόνοι σας εκεί τα περιεχόμενα του παλιού φακέλου."
+msgstr "Τα αγαπημένα, η κατάσταση προβολής, το ιστορικό αναζητήσεων, οι προτιμήσεις του προγράμματος αναπαραγωγής και η σειρά των hosts δεν μεταφέρονται στον νέο φάκελο. Για να τα διατηρήσετε, αντιγράψτε μόνοι σας εκεί τα περιεχόμενα του παλιού φακέλου."
 
 msgid "The feed of these channels could not be read - press OK to try again."
-msgstr "Δεν ήταν δυνατή η ανάγνωση της ροής αυτών των καναλιών - Πατήστε OK για να δοκιμάσετε ξανά."
+msgstr "Δεν ήταν δυνατή η ανάγνωση της ροής αυτών των καναλιών - πατήστε OK για να δοκιμάσετε ξανά."
 
 msgid "The file could not be deleted."
 msgstr "Δεν ήταν δυνατή η διαγραφή του αρχείου."
@@ -6413,7 +6406,7 @@ msgstr "Ο host δεν επέστρεψε λίστα."
 
 #, python-format
 msgid "The host wanted to open a window on the TV (%s) - that only works on the receiver."
-msgstr "Ο host προσπάθησε να ανοίξει ένα παράθυρο στην TV (%s) - Αυτό λειτουργεί μόνο στον δέκτη."
+msgstr "Ο host προσπάθησε να ανοίξει ένα παράθυρο στην TV (%s) - αυτό λειτουργεί μόνο στον δέκτη."
 
 msgid "The hoster is still processing this video. Please try again later."
 msgstr "Ο hoster εξακολουθεί να επεξεργάζεται αυτό το βίντεο. Παρακαλώ δοκιμάστε ξανά αργότερα."
@@ -6501,11 +6494,11 @@ msgstr ""
 "Αφήστε αυτή την επιλογή απενεργοποιημένη αν δεν το επιθυμείτε. Οι υπόλοιποι επιλυτές (VidEasy, VidLink, Peachify, vidrock, VidNest, ...) αποκρυπτογραφούν τους συνδέσμους τους στον δέκτη και δεν επηρεάζονται."
 
 msgid "The result did not reach the box: no open MyE2i start page took it. Reload the start page (F5) or open the address shown on the receiver screen again, then press the button once more."
-msgstr ""
+msgstr "Το αποτέλεσμα δεν έφτασε στον δέκτη: Δεν υπήρχε ανοιχτή αρχική σελίδα MyE2i για να το παραλάβει. Φορτώστε ξανά την αρχική σελίδα (F5) ή ανοίξτε ξανά τη διεύθυνση που εμφανίζεται στην οθόνη του δέκτη, ακολούθως πατήστε ξανά το κουμπί."
 
 #, python-format
 msgid "The results of %d of %d sites are from the last search for \"%s\" - this asks all sites again"
-msgstr "Τα αποτελέσματα των %d από %d ιστότοπους προέρχονται από την τελευταία αναζήτηση για \"%s\" - Αυτό αναζητά ξανά σε όλους τους ιστότοπους"
+msgstr "Τα αποτελέσματα των %d από %d ιστότοπους προέρχονται από την τελευταία αναζήτηση για \"%s\" - αυτό αναζητά ξανά σε όλους τους ιστότοπους"
 
 msgid "The same item already exists in this group."
 msgstr "Το ίδιο στοιχείο υπάρχει ήδη σε αυτή την ομάδα."
@@ -6527,14 +6520,14 @@ msgid "The service is overloaded. Please try again later."
 msgstr "Η υπηρεσία είναι υπερφορτωμένη. Παρακαλώ δοκιμάστε ξανά αργότερα."
 
 msgid "The settings are protected by a PIN on the receiver - here they can only be viewed."
-msgstr "Οι ρυθμίσεις προστατεύονται με PIN στον δέκτη - Εδώ μπορείτε μόνο να τις δείτε."
+msgstr "Οι ρυθμίσεις προστατεύονται με PIN στον δέκτη - εδώ μπορείτε μόνο να τις δείτε."
 
 msgid "The settings are protected by a PIN, change them on the receiver."
 msgstr "Οι ρυθμίσεις προστατεύονται με PIN, αλλάξτε τις στον δέκτη."
 
 #, python-format
 msgid "The site blocks this receiver's network or country (%s) - a browser check does not help here, a VPN may."
-msgstr "Ο ιστότοπος αποκλείει το δίκτυο ή τη χώρα του δέκτη (%s) - Ο έλεγχος μέσω περιηγητή δεν βοηθά εδώ, ίσως χρειαστεί VPN."
+msgstr "Ο ιστότοπος αποκλείει το δίκτυο ή τη χώρα του δέκτη (%s) - ο έλεγχος μέσω περιηγητή δεν βοηθά εδώ, ίσως χρειαστεί VPN."
 
 #, python-format
 msgid "The site did not answer with data (HTTP %s). It may be down or have moved."
@@ -6553,7 +6546,7 @@ msgid "The site rejected the search request."
 msgstr "Ο ιστότοπος απέρριψε το αίτημα αναζήτησης."
 
 msgid "The site's browser check (Cloudflare) could not be passed. The site may also be blocked in your country."
-msgstr "Δεν ήταν δυνατή η παράκαμψη του ελέγχου browser του ιστότοπου (Cloudflare). Ενδέχεται επίσης ο ιστότοπος να είναι αποκλεισμένος στη χώρα σας."
+msgstr "Δεν ήταν δυνατή η παράκαμψη του ελέγχου περιηγητή του ιστότοπου (Cloudflare). Ενδέχεται επίσης ο ιστότοπος να είναι αποκλεισμένος στη χώρα σας."
 
 msgid "The site's browser check could not be passed."
 msgstr "Δεν ήταν δυνατή η παράκαμψη του ελέγχου περιηγητή του ιστότοπου."
@@ -6563,10 +6556,10 @@ msgstr "Δεν ήταν δυνατή η φόρτωση του καταλόγου
 
 #, python-format
 msgid "The site's server does not answer right now (%s) - please try again later."
-msgstr "Ο διακομιστής του ιστότοπου δεν ανταποκρίνεται αυτή τη στιγμή (%s) - Παρακαλώ δοκιμάστε ξανά αργότερα."
+msgstr "Ο διακομιστής του ιστότοπου δεν ανταποκρίνεται αυτή τη στιγμή (%s) - παρακαλώ δοκιμάστε ξανά αργότερα."
 
 msgid "The site's web player key could not be read - please try again later."
-msgstr "Δεν ήταν δυνατή η ανάγνωση του κλειδιού του προγράμματος αναπαραγωγής του ιστότοπου - Παρακαλώ δοκιμάστε ξανά αργότερα."
+msgstr "Δεν ήταν δυνατή η ανάγνωση του κλειδιού του προγράμματος αναπαραγωγής του ιστότοπου - παρακαλώ δοκιμάστε ξανά αργότερα."
 
 msgid "The stream data cannot be read."
 msgstr "Δεν είναι δυνατή η ανάγνωση των δεδομένων της ροής."
@@ -6575,7 +6568,7 @@ msgid "The stream server does not answer at the moment. Try another link or late
 msgstr "Ο διακομιστής ροής δεν αποκρίνεται αυτή τη στιγμή. Δοκιμάστε έναν άλλο σύνδεσμο ή αργότερα."
 
 msgid "The support package holds the versions, the system information, the enabled hosts and the end of the debug log in one text file for a problem report. Look through it before posting it - the log can contain addresses of the sites you opened."
-msgstr "Το πακέτο υποστήριξης περιέχει τις εκδόσεις, τις πληροφορίες συστήματος, τα ενεργοποιημένους hosts και το τέλος του αρχείου καταγραφής εντοπισμού σφαλμάτων σε ένα αρχείο κειμένου για αναφορά προβλήματος. Ελέγξτε το πριν το δημοσιεύσετε - Το αρχείο καταγραφής μπορεί να περιέχει διευθύνσεις των ιστότοπων που ανοίξατε."
+msgstr "Το πακέτο υποστήριξης περιέχει τις εκδόσεις, τις πληροφορίες συστήματος, τα ενεργοποιημένους hosts και το τέλος του αρχείου καταγραφής εντοπισμού σφαλμάτων σε ένα αρχείο κειμένου για αναφορά προβλήματος. Ελέγξτε το πριν το δημοσιεύσετε - το αρχείο καταγραφής μπορεί να περιέχει διευθύνσεις των ιστότοπων που ανοίξατε."
 
 msgid "The user link could not be deleted."
 msgstr "Δεν ήταν δυνατή η διαγραφή του συνδέσμου χρήστη."
@@ -6601,10 +6594,10 @@ msgstr "Το πρόγραμμα αναπαραγωγής αυτού του ισ�
 
 #, python-format
 msgid "The website did not answer (Cloudflare error %s) - it is probably down. Please try again later."
-msgstr "Ο ιστότοπος δεν ανταποκρίθηκε (σφάλμα Cloudflare %s) - Πιθανότατα δεν λειτουργεί αυτή τη στιγμή. Παρακαλώ δοκιμάστε ξανά αργότερα."
+msgstr "Ο ιστότοπος δεν ανταποκρίθηκε (σφάλμα Cloudflare %s) - πιθανότατα δεν λειτουργεί αυτή τη στιγμή. Παρακαλώ δοκιμάστε ξανά αργότερα."
 
 msgid "The whole plugin is protected by a PIN - hosts can only be used on the receiver."
-msgstr "Ολόκληρο το πρόσθετο προστατεύεται με PIN - Οι hosts μπορούν να χρησιμοποιηθούν μόνο στον δέκτη."
+msgstr "Ολόκληρο το πρόσθετο προστατεύεται με PIN - οι hosts μπορούν να χρησιμοποιηθούν μόνο στον δέκτη."
 
 msgid "There are no other favorite groups"
 msgstr "Δεν υπάρχουν άλλες αγαπημένες ομάδες"
@@ -6637,7 +6630,7 @@ msgstr "Δεν υπάρχει συσκευή αποθήκευσης στο \"%s\
 
 #, python-format
 msgid "There is no storage device under \"%s\". The favourites, watched status, search history and host order saved there are missing until the drive is mounted, and what is saved now is hidden or lost then."
-msgstr "Δεν υπάρχει συσκευή αποθήκευσης στο \"%s\". Τα αγαπημένα, η κατάσταση παρακολούθησης, το ιστορικό αναζητήσεων και η σειρά των hosts που είναι αποθηκευμένα εκεί δεν είναι διαθέσιμα μέχρι να προσαρτηθεί η μονάδα δίσκου και ότι έχει αποθηκευτεί τώρα είναι κρυμμένο ή χαμένο."
+msgstr "Δεν υπάρχει συσκευή αποθήκευσης στο \"%s\". Τα αγαπημένα, η κατάσταση προβολής, το ιστορικό αναζητήσεων και η σειρά των hosts που είναι αποθηκευμένα εκεί δεν είναι διαθέσιμα μέχρι να προσαρτηθεί η μονάδα δίσκου και ότι έχει αποθηκευτεί τώρα είναι κρυμμένο ή χαμένο."
 
 #, python-format
 msgid "There is no storage device under \"%s\". TorrServer keeps its cache in RAM until a HDD or USB stick is mounted there."
@@ -6668,7 +6661,7 @@ msgid "This content is only available in Switzerland."
 msgstr "Αυτό το περιεχόμενο είναι διαθέσιμο μόνο στην Ελβετία."
 
 msgid "This content needs a login - not supported."
-msgstr "Αυτό το περιεχόμενο απαιτεί σύνδεση - Δεν υποστηρίζεται."
+msgstr "Αυτό το περιεχόμενο απαιτεί σύνδεση - δεν υποστηρίζεται."
 
 msgid "This entry cannot be added to the favourites."
 msgstr "Αυτή η καταχώριση δεν μπορεί να προστεθεί στα αγαπημένα."
@@ -6686,7 +6679,7 @@ msgid "This episode is not available in this version (SUB/DUB) on this server. T
 msgstr "Αυτό το επεισόδιο δεν είναι διαθέσιμο σε αυτή την έκδοση (SUB/DUB) σε αυτόν τον διακομιστή. Δοκιμάστε κάποιον άλλο."
 
 msgid "This feed is empty, or the YouTube sign-in has expired - sign out and in again."
-msgstr "Αυτή η ροή είναι κενή ή η σύνδεση στο YouTube έχει λήξει - Αποσυνδεθείτε και συνδεθείτε ξανά."
+msgstr "Αυτή η ροή είναι κενή ή η σύνδεση στο YouTube έχει λήξει - αποσυνδεθείτε και συνδεθείτε ξανά."
 
 msgid "This folder is empty. MENU key on a video of the Watchlist: \"Move to Watchlist folder...\"."
 msgstr "Αυτός ο φάκελος είναι κενός. Πατήστε MENU πάνω σε ένα βίντεο της λίστας προβολής και επιλέξτε \"Μετακίνηση σε φάκελο της λίστας προβολής...»."
@@ -6704,16 +6697,13 @@ msgid "This is paid content of PZPN+, it needs a purchase on the website."
 msgstr "Αυτό είναι περιεχόμενο επί πληρωμή του PZPN+, απαιτείται αγορά από τον ιστότοπο."
 
 msgid "This job has ended. The page reloads by itself as soon as the box asks again."
-msgstr ""
+msgstr "Αυτή η εργασία ολοκληρώθηκε. Η σελίδα θα φορτωθεί ξανά αυτόματα μόλις ο δέκτης ζητήσει νέα εργασία."
 
 msgid "This link is no longer in the list."
 msgstr "Αυτός ο σύνδεσμος δεν βρίσκεται πλέον στη λίστα."
 
 msgid "This mix is only available with a Mixcloud Select subscription."
 msgstr "Αυτή η μείξη είναι διαθέσιμη μόνο με συνδρομή Mixcloud Select."
-
-msgid "This model is offline."
-msgstr "Αυτό το μοντέλο είναι εκτός σύνδεσης."
 
 msgid "This option cannot be changed from the web interface."
 msgstr "Αυτή η επιλογή δεν μπορεί να αλλάξει από το περιβάλλον ιστού."
@@ -6722,28 +6712,22 @@ msgid "This page has no video (blog article)."
 msgstr "Αυτή η σελίδα δεν περιέχει βίντεο (άρθρο ιστολογίου)."
 
 msgid "This player is not available any more - reload the links."
-msgstr "Αυτό το πρόγραμμα αναπαραγωγής δεν είναι πλέον διαθέσιμο - Φορτώστε ξανά τους συνδέσμους."
+msgstr "Αυτό το πρόγραμμα αναπαραγωγής δεν είναι πλέον διαθέσιμο - φορτώστε ξανά τους συνδέσμους."
 
 msgid "This result belongs to an earlier job - the box did not take it. Reload this page (F5) and press the button again."
-msgstr ""
-
-msgid "This room is currently offline or unavailable."
-msgstr "Αυτός ο χώρος είναι αυτή τη στιγμή εκτός σύνδεσης ή μη διαθέσιμος."
-
-msgid "This room is offline. Try again later!"
-msgstr "Αυτός ο χώρος είναι εκτός σύνδεσης. Δοκιμάστε ξανά αργότερα!"
+msgstr "Αυτό το αποτέλεσμα ανήκει σε παλαιότερη εργασία - ο δέκτης δεν το παρέλαβε. Φορτώστε ξανά αυτή τη σελίδα (F5) και πατήστε ξανά το κουμπί."
 
 msgid "This section is no longer on the main page."
 msgstr "Αυτή η ενότητα δεν βρίσκεται πλέον στην αρχική σελίδα."
 
 msgid "This session has no code - scan the QR code on the receiver screen."
-msgstr "Αυτή η συνεδρία δεν έχει κωδικό - Σαρώστε τον κωδικό QR στην οθόνη του δέκτη."
+msgstr "Αυτή η συνεδρία δεν έχει κωδικό - σαρώστε τον κωδικό QR στην οθόνη του δέκτη."
 
 msgid "This source is offline at the moment. Try another source of the channel."
 msgstr "Αυτή η πηγή είναι εκτός σύνδεσης αυτή τη στιγμή. Δοκιμάστε άλλη πηγή του καναλιού."
 
 msgid "This stream can only be played with buffering - please start it on the receiver."
-msgstr "Αυτή η ροή μπορεί να αναπαραχθεί μόνο με προσωρινή αποθήκευση - Παρακαλώ εκκινήστε την στον δέκτη."
+msgstr "Αυτή η ροή μπορεί να αναπαραχθεί μόνο με προσωρινή αποθήκευση - παρακαλώ εκκινήστε την στον δέκτη."
 
 msgid "This subtitle provider has subtitles for movies only."
 msgstr "Αυτός ο πάροχος υποτίτλων διαθέτει υπότιτλους μόνο για ταινίες."
@@ -6846,7 +6830,7 @@ msgstr ""
 "\n"
 "     %s\n"
 "\n"
-"3. Εγκρίνετε την πρόσβαση και, στη συνέχεια, επιλέξτε OK εδώ."
+"3. Εγκρίνετε την πρόσβαση, ακολούθως επιλέξτε OK εδώ."
 
 msgid ""
 "To watch videos from https://vk.com/ you need to login.\n"
@@ -6868,7 +6852,7 @@ msgid "Too many requests. Please try again later."
 msgstr "Πάρα πολλά αιτήματα. Παρακαλώ δοκιμάστε ξανά αργότερα."
 
 msgid "Too many wrong codes - scan the QR code on the receiver screen instead."
-msgstr "Πάρα πολλοί λανθασμένοι κωδικοί - Σαρώστε τον κωδικό QR στην οθόνη του δέκτη."
+msgstr "Πάρα πολλοί λανθασμένοι κωδικοί - σαρώστε τον κωδικό QR στην οθόνη του δέκτη."
 
 msgid "Top"
 msgstr "Κορυφαία"
@@ -6932,7 +6916,7 @@ msgid "TorrServer port"
 msgstr "Θύρα TorrServer"
 
 msgid "TorrServer was not found on the receiver. It is not part of E2iPlayer and not in the image feeds - install it yourself:"
-msgstr "Το TorrServer δεν βρέθηκε στον δέκτη. Δεν αποτελεί μέρος του E2iPlayer και δεν περιλαμβάνεται στις τροφοδοσίες του image - Εγκαταστήστε το μόνοι σας:"
+msgstr "Το TorrServer δεν βρέθηκε στον δέκτη. Δεν αποτελεί μέρος του E2iPlayer και δεν περιλαμβάνεται στις τροφοδοσίες του image - εγκαταστήστε το μόνοι σας:"
 
 msgid "TorrServer web interface in the home network"
 msgstr "Διαδικτυακό περιβάλλον του TorrServer στο τοπικό δίκτυο"
@@ -6952,7 +6936,7 @@ msgid ""
 "\n"
 "TorrServer itself is not part of E2iPlayer, it has to be installed separately."
 msgstr ""
-"Τα torrents λειτουργούν με τεχνολογία peer-to-peer: Κατά την αναπαραγωγή ενός torrent, ο δέκτης συνδέεται με άλλους χρήστες και η διεύθυνση IP σας είναι ορατή σε αυτούς. Ανάλογα με τη χώρα σας, η λήψη ή η κοινή χρήση περιεχομένου που προστατεύεται από πνευματικά δικαιώματα μέσω torrents μπορεί να είναι παράνομη - Είστε αποκλειστικά υπεύθυνοι για το περιεχόμενο που αναπαράγετε. Η αποστολή δεδομένων σε άλλους peers παραμένει απενεργοποιημένη, εκτός αν την ενεργοποιήσετε εσείς.\n"
+"Τα torrents λειτουργούν με τεχνολογία peer-to-peer: Κατά την αναπαραγωγή ενός torrent, ο δέκτης συνδέεται με άλλους χρήστες και η διεύθυνση IP σας είναι ορατή σε αυτούς. Ανάλογα με τη χώρα σας, η λήψη ή η κοινή χρήση περιεχομένου που προστατεύεται από πνευματικά δικαιώματα μέσω torrents μπορεί να είναι παράνομη - είστε αποκλειστικά υπεύθυνοι για το περιεχόμενο που αναπαράγετε. Η αποστολή δεδομένων σε άλλους peers παραμένει απενεργοποιημένη, εκτός αν την ενεργοποιήσετε εσείς.\n"
 "\n"
 "Το TorrServer δεν αποτελεί μέρος του E2iPlayer και πρέπει να εγκατασταθεί ξεχωριστά."
 
@@ -7366,10 +7350,10 @@ msgid "War"
 msgstr "Πόλεμος"
 
 msgid "Watch"
-msgstr "Παρακολούθηση"
+msgstr "Προβολή"
 
 msgid "Watch Videos Online"
-msgstr "Προβολή βίντεο στο διαδίκτυο"
+msgstr "Προβολή online βίντεο"
 
 msgid "Watch history"
 msgstr "Ιστορικό προβολής"
@@ -7490,7 +7474,7 @@ msgid "Wrong indexes."
 msgstr "Λάθος δείκτες."
 
 msgid "Wrong uri."
-msgstr "Λάθος διεύθυνση URI."
+msgstr "Λάθος uri."
 
 msgid "Wrong weeb.tv username or password."
 msgstr "Λανθασμένο όνομα χρήστη ή κωδικός πρόσβασης weeb.tv."
@@ -7702,7 +7686,7 @@ msgstr "κάτω"
 
 #, python-format
 msgid "browser check: %s"
-msgstr ""
+msgstr "έλεγχος περιηγητή: %s"
 
 msgid "buffering location"
 msgstr "τοποθεσία προσωρινής αποθήκευσης"
@@ -7837,6 +7821,16 @@ msgstr "άτομα με προβλήματα ακοής"
 
 msgid "high"
 msgstr "υψηλό"
+
+#, python-format
+msgid "hint: a word that does not exist finds %d"
+msgstr ""
+
+msgid "hint: every search shows mostly the same videos"
+msgstr ""
+
+msgid "hint: no title with the search term"
+msgstr ""
 
 msgid "hint: the site shows a next page link"
 msgstr "υπόδειξη: Ο ιστότοπος εμφανίζει σύνδεσμο επόμενης σελίδας"
@@ -8095,7 +8089,7 @@ msgid "open / play the selected item"
 msgstr "άνοιγμα / αναπαραγωγή του επιλεγμένου στοιχείου"
 
 msgid "open the options menu - see below"
-msgstr "άνοιγμα του μενού επιλογών - Δείτε παρακάτω"
+msgstr "άνοιγμα του μενού επιλογών - δείτε παρακάτω"
 
 msgid "or"
 msgstr "ή"
@@ -8152,6 +8146,10 @@ msgid "search"
 msgstr "αναζήτηση"
 
 #, python-format
+msgid "search \"%s\" = search \"%s\""
+msgstr ""
+
+#, python-format
 msgid "search %d"
 msgstr "αναζήτηση %d"
 
@@ -8169,6 +8167,12 @@ msgstr "η επόμενη σελίδα αναζήτησης είναι κενή"
 
 msgid "search next page ok"
 msgstr "η επόμενη σελίδα αναζήτησης είναι εντάξει"
+
+msgid "search without results: menu of the site"
+msgstr ""
+
+msgid "search without results: message box"
+msgstr ""
 
 msgid "season pack"
 msgstr "πακέτο σεζόν"
@@ -8323,7 +8327,7 @@ msgid "unsorted"
 msgstr "χωρίς ταξινόμηση"
 
 msgid "upzone.cc: free transfer limit reached - PREMIUM account required."
-msgstr "upzone.cc: Επιτεύχθηκε το δωρεάν όριο μεταφοράς - Απαιτείται λογαριασμός PREMIUM."
+msgstr "upzone.cc: Επιτεύχθηκε το δωρεάν όριο μεταφοράς - απαιτείται λογαριασμός PREMIUM."
 
 msgid "version"
 msgstr "Έκδοση"
@@ -8360,7 +8364,7 @@ msgid "weeb.tv did not return a valid stream for this channel."
 msgstr "Το weeb.tv δεν επέστρεψε έγκυρη ροή για αυτό το κανάλι."
 
 msgid "weeb.tv streams need a weeb.tv account - enter the login in the host configuration (Web streams, WeebTV)"
-msgstr "Οι ροές του weeb.tv απαιτούν λογαριασμό weeb.tv - Εισάγετε τα στοιχεία σύνδεσης στις ρυθμίσεις του host (Ροές ιστού, WeebTV)"
+msgstr "Οι ροές του weeb.tv απαιτούν λογαριασμό weeb.tv - εισάγετε τα στοιχεία σύνδεσης στις ρυθμίσεις του host (Ροές ιστού, WeebTV)"
 
 msgid "white"
 msgstr "λευκό"

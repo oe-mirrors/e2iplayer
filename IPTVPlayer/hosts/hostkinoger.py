@@ -1,10 +1,11 @@
 # -*- coding: utf-8 -*-
-LAST_MODIFIED = "10.10.2026"
+LAST_MODIFIED = "01.01.2027"
 # 05.04.2026 - Mr.X
 # 10.10.2026 - kinoger.ch: Cloudflare + HostAdmin.online WAF, both through MyE2i (pCommon asks the cookie mode after
 #              the Cloudflare one); default icon from the plugin, covers on the site with the solving User-Agent
 # 11.10.2026 - moviemeta: meta_type / meta_title / meta_year on the items, INFO merged with libs/moviemeta (the site's
 #              fields stay), download sidecar (the item's text + cover + the moviemeta query)
+# 01.01.2027 - kinoger.com: the same site, only its search is behind Cloudflare (kinoger.ch: every page)
 import re
 
 from Plugins.Extensions.IPTVPlayer.components.ihost import CBaseHostClass, CHostBase
@@ -28,7 +29,7 @@ def GetConfigList():
 
 
 def gettytul():
-    return "https://kinoger.ch/"
+    return "https://kinoger.com/"
 
 
 # moviemeta fields the site already shows under another key
@@ -48,10 +49,17 @@ class KinoGer(CBaseHostClass):
         self.MAIN_URL = gettytul()
         self.MENU = [{"category": "list_items", "title": "Neues", "url": self.MAIN_URL}, {"category": "list_items", "title": _("Series"), "url": self.getFullUrl("/stream/serie/")}, {"category": "list_genres", "title": "Genres"}] + self.searchItems()
 
+    def getPage(self, url, addParams=None, post_data=None):
+        # favourites and watched rows of the former address
+        return CBaseHostClass.getPage(self, re.sub(r"^https?://(?:www\.)?kinoger\.ch/", self.MAIN_URL, url), addParams, post_data)
+
     def getFullIconUrl(self, url):
         url = self.getFullUrl(url)
         if url == "":
             return ""
+        if not url.startswith(self.MAIN_URL):
+            # most covers are on foreign picture hosts: the site's cookies are not for them
+            return url
         cookieHeader = self.cm.getCookieHeader(self.COOKIE_FILE)
         # the cookies only work with the User-Agent of the browser that solved the checks
         userAgent = remembered_user_agent(self.COOKIE_FILE) or self.HEADER.get("User-Agent")

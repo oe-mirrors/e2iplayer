@@ -69,7 +69,8 @@ function e2iStatus(text) {
 // 1.24: "siteerror" - Cloudflare's own error page (site down, visitor blocked) ends a CF / COOKIES job with its code
 // 1.25: "stallnote" - a note on a Cloudflare check page whose check never starts (ad blocker), text from "l="
 // 1.26: "navmedia" - a NAV job with m= sends back the playlist and key the page's running player uses
-var E2I_FEATURES = ['nav', 'referer', 'navhold', 'navload', 'siteerror', 'stallnote', 'navmedia'];
+// 1.27: "navopen" - a NAV job with o= goes on to the address its first page only holds as text
+var E2I_FEATURES = ['nav', 'referer', 'navhold', 'navload', 'siteerror', 'stallnote', 'navmedia', 'navopen'];
 try {
     document.documentElement.setAttribute('data-mye2i-features', E2I_FEATURES.join(' '));
 } catch (e) {

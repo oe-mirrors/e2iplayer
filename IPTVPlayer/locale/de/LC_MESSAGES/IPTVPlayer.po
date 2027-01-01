@@ -3,7 +3,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: IPTVPlayer\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-29 20:41+0000\n"
+"POT-Creation-Date: 2027-01-01 14:04+0100\n"
 "PO-Revision-Date: 2026-12-29 21:52+0100\n"
 "Last-Translator: Masta2002\n"
 "Language-Team: oATV Team\n"
@@ -2815,9 +2815,6 @@ msgstr "Gruppe mit ID [%s] wurde nicht gefunden."
 msgid "Groups"
 msgstr "Gruppen"
 
-msgid "HIDDEN CAM SHOW IN PROGRESS. TRY AGAIN LATER!"
-msgstr "VERSTECKTE CAM-SHOW LÄUFT. VERSUCHEN SIE ES SPÄTER ERNEUT!"
-
 msgid "HLS with subtitles"
 msgstr "HLS mit Untertiteln"
 
@@ -3288,7 +3285,7 @@ msgid "Large cover, info on the right: labels"
 msgstr "Großes Cover, Infos rechts: Beschriftungen"
 
 msgid "Large cover, info on the right: lines"
-msgstr "Großes Cover, Infos rechts: Zeilen"
+msgstr "Großes Cover, Infos rechts: Trennlinien"
 
 msgid "Large cover, info on the right: row 1"
 msgstr "Großes Cover, Infos rechts: Zeile 1"
@@ -3972,13 +3969,6 @@ msgstr "MyE2i: Seite im Browser öffnen"
 
 msgid "Mystery"
 msgstr "Mystery"
-
-msgid ""
-"NO VIDEOS FOUND FOR NOW! \n"
-"CHECK BELOW ADVANCE SEARCH RESULTS!"
-msgstr ""
-"Derzeit wurden keine Videos gefunden!\n"
-"Sehen Sie sich unten die Ergebnisse der erweiterten Suche an!"
 
 msgid "Name cannot be empty."
 msgstr "Der Name darf nicht leer sein."
@@ -5383,11 +5373,17 @@ msgstr "Der Suchbegriff muss mindestens 4 Zeichen haben."
 msgid "Search term :"
 msgstr "Suchbegriff :"
 
+msgid "Search term ignored"
+msgstr "Suchbegriff ignoriert"
+
 msgid "Search text"
 msgstr "Suchtext"
 
 msgid "Search type"
 msgstr "Suchmodus"
+
+msgid "Search without results"
+msgstr "Suche ohne Treffer"
 
 msgid "Search: "
 msgstr "Suche: "
@@ -6142,9 +6138,6 @@ msgstr ""
 msgid "TEXT"
 msgstr "TEXT"
 
-msgid "THE PAGE YOU ARE LOOKING FOR IS NOT FOUND."
-msgstr "DIE GESUCHTE SEITE WURDE NICHT GEFUNDEN."
-
 msgid ""
 "THIS IS A PREMIUM VIDEO.\n"
 "LOGIN OR PREMIUM REQUIRED."
@@ -6711,9 +6704,6 @@ msgstr "Dieser Link ist nicht mehr in der Liste."
 msgid "This mix is only available with a Mixcloud Select subscription."
 msgstr "Dieser Mix ist nur mit einem Mixcloud-Select-Abonnement verfügbar."
 
-msgid "This model is offline."
-msgstr "Dieses Model ist offline."
-
 msgid "This option cannot be changed from the web interface."
 msgstr "Diese Option kann nicht über das Web-Interface geändert werden."
 
@@ -6725,12 +6715,6 @@ msgstr "Dieser Player ist nicht mehr verfügbar - laden Sie die Links neu."
 
 msgid "This result belongs to an earlier job - the box did not take it. Reload this page (F5) and press the button again."
 msgstr "Dieses Ergebnis gehört zu einem früheren Auftrag - der Receiver hat es nicht angenommen. Laden Sie diese Seite neu (F5) und klicken Sie erneut auf die Schaltfläche."
-
-msgid "This room is currently offline or unavailable."
-msgstr "Dieser Raum ist derzeit offline oder nicht verfügbar."
-
-msgid "This room is offline. Try again later!"
-msgstr "Dieser Raum ist offline. Versuchen Sie es später nochmal!"
 
 msgid "This section is no longer on the main page."
 msgstr "Diese Rubrik ist nicht mehr auf der Hauptseite."
@@ -7837,6 +7821,16 @@ msgstr "für Hörgeschädigte"
 msgid "high"
 msgstr "hoch"
 
+#, python-format
+msgid "hint: a word that does not exist finds %d"
+msgstr "Hinweis: ein Wort, das es nicht gibt, findet %d"
+
+msgid "hint: every search shows mostly the same videos"
+msgstr "Hinweis: jede Suche zeigt überwiegend dieselben Videos"
+
+msgid "hint: no title with the search term"
+msgstr "Hinweis: kein Titel mit dem Suchbegriff"
+
 msgid "hint: the site shows a next page link"
 msgstr "Hinweis: die Seite zeigt einen Link zur nächsten Seite"
 
@@ -8151,6 +8145,10 @@ msgid "search"
 msgstr "Suche"
 
 #, python-format
+msgid "search \"%s\" = search \"%s\""
+msgstr "Suche \"%s\" = Suche \"%s\""
+
+#, python-format
 msgid "search %d"
 msgstr "Suche %d"
 
@@ -8168,6 +8166,12 @@ msgstr "Suche nächste Seite leer"
 
 msgid "search next page ok"
 msgstr "Suche nächste Seite ok"
+
+msgid "search without results: menu of the site"
+msgstr "Suche ohne Treffer: Menü der Seite"
+
+msgid "search without results: message box"
+msgstr "Suche ohne Treffer: Meldungsfenster"
 
 msgid "season pack"
 msgstr "Staffelpaket"

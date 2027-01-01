@@ -1,13 +1,16 @@
 # -*- coding: utf-8 -*-
-LAST_MODIFIED = "21.10.2026"
+LAST_MODIFIED = "01.01.2027"
 # 21.10.2026 - new host
 #   films only (WordPress): Cinema movies / Neuerscheinungen / Topics from the start page, Latest added,
 #   Top rated, genres and A-Z (First / Jump / Next page), search through the WordPress REST API (the /?s=
 #   page is behind a Cloudflare challenge; posters from the attachments of the posts)
-#   streams: the player tabs of the film page hold the hoster iframes, plus the YouTube trailer
+#   streams: the player tabs of the film page name the hosters, plus the YouTube trailer; the iframe of a tab comes from
+#   admin-ajax.php for a solved Cloudflare Turnstile (MyE2i), one per hoster
 import json
 import re
 
+from Components.config import config
+from Plugins.Extensions.IPTVPlayer.components.captcha_helper import CaptchaHelper
 from Plugins.Extensions.IPTVPlayer.components.ihost import CBaseHostClass, CHostBase
 from Plugins.Extensions.IPTVPlayer.components.iptvconfigmenu import IsMediaNamingNormalized, IsSidecarEnabled
 from Plugins.Extensions.IPTVPlayer.components.iptvplayerinit import SetIPTVPlayerLastHostError
@@ -36,7 +39,7 @@ SEARCH_PAGE_SIZE = 40
 INFO_FIELDS = {"jahr:": "year", "laufzeit:": "duration", "imdb-bewertung:": "imdb_rating", "genre:": "genres", "regie:": "director", "schauspieler:": "actors"}
 
 
-class KellerKino(GenericFolderWatchedScraperMixin, CBaseHostClass):
+class KellerKino(GenericFolderWatchedScraperMixin, CBaseHostClass, CaptchaHelper):
     USE_CF_PROTECTION = True
 
     def __init__(self):
@@ -104,7 +107,8 @@ class KellerKino(GenericFolderWatchedScraperMixin, CBaseHostClass):
         count = 0
         for item in re.findall(r'(?s)<article class="movie-card[^"]*">(.*?)</article>', data):
             url, title = self.cm.ph.getSearchGroups(item, r'<h2><a href="([^"]+)">(.*?)</a>', 2)
-            icon = self.cm.ph.getSearchGroups(item, r'<img[^>]+src="([^"]+)"')[0]
+            # the topics have a data: placeholder in the img, their picture is in the <source>
+            icon = self.cm.ph.getSearchGroups(item, r'<img[^>]+src="(http[^"]+)"')[0] or self.cm.ph.getSearchGroups(item, r'srcset="([^"\s]+)')[0]
             year, runtime, rating = self._meta(self.cm.ph.getDataBeetwenMarkers(item, 'class="movie-meta-small"', "</div>", False)[1])
             if self._addMovie(url, title, icon, year, runtime, rating):
                 count += 1
@@ -147,9 +151,8 @@ class KellerKino(GenericFolderWatchedScraperMixin, CBaseHostClass):
         sts, data = self.getPage(cItem["url"])
         if not sts:
             return
-        for item in re.findall(r'(?s)<div class="category-card">(.*?)</span>\s*</div>', data):
-            url, title = self.cm.ph.getSearchGroups(item, r'class="category-card-name" href="([^"]+)"[^>]*>(.*?)</a>', 2)
-            title = self.cleanHtmlStr(title)
+        for url, item in re.findall(r'(?s)<a class="category-card" href="([^"]+)">(.*?)</a>', data):
+            title = self.cleanHtmlStr(self.cm.ph.getSearchGroups(item, r"<strong>(.*?)</strong>")[0])
             if not url or not title:
                 continue
             count = self.cleanHtmlStr(self.cm.ph.getSearchGroups(item, r'class="category-card-count">([^<]+)<')[0])
@@ -235,14 +238,18 @@ class KellerKino(GenericFolderWatchedScraperMixin, CBaseHostClass):
         if not sts:
             return []
         urltab = []
-        for key, label, item in re.findall(r'(?s)data-nfo-player-panel="([^"]+)"\s+data-nfo-player-label="([^"]+)"(.*?)</template>', data):
-            src = self.cm.ph.getSearchGroups(item, r'<iframe[^>]+src="([^"]+)"')[0].replace("&amp;", "&")
-            if not self.cm.isValidUrl(src):
+        filmId = self.cm.ph.getSearchGroups(data, r'data-guard-film="(\d+)"')[0]
+        sitekey = self.cm.ph.getSearchGroups(data, r'data-guard-key="([^"]+)"')[0]
+        for item in data.split('data-nfo-player-panel="')[1:]:
+            key, label = self.cm.ph.getSearchGroups(item, r'^([^"]+)"\s+data-nfo-player-label="([^"]+)"', 2)
+            if not key:
                 continue
-            if key == "voe" and self.up.checkHostSupport(src) != 1:
-                # VOE plays its films on ever new domains; voe.sx takes the same file id
-                src = re.sub(r"^https?://[^/]+/", "https://voe.sx/", src)
-            urltab.append({"name": self.cleanHtmlStr(label), "url": strwithmeta(src, {"Referer": self.MAIN_URL}), "need_resolve": 1})
+            src = self._playerUrl(key, item.split("</template>", 1)[0]) if "</template>" in item else ""
+            if not src and filmId and sitekey:
+                # the iframe is fetched in getVideoLinks (it needs a Turnstile token per hoster)
+                src = "%s#guard=%s|%s|%s" % (url, filmId, key, sitekey)
+            if src:
+                urltab.append({"name": self.cleanHtmlStr(label), "url": strwithmeta(src, {"Referer": self.MAIN_URL}), "need_resolve": 1})
         trailer = self.cm.ph.getSearchGroups(data, r'class="[^"]*nfo-movie-trailer-link[^"]*" href="([^"]+)"')[0]
         if not urltab:
             SetIPTVPlayerLastHostError(_("No stream available"))
@@ -253,6 +260,55 @@ class KellerKino(GenericFolderWatchedScraperMixin, CBaseHostClass):
         year = cItem.get("meta_year", "") or self.cleanHtmlStr(self.cm.ph.getSearchGroups(data, r'(?s)info-row-jahr.*?class="info-value">(.*?)</dd>')[0])
         metaQuery = sidecarMetaQuery("movie", cItem.get("meta_title", ""), year, skip=())
         return applySidecarToLinks(urltab, buildSidecarFromItem(cItem, IsSidecarEnabled(), sidecarTxt, metaQuery))
+
+    def _playerUrl(self, key, html):
+        src = self.cm.ph.getSearchGroups(html, r'<iframe[^>]+src="([^"]+)"')[0].replace("&amp;", "&")
+        if src.startswith("//"):
+            src = "https:" + src
+        if not self.cm.isValidUrl(src):
+            return ""
+        if key == "voe" and self.up.checkHostSupport(src) != 1:
+            # VOE plays its films on ever new domains; voe.sx takes the same file id
+            src = re.sub(r"^https?://[^/]+/", "https://voe.sx/", src)
+        return src
+
+    def _passGuard(self, videoUrl):
+        # the site's player-protection.js: token of the widget (action + cData) -> admin-ajax.php -> html with the iframe
+        page, _sep, frag = str(videoUrl).partition("#guard=")
+        parts = frag.split("|")
+        if len(parts) != 3:
+            return ""
+        filmId, key, sitekey = parts
+        # no captcha service set ("Auto"): MyE2i, else the user only gets a wiki hint
+        bypass = config.plugins.iptvplayer.captcha_bypass.value or "mye2i"
+        token = self.processCaptcha(sitekey, page, bypassCaptchaService=bypass, captchaType="cf_re", captchaAction="film_player", captchaData="film_%s_%s" % (filmId, key))[0]
+        if not token:
+            SetIPTVPlayerLastHostError(_("Captcha was not entered."))
+            return ""
+        header = dict(self.HEADER)
+        header.update({"Referer": page, "Origin": self.MAIN_URL.rstrip("/"), "X-DMT-Player": "1", "Accept": "application/json"})
+        post = {"action": "dmt_guard_player", "film": filmId, "host": key, "token": token}
+        sts, data = self.getPage(self.getFullUrl("/wp-admin/admin-ajax.php"), dict(self.defaultParams, header=header), post)
+        try:
+            result = json.loads(data) if sts else {}
+        except Exception:
+            printExc()
+            result = {}
+        answer = result.get("data") if isinstance(result, dict) else None
+        src = self._playerUrl(key, ensure_str(answer.get("html") or "")) if isinstance(answer, dict) else ""
+        if not src:
+            printDBG("KellerKino._passGuard sts[%s] answer[%s]" % (sts, str(data)[:200]))
+            SetIPTVPlayerLastHostError(_("No stream available"))
+        return src
+
+    def getVideoLinks(self, videoUrl):
+        printDBG("KellerKino.getVideoLinks [%s]" % videoUrl)
+        if "#guard=" in str(videoUrl):
+            src = self._passGuard(videoUrl)
+            if not src:
+                return []
+            videoUrl = strwithmeta(src, getattr(videoUrl, "meta", {}))
+        return CBaseHostClass.getVideoLinks(self, videoUrl)
 
     ###################################################
     # INFO

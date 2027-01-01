@@ -421,6 +421,7 @@ class urlparser:
             "filewatch.space": self.pp.parserJWPLAYER,  # add 081026
             "film77.xyz": self.pp.parserJWPLAYER,  # add 131126 (packed jwplayer, brstej)
             "filmi9.upns.xyz": self.pp.parserSBS,  # add 061026
+            "firefreestream.space": self.pp.parserFIRESTREAM,  # add 010127 (moflixstream; frstream.life goes there)
             "firestream.site": self.pp.parserFIRESTREAM,  # add 061026
             "firestream.to": self.pp.parserFIRESTREAM,
             "fittingcentermondaysunday.com": self.pp.parserVOESX,  # add 061026
@@ -702,6 +703,7 @@ class urlparser:
             "odnoklassniki.ru": self.pp.parserOKRU,
             "odysee.com": self.pp.parserJWPLAYER,
             "odysseusa.cc": self.pp.parserSTREAMUP,
+            "ogbnequ.vip": self.pp.parserSTREAMUP,  # add 010127 (vidara redirect in kinox)
             "ogladaj.me": self.pp.parserVOESX,  # add 041026
             "oisauh.com": self.pp.parserSTREAMUP,  # add 261126
             "ok.ru": self.pp.parserOKRU,
@@ -4842,6 +4844,14 @@ class pageParser(CaptchaHelper):
             printDBG("parserSTREAMUP non-JSON response - host down/parked?")
             return []
         url = data.get("streaming_url")
+        if not url:
+            # "Video not found" stands for a deleted file and for one still waiting for the encoder: its page tells them apart
+            sts, page = self.cm.getPage(baseUrl, {"header": HTTP_HEADER})
+            if sts and "<title>In Queue</title>" in page:
+                SetIPTVPlayerLastHostError(_("The hoster is still processing this video. Please try again later."))
+            elif data.get("error"):
+                SetIPTVPlayerLastHostError(str(data["error"]))
+            return []
         if isinstance(data.get("subtitles"), list):
             subTracks = [{"title": "", "url": sub.get("file_path"), "lang": sub.get("language")} for sub in data.get("subtitles", []) if sub.get("file_path") and sub.get("language")]
         if url:
@@ -4866,6 +4876,10 @@ class pageParser(CaptchaHelper):
         HTTP_HEADER["Referer"] = embedUrl
         sts, data = self.cm.getPage(embedUrl, {"header": HTTP_HEADER})
         if not sts:
+            return []
+        if self.cm.ph.getSearchGroups(data, r'"transferStatus"\s*:\s*"([^"]+)"')[0] in ("pending", "transferring"):
+            # "Waiting for transfer": the API already gives a link, its file answers 404
+            SetIPTVPlayerLastHostError(_("The hoster is still processing this video. Please try again later."))
             return []
         blob = self.cm.ph.getSearchGroups(data, r'id="token-blob"[^>]*>([^<]+)')[0].strip()
         if blob == "":

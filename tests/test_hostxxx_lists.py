@@ -1,5 +1,7 @@
 # Offline tests for the lists of IPTVPlayer/hosts/hostxxx.py: the real hostxxx.py and xxxparser.py are loaded with stand-ins
 # for everything that needs Enigma2, the pages are made up - no request leaves the PC.
+import base64
+import hashlib
 import importlib.util
 import json
 import os
@@ -719,7 +721,7 @@ def test_mye2i_site_asks_once_and_keeps_the_release(host, xxx, monkeypatch):
 	asked, answer = [], [(True, _Meta("page", {}))]
 
 	def cf(url, params=None, post_data=None):
-		asked.append((url, params["impersonate"], params["cookiefile"].endswith("hostxxx.cookie")))
+		asked.append((url, params["impersonate"], "hostxxx_" in params["cookiefile"]))
 		return answer[0]
 	monkeypatch.setattr(host.cm, "getPageCFProtection", cf, raising=False)
 	_Web.pages, _Web.requests = [(".", 403)], []
@@ -757,3 +759,232 @@ def test_allpornstream_cards(host, xxx):
 	assert [tuple("%s" % x for x in row) for row in rows] == [
 		("Clip 1", "https://allpornstream.com/post/1", "https://cdn.example/1.webp", "12:34"),
 		("Clip 2", "https://allpornstream.com/post/2", "https://allpornstream.com/api/images?src=https%3A%2F%2Fimg.example%2F2.webp&width=1080", "12:34")]
+
+
+# --- a search without results ---------------------------------------------------------------------------------------
+
+def _iptvHost(xxx, host):
+	player = xxx.IPTVHost.__new__(xxx.IPTVHost)
+	player.host, player.prevIndex, player.prevList, player.lastCall = host, [], [], None
+	player.currList = host.currList = [_row("https://site.com/", "SITE")]
+	player.markWatchedRows = lambda rows, rebuild=True: rows
+	return player
+
+
+@pytest.mark.parametrize("page", [404, 410, "<html><a href='/'>no videos</a></html>"])
+@pytest.mark.parametrize("site", ["ANALPORNVIDS", "CUMLOUDER", "HQFAP", "LAPIPPA", "NAIJAPORNSITE", "PORNHEED", "RUSPORN", "XNXX"])
+def test_search_without_results_says_the_same(xxx, host, site, page):
+	# no message box, no menu of the site as result, no "may be down" for a 404
+	boxes = []
+	host.sessionEx = types.SimpleNamespace(open=lambda *args, **kwargs: boxes.append(args), waitForFinishOpen=lambda *args, **kwargs: boxes.append(args))
+	name = {"XNXX": "xnxx", "CUMLOUDER": "cumlouder"}.get(site, site)
+	host.getPageWithCFBypass = lambda url, *args, **kwargs: host.cm.getPage(url)
+	_Web.pages, _HostError.text = [(".", page)], ""
+	player = _iptvHost(xxx, host)
+	host.SEARCH_proc = name + "-search"
+	ret = player.getSearchResults("qzxv")
+	assert ret.value == [] and boxes == [] and _HostError.text == ""
+	if site not in ("CUMLOUDER", "RUSPORN"):
+		assert "qzxv" in ret.message
+	assert ret.message
+
+
+def test_blocked_search_names_the_reason(xxx, host):
+	_Web.pages, _HostError.text = [(".", 403)], ""
+	player = _iptvHost(xxx, host)
+	host.SEARCH_proc = "PORNHEED-search"
+	ret = player.getSearchResults("qzxv")
+	assert ret.value == [] and ret.message == "" and "HTTP 403" in _HostError.text
+
+
+def test_ok_on_an_empty_list_asks_again(xxx, host):
+	calls, answers = [], [[], [], [_row("https://site.com/v", "", "V")]]
+
+	def listsItems(Index, url, name=""):
+		calls.append((url, name, host.SEARCH_proc))
+		host.SEARCH_proc = "changed"
+		return answers.pop(0)
+	host.listsItems = listsItems
+	player = _iptvHost(xxx, host)
+	menu = player.currList
+	host.SEARCH_proc = "SITE-search"
+	assert player.getSearchResults("word").value == []
+	assert player.getCurrentList(0).value == [] and len(calls) == 1
+	assert player.getCurrentList(1).value == [] and len(player.prevList) == 1
+	assert len(player.getCurrentList(1).value) == 1 and len(player.prevList) == 1
+	assert calls == [("word", "SEARCH", "SITE-search")] * 3
+	player.getCurrentList(1)  # a list with rows is not asked again
+	assert len(calls) == 3
+	assert player.getPrevList().value == menu
+
+
+def test_xnxx_search_links(host):
+	card = '<div id="video_1ab2" class="thumb-block with-uploader"><a href="/search-video/eAE9/f3d1"><img data-src="https://t/a.jpg"/></a><p><a href="/search-video/eAE9/f3d1" title="Best Friend&#039;s Mom - Two">x</a></p></div><script>xv.thumbs.prepareVideo(\'1ab2\');</script>'
+	rows = _videos(_open(host, _row("https://www.xnxx.com/search/a", "xnxx-clips"), card))
+	assert [row.urlItems[0].url for row in rows] == ["https://www.xnxx.com/video-1ab2/best_friend_s_mom_-_two"]
+
+
+def test_naijapornsite_cards(host):
+	host.getPageWithCFBypass = lambda url, *args, **kwargs: host.cm.getPage(url)
+	page = '<article class="video-card"><a class="thumb" href="https://naijapornsite.com/v/" aria-label="A &amp; B"><img class="p" src="https://n/a.jpg"><span class="duration">8:00</span></a><div class="meta"><span>1,370 views</span></div></article>' \
+		'<article class="video-card loop-ad-card"><a href="https://ad/" aria-label="AD"></a></article>' \
+		'<span class="page-numbers current">1</span><a class="page-numbers" href="https://naijapornsite.com/page/1527/?s=a">1,527</a><a class="next page-numbers" href="https://naijapornsite.com/page/2/?s=a">Next</a>'
+	rows = _open(host, _row("https://naijapornsite.com/page/1/?s=a", "NAIJAPORNSITE-clips"), page)
+	assert [(row.name, row.urlItems[0].url) for row in _videos(rows)] == [("A & B", "https://naijapornsite.com/v/")]
+	assert "[8:00]" in _videos(rows)[0].description and "1,370" in _videos(rows)[0].description
+	assert _next(rows).urlItems[0] == "https://naijapornsite.com/page/2/?s=a"
+	assert [row.fixedPage for row in rows if row.imageType == "LAST"] == [1527]
+
+
+def _searchSite(answers):
+	# a made-up site: one list of videos, its search answers from the table {term: rows}
+	def listsItems(Index, url, name=""):
+		host = listsItems.host
+		if name == "SITE-search":
+			rows = answers[url]
+			if isinstance(rows, str):
+				host.sessionEx.open(None, rows)
+				return []
+			return list(rows)
+		host.SEARCH_proc = "SITE-search"
+		return [_row("s", "SITE-search", "Search")] + _rows("menu", 3)
+	return listsItems
+
+
+def _rows(name, count):
+	rows = []
+	for n in range(count):
+		row = _row("https://site.com/%s/%d" % (name, n), "", "%s %d" % (name, n))
+		row.type, row.urlItems = _Row.TYPE_VIDEO, [_Url("", "https://site.com/%s/%d" % (name, n), 1)]
+		rows.append(row)
+	return rows
+
+
+def _menuRows():
+	row = _row("", "", "Search")
+	row.type = _Row.TYPE_SEARCH
+	return [row]
+
+
+@pytest.mark.parametrize("milf, massage, none, stage, note", [
+	(_rows("milf", 9), _rows("massage", 9), [], [], "search 9"),
+	(_rows("milf", 9), _rows("massage", 9), _rows("top", 7), [], "finds 7"),
+	(_rows("milf", 9), _rows("massage", 9), _menuRows(), ["search-none"], "menu of the site"),
+	(_rows("milf", 9), _rows("massage", 9), "NO VIDEOS", ["search-none"], "message box"),
+	(_rows("top", 9), _rows("top", 9), [], ["search-same"], 'search "massage" = search "milf"'),
+	(_rows("milf", 1) + _rows("top", 20), _rows("massage", 1) + _rows("top", 20), [], [], "mostly the same"),
+	(_rows("a", 9), _rows("b", 9), [], [], "no title"),
+])
+def test_self_test_of_the_search(xxx, host, monkeypatch, milf, massage, none, stage, note):
+	monkeypatch.setattr(xxx.config.plugins.iptvplayer.xxxselftest_term, "value", "milf", raising=False)
+	host.sessionEx = xxx._SelfTestSession()
+	host.listsItems = _searchSite({"milf": milf, "massage": massage, xxx.SELFTEST_NO_TERM: none})
+	host.listsItems.host = host
+	ok, failed, detail = host._selfTestSite("https://site.com", "SITE", ["search"])
+	assert failed == stage and ok == (not stage)
+	assert note in detail
+
+
+@pytest.mark.parametrize("status, requests", [(404, 1), (410, 1), (403, 3)])
+def test_missing_page_is_not_asked_again(xxx, host, monkeypatch, status, requests):
+	monkeypatch.setattr(xxx, "sleep", lambda seconds: None)
+	_Web.pages, _Web.requests[:] = [(".", status)], []
+	assert not host.getPageWithCFBypass("https://site.com/search/x")[0]
+	assert len(_Web.requests) == requests
+
+
+def test_milffox_without_answer(host):
+	assert _open(host, _row("https://www.milffox.com/categories/", "MILFFOX"), 503) == []
+	assert "HTTP 503" in _HostError.text
+
+
+# --- the reason a video gave no link, LAPIPPA, TEREBON ------------------------------------------------------------------
+
+def _answer(xxx, page, status, text=""):
+	# what pCommon.getPage() tells libs/hostererrors.py about the answer
+	xxx.hostererrors.noteAnswer(page, {}, 200 <= status < 300, text, {"url": page, "status_code": status})
+	return text
+
+
+@pytest.mark.parametrize("status, text, own, expected", [
+	(404, "", "", "The video has been removed."),
+	(403, "", "", "HTTP 403"),
+	(200, "<html><body><p>This video is private</p></body></html>", "", "This video is a private video."),
+	(200, "<html><body><p>Hello</p></body></html>", "", "No stream available"),
+	(404, "", "The model is offline or in a private show.", "The model is offline or in a private show."),
+])
+def test_video_without_link_names_the_reason(host, xxx, monkeypatch, status, text, own, expected):
+	assert xxx.hostererrors is not None
+	_HostError.text = ""
+
+	def resolve(self, url):
+		_answer(xxx, url, status, text)
+		if own:
+			_HostError.set(own)
+		return ""
+	monkeypatch.setattr(xxx.XXXParser, "getResolvedURL", resolve)
+	assert host.getResolvedURL("https://site.com/v/1") == ""
+	assert expected in _HostError.text
+	_HostError.text = ""
+
+
+def test_video_with_link_says_nothing(host, xxx, monkeypatch):
+	_HostError.text = ""
+	monkeypatch.setattr(xxx.XXXParser, "getResolvedURL", lambda self, url: _answer(xxx, url, 404) or "https://cdn.com/1.mp4")
+	assert host.getResolvedURL("https://site.com/v/1") == "https://cdn.com/1.mp4"
+	assert _HostError.text == ""
+
+
+def test_parser_opens_no_message_boxes():
+	with open(os.path.join(ROOT, "libs", "xxxparser.py"), encoding="utf-8") as f:
+		assert "MessageBox" not in f.read()
+
+
+def test_script_cookie(xxx):
+	page = '<script>var t="",D="terebon.net",P="89.246.101",S="KEY",N=Math.floor(1000.492),T=500;document.cookie="vh_h="+B(M(e+"|"+P+"|"+S))</script>'
+	digest = base64.urlsafe_b64encode(hashlib.md5(b"1500|89.246.101|KEY").digest()).decode().rstrip("=")
+	assert xxx.scriptCookie(page) == "vh_h=%s; vh_e=1500" % digest
+	assert xxx.scriptCookie("<html>403</html>") == xxx.scriptCookie(None) == xxx.scriptCookie('document.cookie="vh_h="') == ""
+
+
+def test_lapippa_search_opens_the_category(host, monkeypatch):
+	page = '<a href="/kategorie/milfs-beim-analsex">MILFs beim Analsex</a><a href="/kategorie/milf-pornos">MILF Pornos</a><a href="/kategorie/oma-pornos">Oma Pornos</a>'
+	card = '<a class="kachel" href="/video/7/x"><img src="https://l.com/1.jpg"><span class="dauer">1:00</span><span class="titel">Film</span><span class="meta">3</span></a>'
+	asked = []
+
+	def load(url, *args, **kwargs):
+		asked.append(url)
+		return True, page if url.endswith("/kategorien") else card
+	monkeypatch.setattr(host, "getPageWithCFBypass", load)
+	host.currList = [_row("", "")]
+	assert [r.name for r in host.listsItems(-1, "milf", "LAPIPPA-search")] == ["Film"]
+	assert asked[-1] == "https://www.lapippa.com/kategorie/milf-pornos"
+	assert host.listsItems(-1, "qzxvkwjyp", "LAPIPPA-search") == []
+
+
+def test_page_request_has_a_time_limit(xxx, monkeypatch):
+	asked = []
+	monkeypatch.setattr(_Common, "getPage", lambda self, url, params=None, post_data=None: asked.append((params or {}).get("timeout")) or (True, "page"))
+	host = xxx.Host()
+	host.cm.getPage("https://site.com/")
+	host.cm.getPage("https://site.com/", {"timeout": 7})
+	assert asked == [xxx.PAGE_TIMEOUT, 7]
+
+
+def test_release_of_the_check_goes_to_pictures_and_streams(xxx, host, monkeypatch):
+	# bondagevalley.cc: thumbnails (m.) and videos (t.) answered 403 without the cookie and User-Agent of the check
+	files = []
+
+	def solved(image, cookie):
+		files.append(cookie)
+		return xxx.strwithmeta(image, {"Referer": "https://x/", "User-Agent": "UA", "Cookie": "cf_clearance=1"})
+	monkeypatch.setattr(host, "cfImage", solved)
+	row = _row("", "")
+	row.iconimage = "https://m.bondagevalley.cc/1.jpg"
+	assert host.mye2iImages([row])[0].iconimage.meta["Cookie"] == "cf_clearance=1"
+	video = host.mye2iMedia(xxx.strwithmeta("https://t.bondagevalley.cc/1.webm", {"Referer": "https://bondagevalley.cc/watch/1", "User-Agent": "other"}))
+	assert video.meta == {"Referer": "https://bondagevalley.cc/watch/1", "User-Agent": "UA", "Cookie": "cf_clearance=1"}
+	assert files == ["hostxxx_bondagevalley.cc.cookie"] * 2
+	# another site never sees the release, an empty answer stays what it is
+	assert host.mye2iMedia("https://cdn.example/1.mp4") == "https://cdn.example/1.mp4" and host.mye2iMedia([]) == []
+	assert len(files) == 2

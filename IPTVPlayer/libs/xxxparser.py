@@ -35,7 +35,6 @@ except ImportError:
 	from html.entities import name2codepoint
 from os.path import join
 from Plugins.Extensions.IPTVPlayer.tools.e2ijs import js_execute
-from Screens.MessageBox import MessageBox
 
 try:
 	basestring  # Python 2
@@ -451,7 +450,6 @@ class XXXParser:
 		heights = {'mobile': 144, 'tiny': 240, 'low': 360, 'medium': 480, 'high': 720, 'fullhd': 1080, 'quadhd': 1440, 'ultrahd': 2160}
 		candidates = [(height, video['url_' + name]) for name, height in heights.items() if ('%s' % video.get('url_' + name)).startswith('https://')]
 		if not candidates:
-			SetIPTVPlayerLastHostError(_('Video link not found.'))
 			return ''
 		return urlparser.decorateUrl(self._pickByHeight(candidates), {'Referer': 'https://ok.ru/', 'User-Agent': header['User-Agent']})
 
@@ -726,7 +724,6 @@ class XXXParser:
 			link = urljoin(url, link.replace('&amp;', '&')) if link else ''
 		if self.cm.isValidUrl(link):
 			return self._playMirror(link, url)
-		SetIPTVPlayerLastHostError(_('Video link not found.'))
 		return ''
 
 	def _pmvhavenStream(self, url):
@@ -749,8 +746,6 @@ class XXXParser:
 		fileUrl = ensure_str(video.get('videoUrl') or '')
 		if not videoUrl and self.cm.isValidUrl(fileUrl):
 			videoUrl = urlparser.decorateUrl(fileUrl, {'Referer': 'https://pmvhaven.com/'})
-		if not videoUrl:
-			SetIPTVPlayerLastHostError(_('Video link not found.'))
 		return videoUrl
 
 	def _bestM3U8Variant(self, videoUrl, **kwargs):
@@ -934,7 +929,6 @@ class XXXParser:
 		key = self._xtremestreamRead(api + 'key', dict(header, **{'X-XS-P': '1'}))
 		encrypted = bytearray(self._xtremestreamRead(api + 'manifest', header))
 		if len(key) != 16 or not encrypted:
-			SetIPTVPlayerLastHostError(_('Video link not found.'))
 			return ''
 		mask = bytearray(hashlib.sha256(ensure_binary('M|%s|%s' % (videoId, token))).digest())
 		try:
@@ -943,7 +937,6 @@ class XXXParser:
 			hosts = [cdn[k] for k in sorted(cdn, key=int)] if isinstance(cdn, dict) else list(cdn)  # {"0": host, ...} or a list
 		except Exception:
 			printExc()
-			SetIPTVPlayerLastHostError(_('Video link not found.'))
 			return ''
 		keyName = 'xtremestream_%s.key' % videoId
 		try:
@@ -954,7 +947,6 @@ class XXXParser:
 				f.write(key)
 		except Exception:
 			printExc()
-			SetIPTVPlayerLastHostError(_('Video link not found.'))
 			return ''
 		meta = {'Referer': player, 'Origin': base, 'User-Agent': userAgent, 'iptv_proto': 'm3u8', 'iptv_buffering': 'required'}
 		candidates = []
@@ -978,7 +970,6 @@ class XXXParser:
 			url = localPlaylistUrl('xtremestream/%s/%s' % (videoId, quality), '\n'.join(lines) + '\n', keyName, key)
 			candidates.append((int(quality), urlparser.decorateUrl(url or path, dict(meta, iptv_buffering_reason='hlsseg1,hlsseg2') if url else dict(meta))))
 		if not candidates:
-			SetIPTVPlayerLastHostError(_('Video link not found.'))
 			return ''
 		return self._pickByHeight(candidates)
 
@@ -2902,7 +2893,6 @@ class XXXParser:
 						if subTracks:
 							meta['external_sub_tracks'] = subTracks
 						return urlparser.decorateUrl(newUrl, meta)
-			SetIPTVPlayerLastHostError(_('Video link not found.'))
 			return ''
 
 		if parser == 'https://www.playvids.com':
@@ -3054,7 +3044,7 @@ class XXXParser:
 			room = self.cm.ph.getSearchGroups(url, r'chaturbate\.com/(?:embed/)?([^/?#]+)', 1, True)[0]
 			videoUrl = self._chaturbateRoomStream(room, 'https://chaturbate.com/')
 			if not videoUrl:
-				self.sessionEx.waitForFinishOpen(MessageBox, _('HIDDEN CAM SHOW IN PROGRESS. TRY AGAIN LATER!'), type=MessageBox.TYPE_INFO, timeout=30)
+				SetIPTVPlayerLastHostError(_('The model is offline or in a private show.'))
 			return videoUrl
 
 		if parser == 'https://www.xxxbule.com/':
@@ -3732,7 +3722,7 @@ class XXXParser:
 				sts, tmp = self.get_Page(videoUrl)
 				if 'expired' in tmp:
 					msg = _('ACCESS DENIED.\nTHIS VIDEO IS DELETED OR NOT AVAILABLE TO YOUR REGION.')
-					self.sessionEx.waitForFinishOpen(MessageBox, msg, type=MessageBox.TYPE_INFO)
+					SetIPTVPlayerLastHostError(msg)
 					return None
 				lines = tmp.splitlines()
 				urls = []
@@ -3753,7 +3743,7 @@ class XXXParser:
 				real_url = self._followRedirect(videoUrl, {'header': HTTP_HEADER, 'return_data': False})
 				if not real_url:
 					msg = _('ACCESS DENIED.\nTHIS VIDEO IS DELETED OR NOT AVAILABLE TO YOUR REGION.')
-					self.sessionEx.waitForFinishOpen(MessageBox, msg, type=MessageBox.TYPE_INFO)
+					SetIPTVPlayerLastHostError(msg)
 					return None
 				return urlparser.decorateUrl(real_url, {'Referer': url, 'User-Agent': USER_AGENT})
 
@@ -3812,8 +3802,8 @@ class XXXParser:
 			COOKIEFILE = join(GetCookieDir(), 'xxbrits.cookie')
 			self.defaultParams = {'use_cookie': True, 'load_cookie': True, 'save_cookie': True, 'cookiefile': COOKIEFILE, 'return_data': True}
 			sts, data = self.getPage(url, 'xxbrits.cookie', 'xxbrits.com', self.defaultParams)
-			if 'This video is a private video' in data:
-				self.sessionEx.open(MessageBox, _("This video is a private video."), type=MessageBox.TYPE_INFO, timeout=10)
+			if sts and 'This video is a private video' in data:
+				SetIPTVPlayerLastHostError(_("This video is a private video."))
 				return ''
 			else:
 				license_code = self.cm.ph.getSearchGroups(data, '''license_code:.['"]([^"^']+?)['"],''')[0].strip()
@@ -3837,7 +3827,8 @@ class XXXParser:
 				videoUrl = re.findall('source.src=["]([^@]+?)["].{,14}/mp4', data, re.S)[0]
 				printDBG('Videolink: ' + videoUrl)
 			except Exception:
-				self.sessionEx.open(MessageBox, _("This video has been deleted."), type=MessageBox.TYPE_INFO, timeout=10)
+				if sts:
+					SetIPTVPlayerLastHostError(_("The video has been removed."))
 			return urlparser.decorateUrl(videoUrl, {'Referer': url}) if self.cm.isValidUrl(videoUrl) else ''
 
 		if parser == 'https://cambeauties.com':
@@ -3870,7 +3861,8 @@ class XXXParser:
 					if realUrl and '.mp4' not in realUrl.lower():
 						raise ValueError('deleted')
 			except Exception:
-				self.sessionEx.open(MessageBox, _("This video has been deleted."), type=MessageBox.TYPE_INFO, timeout=10)
+				if sts:
+					SetIPTVPlayerLastHostError(_("The video has been removed."))
 				return ''
 			return urlparser.decorateUrl(videoUrl, {'Referer': url}) if self.cm.isValidUrl(videoUrl) else ''
 
@@ -3885,7 +3877,8 @@ class XXXParser:
 				videoUrl = urljoin(self.MAIN_URL + '/', urls)
 				printDBG('Videolink: ' + videoUrl)
 			except Exception:
-				self.sessionEx.open(MessageBox, _("This video has been deleted."), type=MessageBox.TYPE_INFO, timeout=10)
+				if sts:
+					SetIPTVPlayerLastHostError(_("The video has been removed."))
 				return ''
 			if '.m3u8' in videoUrl:
 				# the master lists 240p first - handed over as it is, the player stayed on 240p
@@ -4444,7 +4437,8 @@ class XXXParser:
 			printDBG('Videolink: ' + str(videoUrl))
 			if videoUrl:
 				return urlparser.decorateUrl(videoUrl[0], {'Referer': url})
-			self.sessionEx.open(MessageBox, _("This video is Premium-only content."), type=MessageBox.TYPE_INFO, timeout=10)
+			if sts:
+				SetIPTVPlayerLastHostError(_("This video is Premium-only content."))
 			return ''
 
 		if parser == 'https://run.porn':
@@ -4639,7 +4633,8 @@ class XXXParser:
 			EmbedUrl = self.cm.ph.getSearchGroups(data, 'iframe.+src=["](https:[^"]+)["]', 1, True)[0]
 			printDBG('EMBEDURL: ' + str(EmbedUrl))
 			if not EmbedUrl:
-				self.sessionEx.open(MessageBox, _("This page has no video (blog article)."), type=MessageBox.TYPE_INFO, timeout=10)
+				if sts:
+					SetIPTVPlayerLastHostError(_("This page has no video (blog article)."))
 				return ''
 			sts, data2 = self.getPageWithCFBypass(EmbedUrl)
 			if not sts or data2 is None or 'code":"2200' in data2:
@@ -5641,7 +5636,7 @@ class XXXParser:
 			printDBG('EMBEDURL: ' + embedUrl)
 			if 'openload' in embedUrl:
 				msg = _('THIS VIDEO HAS BEEN REMOVED DUE TO COPYRIGHT INFRINGEMENT.\n PLEASE CHOOSE ANOTHER ONE!')
-				self.sessionEx.waitForFinishOpen(MessageBox, msg, type=MessageBox.TYPE_INFO)
+				SetIPTVPlayerLastHostError(msg)
 				return ''
 			# the page names up to four mirrors (SERVER1_URL..): turbovidhls, direct files, streamtape, doodstream ...
 			servers = [s for s in re.findall(r'SERVER\d_URL\s*=\s*"([^"]+)"', data) if s]
@@ -5757,14 +5752,15 @@ class XXXParser:
 			sts, data = self.getPageWithCFBypass(url)
 			if not sts:
 				return ''
-			videoUrl = self.cm.ph.getSearchGroups(data, r'"contentUrl"\scontent=["]([^"]+mp4)["]>')[0]
+			# the player gets its address from a script, the "Download" button names the same file
+			videoUrl = self.cm.ph.getSearchGroups(data, r'<a[^>]+href="([^"]+\.mp4[^"]*)"[^>]*\sdownload\b')[0]
 			if videoUrl:
 				videoUrl = videoUrl.replace('&#039;', "'")
 				printDBG('direkt link: ' + str(videoUrl))
 				return urlparser.decorateUrl(videoUrl, {'Referer': url})
 			else:
 				msg = _('THIS LINK CONTAINS PHOTOS ONLY.\n PLEASE CHOOSE ANOTHER ONE!')
-				self.sessionEx.waitForFinishOpen(MessageBox, msg, type=MessageBox.TYPE_INFO)
+				SetIPTVPlayerLastHostError(msg)
 				return []
 
 		if parser == 'https://www.nuvid.com':
@@ -7586,7 +7582,6 @@ class XXXParser:
 			sts, data = self.cm.getPage(url, {'header': header, 'return_data': True})
 			videoUrl = self.cm.ph.getSearchGroups(data, r'''<source[^>]+src="([^"]+\.mp4[^"]*)"''', 1, True)[0] if sts else ''
 			if not videoUrl:
-				SetIPTVPlayerLastHostError(_('Video link not found.'))
 				return ''
 			return urlparser.decorateUrl(urljoin(url, videoUrl.replace('&amp;', '&')), {'Referer': url, 'User-Agent': header['User-Agent']})
 
@@ -7599,7 +7594,6 @@ class XXXParser:
 			clipId = self.cm.ph.getSearchGroups(url, r'/video/([A-Za-z0-9]+)', 1, True)[0]
 			videoUrl = self.cm.ph.getSearchGroups(data.replace('\\/', '/'), r'''(https://[^"'\\]+/videos/%s/playlist\.m3u8)''' % re.escape(clipId), 1, True)[0] if sts and clipId else ''
 			if not videoUrl:
-				SetIPTVPlayerLastHostError(_('Video link not found.'))
 				return ''
 			return urlparser.decorateUrl(videoUrl, {'Referer': parser + '/', 'User-Agent': header['User-Agent']})
 
@@ -7759,7 +7753,6 @@ class XXXParser:
 				ticket = self.cm.ph.getSearchGroups(data, r'"playback":\{[^}]*?"ticket":"([^"]+)"', 1, True)[0]
 				videoId = self.cm.ph.getSearchGroups(pageUrl, r'/video/([0-9]+)', 1, True)[0]
 				if not ticket or not videoId:
-					SetIPTVPlayerLastHostError(_('Video link not found.'))
 					return ''
 				header = dict(self.HTTP_HEADER, Referer=pageUrl, Origin=parser)
 				header['X-Requested-With'] = 'XMLHttpRequest'
@@ -8469,7 +8462,7 @@ class XXXParser:
 				# Chaturbate's embed player, as CHATURBATE
 				videoUrl = self._chaturbateRoomStream(room, 'https://everycamgirl.com/')
 				if not videoUrl:
-					self.sessionEx.open(MessageBox, _("This room is currently offline or unavailable."), type=MessageBox.TYPE_INFO, timeout=10)
+					SetIPTVPlayerLastHostError(_('The model is offline or in a private show.'))
 				return videoUrl
 			COOKIEFILE = join(GetCookieDir(), 'everycamgirl.cookie')
 			self.defaultParams = {'use_cookie': True, 'load_cookie': True, 'save_cookie': True, 'cookiefile': COOKIEFILE}
@@ -8485,7 +8478,7 @@ class XXXParser:
 			videoUrl = videoUrl.replace('%3A', ':').replace('%2B', '+').replace('%2F', '/')
 			printDBG('EVERYCAMGIRL stream link: ' + videoUrl)
 			if not videoUrl:
-				self.sessionEx.open(MessageBox, _("This room is currently offline or unavailable."), type=MessageBox.TYPE_INFO, timeout=10)
+				SetIPTVPlayerLastHostError(_('The model is offline or in a private show.'))
 				return ''
 			if self.cm.isValidUrl(videoUrl):
 				tmp = sorted(getDirectM3U8Playlist(videoUrl), key=lambda item: variantInt(item.get('bitrate')))
@@ -8508,7 +8501,7 @@ class XXXParser:
 			room = self.cm.ph.getSearchGroups(url, r'/cam/([^/?#]+)', 1, True)[0]
 			videoUrl = self._chaturbateRoomStream(room, 'https://cam-sex.net/')
 			if not videoUrl:
-				self.sessionEx.waitForFinishOpen(MessageBox, _('HIDDEN CAM SHOW IN PROGRESS. TRY AGAIN LATER!'), type=MessageBox.TYPE_INFO, timeout=30)
+				SetIPTVPlayerLastHostError(_('The model is offline or in a private show.'))
 			return videoUrl
 
 		if parser == 'https://anacams.com':
@@ -8517,7 +8510,7 @@ class XXXParser:
 			printDBG('Fetched Link: ' + headUrl)
 			videoUrl = self._chaturbateEmbedStream(headUrl, url) if headUrl else ''
 			if not videoUrl:
-				self.sessionEx.waitForFinishOpen(MessageBox, _('HIDDEN CAM SHOW IN PROGRESS. TRY AGAIN LATER!'), type=MessageBox.TYPE_INFO, timeout=30)
+				SetIPTVPlayerLastHostError(_('The model is offline or in a private show.'))
 			return videoUrl
 
 		if parser == 'https://www.masturbate2gether.com':
@@ -8525,7 +8518,7 @@ class XXXParser:
 			room = self.cm.ph.getSearchGroups(url, r'/cam/([^/?#]+)', 1, True)[0]
 			videoUrl = self._chaturbateRoomStream(room, 'https://www.masturbate2gether.com/')
 			if not videoUrl:
-				self.sessionEx.waitForFinishOpen(MessageBox, _('This model is offline.'), type=MessageBox.TYPE_INFO, timeout=10)
+				SetIPTVPlayerLastHostError(_('The model is offline or in a private show.'))
 			return videoUrl
 
 		if parser == 'https://yourlive.webcam':
@@ -8538,7 +8531,7 @@ class XXXParser:
 			mainUrl = mainUrl.rstrip('\\')
 			printDBG('Original title: ' + mainUrl)
 			if not mainUrl:
-				self.sessionEx.open(MessageBox, _("This room is offline. Try again later!"), type=MessageBox.TYPE_INFO, timeout=10)
+				SetIPTVPlayerLastHostError(_('The model is offline or in a private show.'))
 			if mainUrl:
 				videoUrl = mainUrl.replace('\\u002D', '-').replace('\\-', '-')
 				videoUrl = videoUrl.replace('m3u8\\', 'm3u8').replace('\\u003D', '=')
@@ -8547,7 +8540,7 @@ class XXXParser:
 					try:
 						tmp = getDirectM3U8Playlist(videoUrl)
 					except Exception:
-						self.sessionEx.open(MessageBox, _("This model is offline."), type=MessageBox.TYPE_INFO, timeout=10)
+						SetIPTVPlayerLastHostError(_('The model is offline or in a private show.'))
 						return ''
 					tmp = sorted(tmp, key=lambda item: variantInt(item.get('bitrate')))
 					for item in tmp:
@@ -8555,7 +8548,7 @@ class XXXParser:
 					try:
 						return '' if item['bitrate'] == 'unknown' else item['url']
 					except Exception:
-						self.sessionEx.open(MessageBox, _("This model is offline."), type=MessageBox.TYPE_INFO, timeout=10)
+						SetIPTVPlayerLastHostError(_('The model is offline or in a private show.'))
 			printDBG('Ready link: ' + videoUrl)
 			if videoUrl:
 				videoUrl = checkhttps(videoUrl)

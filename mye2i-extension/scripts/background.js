@@ -224,7 +224,8 @@ function navUnblockLinks(tabId) {
 // The job as the server put it into the address: "#e2itnv_sep_c=..&s=..". Selector and pattern come base64 encoded
 // (s=, r=), the attribute plain (a=, default href). v1.23: l=1 lets the tab load the found link and x= (base64
 // regex) names a request of that page whose answer comes back with it (navProbe.js). v1.26: m= (base64 JSON) names
-// where the page's own player keeps its playlist and key (navReadPlayer).
+// where the page's own player keeps its playlist and key (navReadPlayer). v1.27: o= (base64 regex) finds the address to go on to in
+// the source of the opened page (navProbe.js).
 function navJobFromFragment(fragment) {
     const params = {};
     for (const part of ((fragment || '').split('_sep_')[1] || '').split('&')) {
@@ -246,6 +247,7 @@ function navJobFromFragment(fragment) {
         pattern: b64(params.r),
         load: params.l === '1',
         fetch: b64(params.x),
+        open: b64(params.o),
         media: decoded(() => JSON.parse(b64(params.m) || 'null')) || null
     };
 }
@@ -293,7 +295,7 @@ function navInjectProbe(tabId, job) {
     chrome.scripting.executeScript({
         target: {tabId},
         func: (j) => { window.__e2iNavJob = j; },
-        args: [{selector: job.selector || '', attr: job.attr || 'href', pattern: job.pattern || '', load: !!job.load, fetch: job.fetch || '', media: !!job.media}]
+        args: [{selector: job.selector || '', attr: job.attr || 'href', pattern: job.pattern || '', load: !!job.load, fetch: job.fetch || '', open: job.open || '', media: !!job.media}]
     }).then(() => chrome.scripting.executeScript({
         target: {tabId},
         files: ['contentscripts/navProbe.js']

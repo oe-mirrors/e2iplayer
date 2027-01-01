@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: IPTVPlayer\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-29 20:41+0000\n"
+"POT-Creation-Date: 2027-01-01 14:04+0100\n"
 "PO-Revision-Date: 2026-12-25 17:59+0100\n"
 "Last-Translator: Masta2002\n"
 "Language-Team: lululla <ekekaz@gmail.com>\n"
@@ -90,7 +90,7 @@ msgstr "%d voci aggiunte alla coda di download, %d saltate."
 
 #, python-format
 msgid "%d need MyE2i"
-msgstr ""
+msgstr "%d richiedono MyE2i"
 
 #, python-format
 msgid "%d of %d downloaded"
@@ -2659,7 +2659,7 @@ msgstr "Stream Fotka.pl :"
 
 #, python-format
 msgid "Found by E2iPlayer: %s"
-msgstr ""
+msgstr "Rilevato da E2iPlayer: %s"
 
 msgid "Frame rate"
 msgstr "Frequenza fotogrammi"
@@ -2818,9 +2818,6 @@ msgstr "Gruppo con id [%s] non trovato."
 
 msgid "Groups"
 msgstr "Gruppi"
-
-msgid "HIDDEN CAM SHOW IN PROGRESS. TRY AGAIN LATER!"
-msgstr "SHOW CAM NASCOSTO IN CORSO. RIPROVA PIÙ TARDI!"
 
 msgid "HLS with subtitles"
 msgstr "HLS con sottotitoli"
@@ -3292,7 +3289,7 @@ msgid "Large cover, info on the right: labels"
 msgstr "Copertina grande, informazioni a destra: etichette"
 
 msgid "Large cover, info on the right: lines"
-msgstr "Copertina grande, informazioni a destra: righe"
+msgstr "Copertina grande, informazioni a destra: linee di separazione"
 
 msgid "Large cover, info on the right: row 1"
 msgstr "Copertina grande, informazioni a destra: riga 1"
@@ -3963,7 +3960,7 @@ msgid "MyE2i script finished."
 msgstr "Esecuzione dello script MyE2i terminata."
 
 msgid "MyE2i sent the result of an older job - reload the start page in the browser and press the button again."
-msgstr ""
+msgstr "MyE2i ha inviato il risultato di un incarico precedente - ricaricare la pagina iniziale nel browser e premere di nuovo il pulsante."
 
 msgid "MyE2i: close the start page when done"
 msgstr "MyE2i: chiudi la pagina iniziale al termine"
@@ -3976,13 +3973,6 @@ msgstr "MyE2i: apri la pagina nel browser"
 
 msgid "Mystery"
 msgstr "Mistero"
-
-msgid ""
-"NO VIDEOS FOUND FOR NOW! \n"
-"CHECK BELOW ADVANCE SEARCH RESULTS!"
-msgstr ""
-"NESSUN VIDEO TROVATO PER ORA! \n"
-"CONTROLLA I RISULTATI DELLA RICERCA AVANZATA QUI SOTTO!"
 
 msgid "Name cannot be empty."
 msgstr "Il nome non può essere vuoto."
@@ -4328,7 +4318,7 @@ msgid "One link mode"
 msgstr "Modalità link singolo"
 
 msgid "One site after the other; you answer the browser checks with the MyE2i extension. The other runs open no MyE2i window."
-msgstr ""
+msgstr "Un sito dopo l'altro; si risponde ai controlli del browser con l'estensione MyE2i. Le altre esecuzioni non aprono alcuna finestra MyE2i."
 
 #, python-format
 msgid "Only available in %s"
@@ -4357,7 +4347,7 @@ msgid "Only loaded up to %s"
 msgstr "Caricato solo fino a %s"
 
 msgid "Only online"
-msgstr ""
+msgstr "Solo online"
 
 #, python-format
 msgid "Only the %d oldest new commits are shown"
@@ -4370,7 +4360,7 @@ msgid "Only the sites that failed in the last run, same checks."
 msgstr "Solo i siti falliti nell'ultima esecuzione, con gli stessi controlli."
 
 msgid "Only the sites that need MyE2i"
-msgstr ""
+msgstr "Solo i siti che richiedono MyE2i"
 
 #, python-format
 msgid "Only unsupported hosters available: %s"
@@ -5171,7 +5161,7 @@ msgstr "File di report"
 
 #, python-format
 msgid "Reported by the host: %s"
-msgstr ""
+msgstr "Segnalato dall'host: %s"
 
 #, python-format
 msgid "Reset the settings of \"%s\" to their default values?"
@@ -5207,7 +5197,7 @@ msgstr ""
 "\n"
 
 msgid "Restart"
-msgstr ""
+msgstr "Riavvia"
 
 msgid "Restart GUI"
 msgstr "Riavvia GUI"
@@ -5387,11 +5377,17 @@ msgstr "Il termine di ricerca deve avere almeno 4 caratteri."
 msgid "Search term :"
 msgstr "Termine di ricerca :"
 
+msgid "Search term ignored"
+msgstr "Termine di ricerca ignorato"
+
 msgid "Search text"
 msgstr "Testo di ricerca"
 
 msgid "Search type"
 msgstr "Modo ricerca"
+
+msgid "Search without results"
+msgstr "Ricerca senza risultati"
 
 msgid "Search: "
 msgstr "Ricerca: "
@@ -6146,9 +6142,6 @@ msgstr ""
 msgid "TEXT"
 msgstr "TESTO"
 
-msgid "THE PAGE YOU ARE LOOKING FOR IS NOT FOUND."
-msgstr "LA PAGINA CHE CERCHI NON È STATA TROVATA."
-
 msgid ""
 "THIS IS A PREMIUM VIDEO.\n"
 "LOGIN OR PREMIUM REQUIRED."
@@ -6502,7 +6495,7 @@ msgstr ""
 "Lascia questa opzione DISATTIVATA se non lo desideri. Gli altri resolver (VidEasy, VidLink, Peachify, vidrock, VidNest, ...) decifrano i loro link sul ricevitore e non sono interessati."
 
 msgid "The result did not reach the box: no open MyE2i start page took it. Reload the start page (F5) or open the address shown on the receiver screen again, then press the button once more."
-msgstr ""
+msgstr "Il risultato non è arrivato al ricevitore: nessuna pagina iniziale MyE2i aperta lo ha accettato. Ricaricare la pagina iniziale (F5) o aprire di nuovo l'indirizzo mostrato sullo schermo del ricevitore, quindi premere ancora una volta il pulsante."
 
 #, python-format
 msgid "The results of %d of %d sites are from the last search for \"%s\" - this asks all sites again"
@@ -6707,16 +6700,13 @@ msgid "This is paid content of PZPN+, it needs a purchase on the website."
 msgstr "Questo è un contenuto a pagamento di PZPN+, va acquistato sul sito web."
 
 msgid "This job has ended. The page reloads by itself as soon as the box asks again."
-msgstr ""
+msgstr "Questo incarico è terminato. La pagina si ricarica da sola appena il ricevitore invia una nuova richiesta."
 
 msgid "This link is no longer in the list."
 msgstr "Questo link non è più nell'elenco."
 
 msgid "This mix is only available with a Mixcloud Select subscription."
 msgstr "Questo mix è disponibile solo con un abbonamento Mixcloud Select."
-
-msgid "This model is offline."
-msgstr "Questo modello è offline."
 
 msgid "This option cannot be changed from the web interface."
 msgstr "Questa opzione non può essere modificata dall'interfaccia web."
@@ -6728,13 +6718,7 @@ msgid "This player is not available any more - reload the links."
 msgstr "Questo player non è più disponibile - ricarica i link."
 
 msgid "This result belongs to an earlier job - the box did not take it. Reload this page (F5) and press the button again."
-msgstr ""
-
-msgid "This room is currently offline or unavailable."
-msgstr "Questa stanza è attualmente offline o non disponibile."
-
-msgid "This room is offline. Try again later!"
-msgstr "Questa stanza è offline. Riprova più tardi!"
+msgstr "Questo risultato appartiene a un incarico precedente - il ricevitore non lo ha accettato. Ricaricare questa pagina (F5) e premere di nuovo il pulsante."
 
 msgid "This section is no longer on the main page."
 msgstr "Questa sezione non è più nella pagina principale."
@@ -7705,7 +7689,7 @@ msgstr "basso"
 
 #, python-format
 msgid "browser check: %s"
-msgstr ""
+msgstr "controllo del browser: %s"
 
 msgid "buffering location"
 msgstr "posizione buffer"
@@ -7840,6 +7824,16 @@ msgstr "per non udenti"
 
 msgid "high"
 msgstr "alto"
+
+#, python-format
+msgid "hint: a word that does not exist finds %d"
+msgstr "nota: una parola inesistente trova %d"
+
+msgid "hint: every search shows mostly the same videos"
+msgstr "nota: ogni ricerca mostra per lo più gli stessi video"
+
+msgid "hint: no title with the search term"
+msgstr "nota: nessun titolo con il termine di ricerca"
 
 msgid "hint: the site shows a next page link"
 msgstr "nota: il sito mostra un link alla pagina successiva"
@@ -8155,6 +8149,10 @@ msgid "search"
 msgstr "ricerca"
 
 #, python-format
+msgid "search \"%s\" = search \"%s\""
+msgstr "ricerca \"%s\" = ricerca \"%s\""
+
+#, python-format
 msgid "search %d"
 msgstr "ricerca %d"
 
@@ -8172,6 +8170,12 @@ msgstr "ricerca pagina successiva vuota"
 
 msgid "search next page ok"
 msgstr "ricerca pagina successiva ok"
+
+msgid "search without results: menu of the site"
+msgstr "ricerca senza risultati: menu del sito"
+
+msgid "search without results: message box"
+msgstr "ricerca senza risultati: finestra di messaggio"
 
 msgid "season pack"
 msgstr "pacchetto stagione"

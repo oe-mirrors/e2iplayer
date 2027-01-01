@@ -1,4 +1,4 @@
-# MyE2iV3 - browser extension for E2iPlayer (v1.26)
+# MyE2iV3 - browser extension for E2iPlayer (v1.27)
 
 MyE2iV3 lets a real browser solve what the receiver cannot: Cloudflare challenges, other
 browser checks (DDoS-Guard, Anubis, ...) and captchas (reCAPTCHA, hCaptcha, Turnstile). The
@@ -161,7 +161,12 @@ captchaData=json {"selector", "attr", "pattern"})` opens the start URL with the 
   segments itself, with the browser's User-Agent; the tab can be closed. Such a result is too long for
   an address, `e2it.js` sends it as the body of a POST to `/response`. Used by `parserFILEHOST`
   (filehost.net) in `libs/urlparser.py`. The server asks for `navmedia` on such jobs.
-- Browser tests: `nav-link-after-redirects` (two script redirects, a decoy link, the button gets
+- Since v1.27 (feature `navopen`) `"open": <regex>` (fragment `&o=`, base64) finds an address in the source
+  of the opened page, and the tab goes on to it (same site only, once). For an AJAX answer that holds the link
+  only as text: kinox.to ties its `/redirect/<id>` to the visitor's IP ("IP denied."), and with IPv6 the box and
+  the browser have different ones, so the browser has to ask for it itself. Together with `"load": 1` the
+  target of the server redirect at the end comes back. Used by `hostkinox.py`. The server asks for `navopen`.
+- Browser tests: `nav-load-server-redirect`, `nav-open-address-in-source`, `nav-link-after-redirects` (two script redirects, a decoy link, the button gets
   its link after 2 s), `nav-link-not-loaded` (the page navigates to the link itself, the test site
   must not see that request), `nav-load-sends-answer` (l=1/x=: the loaded page's request is answered
   only with a Referer, its answer comes back with the link).

@@ -91,6 +91,13 @@ NAV_FRAGMENT = '#e2itnv_sep_c=1&s=%s&a=href&r=%s' % tuple(urllib.parse.quote(bas
 # with a Referer, like CimaNow); the probe asks it once more and the answer comes back with the link
 NAV_GO3_PAGE = "<html><body>go<script>setTimeout(function(){location.href='/movie3/watching/?token=go43';}, 1000);</script></body></html>"
 NAV_LOAD_PAGE = "<html><body>watching<script>fetch('/core.php?action=kx&token=go43');</script></body></html>"
+# NAV job with l=1 whose link is the target of a server redirect (kinox.to: the POST of its verification page answers with
+# a 302 to the hoster) - onBeforeNavigate never sees that address, only the loaded page can report it
+NAV_302_PAGE = "<html><body>gate<script>setTimeout(function(){location.href='/nav-302-go';}, 1000);</script></body></html>"
+NAV_302_FRAGMENT = '#e2itnv_sep_c=1&s=&a=href&r=%s&l=1' % urllib.parse.quote(base64.b64encode(rb'^https?://[^/?#]+/e/[a-z0-9]+').decode(), safe='')
+# the same behind an AJAX answer whose text holds the address (navopen, 1.27)
+NAV_OPEN_PAGE = r'{"Stream":"<iframe src=\"\/nav-302?t=17\"\" width=\"100%\"><\/iframe>","HosterHome":"http:\/\/other.example\/a"}'
+NAV_OPEN_FRAGMENT = NAV_302_FRAGMENT + '&o=' + urllib.parse.quote(base64.b64encode(rb'/nav-302\?t=\d+').decode(), safe='')
 NAV_KX_ANSWER = '{"sh":"ab12","sid":"s0123456789","t":"ticket1","exp":1}'
 NAV_LOAD_FRAGMENT = NAV_FRAGMENT + '&l=1&x=' + urllib.parse.quote(base64.b64encode(rb'core\.php\?action=kx&').decode(), safe='')
 # NAV job with m= (navmedia, 1.26): a player that puts its playlist and key into blobs after 2 s (the user's click), the
@@ -178,6 +185,12 @@ class Site(BaseHTTPRequestHandler):
             self._send(200, NAV_GO_PAGE)
         elif path == '/nav-go3':
             self._send(200, NAV_GO3_PAGE)
+        elif path == '/nav-302':
+            self._send(200, NAV_302_PAGE)
+        elif path == '/nav-open':
+            self._send(200, NAV_OPEN_PAGE)
+        elif path == '/nav-302-go':
+            self._send(302, '', [('Location', '/e/hoster302')])
         elif path == '/nav-media':
             self._send(200, NAV_MEDIA_PAGE)
         elif path == '/movie3/watching/':
@@ -560,6 +573,10 @@ CASES = [
     ('nav-load-sends-answer', SITE + '/nav-go3' + NAV_LOAD_FRAGMENT, {'wait': 12},
      lambda out, err, page: '' if any(isinstance(r, dict) and r.get('url', '').endswith('/movie3/watching/?token=go43') and r.get('data') == NAV_KX_ANSWER for r in token_results(err))
      else 'loaded page or its kx answer not sent back, got %s' % token_results(err)),
+    ('nav-load-server-redirect', SITE + '/nav-302' + NAV_302_FRAGMENT, {'wait': 12},
+     lambda out, err, page: '' if any(isinstance(r, dict) and r.get('url', '').endswith('/e/hoster302') for r in token_results(err)) else 'target of the server redirect not sent back, got %s' % token_results(err)),
+    ('nav-open-address-in-source', SITE + '/nav-open' + NAV_OPEN_FRAGMENT, {'wait': 12},
+     lambda out, err, page: '' if any(isinstance(r, dict) and r.get('url', '').endswith('/e/hoster302') for r in token_results(err)) else 'address in the page source not followed, got %s' % token_results(err)),
     ('nav-media-playlist-and-key', SITE + '/nav-media' + NAV_MEDIA_FRAGMENT, {'wait': 12},
      lambda out, err, page: '' if any(media_ok(r) for r in token_results(err)) else 'playlist and key not sent back'),
     ('debug-snapshot', SITE + '/late.html#e2itdbg_sep_c=1', {'wait': 14},
@@ -848,6 +865,16 @@ def referer_server_checks():
         proc.kill()
         time.sleep(1)
 
+    proc = start_server(captcha_type='NAV', extra={'captchaData': json.dumps({'pattern': 'x', 'load': 1, 'open': '/r/'})})
+    try:
+        request(base + '/?t=' + TOKEN)
+        status, body, _loc = request(base + '/e2it.html')
+        checks.append(('NAV job with open: o= in the fragment, banner asks for 1.27 and "navopen"',
+                       ('&o=' + urllib.parse.quote(base64.b64encode(b'/r/').decode(), safe='') in solve_url(body), 'id="mye2i_1.27" data-mye2i-needs="navload navopen"' in body), (True, True)))
+    finally:
+        proc.kill()
+        time.sleep(1)
+
     proc = start_server(captcha_type='NAV', extra={'captchaData': json.dumps({'media': {'object': 'P', 'playlist': 'l', 'key': 'k'}})})
     try:
         request(base + '/?t=' + TOKEN)
@@ -892,7 +919,7 @@ def referer_checks(run):
             problem = 'site saw Referer %r, expected %r' % (SEEN_REFERERS, want)
         elif not any('cf_clearance' in cookie_names(r) for r in token_results(err)):
             problem = 'no cf_clearance token'
-        elif want and 'v1.26 OK' not in out:
+        elif want and 'v1.27 OK' not in out:
             problem = 'server did not accept the version/features: %s' % ' | '.join(line for line in out.splitlines() if 'version check' in line)
         results.append((name, problem))
     return results
