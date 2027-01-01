@@ -5488,6 +5488,17 @@ class pageParser(CaptchaHelper):
             pub = {"crv": "P-256", "ext": True, "key_ops": ["verify"], "kty": "EC", "x": b64urlEncode(vk[:32], strip=True), "y": b64urlEncode(vk[32:], strip=True)}
             r = uniform(0, 1)
             return {
+                # fix 010127: without "purpose" and client.environment (assets/pow-*.js: Xr/pr) the api no longer
+                # answers 403 but hands out a 30 second decoy clip instead of the video - the same one for every
+                # id (.../hls2/04/12930/tcwq6wwwoibh_x/, f=64652277), so the player looked like it worked. Only
+                # client.environment decides it; the player's "watch" extras rl/Fe and rs/dr(nonce) are not
+                # checked (tested 01.01.2027) and are left out on purpose: rl is a build constant of the player
+                # release, and a stale one is worse than none should byse start verifying it.
+                # environment is what a clean browser reports: wd = navigator.webdriver, gl / pt = number of
+                # automation traces in window/document and of patched prototype getters (0 when untouched),
+                # pf = navigator.platform, ow / oh = outer window size, av = can play avc1, sc = secure context,
+                # wk = user agent and platform as seen inside a web worker (must match the ones above).
+                "purpose": "watch",
                 "viewer_id": "", "device_id": "", "challenge_id": challenge.get("challenge_id", ""), "nonce": nonce,
                 "signature": b64urlEncode(signature, strip=True), "public_key": pub,
                 "client": {
@@ -5500,6 +5511,8 @@ class pageParser(CaptchaHelper):
                     "canvas_hash": fh(r), "audio_hash": fh(r + 1), "webgl_params_hash": fh(r + 2), "fonts_hash": fh(r + 3), "codecs_hash": fh(r + 4),
                     "media_devices": "ai1ao1vi4", "pointer_type": "coarse",
                     "extra": {"vendor": "Google Inc.", "appVersion": UA[len("Mozilla/"):]},
+                    "environment": {"wd": "false", "gl": 0, "pt": 0, "pf": "Linux armv8l", "ow": 1280, "oh": 720,
+                                    "av": True, "sc": True, "wk": {"ua": UA, "pf": "Linux armv8l"}},
                 },
                 "storage": {}, "attributes": {"entropy": "high"},
             }
