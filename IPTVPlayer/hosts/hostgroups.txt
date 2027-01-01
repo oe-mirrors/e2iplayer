@@ -93,6 +93,7 @@
   "ninateka",
   "drdk",
   "serijebalkan",
+  "vipserije",
   "moviesjoytv",
   "sflix",
   "aflamtop",
@@ -674,7 +675,8 @@
   "videoteka",
   "filmovime",
   "fenixsite",
-  "serijebalkan"
+  "serijebalkan",
+  "vipserije"
  ],
  "music": [
   "youtube",

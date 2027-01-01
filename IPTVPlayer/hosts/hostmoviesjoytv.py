@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-LAST_MODIFIED = "25.12.2026"
+LAST_MODIFIED = "01.01.2027"
 # 04.10.2026 - new host for moviesjoytv.org (Moviesjoy - movies and TV series, English)
 #   - WordPress "fmovie" theme (assets and player on ghostplayer.store); lists: movies, TV series,
 #     top IMDb, genres, countries, search - First page / Jump / Next page from the site's pager
@@ -8,7 +8,7 @@ LAST_MODIFIED = "25.12.2026"
 #     site's own script), the player per episode from the site's player page (getPlayTV.php)
 #   - links -> urlparser (vidsrc); servers that end on the same resolver (the site's "VidSrc" and
 #     "VidPlay" both land on vidsrc) are listed once, "Filemoon" (streamingnow captcha page) is not
-#     supported and left out
+#     supported and left out; no vidsrc among the servers -> vidsrc with the page's IMDb id
 #   - watched flag (series -> season -> episode), downloaded flag, favourites, name normalisation
 #     ("Title (Year)", "Show - SxxExx"), sidecar, INFO via moviemeta (IMDb id) + the site's fields
 ###################################################
@@ -390,7 +390,7 @@ class MoviesJoy(GenericFolderWatchedScraperMixin, CBaseHostClass):
             if not self.cm.isValidUrl(embed):
                 continue
             host = self.up.getHostName(embed)
-            if self.up.checkHostSupport(embed) != 1:
+            if self.up.checkHostSupport(embed) != 1 or host == "moviesapi.club":  # domain without DNS since 01.2027
                 unsupported.append(names.get(key, host))
                 continue
             try:
@@ -401,14 +401,20 @@ class MoviesJoy(GenericFolderWatchedScraperMixin, CBaseHostClass):
                 continue  # the same resolver behind another button - the same streams
             parsers.append(parser)
             urltab.append({"name": "%s - %s" % (names.get(key, key), host), "url": strwithmeta(embed, {"Referer": self.MAIN_URL}), "need_resolve": 1})
-        if not urltab:
-            SetIPTVPlayerLastHostError(_("Only unsupported hosters available: %s") % ", ".join(unsupported) if unsupported else _("No stream available"))
-            return []
-        story = self.cleanHtmlStr(self.cm.ph.getSearchGroups(data, r'(?s)<div class="description[^"]*">(.*?)</div>')[0])
         # moviemeta query of INFO: the page's IMDb id first, then title / year (cfg: the config read above)
         episodesCfg = cfg if m else self._pageConfig(data, "Episodes")
         isTv = cItem.get("meta_type") == "tv" or bool(episodesCfg)
         imdbId = _str(episodesCfg.get("tvimdbid") if isTv else (self._pageConfig(data, "Servers") if m else cfg).get("imdb_id"))
+        if "parserVIDSRC" not in parsers and re.match(r"tt\d+$", imdbId) and (m or not isTv):
+            # fix 010127: the site's buttons lead to a player without a resolver and a dead domain now
+            embed = "https://vidsrc.sh/embed/%s?imdb=%s" % ("tv" if m else "movie", imdbId)
+            if m:
+                embed += "&season=%d&episode=%d" % (int(m.group(1)), int(m.group(2)))
+            urltab.append({"name": "VidSrc - vidsrc.sh", "url": strwithmeta(embed, {"Referer": self.MAIN_URL}), "need_resolve": 1})
+        if not urltab:
+            SetIPTVPlayerLastHostError(_("Only unsupported hosters available: %s") % ", ".join(unsupported) if unsupported else _("No stream available"))
+            return []
+        story = self.cleanHtmlStr(self.cm.ph.getSearchGroups(data, r'(?s)<div class="description[^"]*">(.*?)</div>')[0])
         metaQuery = sidecarMetaQuery("tv" if isTv else "movie", cItem.get("meta_title", ""), cItem.get("meta_year", "") or self._siteInfo(data).get("year", ""), imdbId, skip=())
         urltab = applySidecarToLinks(urltab, buildSidecarFromItem(cItem, IsSidecarEnabled(), story, metaQuery))
         self.cacheLinks[url] = urltab

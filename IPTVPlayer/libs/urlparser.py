@@ -237,6 +237,7 @@ class urlparser:
             "boosteradx.online": self.pp.parserBYSE,
             "bradleyviewdoctor.com": self.pp.parserVOESX,  # add 061026
             "brightmindwave.com": self.pp.parserHQQ,  # add 061026
+            "brittanytotalunder.com": self.pp.parserVOESX,  # add 010127 (filmclub)
             "brittneystandardwestern.com": self.pp.parserVOESX,  # add 061026
             "brucevotewithin.com": self.pp.parserVOESX,  # add 061026
             "btg549.filmoviplex.com": self.pp.parserABYSS,
@@ -274,6 +275,7 @@ class urlparser:
             "christopheruntilpoint.com": self.pp.parserVOESX,  # add 061026
             "chromotypic.com": self.pp.parserVOESX,  # add 061026
             "chuckle-tube.com": self.pp.parserVOESX,
+            "chunkzer.com": self.pp.parserCHUNKZER,  # add 010127
             "cilootv.store": self.pp.parserJWPLAYER,  # add 061026
             "cimanowtv.com": self.pp.parserCIMANOWTV,  # add 111026
             "cindyeyefinal.com": self.pp.parserVOESX,  # add 061026
@@ -703,6 +705,8 @@ class urlparser:
             "odnoklassniki.ru": self.pp.parserOKRU,
             "odysee.com": self.pp.parserJWPLAYER,
             "odysseusa.cc": self.pp.parserSTREAMUP,
+            "ogbnequ.club": self.pp.parserSTREAMUP,  # add 010127 (filmclub)
+            "ogbnequ.com": self.pp.parserSTREAMUP,  # add 010127 (basketballvideo)
             "ogbnequ.vip": self.pp.parserSTREAMUP,  # add 010127 (vidara redirect in kinox)
             "ogladaj.me": self.pp.parserVOESX,  # add 041026
             "oisauh.com": self.pp.parserSTREAMUP,  # add 261126
@@ -4864,6 +4868,35 @@ class pageParser(CaptchaHelper):
                 urltab.append({"name": "MP4", "url": url})
         return urltab
 
+    def parserCHUNKZER(self, baseUrl):  # add 010127 - chunkzer.com (fenixsite)
+        printDBG("parserCHUNKZER baseUrl[%s]" % baseUrl)
+        # the page carries the signed master playlist as base64 in its Next.js data (JSON inside a JS string)
+        host = urlparser.getDomain(baseUrl, False)
+        HTTP_HEADER = self.cm.getDefaultHeader()
+        HTTP_HEADER["Referer"] = getattr(baseUrl, "meta", {}).get("Referer", host)
+        sts, data = self.cm.getPage(baseUrl, {"header": HTTP_HEADER})
+        if not sts:
+            return []
+        data = data.replace('\\"', '"')
+        try:
+            src = ph.search(data, r'"src":"(aHR0c[0-9A-Za-z+/=_-]+)"')[0]
+            url = ensure_str(base64.b64decode(src + "=" * (-len(src) % 4))) if src else ""
+        except Exception:
+            printExc()
+            url = ""
+        if not self.cm.isValidUrl(url):
+            SetIPTVPlayerLastHostError(_("Video link not found."))
+            return []
+        subTracks = []
+        try:
+            for track in json_loads(ph.search(data, r'"captions":(\[[^\]]*\])')[0] or "[]"):
+                if track.get("src"):
+                    subTracks.append({"title": track.get("label", ""), "url": track["src"], "lang": track.get("lang", "")})
+        except Exception:
+            printExc()
+        url = urlparser.decorateUrl(url, {"iptv_proto": "m3u8", "User-Agent": HTTP_HEADER["User-Agent"], "Referer": host, "external_sub_tracks": subTracks})
+        return getDirectM3U8Playlist(url, checkExt=False, sortWithMaxBitrate=99999999)
+
     def parserFIRESTREAM(self, baseUrl):  # add 020926 - firestream.to (filmpalast/kinoger "Firestream HD")
         printDBG("parserFIRESTREAM baseUrl[%s]" % baseUrl)
         urltab = []
@@ -5411,6 +5444,7 @@ class pageParser(CaptchaHelper):
         meta = {"User-Agent": HTTP_HEADER["User-Agent"], "Referer": "https://rutube.ru/", "Origin": "https://rutube.ru"}
         return getDirectM3U8Playlist(urlparser.decorateUrl(hls, meta), checkContent=True, sortWithMaxBitrate=99999999)
 
+    BYSE_ROBOT_CLIP = "tcwq6wwwoibh"  # the 30 s clip Byse sends instead of every video when it takes us for a bot
     BYSE_ACCESS = {}  # parserBYSE: player domain -> (valid until, fingerprint, captcha token)
 
     def parserBYSE(self, baseUrl):  # fix 240826 - captcha/proof-of-work challenge support
@@ -5915,6 +5949,10 @@ class pageParser(CaptchaHelper):
                 if not x.get("url") or x["url"] in seen:
                     continue  # fix 101026: the playback data names the same master playlist up to three times
                 seen.add(x["url"])
+                if self.BYSE_ROBOT_CLIP in x["url"]:  # add 010127: no film - it also marked episodes as watched
+                    printDBG("parserBYSE bot detection clip instead of the video")
+                    SetIPTVPlayerLastHostError(_("%s takes E2iPlayer for a bot and does not send the video. Please choose another server.") % "Byse")
+                    return []
                 url = urlparser.decorateUrl(x.get("url"), {"User-Agent": HTTP_HEADER["User-Agent"], "Referer": ref, "Origin": ref[:-1]})
                 if ".m3u8" in url:
                     urltab.extend(getDirectM3U8Playlist(url, sortWithMaxBitrate=99999999))

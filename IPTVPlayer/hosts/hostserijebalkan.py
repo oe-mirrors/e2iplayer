@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-LAST_MODIFIED = "25.12.2026"
+LAST_MODIFIED = "01.01.2027"
 # 04.10.2026 - new host for serijebalkan.com (Serije Balkan - movies and series with
 #   Serbian / Croatian / Bosnian subtitles)
 #   - the site is a Next.js app: the whole catalogue (~24000 movies and series) comes from one JSON
@@ -48,7 +48,8 @@ CATALOG_TTL = 1800
 # the catalogue survives a new host object (leaving and opening the host again)
 _CATALOG = {"time": 0, "items": []}
 PUSH_RE = re.compile(r'self\.__next_f\.push\(\[1,("(?:[^"\\]|\\.)*")\]\)')
-SERVER_RE = re.compile(r'"server(\d)":"([^"]+)"')
+SERVER_RE = re.compile(r"^server(\d)$")
+IMDB_RE = re.compile(r"(tt\d+)")
 EPISODE_SLUG_RE = re.compile(r"-(\d+)-(\d+)$")
 PAGING_KEYS = ("kind", "genre", "year", "sort", "search")
 VIDEO_CATEGORIES = ("sb_video",)
@@ -137,35 +138,48 @@ class SerijeBalkan(GenericFolderWatchedScraperMixin, CBaseHostClass):
                 pass
         return u"".join(_text(p) for p in parts)
 
-    def _showObject(self, rsc):
-        # the show / movie record of a show or episode page (with expand.episodes)
-        for m in re.finditer(r'"(?:show|movie)":\{', rsc):
+    def _values(self, rsc, key):
+        # every JSON object / list stored under this key in the payload
+        for m in re.finditer(r'"%s":(?=[\[{])' % key, rsc):
             try:
-                obj = json.JSONDecoder().raw_decode(rsc, m.end() - 1)[0]
+                yield json.JSONDecoder().raw_decode(rsc, m.end())[0]
             except Exception:
                 continue
+
+    def _longText(self, rsc, value):
+        # a long text is stored apart: "$1f" points to the payload row "1f:T<bytes, hex>,<text>"
+        ref = re.match(r"^\$([0-9a-f]+)$", _text(value))
+        row = re.search(r"(?:^|\n|[^0-9a-f])%s:T([0-9a-f]+)," % ref.group(1), rsc) if ref else None
+        if row:
+            return rsc[row.end():].encode("utf-8")[:int(row.group(1), 16)].decode("utf-8", "ignore")
+        return "" if ref else value
+
+    def _showObject(self, rsc):
+        # the record of a show / episode page: title, plot, IMDb link, cast, episodes
+        for obj in self._values(rsc, "show"):
             if isinstance(obj, dict) and obj.get("slug") and obj.get("type"):
+                obj["desc"] = self._longText(rsc, obj.get("desc"))
                 return obj
         return {}
 
     def _servers(self, rsc):
-        # (player urls, subtitle file) of the movie / episode record that carries the servers
-        pos = -1
-        for m in SERVER_RE.finditer(rsc):
-            pos = m.start()
-            break
-        if pos < 0:
-            return [], ""
-        start = max(rsc.rfind("{", 0, pos), rsc.rfind("}", 0, pos)) + 1
-        end = rsc.find("}", pos)
-        segment = rsc[start:end if end > 0 else len(rsc)]
-        urls = []
-        for num, value in sorted(SERVER_RE.findall(segment)):
-            url = _decodeServer(value)
-            if url and url not in [u[1] for u in urls]:
-                urls.append((num, url))
-        subtitle = _str(self.cm.ph.getSearchGroups(segment, r'"subtitle":"([^"]+\.(?:srt|vtt))"')[0])
-        return urls, subtitle
+        # (player urls, subtitle file) of the movie / episode
+        for source in self._values(rsc, "source"):
+            if not isinstance(source, dict):
+                continue
+            urls = []
+            for key in sorted(source):
+                num = SERVER_RE.match(key)
+                url = _decodeServer(source[key]) if num else ""
+                if url and url not in [u[1] for u in urls]:
+                    urls.append((num.group(1), url))
+            if urls:
+                subtitle = _str(source.get("subtitle"))
+                return urls, subtitle if subtitle.lower().endswith((".srt", ".vtt")) else ""
+        return [], ""
+
+    def _imdbId(self, show):
+        return self.cm.ph.getSearchGroups(_str(show.get("imdb")), IMDB_RE.pattern)[0]
 
     def _desc(self, fields, plot=""):
         desc = " | ".join("%s: %s" % (label, value) for label, value in fields if value)
@@ -353,25 +367,20 @@ class SerijeBalkan(GenericFolderWatchedScraperMixin, CBaseHostClass):
         sts, data = self.getPage(cItem.get("url") or self.MAIN_URL)
         if not sts:
             return
-        block = self.cm.ph.getDataBeetwenMarkers(data, "Nove Epizode</h2>", "</section>", False)[1]
         normalize = IsMediaNamingNormalized()
-        for tile in block.split('<div><a class="block"')[1:]:
-            url = self.cm.ph.getSearchGroups(tile, r'href="(/epizoda/[^"]+)"')[0]
-            show = self.cleanHtmlStr(self.cm.ph.getSearchGroups(tile, r"(?s)<h3[^>]*>(.*?)</h3>")[0])
-            if not url or not show:
+        for row in next(self._values(self._rsc(data), "series"), []):
+            record = row.get("show") if isinstance(row, dict) else None
+            if not isinstance(record, dict) or not row.get("slug") or not record.get("title"):
                 continue
-            showUrl = self.cm.ph.getSearchGroups(tile, r'href="(/show/[^"]+)"')[0]
-            icon = self.cm.ph.getSearchGroups(tile, r'<img src="([^"]+)"')[0].replace("&amp;", "&")
-            badge = self.cleanHtmlStr(re.sub(r"<!--.*?-->", "", self.cm.ph.getSearchGroups(tile, r"(?s)rounded-r-full[^>]*>(.*?)</div>")[0]))
-            numbers = re.search(r"S\s*(\d+)\s*E\s*(\d+)", badge) or EPISODE_SLUG_RE.search(url)
-            params = {"name": "category", "category": "sb_video", "good_for_fav": True, "url": self.getFullUrl(url), "icon": icon,
-                      "s_title": show, "meta_type": "tv", "meta_title": show, "show_url": self.getFullUrl(showUrl) if showUrl else ""}
+            show, slug = _str(record["title"]), _str(row["slug"])
+            params = {"name": "category", "category": "sb_video", "good_for_fav": True, "url": self.getFullUrl("epizoda/" + slug),
+                      "icon": self._fileUrl(record.get("collectionId"), record.get("id"), record.get("poster")), "title": show, "s_title": show,
+                      "meta_type": "tv", "meta_title": show, "show_url": self.getFullUrl("show/" + _str(record.get("slug"))) if record.get("slug") else ""}
+            numbers = EPISODE_SLUG_RE.search("-%s-%s" % (row.get("season"), row.get("number"))) or EPISODE_SLUG_RE.search(slug)
             if numbers:
                 season, episode = int(numbers.group(1)), int(numbers.group(2))
                 params.update({"s_season": season, "s_episode": episode,
                                "title": "%s - %s" % (show, formatSxxExx(season, episode) if normalize else "S%02d E%02d" % (season, episode))})
-            else:
-                params["title"] = show
             self.addVideo(params)
 
     ###################################################
@@ -380,7 +389,7 @@ class SerijeBalkan(GenericFolderWatchedScraperMixin, CBaseHostClass):
     def _episodes(self, show):
         # {season: [(episode, slug, title, desc, icon)]}
         seasons = {}
-        for ep in (show.get("expand") or {}).get("episodes") or []:
+        for ep in show.get("episodes") or []:
             if not isinstance(ep, dict) or not ep.get("slug"):
                 continue
             try:
@@ -415,7 +424,7 @@ class SerijeBalkan(GenericFolderWatchedScraperMixin, CBaseHostClass):
             params = stripPagerKeys(dict(cItem), PAGING_KEYS)
             params.update({"name": "category", "good_for_fav": True, "category": "sb_season", "s_season": season,
                            "title": "%s %d" % (_("Season"), season), "desc": "%s: %d" % (_("Episodes"), len(seasons[season])),
-                           "imdb_id": _str(show.get("imdbId")) or cItem.get("imdb_id", "")})
+                           "imdb_id": self._imdbId(show) or cItem.get("imdb_id", "")})
             self.addDir(params)
 
     def listEpisodes(self, cItem, episodes=None):
@@ -525,7 +534,7 @@ class SerijeBalkan(GenericFolderWatchedScraperMixin, CBaseHostClass):
         original = _str(show.get("originalTitle"))
         if original and original != _str(show.get("title")):
             info["original_title"] = original
-        cast = [_str(p.get("name")) for p in ((show.get("expand") or {}).get("cast") or []) if isinstance(p, dict) and p.get("name")]
+        cast = [_str(p.get("name")) for p in (show.get("cast") or []) if isinstance(p, dict) and p.get("name")]
         if cast:
             info["actors"] = ", ".join(cast[:6])
         return info
@@ -534,7 +543,7 @@ class SerijeBalkan(GenericFolderWatchedScraperMixin, CBaseHostClass):
         # type, title and IMDb id of the moviemeta lookup - INFO and the download sidecar ask the same
         mediaType = "tv" if _str(show.get("type")) == "Serija" or cItem.get("meta_type") == "tv" else "movie"
         metaTitle = _str(show.get("originalTitle")) or _str(show.get("title")) or cItem.get("meta_title", "") or cItem.get("s_title", "")
-        return mediaType, metaTitle, _str(show.get("imdbId")) or cItem.get("imdb_id", "")
+        return mediaType, metaTitle, self._imdbId(show) or cItem.get("imdb_id", "")
 
     def _lookupMeta(self, cItem, show, year):
         mediaType, metaTitle, imdbId = self._metaArgs(cItem, show)
