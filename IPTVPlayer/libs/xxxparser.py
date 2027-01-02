@@ -202,10 +202,10 @@ TXXX_NETWORK_SITES = ('https://hotmovs.com', 'https://vjav.com', 'https://thegay
 KVS_FORCE_IPV4 = ('https://x-video.tube',)
 
 # plain KVS sites (hostxxx.py KVS_NETWORK), resolved by the shared KVS branch
-KVS_SITES = ('https://x-x-x.tube', 'https://camgirlfap.com', 'https://pornditt.com', 'https://v.pornditt.com', 'https://myporntape.com', 'https://c.terebon.net', 'https://r18.mixporn.space', 'https://r17.mixporn.space', 'https://www.analegg.com', 'https://javmix.com', 'https://area51.porn', 'https://ikisoda.com', 'https://porno1.hu', 'https://freshporno.org', 'https://www.freepornvideos.xxx', 'https://www.fpo.xxx', 'https://heroero.com', 'https://porndd.com', 'https://amateurporn.me', 'https://allclassic.porn', 'https://celebsroulette.com', 'https://watcherotic.com', 'https://www.vipporns.com', 'https://pornve.com', 'https://www.bigtitslust.com', 'https://bigassporn.tv', 'https://blowjobs.pro', 'https://lesbianporn8.net', 'https://allmatureporn.tv', 'https://blackporn24.com', 'https://footstockings.com', 'https://milfporn8.net', 'https://porno24.to', 'https://yourlesbians.com', 'https://giantess.porn', 'https://homo.xxx', 'https://mygoodporn.tv', 'https://tickle.porn', 'https://www.18pussy.porn', 'https://zeenite.com', 'https://www1.yabuchka.xyz', 'https://www.fulleroticmovies.net', 'https://wwv.ruporno.net', 'https://www.xxxvideo.sex', 'https://www.boundhub.com', 'https://www.bemyhole.com', 'https://thisvid.com', 'https://www.pervertium.com', 'https://www.deviants.com', 'https://www.babestube.com', 'https://www.interracial.com', 'https://www.cartoonporn.com', 'https://www.momvids.com', 'https://www.bravotube.net', 'https://www.tubxporn.com', 'https://www.thepornbang.com', 'https://yesporn.vip', 'https://thothub.to', 'https://notfans.com', 'https://x-video.tube')
+KVS_SITES = ('https://x-x-x.tube', 'https://camgirlfap.com', 'https://pornditt.com', 'https://v.pornditt.com', 'https://myporntape.com', 'https://c.terebon.net', 'https://r18.mixporn.space', 'https://r17.mixporn.space', 'https://www.analegg.com', 'https://javmix.com', 'https://area51.porn', 'https://ikisoda.com', 'https://porno1.hu', 'https://freshporno.org', 'https://www.freepornvideos.xxx', 'https://www.fpo.xxx', 'https://heroero.com', 'https://porndd.com', 'https://amateurporn.me', 'https://allclassic.porn', 'https://celebsroulette.com', 'https://watcherotic.com', 'https://www.vipporns.com', 'https://pornve.com', 'https://www.bigtitslust.com', 'https://bigassporn.tv', 'https://blowjobs.pro', 'https://lesbianporn8.net', 'https://allmatureporn.tv', 'https://blackporn24.com', 'https://footstockings.com', 'https://milfporn8.net', 'https://porno24.to', 'https://yourlesbians.com', 'https://giantess.porn', 'https://homo.xxx', 'https://mygoodporn.tv', 'https://tickle.porn', 'https://www.18pussy.porn', 'https://zeenite.com', 'https://www1.yabuchka.xyz', 'https://www.fulleroticmovies.net', 'https://wwv.ruporno.net', 'https://www.xxxvideo.sex', 'https://www.boundhub.com', 'https://www.bemyhole.com', 'https://thisvid.com', 'https://www.pervertium.com', 'https://www.deviants.com', 'https://www.babestube.com', 'https://www.interracial.com', 'https://www.cartoonporn.com', 'https://www.momvids.com', 'https://www.bravotube.net', 'https://www.tubxporn.com', 'https://www.thepornbang.com', 'https://yesporn.vip', 'https://www.fapcat.com', 'https://thothub.to', 'https://notfans.com', 'https://x-video.tube')
 
 # sites of one list/player template (hostxxx.py CARDTUBE_NETWORK), resolved by the shared CARDTUBE branch
-CARDTUBE_SITES = ('https://bigbumbabes.com', 'https://bigbuttholes.com', 'https://bigtitsxl.com', 'https://desiresxl.com', 'https://ebonyplayz.com', 'https://fukxl.com', 'https://fuqster.com', 'https://maturepussies.com', 'https://maturexy.com', 'https://momxl.com', 'https://p0rnvid.com', 'https://porndreamz.com', 'https://w1mp.com', 'https://w4nkr.com')
+CARDTUBE_SITES = ('https://bigbumbabes.com', 'https://bigbuttholes.com', 'https://bigtitbitches.com', 'https://bigtitsxl.com', 'https://desiresxl.com', 'https://ebonyplayz.com', 'https://fukxl.com', 'https://fuqster.com', 'https://maturepussies.com', 'https://maturexy.com', 'https://momxl.com', 'https://p0rnvid.com', 'https://porndreamz.com', 'https://w1mp.com', 'https://w4nkr.com')
 
 # WordPress tube theme sites (hostxxx.py WPTUBE_NETWORK): own player page or a file hoster iframe
 WPTUBE_SITES = ('https://pornmz.com', 'https://www.hitprn.net', 'https://pornobae.com', 'https://vintagepornfun.com', 'https://cumdrinkingclips.com')
@@ -354,13 +354,13 @@ class XXXParser:
 
 	def _linkHeight(self, link):
 		# the height a file address names: ..._1080p.mp4, -2160p/, 4k, a bare _2160.mp4 / /1440/ (vcdn, KVS), a bare
-		# file name ending _1080.mp4 / _720.mp4 (KVS); 0 if none
+		# file name _1080.mp4 / /1080.mp4 (KVS, pornxp); 0 if none
 		link = ('%s' % link).split('?')[0]
 		height = self._labelHeight(link)
 		if not height:
 			height = int(self.cm.ph.getSearchGroups(link, r'(?<![0-9])(4320|2160|1440)(?![0-9])', 1, True)[0] or 0)
 		if not height:
-			height = int(self.cm.ph.getSearchGroups(link, r'_(1080|720|540|480|360|240)\.(?:mp4|m3u8)', 1, True)[0] or 0)
+			height = int(self.cm.ph.getSearchGroups(link, r'[_/](1080|720|540|480|360|240)\.(?:mp4|m3u8)', 1, True)[0] or 0)
 		if not height:
 			# ..._1920x1080_4000k.mp4 (pornone)
 			size = self.cm.ph.getSearchGroups(link, r'(?<![0-9])([0-9]{3,4})x([0-9]{3,4})(?![0-9])', 2, True)
@@ -853,8 +853,8 @@ class XXXParser:
 				continue
 			host = link.split('/')[2].lower()
 			if isOwn(link):
-				if depth and re.search(r'(?i)/(?:embed|player|play|stream|video-?player|iframe)[/.?]', link) and '/wp-json/' not in link and link.split('#')[0] != pageUrl.split('#')[0]:
-					# the site's own player page
+				if depth and re.search(r'(?i)/(?:embed|player|play|stream|video-?player|iframe)[/.?]', link) and '/wp-json/' not in link and link.split('#')[0] != pageUrl.split('#')[0] and not re.search(r'(?i)\.(?:mp4|m4v|webm|m3u8|mpd|ts)(?:[?#]|$)', link):
+					# the site's own player page (not its video file: cremz.com/stream/../<id>.mp4 was loaded as a page)
 					header = dict(self.cm.getDefaultHeader(browser='chrome'), Referer=pageUrl)
 					sts, player = self.cm.getPage(link, {'header': header, 'return_data': True, 'timeout': 15})
 					if sts:
@@ -6022,7 +6022,8 @@ class XXXParser:
 			sts, data = self.getPage(url, 'pornxp.cookie', 'pornxp.org', self.defaultParams)
 			if not sts:
 				return ''
-			videoUrl = re.findall('source.src=["]([^"]+?)["].title', data, re.S)
+			# (360p, 1080p, 720p: the page does not list them in order)
+			videoUrl = sorted(re.findall('source.src=["]([^"]+?)["].title', data, re.S), key=self._linkHeight)
 			printDBG('Links: ' + str(videoUrl))
 			videoUrl = self._bestLink(videoUrl)
 			printDBG('LEGJOBB LINK: ' + str(videoUrl))

@@ -730,9 +730,9 @@ def test_mye2i_site_asks_once_and_keeps_the_release(host, xxx, monkeypatch):
 	assert host.cm.getPage("https://en.xtapes.tw/a", {})[0] and asked == [("https://en.xtapes.tw/a", False, True)] and not _Web.requests
 	# the requests of getPageCFProtection itself and those of the global search stay normal ones
 	host.cm.getPage("https://en.xtapes.tw/a", {"CFProtection": True})
-	monkeypatch.setattr(host, "searchWorker", True, raising=False)
+	monkeypatch.setattr(host, "askMyE2i", False, raising=False)
 	host.cm.getPage("https://en.xtapes.tw/a", {})
-	monkeypatch.setattr(host, "searchWorker", False, raising=False)
+	monkeypatch.setattr(host, "askMyE2i", True, raising=False)
 	host.cm.getPage("https://notxtapes.tw/a", {})
 	assert len(asked) == 1 and len(_Web.requests) == 3
 	# refused although released: the next pages do not open the window again
@@ -988,3 +988,66 @@ def test_release_of_the_check_goes_to_pictures_and_streams(xxx, host, monkeypatc
 	# another site never sees the release, an empty answer stays what it is
 	assert host.mye2iMedia("https://cdn.example/1.mp4") == "https://cdn.example/1.mp4" and host.mye2iMedia([]) == []
 	assert len(files) == 2
+
+
+# --- MyE2i in the global search -----------------------------------------------------------------------------------------
+
+@pytest.mark.parametrize("setting, windows", [(False, 0), (True, 1)])
+def test_global_search_opens_no_more_mye2i_windows_than_wanted(xxx, host, monkeypatch, setting, windows):
+	# sites behind a browser check: no window with the setting off, none after the first cancelled one with it on
+	opened, seen, lock = [], [], threading.Lock()
+
+	class _Helper(object):
+		searchBusy, askMyE2i = False, None
+
+		def __init__(self):
+			self.sessionEx = types.SimpleNamespace(messages=[])
+
+		def listsItems(self, index, pattern, name):
+			run = threading.current_thread().e2iMyE2iRun
+			with lock:
+				seen.append(self.askMyE2i)
+				run["sites"].append(name)
+				if run["open"]:
+					opened.append(name)
+					run["open"] = False
+			return []
+
+	def start(fnc):
+		return lambda *args: threading.Thread(target=fnc, args=args).start()
+	monkeypatch.setattr(xxx, "AsyncMethod", start)
+	monkeypatch.setattr(xxx.config.plugins.iptvplayer.xxxsearchmye2i, "value", setting, raising=False)
+	monkeypatch.setattr(host, "newSearchWorker", _Helper, raising=False)
+	monkeypatch.setattr(host, "showProgress", lambda *args: None, raising=False)
+	jobs = [("SITE%d" % nr, "https://site%d.com" % nr) for nr in range(12)]
+	assert host.searchSitesAtOnce(jobs, "milf", {}, None, [], len(jobs)) is True
+	assert len(seen) == 12 and set(seen) == {setting} and len(opened) == windows
+
+
+def test_own_video_file_is_no_player_page(host):
+	# cremz.com: the file sits under /stream/, it was loaded as a player page (the whole film)
+	_Web.pages, _Web.requests[:] = [(".", "")], []
+	page = '<video><source src="https://www.cremz.com/stream/1/71/5/5.mp4" type="video/mp4"></video>'
+	mirrors = host._pageMirrors(page, "https://www.cremz.com/videos/5/x/")
+	assert [link for _label, link in mirrors] == ["https://www.cremz.com/stream/1/71/5/5.mp4"] and not _Web.requests
+
+
+def test_pornxp_plays_the_best_file(host):
+	# its page lists 360p, 1080p, 720p
+	files = ["//v.net/a/44689976113/360.mp4", "//v.net/b/44689976834/1080.mp4", "//v.net/c/44689976283/720.mp4"]
+	_Web.pages = [(".", "".join('<source src="%s" title="x" type="video/mp4">' % link for link in files))]
+	assert host.getResolvedURL("https://pxp.news/videos/1") == "https:" + files[1]
+
+
+def test_kvs_pager_that_counts_in_from1(xxx):
+	# fapcat.com: "from1:03" in the block's links, every answer shows a window of numbers; page 2 is not the last one
+	def pager(pages):
+		return "".join('<a class="item" href="#videos" data-action="ajax" data-container-id="list_pagination" data-block-id="list" data-parameters="sort_by:post_date;from1:%02d">%02d</a>' % (p, p) for p in pages)
+	page, url = xxx.kvsNextPage(pager((2, 3, 4)), "https://www.fapcat.com/latest-updates/")
+	assert page == "2" and "from1=02" in url
+	page, url = xxx.kvsNextPage(pager((1, 3, 4)), url)
+	assert page == "3" and "from1=03" in url
+	# an answer without a pager goes on up to the last page known
+	page, url = xxx.kvsNextPage("", url)
+	assert page == "4" and "from1=04" in url
+	assert xxx.kvsNextPage("", url) == ("", "")

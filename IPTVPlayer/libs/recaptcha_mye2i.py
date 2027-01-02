@@ -53,6 +53,10 @@ class UnCaptchaReCaptcha:
             if not locked and hasattr(thread, '_iptvplayer_ext') and IsThreadTerminated():
                 return answer
         try:
+            if run is not None and not run['open']:
+                # cancelled in another thread of the run (global search) while this one waited for its turn
+                printDBG('MyE2i: not opened in this run: %s' % referer)
+                return answer
             retArg = self.sessionEx.waitForFinishOpen(UnCaptchaReCaptchaMyE2iWidget, title=title, sitekey=sitekey, referer=referer, captchaType=captchaType, captchaAction=captchaAction, captchaData=captchaData, hint=hint, pageReferer=pageReferer)
         finally:
             if locked:
