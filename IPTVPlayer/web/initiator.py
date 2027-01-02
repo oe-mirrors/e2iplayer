@@ -5,7 +5,7 @@ from Tools.Directories import resolveFilename, SCOPE_PLUGINS
 from .webSite import RootPage, StartPage, HostsPage, UseHostPage, DownloaderPage, SettingsPage, LogsPage, SearchPage
 from twisted.web import resource, static
 
-from Plugins.Extensions.IPTVPlayer.tools.iptvtools import GetPluginDir
+from Plugins.Extensions.IPTVplayer.tools.iptvtools import GetPluginDir
 from . import settings
 
 
@@ -19,11 +19,27 @@ class ApiResource(resource.Resource):
 		return WebApiResource().render(req)
 
 
+class DeepLinkResource(resource.Resource):
+	# Deeplinks are deliberately isolated from the regular UI/API: only this narrow wrapper is registered,
+	# while all resolving and security-sensitive logic stays in deeplinks.py using standard E2iPlayer
+	# components without duplicating their behavior. Debug mode reloads it for development.
+	isLeaf = True
+
+	def render(self, req):
+		from Plugins.Extensions.IPTVplayerP.tools.iptvtools import getDebugMode
+		from . import deeplinks
+		if getDebugMode():
+			from importlib import reload
+			deeplinks = reload(deeplinks)
+		return deeplinks.DeepLinkResource().render(req)
+
+
 # only the pages, the JSON interface, the web assets and the plugin icons are served - not the plugin files
 IPTVwebRoot = RootPage()
 IPTVwebRoot.putChild(b"icons", static.File(GetPluginDir('icons/').encode()))
 IPTVwebRoot.putChild(b"assets", static.File(GetPluginDir('web/assets/').encode()))
 IPTVwebRoot.putChild(b"api", ApiResource())
+IPTVwebRoot.putChild(b"deeplink", DeepLinkResource())
 IPTVwebRoot.putChild(b"", StartPage())
 IPTVwebRoot.putChild(b"hosts", HostsPage())
 IPTVwebRoot.putChild(b"usehost", UseHostPage())
