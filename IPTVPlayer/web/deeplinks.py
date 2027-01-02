@@ -11,8 +11,8 @@ except ImportError:
 from . import webHost
 from .webThreads import WebWorker
 from .webTools import cleanText, getHostTitle, hostDisplayTitle, htmlEscape, isHostUsableFromWeb, isThreadRunning
-from Plugins.Extensions.IPTVplayerPublic.tools.iptvtools import GetHostsList, SortHostsList, getDebugMode
-from Plugins.Extensions.IPTVplayerPublic.components.iptvplayerinit import TranslateTXT as _
+from Plugins.Extensions.IPTVplayer.tools.iptvtools import GetHostsList, SortHostsList, getDebugMode
+from Plugins.Extensions.IPTVplayer.components.iptvplayerinit import TranslateTXT as _
 import sys
 
 
