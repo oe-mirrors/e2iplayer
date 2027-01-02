@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PACKAGE VERSION\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2027-01-01 14:04+0100\n"
+"POT-Creation-Date: 2027-01-02 13:03+0000\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -214,6 +214,10 @@ msgstr ""
 
 #, python-format
 msgid "%s subtitles download - how to"
+msgstr ""
+
+#, python-format
+msgid "%s takes E2iPlayer for a bot and does not send the video. Please choose another server."
 msgstr ""
 
 #, python-format
@@ -3882,6 +3886,9 @@ msgid "MyE2i extension is outdated - please update it."
 msgstr ""
 
 msgid "MyE2i extension: increase security"
+msgstr ""
+
+msgid "MyE2i in the global search :"
 msgstr ""
 
 msgid "MyE2i reCAPTCHA solution"
