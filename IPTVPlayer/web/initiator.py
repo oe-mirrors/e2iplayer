@@ -5,7 +5,7 @@ from Tools.Directories import resolveFilename, SCOPE_PLUGINS
 from .webSite import RootPage, StartPage, HostsPage, UseHostPage, DownloaderPage, SettingsPage, LogsPage, SearchPage
 from twisted.web import resource, static
 
-from Plugins.Extensions.IPTVplayerPublic.tools.iptvtools import GetPluginDir
+from Plugins.Extensions.IPTVplayer.tools.iptvtools import GetPluginDir
 from . import settings
 
 
@@ -26,7 +26,7 @@ class DeepLinkResource(resource.Resource):
 	isLeaf = True
 
 	def render(self, req):
-		from Plugins.Extensions.IPTVplayerPublic.tools.iptvtools import getDebugMode
+		from Plugins.Extensions.IPTVplayerP.tools.iptvtools import getDebugMode
 		from . import deeplinks
 		if getDebugMode():
 			from importlib import reload
