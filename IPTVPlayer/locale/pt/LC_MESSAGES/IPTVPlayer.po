@@ -3,7 +3,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: IPTVPlayer\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2027-01-01 14:04+0100\n"
+"POT-Creation-Date: 2027-01-02 13:03+0000\n"
 "PO-Revision-Date: 2018-03-25 18:50+100\n"
 "Last-Translator: nunigaia\n"
 "Language-Team: BH team\n"
@@ -220,6 +220,10 @@ msgstr "Configuração dos serviços %s"
 #, python-format
 msgid "%s subtitles download - how to"
 msgstr "Transferência de legendas %s - como fazer"
+
+#, python-format
+msgid "%s takes E2iPlayer for a bot and does not send the video. Please choose another server."
+msgstr ""
 
 #, python-format
 msgid "%s talks"
@@ -3941,6 +3945,9 @@ msgstr "A extensão MyE2i está desatualizada - atualize-a."
 
 msgid "MyE2i extension: increase security"
 msgstr "Extensão MyE2i: aumentar a segurança"
+
+msgid "MyE2i in the global search :"
+msgstr ""
 
 msgid "MyE2i reCAPTCHA solution"
 msgstr "Solução reCAPTCHA do MyE2i"

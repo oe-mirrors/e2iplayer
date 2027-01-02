@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: E2iPlayer\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2027-01-01 14:04+0100\n"
+"POT-Creation-Date: 2027-01-02 13:03+0000\n"
 "PO-Revision-Date: 2026-09-27 08:11+0200\n"
 "Last-Translator: \n"
 "Language-Team: IPTVPlayer\n"
@@ -220,6 +220,10 @@ msgstr "Configuration des services %s"
 #, python-format
 msgid "%s subtitles download - how to"
 msgstr "Téléchargement de sous-titres %s - mode d'emploi"
+
+#, python-format
+msgid "%s takes E2iPlayer for a bot and does not send the video. Please choose another server."
+msgstr ""
 
 #, python-format
 msgid "%s talks"
@@ -3941,6 +3945,9 @@ msgstr "L'extension MyE2i est obsolète - veuillez la mettre à jour."
 
 msgid "MyE2i extension: increase security"
 msgstr "Extension MyE2i: renforcer la sécurité"
+
+msgid "MyE2i in the global search :"
+msgstr ""
 
 msgid "MyE2i reCAPTCHA solution"
 msgstr "Solution reCAPTCHA MyE2i"

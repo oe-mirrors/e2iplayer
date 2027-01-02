@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: \n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2027-01-01 14:04+0100\n"
+"POT-Creation-Date: 2027-01-02 13:03+0000\n"
 "PO-Revision-Date: 2026-07-27 16:28+0200\n"
 "Last-Translator: Warder <ciksa@seznam.cz>\n"
 "Language-Team: \n"
@@ -221,6 +221,10 @@ msgstr "Konfigurácia služieb %s"
 #, python-format
 msgid "%s subtitles download - how to"
 msgstr "%s sťahovanie titulkov - návod"
+
+#, python-format
+msgid "%s takes E2iPlayer for a bot and does not send the video. Please choose another server."
+msgstr ""
 
 #, python-format
 msgid "%s talks"
@@ -3946,6 +3950,9 @@ msgstr "Rozšírenie MyE2i je zastarané - aktualizujte ho, prosím."
 
 msgid "MyE2i extension: increase security"
 msgstr "Rozšírenie MyE2i: zvýšiť zabezpečenie"
+
+msgid "MyE2i in the global search :"
+msgstr ""
 
 msgid "MyE2i reCAPTCHA solution"
 msgstr "Riešenie MyE2i reCAPTCHA"

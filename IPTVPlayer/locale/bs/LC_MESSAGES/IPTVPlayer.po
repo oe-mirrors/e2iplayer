@@ -3,7 +3,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: IPTVPlayer\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2027-01-01 14:04+0100\n"
+"POT-Creation-Date: 2027-01-02 13:03+0000\n"
 "PO-Revision-Date: 2026-10-24 23:30+0000\n"
 "Last-Translator: Automatically generated\n"
 "Language-Team: Bosnian\n"
@@ -216,6 +216,10 @@ msgstr "%s konfiguracija servisa"
 #, python-format
 msgid "%s subtitles download - how to"
 msgstr "%s preuzimanje titlova - uputstvo"
+
+#, python-format
+msgid "%s takes E2iPlayer for a bot and does not send the video. Please choose another server."
+msgstr ""
 
 #, python-format
 msgid "%s talks"
@@ -3937,6 +3941,9 @@ msgstr "MyE2i proširenje je zastarjelo - ažurirajte ga."
 
 msgid "MyE2i extension: increase security"
 msgstr "MyE2i proširenje: povećaj sigurnost"
+
+msgid "MyE2i in the global search :"
+msgstr ""
 
 msgid "MyE2i reCAPTCHA solution"
 msgstr "MyE2i reCAPTCHA rješenje"

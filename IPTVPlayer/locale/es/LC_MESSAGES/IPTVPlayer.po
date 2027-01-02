@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: E2iPlayer OE-Mirrors Version\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2027-01-01 14:04+0100\n"
+"POT-Creation-Date: 2027-01-02 13:03+0000\n"
 "PO-Revision-Date: 2026-10-05 20:00+0200\n"
 "Last-Translator: polinene\n"
 "Language-Team: polinene\n"
@@ -224,6 +224,10 @@ msgstr "%s Configuración de servicios"
 #, python-format
 msgid "%s subtitles download - how to"
 msgstr "%s Cómo descargar subtítulos"
+
+#, python-format
+msgid "%s takes E2iPlayer for a bot and does not send the video. Please choose another server."
+msgstr ""
 
 #, python-format
 msgid "%s talks"
@@ -3948,6 +3952,9 @@ msgstr "La extensión MyE2i está desactualizada - actualícela."
 
 msgid "MyE2i extension: increase security"
 msgstr "Extensión MyE2i: aumentar la seguridad"
+
+msgid "MyE2i in the global search :"
+msgstr ""
 
 msgid "MyE2i reCAPTCHA solution"
 msgstr "Solución para MyE2i reCAPTCHA"
