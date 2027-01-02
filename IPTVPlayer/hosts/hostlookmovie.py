@@ -1,11 +1,10 @@
 # -*- coding: utf-8 -*-
-LAST_MODIFIED = "04.10.2026"
+LAST_MODIFIED = "02.01.2027"
 # 03.10.2026 - new host for lookmovie2.to (www.lookmovie2.to)
-#   English movies and TV shows. Lists: /movies[/page/N], /movies/genre/<g>[/page/N], /shows (latest episodes),
-#   /shows/filter (latest shows), /shows/genre/<g>, search /movies/search/?q= + /shows/search/?q=.
-#   Streams: the /movies/play/<slug> and /shows/play/<slug> pages carry a short-lived hash/expires pair,
-#   /api/v1/security/movie-access?id_movie=..  resp. episode-access?id_episode=.. answer with HLS
-#   (one quality per entry, 480p for guests) + VTT subtitles. The slug's number is the IMDb id (moviemeta INFO).
+#   English movies and TV shows, all through the JSON API of the site (02.01.2027: the pages are empty JavaScript shells now):
+#   /v2/movies|shows/index?sort=-date_added&filter[genre]=<id>&page=N, /v2/episodes/index (newest episodes),
+#   /v2/movies|shows/search?q=, /v2/shows/view?slug=..&expand=episodes.
+#   Streams: /v2/movies/view?slug= resp. /v2/episodes/view?id= with expand=streams,subtitles (one HLS per quality + VTT).
 #   + watched flag / downloaded flag / name normalisation / sidecar / favourites / paging (First / Jump / Next).
 import re
 
@@ -15,7 +14,7 @@ from Plugins.Extensions.IPTVPlayer.components.iptvconfigmenu import IsSidecarEna
 from Plugins.Extensions.IPTVPlayer.libs.e2ijson import loads as json_loads
 from Plugins.Extensions.IPTVPlayer.libs.moviemeta import getMeta, getMetaByImdbId
 from Plugins.Extensions.IPTVPlayer.libs.urlmetahelper import buildSidecarFromItem, applySidecarToLinks, sidecarMetaQuery
-from Plugins.Extensions.IPTVPlayer.p2p3.UrlLib import urllib_quote_plus
+from Plugins.Extensions.IPTVPlayer.p2p3.UrlLib import urllib_quote, urllib_quote_plus, urllib_unquote
 from Plugins.Extensions.IPTVPlayer.tools.iptvnaming import formatSxxExx
 from Plugins.Extensions.IPTVPlayer.tools.iptvpaging import addPagingItems, isJumpItem, jumpTarget, stripPagerKeys
 from Plugins.Extensions.IPTVPlayer.tools.iptvtools import printDBG, printExc
@@ -32,8 +31,14 @@ def gettytul():
     return "https://www.lookmovie2.to/"
 
 
-VIEW_RE = re.compile(r'/(movies|shows)/view/((\d+)-[^/?#]+)')
-EPISODE_JS_RE = re.compile(r"\{\s*title:\s*'((?:[^'\\]|\\.)*)',\s*index:\s*'\d+',\s*episode:\s*'(\d+)',\s*id_episode:\s*(\d+),\s*season:\s*'(\d+)'")
+# ids of the API's genre filter
+GENRES = {"movies": ((28, "Action"), (12, "Adventure"), (16, "Animation"), (35, "Comedy"), (80, "Crime"), (99, "Documentary"), (18, "Drama"),
+                     (14, "Fantasy"), (36, "History"), (27, "Horror"), (10402, "Music"), (9648, "Mystery"), (10749, "Romance"), (878, "Sci-Fi"),
+                     (53, "Thriller"), (10752, "War"), (37, "Western")),
+          "shows": ((28, "Action"), (10759, "Action & Adventure"), (12, "Adventure"), (16, "Animation"), (35, "Comedy"), (80, "Crime"),
+                    (99, "Documentary"), (18, "Drama"), (14, "Fantasy"), (36, "History"), (27, "Horror"), (10402, "Music"), (9648, "Mystery"),
+                    (10749, "Romance"), (878, "Sci-Fi"), (10765, "Sci-Fi & Fantasy"), (53, "Thriller"), (10752, "War"), (10768, "War & Politics"),
+                    (37, "Western"))}
 
 
 class LookMovie(GenericFolderWatchedScraperMixin, CBaseHostClass):
@@ -45,6 +50,7 @@ class LookMovie(GenericFolderWatchedScraperMixin, CBaseHostClass):
         self.HEADER = self.cm.getDefaultHeader(browser="chrome")
         self.defaultParams = {"header": self.HEADER, "use_cookie": True, "load_cookie": True, "save_cookie": True, "cookiefile": self.COOKIE_FILE}
         self.MAIN_URL = gettytul()
+        self.API_URL = "https://lmscript.xyz/"
         self.MENU = [{"category": "lm_sub", "title": _("Movies"), "kind": "movies"},
                      {"category": "lm_sub", "title": _("Series"), "kind": "shows"}] + self.searchItems()
 
@@ -73,12 +79,6 @@ class LookMovie(GenericFolderWatchedScraperMixin, CBaseHostClass):
             printExc()
         return ""
 
-    def _ajaxParams(self, referer):
-        params = dict(self.defaultParams)
-        params["header"] = dict(self.HEADER)
-        params["header"].update({"Referer": referer, "X-Requested-With": "XMLHttpRequest", "Accept": "application/json, text/plain, */*"})
-        return params
-
     ###################################################
     # naming
     ###################################################
@@ -96,163 +96,147 @@ class LookMovie(GenericFolderWatchedScraperMixin, CBaseHostClass):
     ###################################################
     # lists
     ###################################################
+    def _api(self, url):
+        # JSON of the site's API, {} on an error
+        params = dict(self.defaultParams)
+        params["header"] = dict(self.HEADER)
+        params["header"].update({"Referer": self.MAIN_URL, "Origin": self.MAIN_URL.rstrip("/"), "Accept": "application/json, text/plain, */*"})
+        sts, data = self.getPage(url, params)
+        if not sts:
+            if self.cm.meta.get("status_code") == 429:
+                SetIPTVPlayerLastHostError(_("Too many requests. Please try again later."))
+            return {}
+        try:
+            data = json_loads(data)
+        except Exception:
+            printExc()
+            return {}
+        return data if isinstance(data, dict) else {}
+
+    def _listUrl(self, kind, genre=""):
+        url = "%sv2/%s/index?sort=-date_added" % (self.API_URL, kind)
+        if genre:
+            url += "&filter%%5Bgenre%%5D=%s" % genre
+        return url + "&page=1"
+
+    def _episodesUrl(self):
+        return self.API_URL + "v2/episodes/index?sort=-air_date&expand=show&page=1"
+
+    def _apiListUrl(self, url):
+        # list addresses of the old site (favourites) -> API
+        if url.startswith(self.API_URL):
+            return url
+        kind = "shows" if "/shows" in url else "movies"
+        genre = self.cm.ph.getSearchGroups(url, r"/genre/([^/?#]+)")[0]
+        if genre:
+            name = re.sub(r"[^a-z]+", "", urllib_unquote(genre).lower().replace("&amp;", "").replace("and", ""))
+            for genreId, title in GENRES[kind]:
+                if name == re.sub(r"[^a-z]+", "", title.lower()) or (name == "sciencefiction" and genreId == 878):
+                    return self._listUrl(kind, genreId)
+        elif kind == "shows" and "/shows/filter" not in url:
+            return self._episodesUrl()
+        return self._listUrl(kind)
+
     def listSub(self, cItem):
-        if cItem["kind"] == "movies":
-            tab = [{"category": "list_items", "title": _("Latest"), "url": self.getFullUrl("movies")},
-                   {"category": "list_genres", "title": _("Genres"), "url": self.getFullUrl("movies/genres")}]
-        else:
-            tab = [{"category": "list_items", "title": _("Newest Episodes"), "url": self.getFullUrl("shows")},
-                   {"category": "list_items", "title": "%s - %s" % (_("Series"), _("Latest")), "url": self.getFullUrl("shows/filter")},
-                   {"category": "list_genres", "title": _("Genres"), "url": self.getFullUrl("shows")}]
+        kind = cItem["kind"]
+        tab = []
+        if kind == "shows":
+            tab.append({"category": "list_items", "title": _("Newest Episodes"), "url": self._episodesUrl()})
+        tab.append({"category": "list_items", "title": _("Latest") if kind == "movies" else "%s - %s" % (_("Series"), _("Latest")), "url": self._listUrl(kind)})
+        tab.append({"category": "list_genres", "title": _("Genres"), "url": self.getFullUrl("%s/genres" % kind)})
         params = dict(cItem)
         params.pop("title", None)
         self.listsTab(tab, params)
 
     def listGenres(self, cItem):
-        printDBG("LookMovie.listGenres |%s|" % cItem["url"])
-        sts, data = self.getPage(cItem["url"])
-        if not sts:
-            return
-        kind = cItem["kind"]
-        seen = set()
-        for href, title in re.findall(r'<a href="(/%s/genre/[^"]+)"\s*>([^<]+)</a>' % kind, data):
-            title = self.cleanHtmlStr(title)
-            url = self.getFullUrl(href.replace(" ", "%20"))
-            if not title or url in seen:
-                continue
-            seen.add(url)
+        for genreId, title in GENRES[cItem["kind"]]:
             params = dict(cItem)
-            params.update({"good_for_fav": True, "category": "list_items", "title": title, "url": url})
+            params.update({"good_for_fav": True, "category": "list_items", "title": title, "url": self._listUrl(cItem["kind"], genreId)})
             self.addDir(params)
-        self.currList.sort(key=lambda x: x["title"].lower())
-
-    def _nextPageUrl(self, data):
-        pag = self.cm.ph.getDataBeetwenMarkers(data, '<ul class="pagination', "</ul>", False)[1]
-        pos = pag.find('class="active"')
-        if pos < 0:
-            return ""
-        current = 0
-        nextUrl = ""
-        for href, num in re.findall(r'<a[^>]+href="([^"]+)"[^>]*>\s*(\d+)\s*</a>', pag[pos:]):
-            num = int(num)
-            if not current:
-                current = num
-            elif num == current + 1:
-                nextUrl = href
-                break
-        if not nextUrl:
-            return ""
-        return self._fixUrl(nextUrl)
 
     def _fixUrl(self, url):
-        url = url.replace("&amp;", "&")
-        if url.startswith("//"):
-            url = "https:" + url
-        return self.getFullUrl(url)
+        url = (url or "").replace("&amp;", "&")
+        return "https:" + url if url.startswith("//") else url
 
-    def _pageTemplate(self, cItem, nextUrl, data):
-        # "/movies/genre/action/page/2", "/shows?page=2", "/movies/search?q=x&page=2" -> {page} template;
-        # the last page only where the site links it ("Last"), the genre pages show a sliding window only
-        tpl = re.sub(r"(/page/|[?&]page=)\d+", r"\1{page}", nextUrl, count=1) if nextUrl else ""
-        if "{page}" not in tpl:
-            tpl = cItem.get("page_tpl", "")
-        last = self.cm.ph.getSearchGroups(data, r'<li class="last"><a href="[^"]*?[?&;/]page[=/](\d+)"')[0]
-        return tpl, int(last) if last else 0
+    def _poster(self, item):
+        poster = item.get("poster") or {}
+        if not isinstance(poster, dict):
+            return ""
+        return self._fixUrl(poster.get("w300") or poster.get("w400") or poster.get("w200") or "")
 
-    def _addCard(self, cItem, card):
-        href = self.cm.ph.getSearchGroups(card, r'<a href="([^"]+)"')[0].replace("&amp;", "&")
-        m = VIEW_RE.search(href)
-        if not m:
+    def _addItem(self, cItem, item):
+        # a movie, a series or (with "show") an episode of the API
+        show = item.get("show")
+        media = show if isinstance(show, dict) else item
+        slug = media.get("slug") or ""
+        title = self.cleanHtmlStr(media.get("title") or "")
+        if not slug or not title:
             return False
-        kind, slug, imdbNum = m.groups()
-        icon = self.cm.ph.getSearchGroups(card, r'data-src="(/images/[^"]+)"')[0]
-        icon = self.getFullIconUrl(icon) if icon else ""
-        title = self.cleanHtmlStr(self.cm.ph.getDataBeetwenMarkers(card, "<h6>", "</h6>", False)[1])
-        if not title:
-            return False
-        year = self.cm.ph.getSearchGroups(card, r'<p class="year">\s*(\d{4})')[0] or self.cm.ph.getSearchGroups(slug, r'-(\d{4})$')[0]
-        rating = self.cm.ph.getSearchGroups(card, r'<p class="rate">.*?<span>([0-9.]+)</span>')[0]
-        desc = [t for t in (year, ("IMDb %s" % rating) if rating else "") if t]
-        imdb = "tt%s" % imdbNum if len(imdbNum) >= 7 else ""
+        kind = "movies" if media.get("resource_type") == "movie" else "shows"
+        year = str(media.get("year") or "")
+        rating = media.get("imdb_rating")
+        desc = " | ".join([t for t in (year, "IMDb %s" % rating if rating else "", media.get("quality_label") or "") if t])
+        plot = self.cleanHtmlStr(item.get("description") or "")
         params = stripPagerKeys(dict(cItem), ("search_pattern", "page_tpl"))
-        params.update({"good_for_fav": True, "icon": icon, "slug": slug, "imdb": imdb, "desc": " | ".join(desc)})
+        params.update({"good_for_fav": True, "icon": self._poster(media), "slug": slug, "imdb": media.get("imdb_id") or "",
+                       "desc": "[/br]".join([t for t in (desc, plot) if t]), "s_title": title,
+                       "meta_type": "movie" if kind == "movies" else "tv", "meta_title": title, "meta_year": year})
         if kind == "movies":
-            params.update({"category": "lm_movie", "url": self.getFullUrl("movies/view/%s" % slug), "title": self._movieTitle(title, year),
-                           "s_title": title, "meta_type": "movie", "meta_title": title, "meta_year": year})
+            params.update({"category": "lm_movie", "url": self.getFullUrl("movies/view/%s" % slug), "title": self._movieTitle(title, year)})
             self.addVideo(params)
             return True
         seriesUrl = self.getFullUrl("shows/view/%s" % slug)
-        epId = self.cm.ph.getSearchGroups(href, r'id_episode=(\d+)')[0]
-        if epId:
-            season = self.cm.ph.getSearchGroups(href, r'season=(\d+)')[0]
-            episode = self.cm.ph.getSearchGroups(href, r'[?&]episode=(\d+)')[0]
-            epDesc = self.cleanHtmlStr(self.cm.ph.getDataBeetwenMarkers(card, '<p class="describe">', "</p>", False)[1])
-            params.update({"category": "lm_episode", "title": self._episodeTitle(title, season, episode), "s_title": title,
-                           "season": season, "episode": episode, "id_episode": epId, "series_url": seriesUrl,
-                           "url": "%s?season=%s&episode=%s&id_episode=%s" % (seriesUrl, season, episode, epId),
-                           "desc": epDesc, "meta_type": "tv", "meta_title": title, "meta_year": year})
-            self.addVideo(params)
+        if media is not item:
+            self._addEpisode(params, item, title, seriesUrl, params["desc"])
             return True
-        params.update({"category": "lm_show", "url": seriesUrl, "title": title, "s_title": title,
-                       "meta_type": "tv", "meta_title": title, "meta_year": year})
+        params.update({"category": "lm_show", "url": seriesUrl, "title": title})
         self.addDir(params)
         return True
+
+    def _addEpisode(self, cItem, item, sTitle, seriesUrl, desc):
+        season, episode, epId = str(item.get("season")), str(item.get("episode")), str(item.get("id"))
+        params = dict(cItem)
+        params.update({"good_for_fav": True, "category": "lm_episode", "s_title": sTitle, "season": season, "episode": episode,
+                       "title": self._episodeTitle(sTitle, season, episode, self.cleanHtmlStr(item.get("title") or "")),
+                       "id_episode": epId, "series_url": seriesUrl, "desc": desc,
+                       "url": "%s?season=%s&episode=%s&id_episode=%s" % (seriesUrl, season, episode, epId)})
+        self.addVideo(params)
 
     def listItems(self, cItem, paging=True):
         # returns the url of the next page ("" when there is none)
         printDBG("LookMovie.listItems |%s|" % cItem["url"])
-        sts, data = self.getPage(cItem["url"])
-        if not sts:
-            return ""
-        nextUrl = self._nextPageUrl(data)
+        url = self._apiListUrl(cItem["url"])
+        data = self._api(url)
         cnt = 0
-        seen = set()
-        for card in data.split('<div class="movie-item-style-2')[1:]:
-            href = self.cm.ph.getSearchGroups(card, r'<a href="([^"]+)"')[0]
-            if href in seen:
-                continue
-            seen.add(href)
-            if self._addCard(cItem, card):
+        for item in data.get("items") or []:
+            if isinstance(item, dict) and self._addItem(cItem, item):
                 cnt += 1
-        if not cnt or nextUrl == cItem["url"]:
-            nextUrl = ""
+        meta = data.get("_meta") or {}
+        page, lastPage = int(meta.get("currentPage") or 1), int(meta.get("pageCount") or 0)
+        tpl = re.sub(r"([?&]page=)\d+", r"\1{page}", url, count=1)
+        hasNext = cnt > 0 and page < lastPage and "{page}" in tpl
         if paging:
-            page = int(cItem.get("page", 1) or 1)
-            tpl, lastPage = self._pageTemplate(cItem, nextUrl, data)
-            params = dict(cItem, page_tpl=tpl)
-            addPagingItems(self, params, page, bool(nextUrl), lastPage, tpl, {"url": nextUrl} if nextUrl and not tpl else None)
-        return nextUrl
+            addPagingItems(self, dict(cItem), page, hasNext, lastPage, tpl)
+        return tpl.replace("{page}", str(page + 1)) if hasNext else ""
 
     def listSearchResult(self, cItem, searchPattern, searchType):
         printDBG("LookMovie.listSearchResult [%s]" % searchPattern)
         query = urllib_quote_plus(searchPattern)
         for kind, title in (("movies", "%s: %s" % (_("More results"), _("Movies"))), ("shows", "%s: %s" % (_("More results"), _("Series")))):
             params = dict(cItem)
-            params.update({"category": "list_items", "kind": kind, "url": self.getFullUrl("%s/search/?q=%s" % (kind, query))})
+            params.update({"category": "list_items", "kind": kind, "url": "%sv2/%s/search?q=%s&page=1" % (self.API_URL, kind, query)})
             nextUrl = self.listItems(params, False)
             if nextUrl:
                 params.update({"good_for_fav": False, "title": title, "url": nextUrl, "page": 2})
                 self.addDir(params)
 
-    def _getShowStorage(self, slug):
-        url = self.getFullUrl("shows/play/%s" % slug)
-        sts, data = self.getPage(url)
-        if not sts:
-            return {}
-        storage = self.cm.ph.getDataBeetwenMarkers(data, "window['show_storage']", "};", False)[1]
-        if not storage:
-            return {}
-        ret = {"page": url, "hash": self.cm.ph.getSearchGroups(storage, r"hash:\s*'([^']+)'")[0],
-               "expires": self.cm.ph.getSearchGroups(storage, r"expires:\s*(\d+)")[0], "episodes": []}
-        for title, episode, epId, season in EPISODE_JS_RE.findall(storage):
-            title = self.cleanHtmlStr(title.replace("\\'", "'").replace('\\"', '"'))
-            ret["episodes"].append({"title": title, "episode": int(episode), "id_episode": epId, "season": int(season)})
-        return ret
+    def _getEpisodes(self, slug):
+        data = self._api("%sv2/shows/view?slug=%s&expand=episodes" % (self.API_URL, urllib_quote(slug)))
+        return [e for e in data.get("episodes") or [] if isinstance(e, dict) and e.get("id") and e.get("season") is not None]
 
     def listSeasons(self, cItem):
         printDBG("LookMovie.listSeasons |%s|" % cItem["url"])
-        storage = self._getShowStorage(cItem["slug"])
-        seasons = sorted(set([e["season"] for e in storage.get("episodes", [])]))
+        seasons = sorted(set([int(e["season"]) for e in self._getEpisodes(cItem["slug"])]))
         if not seasons:
             SetIPTVPlayerLastHostError(_("No episodes available yet."))
             return
@@ -266,94 +250,58 @@ class LookMovie(GenericFolderWatchedScraperMixin, CBaseHostClass):
 
     def listEpisodes(self, cItem):
         printDBG("LookMovie.listEpisodes |%s| season %s" % (cItem.get("slug", ""), cItem.get("season", "")))
-        storage = self._getShowStorage(cItem["slug"])
-        sTitle = cItem.get("s_title", cItem["title"])
-        seriesUrl = cItem.get("series_url", cItem["url"])
-        eps = [e for e in storage.get("episodes", []) if str(e["season"]) == str(cItem["season"])]
-        eps.sort(key=lambda e: e["episode"])
+        eps = [e for e in self._getEpisodes(cItem["slug"]) if str(e["season"]) == str(cItem["season"])]
+        eps.sort(key=lambda e: int(e.get("episode") or 0))
         for e in eps:
-            params = dict(cItem)
-            params.update({"good_for_fav": True, "category": "lm_episode", "title": self._episodeTitle(sTitle, e["season"], e["episode"], e["title"]),
-                           "s_title": sTitle, "episode": str(e["episode"]), "id_episode": e["id_episode"],
-                           "url": "%s?season=%s&episode=%s&id_episode=%s" % (seriesUrl, e["season"], e["episode"], e["id_episode"]),
-                           "desc": ""})
-            self.addVideo(params)
+            desc = [e.get("air_date") or "", self.cleanHtmlStr(e.get("description") or "")]
+            self._addEpisode(cItem, e, cItem.get("s_title", cItem["title"]), cItem.get("series_url", cItem["url"]), "[/br]".join([t for t in desc if t]))
 
     ###################################################
     # links
     ###################################################
     def _subtitles(self, data):
         subs = []
+        urls = set()
         seen = {}
         for sub in data.get("subtitles") or []:
-            # "file" is a list for OpenSubtitles entries the site only fetches on demand - skip those
-            path = sub.get("file", "") if isinstance(sub, dict) else ""
-            if not isinstance(path, type("")) and not isinstance(path, type(u"")):
+            url = self._fixUrl(sub.get("url")) if isinstance(sub, dict) else ""
+            if not url.lower().endswith((".vtt", ".srt")) or url in urls:
                 continue
-            if not path or not path.lower().endswith((".vtt", ".srt")):
-                continue
-            url = self.getFullUrl(path)
-            if url in [s["url"] for s in subs]:
-                continue
-            lang = self.cm.ph.getSearchGroups(path, r'/([a-zA-Z]{2,3}(?:-[a-zA-Z]{2})?)(?:_[0-9a-f]+)?\.(?:vtt|srt)$')[0]
-            title = sub.get("language", "") or lang or "?"
+            urls.add(url)
+            lang = (sub.get("iso_code") or "").split("-")[0].lower()
+            title = sub.get("language") or lang or "?"
             seen[title] = seen.get(title, 0) + 1
             if seen[title] > 1:
                 title = "%s #%d" % (title, seen[title])
-            subs.append({"title": title, "lang": lang.split("-")[0].lower(), "url": url, "format": "vtt" if url.lower().endswith(".vtt") else "srt"})
+            subs.append({"title": title, "lang": lang if len(lang) in (2, 3) else "", "url": url, "format": url[-3:].lower()})
         return subs
 
     def getLinksForVideo(self, cItem):
         printDBG("LookMovie.getLinksForVideo [%s]" % cItem.get("url", ""))
-        slug = cItem.get("slug", "")
-        if not slug:
-            return []
         if cItem.get("category") == "lm_movie":
-            playUrl = self.getFullUrl("movies/play/%s" % slug)
-            sts, data = self.getPage(playUrl)
-            if not sts:
-                return []
-            storage = self.cm.ph.getDataBeetwenMarkers(data, "window['movie_storage']", "};", False)[1]
-            movieId = self.cm.ph.getSearchGroups(storage, r"id_movie:\s*(\d+)")[0]
-            hashVal = self.cm.ph.getSearchGroups(storage, r'''hash:\s*["']([^"']+)["']''')[0]
-            expires = self.cm.ph.getSearchGroups(storage, r"expires:\s*(\d+)")[0]
-            if not movieId or not hashVal:
-                SetIPTVPlayerLastHostError(_("No streams are available for this title yet."))
-                return []
-            apiUrl = self.getFullUrl("api/v1/security/movie-access?id_movie=%s&hash=%s&expires=%s" % (movieId, hashVal, expires))
+            query = "movies/view?slug=%s" % urllib_quote(cItem.get("slug", ""))
         else:
-            storage = self._getShowStorage(slug)
-            epId = cItem.get("id_episode", "")
-            if not storage.get("hash") or not epId:
-                SetIPTVPlayerLastHostError(_("No streams are available for this title yet."))
-                return []
-            playUrl = storage["page"]
-            apiUrl = self.getFullUrl("api/v1/security/episode-access?id_episode=%s&hash=%s&expires=%s" % (epId, storage["hash"], storage["expires"]))
-        sts, data = self.getPage(apiUrl, self._ajaxParams(playUrl))
-        if not sts:
+            query = "episodes/view?id=%s" % cItem.get("id_episode", "")
+        if query.endswith("="):
             return []
-        try:
-            data = json_loads(data)
-        except Exception:
-            printExc()
-            return []
-        if not isinstance(data, dict) or not data.get("success"):
-            SetIPTVPlayerLastHostError(_("No streams are available for this title yet."))
-            return []
+        data = self._api("%sv2/%s&expand=streams,subtitles" % (self.API_URL, query))
         meta = {"User-Agent": self.HEADER["User-Agent"], "Referer": self.MAIN_URL, "Origin": self.MAIN_URL.rstrip("/"), "iptv_proto": "m3u8"}
         subs = self._subtitles(data)
         if subs:
             meta["external_sub_tracks"] = subs
         links = []
-        for quality, url in (data.get("streams") or {}).items():
-            if not url or not self.cm.isValidUrl(url):
+        streams = data.get("streams")
+        for quality, url in (streams.items() if isinstance(streams, dict) else []):
+            url = self._fixUrl(url)
+            if not self.cm.isValidUrl(url):
                 continue
             res = int(self.cm.ph.getSearchGroups(str(quality), r'(\d+)')[0] or 0)
             links.append((res, {"name": "%sp HLS" % res if res else str(quality), "url": strwithmeta(url, dict(meta)), "need_resolve": 0}))
         links.sort(key=lambda x: -x[0])
         urltab = [x[1] for x in links]
         if not urltab:
-            SetIPTVPlayerLastHostError(_("No streams are available for this title yet."))
+            if self.cm.meta.get("status_code") != 429:
+                SetIPTVPlayerLastHostError(_("No streams are available for this title yet."))
             return []
         # moviemeta query of INFO: the card's IMDb id first
         metaQuery = sidecarMetaQuery(cItem.get("meta_type", ""), cItem.get("meta_title", ""), cItem.get("meta_year", ""), cItem.get("imdb", ""), skip=())
@@ -362,31 +310,19 @@ class LookMovie(GenericFolderWatchedScraperMixin, CBaseHostClass):
     ###################################################
     # info / favourites
     ###################################################
-    def _parseViewPage(self, data):
-        info = {"desc": "", "poster": "", "year": "", "duration": "", "genres": "", "rating": ""}
-        info["desc"] = self.cleanHtmlStr(self.cm.ph.getDataBeetwenMarkers(data, '<p class="description', "</p>", False)[1].split(">", 1)[-1])
-        if not info["desc"]:
-            info["desc"] = self.cleanHtmlStr(self.cm.ph.getSearchGroups(data, r'<meta property="og:description" content="([^"]+)"')[0])
-        poster = self.cm.ph.getSearchGroups(data, r'movie__poster[^>]+data-background-image="([^"]+)"')[0] or \
-            self.cm.ph.getSearchGroups(data, r"poster_medium:\s*'([^']+)'")[0]
-        info["poster"] = self.getFullIconUrl(poster) if poster else ""
-        genres = self.cleanHtmlStr(self.cm.ph.getDataBeetwenMarkers(data, '<div class="genres">', "</div>", False)[1])
-        parts = [t.strip() for t in genres.split(",") if t.strip()]
-        if parts and re.match(r"^\d{4}$", parts[0]):
-            info["year"] = parts.pop(0)
-        info["genres"] = ", ".join(parts)
-        info["duration"] = self.cleanHtmlStr(self.cm.ph.getSearchGroups(data, r'movie-description__duration">\s*<span>([^<]+)</span>')[0])
-        return info
+    def _siteInfo(self, kind, slug):
+        data = self._api("%sv2/%s/view?slug=%s" % (self.API_URL, kind, urllib_quote(slug)))
+        duration = data.get("duration")
+        return {"desc": self.cleanHtmlStr(data.get("description") or ""), "poster": self._poster(data), "year": str(data.get("year") or ""),
+                "duration": "%s min" % duration if duration else "",
+                "genres": ", ".join([g.get("title") or "" for g in data.get("genres") or [] if isinstance(g, dict)])}
 
     def getArticleContent(self, cItem):
         printDBG("LookMovie.getArticleContent [%s]" % cItem.get("url", ""))
         mediaType = cItem.get("meta_type", "")
-        kind = "movies" if mediaType == "movie" else "shows"
-        info = {"desc": "", "poster": "", "year": "", "duration": "", "genres": "", "rating": ""}
+        info = {"desc": "", "poster": "", "year": "", "duration": "", "genres": ""}
         if cItem.get("slug"):
-            sts, data = self.getPage(self.getFullUrl("%s/view/%s" % (kind, cItem["slug"])))
-            if sts:
-                info = self._parseViewPage(data)
+            info = self._siteInfo("movies" if mediaType == "movie" else "shows", cItem["slug"])
         meta = {}
         try:
             if cItem.get("imdb"):

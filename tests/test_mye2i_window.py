@@ -95,3 +95,14 @@ def test_cancelled_window_is_not_opened_again_for_the_site(mye2i):
     thread, result = _inThread(lambda: [_ask(mye2i, "https://site/a"), _ask(mye2i, "https://site/b")], e2iMyE2iRun=run)
     thread.join(5)
     assert result == [["", ""]] and _Session.opened == ["https://site/a"] and run["open"] is False
+
+
+def test_window_waiting_for_its_turn_stays_closed_after_a_cancel(mye2i):
+    # global search: the helpers share one run, the second one already waits while the first window is cancelled
+    run = {"open": True, "sites": []}
+    with mye2i._windowLock:
+        thread, result = _inThread(lambda: _ask(mye2i, "https://site/b"), e2iMyE2iRun=run)
+        time.sleep(0.1)
+        run["open"] = False
+    thread.join(5)
+    assert result == [""] and _Session.opened == [] and not mye2i._windowLock.locked()

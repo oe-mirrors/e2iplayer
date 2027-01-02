@@ -101,6 +101,9 @@ config.plugins.iptvplayer.xxxzbiornik = ConfigYesNo(default=True)
 config.plugins.iptvplayer.xxxsearchmode = ConfigSelection(default="0", choices=[("0", _("Global")), ("1", _("Selection"))])
 # hours the results of the global search are kept on the disk (searchDiskSave()), "0" = only while hostxxx is open
 config.plugins.iptvplayer.xxxsearchhours = ConfigSelection(default="0", choices=[("0", _("Off"))] + [(str(h), "%d h" % h) for h in (1, 3, 6, 12, 24, 48, 72, 168, 336, 720)])
+# the browser check (MyE2i) in the searches over several sites: off = the sites that want one are left out, on = its window
+# opens for each of them until one is cancelled
+config.plugins.iptvplayer.xxxsearchmye2i = ConfigYesNo(default=False)
 # watched / started marks of the videos: only with the global "Allow watched flag to be set" on, this one switches them off
 # for hostxxx alone
 config.plugins.iptvplayer.xxxwatched = ConfigYesNo(default=True)
@@ -795,6 +798,10 @@ SITEDATA = {
 'ONLYJERK': ('https://onlyjerk.net', '', ''),
 'THOTHUB': ('https://thothub.to', '', ''),
 'X-VIDEO.TUBE': ('https://x-video.tube', 'XVIDEOTUBE', ''),
+'BIGTITBITCHES': ('https://bigtitbitches.com', '', ''),
+'CREMZ': ('https://www.cremz.com', '', ''),
+'FAPCAT': ('https://www.fapcat.com', '', None),
+'YOUCRAZYX': ('https://www.youcrazyx.com', '', ''),
 }
 
 # sites of the txxx network, they all share the same JSON API
@@ -886,6 +893,8 @@ KVS_NETWORK = {
 	'YESPORNVIP': {'url': 'https://yesporn.vip', 'sorts': KVS_SORTS, 'search': '/search/%s/'},
 	# (bravotube.net 12.2026: /videos/<slug>/ redirects to the same video on bravoporn.com)
 	'BRAVOTUBE': {'url': 'https://www.bravotube.net', 'sorts': KVS_SORTS, 'search': '/search/?q=%s'},
+	# (01.2027: its own search only finds models, the video list of the result page stays empty)
+	'FAPCAT': {'url': 'https://www.fapcat.com', 'sorts': KVS_SORTS, 'search': None},
 	# leaked-content aggregators (01.2027), otherwise plain KVS; iconReferer: its screenshot CDN answers 403
 	# to a plain <img> request, the site itself as Referer works
 	'THOTHUB': {'url': 'https://thothub.to', 'sorts': KVS_SORTS, 'search': '/search/%s/', 'iconReferer': True},
@@ -902,6 +911,7 @@ KVS_NETWORK = {
 CARDTUBE_NETWORK = {
 	'BIGBUMBABES': 'https://bigbumbabes.com',
 	'BIGBUTTHOLES': 'https://bigbuttholes.com',
+	'BIGTITBITCHES': 'https://bigtitbitches.com',
 	'BIGTITSXL': 'https://bigtitsxl.com',
 	'DESIRESXL': 'https://desiresxl.com',
 	'EBONYPLAYZ': 'https://ebonyplayz.com',
@@ -953,6 +963,7 @@ CARD_NETWORK = {
 # 'mirrors': False plays the first working mirror at once. Optional keys:
 #   sorts       ((title, path), ...): the first menu entries (default: the start page)
 #   categories  (path, regex with the groups url and title) of the category list
+#   catPages    True: the category list has more pages ("More Categories")
 #   search      search path, %s = the term (default /page/1/?s=%s, None = no search)
 #   searchSpace what joins the words of the term in the search path (default: quoted, %20)
 #   region      (start, end) markers of the list on the page
@@ -1074,6 +1085,16 @@ MOVIE_NETWORK = {
 		'sorts': (('Latest', '/videos'), ('Trending', '/videos?sort_by=trending'), ('Popular', '/videos?sort_by=popular_week'), ('Top rated', '/videos?sort_by=performance')),
 		'search': '/videos?search=%s',
 		'categories': ('/categories', r'''<a href=["'](/categories/[^"']+)["'] class="cat-hub-card">\s*<img[^>]+alt=["']([^"']+)["']''')},
+	# (thepornapi like FRISKYSLUTS, its own file address in the page does not run out); the categories have 4 pages
+	'CREMZ': {'url': 'https://www.cremz.com', 'mirrors': False, 'item': r'<article class="cz-card" data-video-id=', 'title': r'class="cz-card-title">([^<]+)<',
+		'time': r'class="cz-badge-dur">([0-9:]+)<', 'search': '/videos?search=%s', 'catPages': True,
+		'sorts': (('Latest', '/videos'), ('Trending', '/videos?sort_by=trending'), ('Most viewed', '/videos?sort_by=video_viewed'), ('Longest', '/videos?sort_by=duration')),
+		'categories': ('/categories', r'''class="cz-card-link" href="(/categories/[^"]+)">\s*<div class="cz-thumb">\s*<img alt="([^"]+)"''')},
+	# a search without results shows nothing but the live models below the list
+	'YOUCRAZYX': {'url': 'https://www.youcrazyx.com', 'mirrors': False, 'item': r'<div id="vid-[0-9]+"', 'link': r'class="video-link" href="([^"]+)"', 'title': r'class="video-link"[^>]+?title="([^"]+)"',
+		'image': r'data-original="([^"]+)"', 'time': r'class="duration">\s*([0-9:]+)', 'search': '/search/%s/', 'searchSpace': '-',
+		'sorts': (('Latest', '/'), ('Most viewed', '/most-viewed/'), ('Top rated', '/top-rated/'), ('Longest', '/longest/')),
+		'categories': ('/channels/', r'<a href="(https://www\.youcrazyx\.com/channels/[0-9]+/[^"]+)"[^>]*>([^<]+)</a>')},
 	# French uploads, HLS (schema.org contentUrl); an entry starts with <a href="<video>"><div class="... video-block__preview">
 	# (no <article>; the class name also sits in the page's CSS), the title is the picture's data-title; the side
 	# column repeats the same 6 videos on every page before the list grid
@@ -1286,6 +1307,7 @@ SEARCH_URL = {
 	'BDSMTUBE': ('https://bdsm.one/find/{q}/date/p1', '+'),
 	'BIGBUMBABES': ('https://bigbumbabes.com/search/{q}/', '-'),
 	'BIGBUTTHOLES': ('https://bigbuttholes.com/search/{q}/', '-'),
+	'BIGTITBITCHES': ('https://bigtitbitches.com/search/{q}/', '-'),
 	'BIGTITSXL': ('https://bigtitsxl.com/search/{q}/', '-'),
 	'bravoporn': ('https://www.bravoporn.com/s/?q={q}', '+'),
 	'bravoteens': ('https://www.bravoteens.com/search/?q={q}', '+'),
@@ -1580,6 +1602,7 @@ def GetConfigList():
 	optionList.append(getConfigListEntry(_("Show global search :"), config.plugins.iptvplayer.xxxsearch))
 	optionList.append(getConfigListEntry(_("Global Search mode :"), config.plugins.iptvplayer.xxxsearchmode))
 	optionList.append(getConfigListEntry(_("Keep global search results :"), config.plugins.iptvplayer.xxxsearchhours))
+	optionList.append(getConfigListEntry(_("MyE2i in the global search :"), config.plugins.iptvplayer.xxxsearchmye2i))
 	optionList.append(getConfigListEntry(_("Playback UHD :"), config.plugins.iptvplayer.xxx4k))
 	optionList.append(getConfigListEntry(_("Use the best quality :"), config.plugins.iptvplayer.best_quality))
 	optionList.append(getConfigListEntry(_("Create MKV") + " :", config.plugins.iptvplayer.xxxmkv))
@@ -1934,7 +1957,8 @@ def kvsNextPage(data, url):
 	# is only an ajax "#" link - the list block itself (?mode=async&function=get_block&block_id=..&from=..).
 	# ('', '') on the last page, None when the page has no KVS pager at all
 	def pageOf(link):
-		m = re.search(r'[?&]from(?:_videos)?=([0-9]+)', link) or re.search(r'/([0-9]+)/?$', link.split('?')[0])
+		# (fapcat.com counts in "from1")
+		m = re.search(r'[?&]from(?:_videos|[0-9]+)?=([0-9]+)', link) or re.search(r'/([0-9]+)/?$', link.split('?')[0])
 		return int(m.group(1)) if m else 1
 
 	href = re.search(r'''<li class="next">\s*<a[^>]*?href="([^"#][^"]*)"''', data)
@@ -1957,7 +1981,7 @@ def kvsNextPage(data, url):
 		if 'mode=async' not in url:
 			return None
 		if current < lastPage:
-			return str(current + 1), re.sub(r'([?&]from(?:_[a-z]+)?=)[0-9]+', r'\g<1>%02d' % (current + 1), url)
+			return str(current + 1), re.sub(r'([?&]from(?:_[a-z]+|[0-9]+)?=)[0-9]+', r'\g<1>%02d' % (current + 1), url)
 		return '', ''
 	lastPage = max([lastPage] + [int(p) for p in re.findall(r'from[^:;]*:([0-9]+)', ';'.join(params for _block, params in links))])
 	for block, params in links:
@@ -4442,9 +4466,11 @@ class _SelfTestSession(object):
 
 
 class Host(CBaseHostClass, XXXParser):
-	XXXversion = "2027.01.02.1"
+	XXXversion = "2027.01.02.2"
 	# a Host of a helper thread of the global search (newSearchWorker()): no retries
 	searchWorker = False
+	# False in a helper of a global search without MyE2i (setting "MyE2i in the global search")
+	askMyE2i = True
 	# while the site self-test runs: the time the current site's requests stop (SELFTEST_SITE_SECONDS), 0 otherwise
 	selfTestDeadline = 0
 	currList = []
@@ -4525,7 +4551,7 @@ class Host(CBaseHostClass, XXXParser):
 				# curl (the box) resolves names itself: ipv4_only; Python's own requests: IPv4 name lookups
 				return fetchOverIPv4(fetch, url, dict(withAntibot(url, addParams) or {}, ipv4_only=True), post_data)
 			site = mye2iSite(url)
-			if site and not self.searchWorker and not (addParams or {}).get('CFProtection') and time_time() > _mye2iRefused.get(site, 0):
+			if site and self.askMyE2i and not (addParams or {}).get('CFProtection') and time_time() > _mye2iRefused.get(site, 0):
 				params = dict(addParams or {}, impersonate=False, cookiefile=join(GetCookieDir(), mye2iCookieFile(site)))
 				sts, data = self.cm.getPageCFProtection(url, params, post_data)
 				run = getattr(threading.current_thread(), 'e2iMyE2iRun', None)
@@ -4896,8 +4922,13 @@ class Host(CBaseHostClass, XXXParser):
 		while len(workers) < min(SEARCH_WORKERS, len(jobs)):
 			workers.append(self.newSearchWorker())
 		workers = workers[:min(SEARCH_WORKERS, len(jobs))]
+		# read by libs/recaptcha_mye2i.py, one for all helpers: no MyE2i window with the setting off, none any more once one
+		# was cancelled (each site behind a browser check opened its own, one after the other)
+		mye2iRun = {'open': bool(config.plugins.iptvplayer.xxxsearchmye2i.value), 'sites': []}
 
 		def work(worker):
+			thread = threading.current_thread()
+			thread.e2iMyE2iRun = mye2iRun
 			try:
 				while not stop.is_set():
 					try:
@@ -4920,12 +4951,14 @@ class Host(CBaseHostClass, XXXParser):
 						searchDiskSave(term, Name, cached[Name])
 					done.put((Name, rows))
 			finally:
+				thread.e2iMyE2iRun = None
 				worker.searchBusy = False
 				done.put(None)
 
 		self.showProgress(_('Search: %d of %d - now %s (%d found so far)') % (total - len(jobs), total, jobs[0][0], len(valTab)), 'xxxsearch')
 		for worker in workers:
 			worker.searchBusy = True
+			worker.askMyE2i = mye2iRun['open']
 			AsyncMethod(work)(worker)  # pCommon's pycurl requests need the thread data of an AsyncMethod thread
 		running, asked = len(workers), total - len(jobs)
 		try:
@@ -4945,6 +4978,9 @@ class Host(CBaseHostClass, XXXParser):
 				self.showProgress(_('Search: %d of %d - now %s (%d found so far)') % (asked, total, Name, len(valTab)), 'xxxsearch')
 		finally:
 			stop.set()
+			mye2iRun['open'] = False  # (after EXIT: no window of a helper that still works on its site)
+			if mye2iRun['sites']:
+				printDBG('XXX search: browser check wanted by %s' % ', '.join(sorted(set(mye2iRun['sites']))))
 		return asked == total
 
 	def newSearchWorker(self):
@@ -5363,13 +5399,13 @@ class Host(CBaseHostClass, XXXParser):
 	def sitePage(self, site, url):
 		# a page of a SITE_PARAMS site; refused (Cloudflare's check answers some boxes with a 403, LIVECAMRIPS box log
 		# 24.10.2026) once more as a whole browser request, then through the Cloudflare handling: Chrome's fingerprint,
-		# then MyE2i - not in the global search
+		# then MyE2i (in the global search only with its setting on)
 		params = self.siteParams(site)
 		sts, data = self.cm.getPage(url, params)
 		if not sts:
 			params['header'] = browserHeader(SITE_PARAMS[site][1])
 			sts, data = self.cm.getPage(url, params)
-		if not sts and not self.searchWorker:
+		if not sts and self.askMyE2i:
 			sts, data = self.cm.getPageCFProtection(url, params)
 		return sts, data
 
@@ -5489,7 +5525,7 @@ class Host(CBaseHostClass, XXXParser):
 		if sts:
 			return sts, data
 		sts, data = self.cm.getPage(url, params, post_data)
-		if not sts and not self.searchWorker:
+		if not sts and self.askMyE2i:
 			sts, data = self.cm.getPageCFProtection(url, dict(params, cookiefile=join(GetCookieDir(), 'hostxxx.cookie')), post_data)
 		return sts, data
 
@@ -17942,7 +17978,8 @@ class Host(CBaseHostClass, XXXParser):
 				phImage = self.cm.ph.getSearchGroups(item, 'src=["]([^"]+?)["]', 1, True)[0]
 				if phImage.startswith('/'):
 					phImage = self.MAIN_URL + phImage
-				valTab.append(CDisplayListItem(phTitle, phTitle, CDisplayListItem.TYPE_CATEGORY, [phUrl], 'ZZZTUBE-clips', phImage, None))
+				phVideos = self.cm.ph.getSearchGroups(item, r'u-card-chip[^>]*>([0-9][0-9.,]*[kKmM]?)<', 1, True)[0]
+				valTab.append(CDisplayListItem(phTitle, phTitle + ('\n' + _('Videos') + ': ' + phVideos if phVideos else ''), CDisplayListItem.TYPE_CATEGORY, [phUrl], 'ZZZTUBE-clips', phImage, None))
 			valTab.sort(key=lambda poz: poz.name)
 			if url.endswith('categories/'):
 				valTab.insert(0, CDisplayListItem(menuHeader(_('Channels')), _('Channels'), CDisplayListItem.TYPE_CATEGORY, [self.MAIN_URL + '/channels/'], 'ZZZTUBE-channels', siteLogo, None))
@@ -23909,7 +23946,10 @@ class Host(CBaseHostClass, XXXParser):
 			self.MAIN_URL = site['url']
 			if site.get('categories'):
 				path, pattern = site['categories']
-				sts, data = self.moviePage(site, self.MAIN_URL + path, self.movieParams())
+				# a later page of the categories (catPages) comes back here with its own address
+				morePage = url if site.get('catPages') and ('%s' % url).startswith(self.MAIN_URL + path + '?') else ''
+				catPage = morePage or self.MAIN_URL + path
+				sts, data = self.moviePage(site, catPage, self.movieParams())
 				if sts:
 					seen = set()
 					for catUrl, catTitle in re.findall(pattern, data):
@@ -23920,6 +23960,11 @@ class Host(CBaseHostClass, XXXParser):
 						seen.add(catUrl)
 						valTab.append(CDisplayListItem(catTitle, catTitle, CDisplayListItem.TYPE_CATEGORY, [catUrl], name + '-clips', siteLogo, None))
 					valTab.sort(key=lambda poz: poz.name.lower())
+					moreUrl = self.movieNextPage(data, catPage) if site.get('catPages') and valTab else ''
+					if moreUrl:
+						valTab.append(self.getMoreCatsItem(moreUrl, moreUrl, name))
+				if morePage:
+					return valTab
 			for title, path in reversed(site.get('sorts') or ((_('Latest'), '/'),)):
 				valTab.insert(0, CDisplayListItem(menuHeader(_(title)), _(title), CDisplayListItem.TYPE_CATEGORY, [self.MAIN_URL + path], name + '-clips', siteLogo, None))
 			return searchItems(valTab, True) if site.get('search', '') is not None else valTab
